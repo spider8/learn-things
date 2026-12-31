@@ -24,7 +24,7 @@ func checkpointsLoadInOrder(language: AppLanguage) {
     }
 }
 
-/// Cada peça que o aluno escreve existe na referência: é ela que entra nos testes no lugar dele.
+/// Every piece the learner writes exists in the reference: that is what goes into the tests in its place.
 @Test func everyPieceIsExportedByTheReference() async throws {
     let exported = Set(try #require(await engine.pieces.perform { try? engine.pieces.exportedNames() }))
     for checkpoint in allCheckpoints(.en) {
@@ -46,8 +46,8 @@ func solutionPassesEveryTestInBothLanguages(id: String) async throws {
     }
 }
 
-/// O código inicial carrega e falha em todos os testes, numa conferência com esperado e obtido, e não
-/// numa exceção nem por tempo.
+/// The starter code loads and fails every test, on a check with expected and actual values, not
+/// with an exception or a timeout.
 @Test(arguments: allIDs)
 func starterFailsOnAnExpectationInBothLanguages(id: String) async throws {
     for language in AppLanguage.allCases {
@@ -83,8 +83,8 @@ private let wrongAnswers: [WrongAnswer] = {
     }
 }
 
-/// Os quatro enganos que o curso promete pegar: o sinal de Z invertido, graus tratados como
-/// radianos, a ordem dos vértices trocada e a divisão antes do recorte.
+/// The four mistakes the course promises to catch: the flipped sign of Z, degrees treated as
+/// radians, the swapped vertex order and dividing before clipping.
 @Test func theNamedMistakesAreAmongTheWrongAnswers() {
     let expected = [("iso", "/ 2 + z]"), ("axes", "const angle = degrees;"), ("box", "[0, 1, 2, 3],"), ("clip", "a[0] / a[2]")]
     for (id, replacement) in expected {
@@ -92,7 +92,7 @@ private let wrongAnswers: [WrongAnswer] = {
     }
 }
 
-/// Cada erro plausível é pego por algum teste, nos dois idiomas.
+/// Each plausible mistake is caught by some test, in both languages.
 @Test(arguments: wrongAnswers)
 func wrongAnswerFailsSomeTest(_ wrong: WrongAnswer) async throws {
     for language in AppLanguage.allCases {

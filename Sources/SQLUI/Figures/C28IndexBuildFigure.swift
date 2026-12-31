@@ -3,7 +3,8 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// O índice que se constrói com a tabela em uso: as linhas que já estão nele, as duas marcas do catálogo e quem o faz esperar.
+/// The index built while the table is in use: the rows already in it, the two catalog marks and who
+/// makes it wait.
 struct IndexBuildFigure: View {
     @Environment(\.appLanguage) private var lang
     @State private var cancel = IndexBuildStory.Cancel.never
@@ -28,7 +29,7 @@ struct IndexBuildFigure: View {
         ["A": "app", "B": lang.t("index", "índice"), "C": "app", "D": lang.t("report", "relatório")]
     }
 
-    /// Os passos sem SQL são do próprio `CREATE INDEX`, que segue sozinho.
+    /// The steps without SQL are the `CREATE INDEX`'s own, which carries on by itself.
     private func remarks(_ story: IndexBuildStory) -> [Int: String] {
         var out = [Int: String]()
         for (step, item) in story.script.steps.enumerated() where item.session == "B" && item.sql.isEmpty {

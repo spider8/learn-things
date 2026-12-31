@@ -1,8 +1,8 @@
-/// Os oito modos de trava de tabela, do mais fraco para o mais forte.
+/// The eight table lock modes, from the weakest to the strongest.
 public enum TableLock: Int, CaseIterable, Sendable, Hashable {
     case accessShare, rowShare, rowExclusive, shareUpdateExclusive, share, shareRowExclusive, exclusive, accessExclusive
 
-    /// O nome do `LOCK TABLE` e da documentação.
+    /// The name used by `LOCK TABLE` and the documentation.
     public var name: String {
         switch self {
         case .accessShare: "ACCESS SHARE"
@@ -16,10 +16,10 @@ public enum TableLock: Int, CaseIterable, Sendable, Hashable {
         }
     }
 
-    /// O nome em `pg_locks.mode`: `ACCESS SHARE` é `AccessShareLock`.
+    /// The name in `pg_locks.mode`: `ACCESS SHARE` is `AccessShareLock`.
     public var catalogName: String { name.split(separator: " ").map(\.capitalized).joined() + "Lock" }
 
-    /// A matriz da documentação, linha por linha. É simétrica.
+    /// The matrix from the documentation, row by row. It is symmetric.
     public func conflicts(with other: TableLock) -> Bool {
         let refused: Set<TableLock> = switch self {
         case .accessShare: [.accessExclusive]
@@ -35,7 +35,7 @@ public enum TableLock: Int, CaseIterable, Sendable, Hashable {
     }
 }
 
-/// Os quatro modos de trava de linha, do mais fraco para o mais forte.
+/// The four row lock modes, from the weakest to the strongest.
 public enum RowLock: Int, CaseIterable, Sendable, Hashable {
     case forKeyShare, forShare, forNoKeyUpdate, forUpdate
 
@@ -79,12 +79,13 @@ public enum LockMode: Sendable, Hashable {
     }
 }
 
-/// Quem tem e quem espera cada trava, com a regra do servidor: um pedido entra se não conflita com
-/// nenhum dono de outra sessão nem com ninguém que já espera. Senão, vai para o fim da fila.
+/// Who holds and who waits for each lock, with the server's rule: a request gets in if it conflicts
+/// neither with any holder from another session nor with anyone already waiting. Otherwise, it goes
+/// to the end of the queue.
 ///
-/// Uma linha, uma transação e uma chave de advisory lock também são objetos. Os dois últimos usam os
-/// modos de tabela, como no servidor: o dono de uma transação tem `EXCLUSIVE` nela, e quem a espera
-/// pede `SHARE`.
+/// A row, a transaction, and an advisory lock key are also objects. The last two use the table
+/// modes, as in the server: the owner of a transaction has `EXCLUSIVE` on it, and whoever waits for
+/// it requests `SHARE`.
 public struct LockTable: Sendable, Equatable {
     public struct Claim: Sendable, Hashable, Identifiable {
         public let session: String
@@ -95,25 +96,26 @@ public struct LockTable: Sendable, Equatable {
     public struct Object: Sendable, Equatable, Identifiable {
         public let name: String
         public internal(set) var owners: [Claim] = []
-        /// Na ordem de chegada.
+        /// In arrival order.
         public internal(set) var queue: [Claim] = []
         public var id: String { name }
     }
 
-    /// Na ordem em que foram pedidos; os sem dono nem fila saem.
+    /// In the order they were requested; those with no holder or queue are removed.
     public private(set) var objects: [Object] = []
 
     public init() {}
 
     public func object(_ name: String) -> Object { objects.first { $0.name == name } ?? Object(name: name) }
 
-    /// - Returns: se a trava saiu na hora.
+    /// - Returns: whether the lock was granted right away.
     @discardableResult
     public mutating func request(_ session: String, _ name: String, _ mode: LockMode) -> Bool {
         var object = object(name)
         let claim = Claim(session: session, mode: mode)
         guard !object.owners.contains(claim) else { return true }
-        // Quem já tem uma trava que barra alguém da fila entra na frente dele: esperá-lo seria um impasse.
+        // Whoever already holds a lock that blocks someone in the queue goes in ahead of them:
+        // waiting for them would be a deadlock.
         let mine = object.owners.filter { $0.session == session }
         let place = object.queue.firstIndex { waiting in mine.contains { $0.mode.conflicts(with: waiting.mode) } } ?? object.queue.count
         let ahead = object.queue[..<place]
@@ -123,18 +125,18 @@ public struct LockTable: Sendable, Equatable {
         return granted
     }
 
-    /// O fim da transação: a sessão solta tudo o que tem e sai das filas.
-    /// - Returns: quem conseguiu a trava por isso.
+    /// The end of the transaction: the session releases everything it holds and leaves the queues.
+    /// - Returns: who got the lock because of it.
     @discardableResult
     public mutating func release(_ session: String) -> [String] { leave(session, owned: true) }
 
-    /// Um comando que desiste de esperar, por `lock_timeout` ou por um cancelamento.
+    /// A statement that gives up waiting, because of `lock_timeout` or a cancellation.
     @discardableResult
     public mutating func giveUp(_ session: String) -> [String] { leave(session, owned: false) }
 
-    /// O mesmo que o `pg_blocking_pids`: os donos em conflito e quem está na frente na fila. Numa linha
-    /// com vários donos, o servidor espera um de cada vez, e só o primeiro da fila espera por eles: os
-    /// seguintes esperam por quem está na frente.
+    /// The same as `pg_blocking_pids`: the conflicting holders and whoever is ahead in the queue.
+    /// On a row with several holders, the server waits for one at a time, and only the first in the
+    /// queue waits for them: the following ones wait for whoever is ahead.
     public func blockers(of session: String) -> [String] {
         for object in objects {
             guard let place = object.queue.firstIndex(where: { $0.session == session }) else { continue }
@@ -147,7 +149,7 @@ public struct LockTable: Sendable, Equatable {
         return []
     }
 
-    /// O ciclo de esperas que passa pela sessão, o que o detector de deadlocks procura.
+    /// The cycle of waits that goes through the session, what the deadlock detector looks for.
     public func deadlock(of session: String) -> [String]? {
         func follow(_ path: [String]) -> [String]? {
             for next in blockers(of: path[path.count - 1]) {
@@ -196,17 +198,20 @@ public struct LockTable: Sendable, Equatable {
     }
 }
 
-/// Uma troca entre sessões, comando a comando. Quem espera por quem não se escreve: sai da `LockTable`.
+/// An exchange between sessions, statement by statement. Who waits for whom is not written down: it
+/// comes from the `LockTable`.
 public struct LockScript: Sendable {
     public enum Action: Sendable {
-        /// Um comando que não disputa trava nenhuma, ou algo que acontece à sessão enquanto ela espera.
+        /// A statement that contends for no lock, or something that happens to the session while it waits.
         case run
-        /// Pede as travas uma a uma e para na primeira que não sai. - alone: um comando fora de `BEGIN`: o
-        /// quadro ainda o mostra com a trava no passo em que ela sai, e no seguinte ele já terminou.
+        /// Requests the locks one by one and stops at the first that isn't granted. - alone: a
+        /// statement outside `BEGIN`: the frame still shows it with the lock at the step where it
+        /// gets it, and at the next one it has already finished.
         case request([(object: String, mode: LockMode)], alone: Bool = false)
-        /// `COMMIT` ou `ROLLBACK`.
+        /// `COMMIT` or `ROLLBACK`.
         case end
-        /// Desiste de esperar, com o SQLSTATE do erro. - aborts: a transação cai junto e solta o que tinha.
+        /// Gives up waiting, with the SQLSTATE of the error. - aborts: the transaction goes down
+        /// with it and releases what it held.
         case fail(String, aborts: Bool)
     }
 
@@ -222,14 +227,14 @@ public struct LockScript: Sendable {
         }
     }
 
-    /// O que se vê depois de um passo.
+    /// What is seen after a step.
     public struct Moment: Sendable {
         public let table: LockTable
-        /// Quem espera e desde que passo.
+        /// Who is waiting and since which step.
         public let waiting: [String: Int]
-        /// Quem tem uma transação aberta.
+        /// Who has an open transaction.
         public let open: Set<String>
-        /// Quem saiu da espera neste passo.
+        /// Who stopped waiting at this step.
         public let woken: [String]
     }
 
@@ -237,19 +242,19 @@ public struct LockScript: Sendable {
     public let steps: [Step]
     public let moments: [Moment]
 
-    /// Para uma história cujos momentos já vêm prontos.
+    /// For a story whose moments come ready-made.
     init(sessions: [String], _ steps: [Step], moments: [Moment]) {
         self.sessions = sessions
         self.steps = steps
         self.moments = moments
     }
 
-    /// Uma sessão que espera não manda comandos: o passo dela só pode ser uma desistência.
+    /// A waiting session sends no statements: its step can only be giving up.
     public init(sessions: [String], _ steps: [Step]) {
         self.sessions = sessions
         self.steps = steps
         var table = LockTable(), waiting: [String: Int] = [:], open: Set<String> = [], moments: [Moment] = []
-        /// O que falta pedir a quem parou no meio de um comando.
+        /// What remains to be requested by whoever stopped in the middle of a statement.
         var rest: [String: [(object: String, mode: LockMode)]] = [:]
         var alone: Set<String> = []
         func ask(_ session: String, _ wanted: [(object: String, mode: LockMode)], at index: Int) {

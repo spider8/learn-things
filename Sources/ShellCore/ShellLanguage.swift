@@ -2,8 +2,8 @@ import CodeCore
 import Foundation
 import LearnCore
 
-/// O curso de Shell para o motor comum: scripts `.sh`, testes num `tests.json` que roda o script
-/// inteiro, o realce, o glossário das reclamações do bash e os avisos do ShellCheck.
+/// The Shell course for the common engine: `.sh` scripts, tests in a `tests.json` that runs the
+/// whole script, the highlighting, the glossary of bash complaints and the ShellCheck warnings.
 public struct ShellLanguage: CodeLanguage {
     public init() {}
 
@@ -18,7 +18,7 @@ public struct ShellLanguage: CodeLanguage {
 
     public var codeTags: Set<String> { ["bash", "sh"] }
 
-    /// O nome do script de um exemplo na pasta da rodada, e nas mensagens do bash.
+    /// The name of an example's script in the run folder, and in bash messages.
     public var exampleFile: String { "example.sh" }
 
     public func highlight(_ code: String) -> [HighlightSpan] { Highlighter.shell(code) }
@@ -54,12 +54,12 @@ public struct ShellLanguage: CodeLanguage {
         diagnostic.code.flatMap { URL(string: "https://www.shellcheck.net/wiki/\($0)") }
     }
 
-    /// O bash vem com o macOS: sempre existe. A procura só lê a versão dele e acha o ShellCheck.
+    /// Bash comes with macOS: it always exists. The search only reads its version and finds ShellCheck.
     public func findToolchain() async -> ToolchainSearch { .found(await ShellToolchain.detect()) }
 
-    // MARK: Testes
+    // MARK: Tests
 
-    /// Cada teste do `tests.json` é uma execução do script: um nome e o que entra e sai.
+    /// Each test in `tests.json` is one run of the script: a name and what goes in and out.
     public static func parseTests(_ json: String) throws -> [TestCase] {
         struct Named: Decodable { let name: String }
         let data = Data(json.utf8)
@@ -68,13 +68,13 @@ public struct ShellLanguage: CodeLanguage {
         return zip(names, programs).map { TestCase(title: $0.name, program: $1) }
     }
 
-    // MARK: Exemplos
+    // MARK: Examples
 
-    /// Um bloco de código de capítulo: `bash` roda, `bash,falha` termina com código diferente de
-    /// 0 de propósito, `bash,erro:trecho` precisa escrever o trecho na saída de erro,
-    /// `bash,rastro:trecho` escreve lá o rastro do `set -x`, que não é erro, e
-    /// `bash,ignore` e as outras linguagens só aparecem. Linhas que começam com `#| ` rodam mas não
-    /// aparecem: preparam a pasta (um arquivo, uma variável) sem distrair do que o exemplo mostra.
+    /// A chapter code block: `bash` runs, `bash,falha` exits with a nonzero code on purpose,
+    /// `bash,erro:trecho` must write the snippet to standard error, `bash,rastro:trecho` writes the
+    /// `set -x` trace there, which isn't an error, and `bash,ignore` and other languages are only
+    /// shown. Lines starting with `#| ` run but aren't shown: they set up the folder (a file, a
+    /// variable) without distracting from what the example shows.
     public func example(info: String, body: String) -> CodeExample {
         let tags = CodeExample.tags(info)
         let lower = tags.map { $0.lowercased() }
@@ -88,8 +88,8 @@ public struct ShellLanguage: CodeLanguage {
             let trimmed = line.drop { $0 == " " || $0 == "\t" }
             return trimmed == "#|" ? "" : String(trimmed.dropFirst(3))
         }.joined(separator: "\n") + "\n"
-        // As etapas saem do código que roda (o preâmbulo leva as linhas escondidas), mas só
-        // quando o pipeline em si aparece na página.
+        // The stages come from the code that runs (the preamble carries the hidden lines), but only
+        // when the pipeline itself appears on the page.
         var pipeline: PipelineTrace?
         if mode == .run, let trace = PipelineTrace.find(in: source), PipelineTrace.find(in: display)?.stages == trace.stages {
             pipeline = trace
@@ -112,8 +112,8 @@ public struct ShellLanguage: CodeLanguage {
         return trimmed == "#|" || trimmed.hasPrefix("#| ")
     }
 
-    /// As mensagens do bash vistas como estão no bloco: a linha conta só as linhas visíveis, e o
-    /// trecho apontado sai do código que aparece.
+    /// The bash messages as seen in the block: the line counts only the visible lines, and the
+    /// pointed-at snippet comes from the code that is shown.
     static func localize(_ outcome: RunOutcome, of example: CodeExample) -> RunOutcome {
         let shownLine = example.shownLine
         guard !shownLine.isEmpty else { return outcome }

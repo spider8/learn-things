@@ -34,7 +34,7 @@ public enum TCPCourse {
         return [CoursePlace(route: Route.overview.key, title: language.t("Overview", "Visão geral"))] + parts + tools
     }
 
-    /// Os checkpoints não voltam na revisão: cada um leva horas.
+    /// Checkpoints do not come back in review: each one takes hours.
     static func items(_ language: AppLanguage) -> [StudyItem] {
         let resources = StackSources.resourceDirectory
         return Part.allCases.flatMap { (try? CheckpointBook.items(from: resources, part: $0, language: language)) ?? [] }
@@ -106,7 +106,7 @@ final class TCPHost: CourseHost {
         }
     }
 
-    /// Os checkpoints levam horas: não voltam na revisão.
+    /// Checkpoints take hours: they don't come back in review.
     func review(item: String, run: ReviewRun) {}
 
     func helpItems() -> [HelpItem] {

@@ -1,7 +1,7 @@
 import Foundation
 
-/// Um tipo, como foi escrito ou como dá para deduzir. Os casos de baixo só são calculados quando
-/// alguém pergunta: a maior parte do arquivo não interessa ao ponto que o aluno digitou.
+/// A type, as written or as it can be inferred. The cases below are only computed when someone
+/// asks: most of the file doesn't matter to the point the learner typed.
 indirect enum TSType: Sendable {
     case named(String, [TSType])
     case object([TSMember], index: TSType?)
@@ -9,20 +9,20 @@ indirect enum TSType: Sendable {
     case union([TSType])
     case intersection([TSType])
     case tuple([TSType])
-    /// `typeof X`, e também a própria classe usada como valor.
+    /// `typeof X`, and also the class itself used as a value.
     case typeOf(String)
     case unknown
 
-    /// O valor de uma expressão, entre dois símbolos de um arquivo. O arquivo é um número, e não o
-    /// objeto, que guarda estes tipos e se prenderia a si mesmo.
+    /// The value of an expression, between two symbols of a file. The file is a number, and not the
+    /// object, which keeps these types and would hold on to itself.
     case value(file: Int, Range<Int>)
-    /// O que uma função sem anotação devolve; o índice é o do começo do corpo.
+    /// What a function without an annotation returns; the index is that of the start of the body.
     case returned(file: Int, body: Int)
-    /// O que um laço `for…of` entrega.
+    /// What a `for…of` loop hands out.
     case element(TSType)
     case member(TSType, String)
     case item(TSType, Int)
-    /// O parâmetro sem anotação de uma função passada a uma chamada: `itens.map(x => …)`.
+    /// The unannotated parameter of a function passed to a call: `itens.map(x => …)`.
     case argument(file: Int, arrow: Int, parameter: Int)
 
     static let string = TSType.named("string", [])
@@ -30,7 +30,7 @@ indirect enum TSType: Sendable {
     static let boolean = TSType.named("boolean", [])
     static func array(_ t: TSType) -> TSType { .named("Array", [t]) }
 
-    /// Troca os parâmetros de tipo pelos argumentos: o `T` de `Array<T>` por `Token`.
+    /// Replaces the type parameters with the arguments: the `T` of `Array<T>` with `Token`.
     func replacing(_ map: [String: TSType]) -> TSType {
         if map.isEmpty { return self }
         return switch self {
@@ -47,7 +47,7 @@ indirect enum TSType: Sendable {
         }
     }
 
-    /// O tipo escrito numa assinatura; nil quando não cabe ou não se sabe.
+    /// The type written in a signature; nil when it doesn't fit or isn't known.
     var written: String? {
         func list(_ types: [TSType], _ separator: String) -> String? {
             let parts = types.compactMap(\.written)
@@ -77,7 +77,7 @@ struct TSFunction: Sendable {
     var result: TSType
 
     func replacing(_ map: [String: TSType]) -> TSFunction {
-        // O parâmetro da própria função esconde o de fora com o mesmo nome.
+        // The function's own parameter hides the outer one with the same name.
         let map = map.filter { !typeParameters.contains($0.key) }
         return TSFunction(
             typeParameters: typeParameters,
@@ -93,16 +93,16 @@ struct TSMember: Sendable {
     var isMethod = false
     var isStatic = false
     var isPrivate = false
-    /// Um nome entre aspas (`'margin-top'`), que não se alcança com o ponto.
+    /// A name in quotes (`'margin-top'`), which the dot can't reach.
     var isQuoted = false
-    /// A assinatura, como está no código e sem os modificadores.
+    /// The signature, as in the code and without the modifiers.
     var signature: String
     var doc = ""
 
     func replacing(_ map: [String: TSType]) -> TSMember {
         var copy = self
         copy.type = type.replacing(map)
-        // Na assinatura também: `push(...items: Token[])` diz mais que `push(...items: T[])`.
+        // In the signature too: `push(...items: Token[])` says more than `push(...items: T[])`.
         for (name, type) in map {
             guard let written = type.written ?? (signature.contains(name) ? "any" : nil) else { continue }
             let simple = written.allSatisfy { $0.isLetter || $0.isNumber || $0 == "_" }
@@ -114,24 +114,24 @@ struct TSMember: Sendable {
     }
 }
 
-/// Uma classe, uma interface ou um `type`.
+/// A class, an interface or a `type`.
 struct TSDeclaration: Sendable {
     var parameters: [String]
     var parents: [TSType] = []
     var members: [TSMember] = []
     var index: TSType?
-    /// O que está à direita de um `type X = …`.
+    /// What is on the right of a `type X = …`.
     var alias: TSType?
     var isClass = false
     var signature: String
     var doc = ""
 }
 
-/// Um nome que vale num trecho do arquivo: uma variável, um parâmetro, uma função.
+/// A name that holds in a stretch of the file: a variable, a parameter, a function.
 struct TSBinding: Sendable {
     let name: String
     let type: TSType
-    /// Os símbolos entre os quais o nome existe.
+    /// The symbols between which the name exists.
     let scope: Range<Int>
     let declaredAt: Int
     let isFunction: Bool

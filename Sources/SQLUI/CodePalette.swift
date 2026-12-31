@@ -25,14 +25,14 @@ enum CodePalette {
         case .punctuation: NSColor(TokenPalette.punctuation)
         case .identifier: NSColor(Theme.text)
         case .parameter: NSColor(TokenPalette.number)
-        // Papéis de outras linguagens: o realce de SQL não os produz.
+        // Roles of other languages: the SQL highlighter doesn't produce them.
         default: text
         }
     }
 
     static let text = NSColor(Theme.text)
 
-    /// SQL colorido para mostrar fora do editor (soluções, exemplos só de leitura).
+    /// Colored SQL to show outside the editor (solutions, read-only examples).
     static func attributed(_ code: String, size: CGFloat = 12) -> AttributedString {
         editor.attributed(code, spans: SQLHighlighter.highlight(code), size: max(size, Theme.minimumSize))
     }
@@ -44,7 +44,7 @@ extension EditorLanguage {
         highlight: SQLHighlighter.highlight
     )
 
-    /// O rascunho de um exercício aberto: SQL colorido, frase comum sem cor nenhuma.
+    /// The draft of an open exercise: SQL colored, a plain sentence with no color at all.
     static let sqlOrProse = EditorLanguage(editing: sql.editing) {
         SQLText.looksLikeSQL($0) ? SQLHighlighter.highlight($0) : []
     }

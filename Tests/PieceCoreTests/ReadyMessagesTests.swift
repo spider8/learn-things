@@ -3,7 +3,7 @@ import Testing
 @testable import PieceCore
 import LearnCore
 
-/// Toda mensagem que uma função pronta lança, lida do código dela, tem versão em português.
+/// Every message a ready-made function throws, read from its code, has a Portuguese version.
 struct ReadyMessagesTests {
     @Test(arguments: ["database/js/kernel.ts", "database/js/pieces.ts", "database/js/query.ts", "database/js/closer.ts", "database/js/alter.ts", "tcp/js/http.ts"])
     func everyMessageHasPortuguese(file: String) throws {
@@ -36,7 +36,7 @@ struct ReadyMessagesTests {
         #expect(EngineErrors.text("RangeError: Out of bounds access", in: .en) == "RangeError: Out of bounds access")
     }
 
-    /// `'a ' + x + ' b'` e `` `a ${x} b` `` como saem com um valor no lugar de cada expressão.
+    /// `'a ' + x + ' b'` and `` `a ${x} b` `` as they come out with a value in place of each expression.
     private static func sample(_ expression: String) -> String {
         if expression.hasPrefix("`") {
             return String(expression.dropFirst().dropLast()).replacingOccurrences(of: #"\$\{[^}]*\}"#, with: "7", options: .regularExpression)

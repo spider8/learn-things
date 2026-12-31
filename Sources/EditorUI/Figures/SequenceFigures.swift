@@ -3,7 +3,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-// Parte 1, primeira leitura: como o UTF-8 corta um número em bytes, e as quatro contagens de um caractere.
+// Part 1, first reading: how UTF-8 cuts a number into bytes, and the four counts of a character.
 
 enum SequenceFigure: String, FigureGroup {
     case utf8Bits = "utf8-bits", oneCharacterCounts = "one-character-counts"
@@ -16,12 +16,12 @@ enum SequenceFigure: String, FigureGroup {
     }
 }
 
-/// A cor de cada pedaço, na ordem em que aparece.
+/// The color of each piece, in the order it appears.
 private let pieceTints = [FigureInk.motion, FigureInk.added, FigureInk.count, FigureInk.object, FigureInk.action]
 
 // MARK: - utf8-bits
 
-/// O número do caractere em bits, cortado em grupos, e cada grupo descendo para o byte dele.
+/// The character's number in bits, cut into groups, and each group going down to its byte.
 private struct Utf8BitsFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -103,7 +103,7 @@ private struct Utf8BitsFigure: View {
     }
 }
 
-/// A faixa que liga um trecho da fileira de cima ao lugar dele na de baixo.
+/// The band that links a stretch of the top row to its place in the bottom one.
 private struct Ribbon: Shape {
     let top: ClosedRange<CGFloat>, bottom: ClosedRange<CGFloat>
 
@@ -121,7 +121,8 @@ private struct Ribbon: Shape {
 
 // MARK: - one-character-counts
 
-/// Um desenho da tela e as quatro contagens dele, alinhadas: cada code point em cima das unidades e dos bytes que o formam.
+/// One drawing on screen and its four counts, aligned: each code point above the units and bytes
+/// that form it.
 private struct OneCharacterCountsFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -139,7 +140,7 @@ private struct OneCharacterCountsFigure: View {
                         sample = i
                         column = min(1, CharacterCounts(Self.samples[i]).units.count - 1)
                     } label: {
-                        // Os dois ç têm o mesmo desenho: o segundo mostra os dois code points dele.
+                        // The two ç look the same: the second shows its two code points.
                         Text(i == 1 ? "c + ¸" : Self.samples[i])
                             .font(.system(size: (i == 1 ? 15 : 19) * scale.figureScale))
                             .fixedSize()
@@ -179,7 +180,7 @@ private struct OneCharacterCountsFigure: View {
                 HStack(spacing: 0) {
                     ForEach(counts.points.indices, id: \.self) { i in
                         cell(width: unit * CGFloat(sizes[i]), tint: pieceTints[i % pieceTints.count], lit: false) {
-                            // A largura curta não cabe o `U+` e os números numa linha só.
+                            // The narrow width can't fit `U+` and the numbers on one line.
                             Text(verbatim: "U+" + hex(counts.points[i].value, 4).uppercased()).font(font(11)).minimumScaleFactor(0.8).lineLimit(1)
                         }
                     }

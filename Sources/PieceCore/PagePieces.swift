@@ -3,13 +3,13 @@ import JavaScriptCore
 import LearnCore
 
 public extension PieceRunner {
-    /// Os arquivos do aluno embrulhados e a troca das peças pelo nome, num script só, para uma
-    /// página do WebKit que já rodou `scripts` (as referências compiladas). Antes de ir para a
-    /// página, cada arquivo roda num contexto do JavaScriptCore com prazo: um que lança exceção ou
-    /// não termina de carregar volta como erro, e a página usa a referência. Um `class` ou
-    /// `function` do topo é uma variável global, e a atribuição alcança quem a chama por nome.
-    /// Na página cada laço do aluno tem o prazo do `LoopGuard`; aqui quem corta é o `loadLimit`.
-    /// Depois do script, `__pieces` tem as peças em uso. Só na fila do rodador.
+    /// The learner's files wrapped and the pieces swapped by name, in a single script, for a WebKit
+    /// page that has already run `scripts` (the compiled references). Before going to the page,
+    /// each file runs in a JavaScriptCore context with a time limit: one that throws or doesn't
+    /// finish loading comes back as an error, and the page uses the reference. A top-level `class`
+    /// or `function` is a global variable, and the assignment reaches whoever calls it by name. On
+    /// the page each of the learner's loops has the `LoopGuard` time limit; here `loadLimit` does
+    /// the cutting. After the script, `__pieces` has the pieces in use. Only on the runner's queue.
     func pageScript(installing mine: [MinePiece], after scripts: [String], loadLimit: TimeInterval,
                     language: AppLanguage) -> Result<String, CompileError> {
         let names: [String]
@@ -53,7 +53,7 @@ public extension PieceRunner {
         return .success(out.joined(separator: "\n"))
     }
 
-    /// Um texto como literal de JavaScript que pode ir dentro de um `<script>`.
+    /// A text as a JavaScript literal that can go inside a `<script>`.
     static func jsString(_ text: String) -> String {
         let data = try? JSONSerialization.data(withJSONObject: [text], options: [])
         let array = data.flatMap { String(data: $0, encoding: .utf8) } ?? "[\"\"]"

@@ -3,15 +3,15 @@ import Testing
 @testable import ParsersCore
 import LearnCore
 
-// Os dois idiomas têm o mesmo curso: mesmos capítulos, blocos, exercícios e testes, e nenhum
-// trecho de um idioma esquecido no outro.
+// Both languages have the same course: same chapters, blocks, exercises and tests, and no passage
+// in one language forgotten in the other.
 
 private func json(_ language: AppLanguage, _ file: String) throws -> [String: Any] {
     let data = try Data(contentsOf: ResourceLocator.directory(for: language).appendingPathComponent(file))
     return try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
 }
 
-/// O esqueleto de um capítulo: tipo e identificadores de cada bloco, na ordem.
+/// A chapter's skeleton: the type and identifiers of each block, in order.
 private func skeleton(_ chapter: [String: Any]) -> [String] {
     let blocks = chapter["blocks"] as? [[String: Any]] ?? []
     return blocks.map { block in
@@ -45,7 +45,7 @@ private func skeleton(_ chapter: [String: Any]) -> [String] {
         #expect(a.links.map(\.url) == b.links.map(\.url), "\(a.id)")
         #expect(a.examples.map(\.input) == b.examples.map(\.input), "\(a.id)")
         #expect(a.examples.map { $0.note == nil } == b.examples.map { $0.note == nil }, "\(a.id)")
-        // As entradas podem ter textos traduzidos (print "médio" e print "medium"); o resto é igual.
+        // Inputs may have translated text (print "médio" and print "medium"); the rest is the same.
         #expect(a.tests.count == b.tests.count, "\(a.id)")
         #expect(a.tests.map(\.reject) == b.tests.map(\.reject), "\(a.id)")
         #expect(a.tests.map(\.pos) == b.tests.map(\.pos), "\(a.id)")
@@ -59,7 +59,7 @@ private func skeleton(_ chapter: [String: Any]) -> [String] {
     #expect(en.mistakes.count == pt.mistakes.count)
     #expect(en.pick.count == pt.pick.count)
     #expect(en.tokenStream.count == pt.tokenStream.count)
-    // A Biblioteca aponta linhas do scanner.ts: os dois arquivos precisam ter as mesmas linhas.
+    // The Library points to lines of scanner.ts: both files need to have the same lines.
     for file in ["scanner.ts", "scanner.d.ts"] {
         let lines = try AppLanguage.allCases.map { language in
             try String(contentsOf: ResourceLocator.directory(for: language).appendingPathComponent(file), encoding: .utf8)
@@ -75,7 +75,7 @@ private func skeleton(_ chapter: [String: Any]) -> [String] {
     #expect(en.summaryTable.head.count == pt.summaryTable.head.count)
     #expect(en.summaryTable.rows.map(\.count) == pt.summaryTable.rows.map(\.count))
     #expect(en.summaryTable.rows.allSatisfy { $0.count == en.summaryTable.head.count })
-    // A primeira coluna é o nome dos métodos, igual nos dois idiomas.
+    // The first column is the method names, the same in both languages.
     #expect(en.summaryTable.rows.map(\.first) == pt.summaryTable.rows.map(\.first))
     #expect(en.tokenStreamHead.count == 3 && pt.tokenStreamHead.count == 3)
     #expect(en.tokenStreamHead.prefix(2) == pt.tokenStreamHead.prefix(2))
@@ -90,7 +90,7 @@ private func shape(_ t: GuideTree?) -> [String] {
 @Test func demosHaveTheSameShapeInBothLanguages() throws {
     let en = try DemoContent.load(from: ResourceLocator.directory(for: .en))
     let pt = try DemoContent.load(from: ResourceLocator.directory(for: .pt))
-    // Os ids são os das regiões do mapa em GrammarClassesDemo, da de fora para a de dentro.
+    // The ids are those of the map regions in GrammarClassesDemo, from the outermost to the innermost.
     let classIDs = ["cfg", "unamb", "lr1", "lalr", "slr", "lr0", "ll1"]
     #expect(en.grammarClasses.classes.map(\.id) == classIDs)
     #expect(pt.grammarClasses.classes.map(\.id) == classIDs)
@@ -106,20 +106,20 @@ private func shape(_ t: GuideTree?) -> [String] {
     }
 }
 
-// MARK: Texto esquecido no outro idioma
+// MARK: Text forgotten in the other language
 
-/// Tudo o que o curso lê de `Resources/parsers/<idioma>/` em JSON.
+/// Everything the course reads from `Resources/parsers/<idioma>/` as JSON.
 private let contentFiles = ["guide.json", "exercises.json", "library.json", "library-page.json", "demos.json"]
 
-/// Palavras que só existem em português (ou acentos que o inglês não usa).
+/// Words that exist only in Portuguese (or accents English doesn't use).
 private let portuguese = try! NSRegularExpression(
     pattern: #"[ãõçâêôÃÕÇÂÊÔ]|\b(não|é|são|está|então|também|você|uma|para|com|sem|quando|cada|regra|entrada|saída|árvore|esperava|encontrou|depois|isso|essa|esse|aqui|ainda|já|só|pelo|pela|número|função|laço|exercício|capítulo|dica)\b"#,
     options: [.caseInsensitive]
 )
-/// Palavras comuns que não existem em português.
+/// Common words that don't exist in Portuguese.
 private let english = try! NSRegularExpression(pattern: #"\b(the|which|you|your|when|with|returns|should|would|there|their)\b"#)
 
-/// Texto corrido de um valor JSON: sem SVG, sem marcação e sem código, que tem nomes próprios.
+/// Running text from a JSON value: no SVG, no markup and no code, which has proper names.
 private func prose(_ value: Any, path: String = "", into out: inout [(String, String)]) {
     switch value {
     case let dict as [String: Any]:
@@ -147,7 +147,7 @@ private func leftovers(_ language: AppLanguage, matching pattern: NSRegularExpre
     for file in contentFiles {
         var texts: [(String, String)] = []
         prose(try json(language, file), into: &texts)
-        // Títulos das fontes citadas ficam no idioma original.
+        // Titles of cited sources stay in the original language.
         for (path, text) in texts where !(path.contains("/items[") && path.hasSuffix("/title")) {
             for match in pattern.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
                 let word = String(text[Range(match.range, in: text)!])
@@ -161,8 +161,8 @@ private func leftovers(_ language: AppLanguage, matching pattern: NSRegularExpre
 }
 
 @Test func englishContentHasNoPortugueseLeft() throws {
-    // "façade" é a palavra inglesa (as árvores red-green do Roslyn); "é" aparece como o
-    // caractere que um escape é produz no exercício de JSON.
+    // "façade" is the English word (Roslyn's red-green trees); "é" shows up as the character that
+    // an é escape produces in the JSON exercise.
     let found = try leftovers(.en, matching: portuguese, allowed: ["ç", "é"])
     #expect(found.isEmpty, "\(found.prefix(10).joined(separator: "\n"))")
 }
@@ -172,8 +172,8 @@ private func leftovers(_ language: AppLanguage, matching pattern: NSRegularExpre
     #expect(found.isEmpty, "\(found.prefix(10).joined(separator: "\n"))")
 }
 
-/// Todo texto de um valor JSON, código e dados de teste incluídos. Ids e âncoras ficam
-/// de fora: são os mesmos nos dois idiomas, porque as rotas e o progresso usam eles.
+/// All the text in a JSON value, code and test data included. Ids and anchors are left out: they
+/// are the same in both languages, because routes and progress use them.
 private func allStrings(_ value: Any, path: String = "", into out: inout [(String, String)]) {
     switch value {
     case let dict as [String: Any]:
@@ -188,8 +188,8 @@ private func allStrings(_ value: Any, path: String = "", into out: inout [(Strin
 }
 
 @Test func englishCodeAndTestDataHaveNoPortuguese() throws {
-    // O teste acima pula código e entradas de teste; aqui entram eles, contra os nomes
-    // em português que os exemplos costumavam usar.
+    // The test above skips code and test inputs; here they are included, against the Portuguese
+    // names the examples used to use.
     let names = try NSRegularExpression(
         pattern: #"\b(não|esperava|nome|idade|soma|valor|pessoas|apelido|cidade|ola|olá|mundo|fim|linha|coluna|resultado|exemplo|comentário)\b"#,
         options: [.caseInsensitive]
@@ -199,7 +199,7 @@ private func allStrings(_ value: Any, path: String = "", into out: inout [(Strin
         var texts: [(String, String)] = []
         allStrings(try json(.en, file), into: &texts)
         for (path, whole) in texts {
-            // O id de um capítulo é o mesmo nos dois idiomas, e um deles é "mundo-real".
+            // A chapter's id is the same in both languages, and one of them is "mundo-real".
             let text = whole.replacing(/parsers:\/\/chapter\/[a-z0-9-]+/, with: "")
             guard names.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil else { continue }
             found.append("\(file)\(path): \(text.prefix(80))")
@@ -218,7 +218,7 @@ private func allStrings(_ value: Any, path: String = "", into out: inout [(Strin
     }
 }
 
-// MARK: Mensagens do runtime
+// MARK: Runtime messages
 
 private func firstOutcome(_ code: String, exercise id: String, test: Int = 0, language: AppLanguage) async throws -> TestOutcome {
     let book = try ExerciseBook.load(from: ResourceLocator.directory(for: language))
@@ -233,7 +233,7 @@ private func firstOutcome(_ code: String, exercise id: String, test: Int = 0, la
 
 @Test(arguments: AppLanguage.allCases)
 func scannerErrorsSpeakTheSelectedLanguage(_ language: AppLanguage) async throws {
-    // "12:30" com um parser que exige "-" no lugar de ":".
+    // "12:30" with a parser that requires "-" in place of ":".
     let code = "function parse(src: string) { const s = new Scanner(src); s.expect(/[0-9]+/); s.expect('-'); }"
     let outcome = try await firstOutcome(code, exercise: "hora", language: language)
     let message = try #require(outcome.error?.message)

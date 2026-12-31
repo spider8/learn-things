@@ -3,7 +3,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// O coletor de lixo: o que ele alcança, e quando ele roda.
+/// The garbage collector: what it reaches, and when it runs.
 enum RuntimeFigures: String, FigureGroup {
     case gcMarkSweep = "gc-mark-sweep"
     case gcPacing = "gc-pacing"
@@ -16,7 +16,7 @@ enum RuntimeFigures: String, FigureGroup {
     }
 }
 
-// MARK: Marcar e varrer
+// MARK: Mark and sweep
 
 private struct MarkSweepFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -47,7 +47,7 @@ private struct MarkSweepSteps: View {
     @Environment(\.textScale) private var scale
     let sketch: HeapSketch
 
-    /// O centro de cada objeto, em frações do desenho.
+    /// The center of each object, in fractions of the drawing.
     private static let places: [CGPoint] = [
         .init(x: 0.33, y: 0.24), .init(x: 0.49, y: 0.09), .init(x: 0.65, y: 0.24), .init(x: 0.49, y: 0.4),
         .init(x: 0.33, y: 0.76), .init(x: 0.49, y: 0.64), .init(x: 0.49, y: 0.92),
@@ -100,7 +100,7 @@ private struct MarkSweepSteps: View {
 
     private func point(_ place: CGPoint, _ size: CGSize) -> CGPoint { CGPoint(x: place.x * size.width, y: place.y * size.height) }
 
-    /// Duas setas entre os mesmos objetos andam lado a lado.
+    /// Two arrows between the same objects run side by side.
     private func twin(_ edge: (from: Int, to: Int)) -> Bool { sketch.edges.contains { $0.from == edge.to && $0.to == edge.from } }
 
     private func circleEdge(_ center: CGPoint, _ side: CGFloat, toward other: CGPoint, shift: CGFloat = 0) -> CGPoint {
@@ -127,7 +127,7 @@ private struct MarkSweepSteps: View {
         .tintedBox(TokenPalette.identifier, lit: !empty, dashed: empty)
     }
 
-    /// Branco, cinza e preto de verdade, no claro e no escuro: são os nomes que o texto usa.
+    /// Actual white, gray and black, in light and dark: they are the names the text uses.
     private func fill(_ color: HeapSketch.Color) -> Color {
         switch color {
         case .white: Color(white: 1)
@@ -218,7 +218,7 @@ private struct MarkSweepSteps: View {
     }
 }
 
-// MARK: O ritmo
+// MARK: The pacing
 
 private struct PacingFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -228,7 +228,7 @@ private struct PacingFigure: View {
     @State private var live = 16
     @State private var limit: Int?
 
-    /// O topo do gráfico, em MB: o alvo de 24 MB vivos com `GOGC` 200.
+    /// The top of the chart, in MB: the target for 24 MB live with `GOGC` 200.
     private static let top = 80.0
 
     var body: some View {
@@ -321,7 +321,7 @@ private struct Line: Shape {
     }
 }
 
-/// O heap sobe do vivo ao alvo, cai de volta ao vivo, e recomeça.
+/// The heap rises from live to target, falls back to live, and starts over.
 private struct Sawtooth: Shape {
     var live: Double
     var target: Double

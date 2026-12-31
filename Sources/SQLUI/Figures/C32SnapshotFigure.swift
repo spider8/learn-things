@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Arquivos que não mudam, listas de arquivos, e o ponteiro que diz qual é a tabela agora.
+/// Files that don't change, lists of files, and the pointer that says which one is the table now.
 struct SnapshotFigure: View {
     @Environment(\.appLanguage) private var lang
     @State private var story = SnapshotTable.Story.life
@@ -43,7 +43,7 @@ private struct SnapshotStage: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     let now: SnapshotTable.Moment
-    /// Quantos arquivos chegam a existir: o quadro já nasce com esse lugar.
+    /// How many files ever exist: the frame is born with room for them.
     let most: Int
     @State private var chosen: Int?
 

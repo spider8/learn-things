@@ -16,7 +16,8 @@ enum CloserCheckpointsFigures: String, FigureGroup {
     }
 }
 
-/// Onde cada coisa mora no bloco 0 do `-shm`, conferido contra o motor em `CloserCheckpointsFigureTests`.
+/// Where each thing lives in block 0 of the `-shm`, checked against the engine in
+/// `CloserCheckpointsFigureTests`.
 enum ShmLayout {
     enum Role: Hashable {
         case format, unused, change, frames, pages, logSum, salts, headerSum
@@ -62,7 +63,7 @@ private func span(_ bytes: Range<Int>) -> String {
     bytes.count == 1 ? "\(bytes.lowerBound)" : "\(bytes.lowerBound)–\(bytes.upperBound - 1)"
 }
 
-/// Os 136 primeiros bytes do bloco 0, cada campo com a largura dos bytes dele.
+/// The first 136 bytes of block 0, each field as wide as its bytes.
 private struct ShmHeaderMap: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -134,7 +135,7 @@ private extension ShmLayout.Role {
         }
     }
 
-    /// O nome escrito na célula; o que não tem nome mostra os números dos bytes.
+    /// The name written in the cell; one without a name shows the byte numbers.
     func name(_ lang: AppLanguage) -> String? {
         switch self {
         case .format, .unused, .lock: nil
@@ -151,14 +152,14 @@ private extension ShmLayout.Role {
     }
 }
 
-/// Campos em linhas de 16 bytes, ou de 8 quando a largura é pouca, com o byte em que cada linha começa.
+/// Fields in rows of 16 bytes, or of 8 when width is short, with the byte where each row starts.
 private struct ByteRows: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     @State private var width: CGFloat = 0
     let fields: [ShmLayout.Field]
 
-    /// A coluna do número da linha.
+    /// The row number column.
     static let offset: CGFloat = 28
 
     var body: some View {
@@ -185,7 +186,7 @@ private struct ByteRows: View {
         let name = field.role.name(lang)
         return ViewThatFits(in: .horizontal) {
             label(name ?? span(field.bytes), color: name == nil ? field.role.tint : Theme.text)
-            // Um byte de trava no painel é mais estreito que o número dele.
+            // A lock byte in the panel is narrower than its number.
             if field.role == .lock {
                 Image(systemName: "lock.fill")
                     .font(Theme.scaled(10.5, scale: scale, maxFactor: 1.4))
@@ -208,7 +209,7 @@ private struct ByteRows: View {
     }
 }
 
-/// O bloco 0 em escala, e os 136 primeiros bytes dele ampliados.
+/// Block 0 to scale, and its first 136 bytes enlarged.
 private struct ShmBlockFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -250,7 +251,7 @@ private struct ShmBlockFigure: View {
     }
 }
 
-/// Do pedaço fino do começo até a largura toda.
+/// From the thin piece at the start to the full width.
 private struct Zoom: Shape {
     let from: CGFloat
 

@@ -3,7 +3,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// A regra dos empréstimos com um contador no lugar da prova.
+/// The borrowing rule with a counter in place of the proof.
 enum InteriorFigures: String, FigureGroup {
     case flag = "refcell-flag"
 
@@ -14,7 +14,7 @@ enum InteriorFigures: String, FigureGroup {
     }
 }
 
-/// Um `RefCell<i32>` e as guardas vivas dele: o que cada chamada responde e a linha que ela vira.
+/// A `RefCell<i32>` and its live guards: what each call answers and the line it becomes.
 nonisolated struct BorrowFlag: Equatable, Sendable {
     enum Kind: Equatable, Sendable { case shared, exclusive }
 
@@ -26,7 +26,7 @@ nonisolated struct BorrowFlag: Equatable, Sendable {
 
     enum Outcome: Equatable, Sendable { case start, lent, released, refused(Kind) }
 
-    /// `try_borrow` devolve `Err`; `borrow` entra em pânico, e o programa acaba ali.
+    /// `try_borrow` returns `Err`; `borrow` panics, and the program ends there.
     let tries: Bool
     private(set) var guards: [Guard] = []
     private(set) var lines = ["let c = RefCell::new(5);"]
@@ -38,12 +38,12 @@ nonisolated struct BorrowFlag: Equatable, Sendable {
 
     init(tries: Bool) { self.tries = tries }
 
-    /// Zero: livre. Positivo: quantos leem. -1: alguém escreve.
+    /// Zero: free. Positive: how many are reading. -1: someone is writing.
     var count: Int { guards.contains { $0.kind == .exclusive } ? -1 : guards.count }
     var stopped: Bool { if case .refused = last { !tries } else { false } }
     var full: Bool { lines.count >= Self.capacity }
 
-    /// A mensagem do pânico, ou o nome do erro de `try_`, para quem pediu `kind` e não conseguiu.
+    /// The panic message, or the name of the `try_` error, for whoever asked for `kind` and didn't get it.
     static func message(_ kind: Kind) -> String { kind == .exclusive ? "RefCell already borrowed" : "RefCell already mutably borrowed" }
     static func error(_ kind: Kind) -> String { kind == .exclusive ? "BorrowMutError" : "BorrowError" }
 
@@ -149,7 +149,7 @@ private struct BorrowFlagFigure: View {
         .links(cell.guards.map { FigureLink($0.name, to: "value", tint: $0.kind == .shared ? RoleInk.shared : RoleInk.exclusive, route: .up) })
     }
 
-    /// Uma parte do `RefCell`, com a largura na proporção dos bytes.
+    /// A part of the `RefCell`, with its width proportional to the bytes.
     private func cellPart(_ name: String, _ value: String, bytes: Int, tint: Color?) -> some View {
         let s = scale.figureScale, shape = RoundedRectangle(cornerRadius: Theme.chipRadius)
         return VStack(spacing: 4) {

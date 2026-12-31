@@ -1,7 +1,8 @@
-/* O que os testes das peças do editor usam: abrir um editor com as peças do teste, fotografar a
-   tela e conferir casos que o Vim rodou. Carrega depois das peças e dos casos, antes dos testes. */
+/* What the tests of the editor pieces use: opening an editor with the test's pieces, taking a
+   snapshot of the screen and checking cases that Vim ran. Loads after the pieces and the cases,
+   before the tests. */
 
-/* Um caso do Vim por extenso. */
+/* A Vim case spelled out. */
 type VimCase = {
   group: string;
   lines: string[];
@@ -12,7 +13,7 @@ type VimCase = {
   register: Register;
 };
 
-/* O que o Vim mostra depois das teclas, e o que os testes comparam. */
+/* What Vim shows after the keys, and what the tests compare. */
 type VimResult = { lines: string[]; cursor: Pos; register: Register };
 
 function vimCases(test: (c: VimCase) => boolean): VimCase[] {
@@ -27,8 +28,8 @@ function vimCases(test: (c: VimCase) => boolean): VimCase[] {
   })).filter(test);
 }
 
-/* Um editor com as peças do teste, sobre as linhas (com o \n final de um arquivo) e com o cursor
-   em `at`. */
+/* An editor with the test's pieces, over the lines (with a file's final \n) and with the cursor at
+   `at`. */
 function openEditor(P: TestPieces, lines: string[], at: Pos = { row: 0, col: 0 }, kind: BufferKind = 'pieces'): Editor {
   const ed = new Editor(lines.join('\n') + '\n', P, kind);
   ed.cursor = at;
@@ -36,7 +37,7 @@ function openEditor(P: TestPieces, lines: string[], at: Pos = { row: 0, col: 0 }
   return ed;
 }
 
-/* A foto que a figura "screen" desenha. */
+/* The snapshot that the "screen" figure draws. */
 function screenOf(ed: Editor | null): unknown {
   return ed ? { lines: ed.lines(), cursor: ed.cursor, mode: ed.mode } : null;
 }
@@ -45,19 +46,19 @@ function resultOf(ed: Editor): VimResult {
   return { lines: ed.lines(), cursor: ed.cursor, register: ed.register ?? { text: '', linewise: false } };
 }
 
-/* Os rótulos dos passos de checkVim, no idioma dos testes. */
+/* The labels of the checkVim steps, in the tests' language. */
 type VimWords = {
-  /* "["um dois"], cursor em 0,3: d2w" */
+  /* "["um dois"], cursor at 0,3: d2w" */
   keys: (c: VimCase) => string;
-  /* O que o Vim deixou: o texto, o cursor e o registrador. */
+  /* What Vim left: the text, the cursor and the register. */
   result: string;
-  /* "47 casos iguais aos do Vim" */
+  /* "47 cases identical to Vim's" */
   all: (n: number) => string;
 };
 
-/* Confere os casos: roda todos em silêncio, e o primeiro que difere do Vim vira dois passos, as
-   teclas com a foto da tela e o resultado comparado. Se todos batem, um passo só conta quantos.
-   Uma exceção da peça aparece no passo do resultado, que é uma conferência. */
+/* Checks the cases: runs them all silently, and the first one that differs from Vim becomes two
+   steps, the keys with the screen snapshot and the compared result. If all match, a single step
+   reports how many. An exception from the piece shows up in the result step, which is a check. */
 function checkVim(t: TestContext, P: TestPieces, cases: VimCase[], words: VimWords, kind: BufferKind = 'pieces'): void {
   for (const c of cases) {
     let ed: Editor | null = null;
@@ -82,7 +83,7 @@ function checkVim(t: TestContext, P: TestPieces, cases: VimCase[], words: VimWor
   t.expect(words.all(cases.length), () => cases.length, cases.length);
 }
 
-/* Lança? Para conferir os erros que uma peça deve dar. */
+/* Does it throw? To check the errors a piece must raise. */
 function throws(action: () => unknown): boolean {
   try {
     action();

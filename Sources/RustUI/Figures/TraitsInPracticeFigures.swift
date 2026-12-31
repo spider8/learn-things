@@ -3,7 +3,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// As figuras de "Traits na prática".
+/// The figures of "Traits in practice".
 enum TraitsInPracticeFigures: String, FigureGroup {
     case orphan = "orphan-rule"
     case operators = "operator-to-method"
@@ -16,9 +16,9 @@ enum TraitsInPracticeFigures: String, FigureGroup {
     }
 }
 
-// MARK: - De quem é a implementação
+// MARK: - Who owns the implementation
 
-/// Quem pode escrever um `impl Trait for Tipo`: o dono da trait ou o dono do tipo.
+/// Who can write an `impl Trait for Tipo`: the owner of the trait or the owner of the type.
 nonisolated struct TraitOwner: Hashable, CaseIterable {
     let ownTrait: Bool
     let ownType: Bool
@@ -126,11 +126,11 @@ private struct OrphanFigure: View {
     }
 }
 
-// MARK: - O operador é um método
+// MARK: - The operator is a method
 
-/// O que cada operador chama, como o recebe e o que o rustc diz de um tipo que não o tem.
+/// What each operator calls, how it receives it, and what rustc says about a type that doesn't have it.
 nonisolated struct OperatorCall: Identifiable {
-    /// Um pedaço da expressão. Os que têm o mesmo `id` nas duas linhas são a mesma coisa.
+    /// A piece of the expression. Those with the same `id` in both lines are the same thing.
     struct Piece: Identifiable {
         let id: String
         let text: String
@@ -195,7 +195,7 @@ private struct OperatorFigure: View {
 
     private func board(_ operation: OperatorCall, _ width: CGFloat) -> some View {
         let s = scale.figureScale
-        // Cada letra de um texto de largura fixa ocupa 0,602 do corpo.
+        // Each letter of a fixed-width text takes up 0.602 of the font size.
         let size = min(20, width / s / (CGFloat(operation.call.count) * 0.602 + 1)), letter = size * 0.602 * s
         func places(_ pieces: [OperatorCall.Piece]) -> [(piece: OperatorCall.Piece, x: CGFloat)] {
             var x = (width - CGFloat(pieces.reduce(0) { $0 + $1.text.count }) * letter) / 2

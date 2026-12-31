@@ -3,8 +3,8 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Roda o código do editor num cenário (o banco original ou o de um teste), dentro de uma
-/// transação desfeita no final, e mostra a saída de cada comando e o plano da última consulta.
+/// Runs the editor code in a scenario (the original database or a test's), inside a transaction
+/// rolled back at the end, and shows each command's output and the last query's plan.
 struct TryItView: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale

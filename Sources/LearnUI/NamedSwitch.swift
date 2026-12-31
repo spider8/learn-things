@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// A chave do macOS desenha o rótulo ao lado e o deixa fora do controle: o leitor de tela diz só "chave,
-/// desligada". Esta leva o rótulo para dentro.
+/// The macOS switch draws the label beside it and leaves it out of the control: the screen reader
+/// just says "switch, off". This one brings the label inside.
 package struct NamedSwitchStyle: ToggleStyle {
     package func makeBody(configuration: Configuration) -> some View {
         Toggle(configuration)

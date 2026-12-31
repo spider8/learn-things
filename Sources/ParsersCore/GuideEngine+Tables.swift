@@ -1,16 +1,16 @@
 import LearnCore
 
-/// As tabelas SLR(1) de uma gramática qualquer, com os conflitos: numa célula disputada,
-/// `action` traz a primeira ação e `conflicts` as outras.
+/// The SLR(1) tables of any grammar, with conflicts: in a contested cell, `action` holds the first
+/// action and `conflicts` the others.
 public struct ParserTables: Decodable, Sendable {
     public struct Conflict: Decodable, Sendable, Hashable {
         public let state: Int
         public let term: String
-        /// A ação que ficou de fora da célula.
+        /// The action left out of the cell.
         public let b: LRAction
     }
 
-    /// A regra 0 é a aumentada, S' → início.
+    /// Rule 0 is the augmented one, S' → start.
     public let rules: [ProductionRule]
     public let action: [[String: LRAction]]
     public let goto: [[String: Int]]
@@ -18,7 +18,7 @@ public struct ParserTables: Decodable, Sendable {
 
     public var stateCount: Int { action.count }
 
-    /// Todas as ações de uma célula, a de empilhar primeiro.
+    /// All the actions of a cell, the shift first.
     public func actions(in state: Int, on term: String) -> [LRAction] {
         guard let first = action[state][term] else { return [] }
         return [first] + conflicts.filter { $0.state == state && $0.term == term }.map(\.b)
@@ -26,10 +26,10 @@ public struct ParserTables: Decodable, Sendable {
 }
 
 extension GuideEngine {
-    /// A gramática ambígua das figuras de GLR: `E → E "+" E | E "*" E | num`.
+    /// The ambiguous grammar of the GLR figures: `E → E "+" E | E "*" E | num`.
     public static let ambiguousSums: [[String]] = [["S'", "E"], ["E", "E", "+", "E"], ["E", "E", "*", "E"], ["E", "num"]]
 
-    /// Monta o autômato de `rules`, cada uma o lado esquerdo seguido do direito.
+    /// Builds the automaton of `rules`, each one the left-hand side followed by the right-hand side.
     public func automaton(_ rules: [[String]]) throws -> ParserTables {
         define(Self.automatonBridge)
         return try evaluate("__automaton(\(Self.literal(rules)))")

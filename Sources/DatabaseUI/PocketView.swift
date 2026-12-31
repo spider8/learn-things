@@ -5,8 +5,8 @@ import PieceCore
 import PieceUI
 import SwiftUI
 
-/// Banco de bolso: comandos à esquerda; à direita o arquivo, em páginas ou em árvore, com o que o
-/// último comando tocou.
+/// Pocket database: commands on the left; on the right the file, as pages or as a tree, with what
+/// the last command touched.
 struct PocketView: View {
     @Environment(PocketLab.self) private var lab
     @Environment(\.appLanguage) private var lang
@@ -31,8 +31,8 @@ struct PocketView: View {
                     }
                     .frame(maxHeight: .infinity)
                 } else {
-                    // Um sobre o outro, dividindo a altura que sobra. Quando as alturas mínimas dos
-                    // dois não cabem nela, a tela rola.
+                    // One above the other, splitting the leftover height. When the minimum heights
+                    // of the two don't fit in it, the screen scrolls.
                     GeometryReader { area in
                         ScrollView {
                             VStack(spacing: 14) {
@@ -56,8 +56,8 @@ struct PocketView: View {
 }
 
 private extension View {
-    /// Uma rolagem que ocupa a altura que sobra. A altura ideal é a mínima: dentro de uma tela que
-    /// rola, ela pediria o conteúdo inteiro.
+    /// A scroll view that takes the leftover height. The ideal height is the minimum: inside a
+    /// screen that scrolls, it would ask for the whole content.
     func fillsHeight(atLeast height: CGFloat, upTo limit: CGFloat = .infinity) -> some View {
         frame(minHeight: height, idealHeight: height, maxHeight: max(height, limit))
     }
@@ -117,7 +117,7 @@ struct PocketControls: View {
     }
 }
 
-/// Referência ou Minhas peças: vale para o Banco de bolso, a Queda de energia e os Desafios.
+/// Reference or My pieces: applies to the pocket database, Power failure and Challenges.
 struct PiecesPicker: View {
     @Environment(PocketLab.self) private var lab
     @Environment(\.appLanguage) private var lang
@@ -137,8 +137,8 @@ struct PiecesPicker: View {
     }
 }
 
-/// O que o laboratório precisa dizer antes de tudo: uma peça do aluno que não carregou, o motor
-/// que falhou, o resultado da conferência com o SQLite.
+/// What the lab needs to say before everything else: a learner's piece that didn't load, the engine
+/// that failed, the result of the check with SQLite.
 struct Notices: View {
     @Environment(PocketLab.self) private var lab
     @Environment(\.appLanguage) private var lang
@@ -163,7 +163,7 @@ struct Notices: View {
         }
     }
 
-    /// A conferência com o SQLite só aparece no Banco de bolso.
+    /// The check with SQLite only appears in the pocket database.
     var showCheck = true
 
     private func note(symbol: String, color: Color, text: String) -> some View {
@@ -269,8 +269,8 @@ private struct CheckNote: View {
         }
     }
 
-    /// Com mais de 200 linhas o banco só manda as primeiras: na ordem elas se comparam com as do
-    /// SQLite; sem ordem, só o número de linhas.
+    /// With more than 200 rows the database only sends the first ones: in order they are compared
+    /// with SQLite's; without order, only the number of rows.
     private func queryAgrees(_ theirs: [[JSONValue]], _ ours: PocketLab.Ours) -> Bool {
         guard theirs.count == ours.total else { return false }
         if ours.total > ours.rows.count {
@@ -288,7 +288,7 @@ private struct CheckNote: View {
     }
 }
 
-/// As linhas do plano como o `sqlite3` desenha o EXPLAIN QUERY PLAN.
+/// The plan's lines the way `sqlite3` draws EXPLAIN QUERY PLAN.
 func queryPlanText(_ lines: [String]) -> String {
     (["QUERY PLAN"] + lines.enumerated().map { i, line in (i == lines.count - 1 ? "`--" : "|--") + line })
         .joined(separator: "\n")
@@ -324,8 +324,8 @@ private struct Console: View {
             .fillsHeight(atLeast: Theme.consoleHistoryMin * min(scale, 1.4))
             Divider().overlay(Theme.hairline)
             VStack(alignment: .leading, spacing: 8) {
-                // Enquanto um comando demora, não dá para rodar outro: o tempo dele fica no lugar das
-                // sugestões, e nada muda de posição.
+                // While a command takes long, another one can't be run: its time takes the place of
+                // the suggestions, and nothing changes position.
                 ZStack(alignment: .leading) {
                     suggestions
                         .opacity(lab.slowSince == nil ? 1 : 0)
@@ -377,7 +377,7 @@ private struct Console: View {
         .onAppear { focused = true }
     }
 
-    /// Numa linha só que rola: sete sugestões empilhadas tomavam o lugar dos resultados.
+    /// On a single line that scrolls: seven stacked suggestions took the place of the results.
     private var suggestions: some View {
         ScrollView(.horizontal) {
             HStack(spacing: 6) {
@@ -416,7 +416,7 @@ private struct Console: View {
     }
 }
 
-/// O comando que passou de um segundo: há quanto tempo roda, e o botão que o para.
+/// The command that passed one second: how long it has been running, and the button that stops it.
 private struct SlowCommandRow: View {
     @Environment(PocketLab.self) private var lab
     @Environment(\.appLanguage) private var lang
@@ -540,7 +540,7 @@ private struct ResultTable: View {
     let columns: [String]
     let rows: [[JSONValue]]
     let total: Int
-    /// As colunas que o SQLite mostra como real, com o ponto mesmo sem fração.
+    /// The columns SQLite shows as real, with the decimal point even without a fraction.
     let reals: [Bool]
     static let shown = 8
     @State private var expanded = false
@@ -595,13 +595,14 @@ private struct ResultTable: View {
     }
 }
 
-// MARK: O arquivo
+// MARK: The file
 
 private struct FilePanel: View {
     @Environment(PocketLab.self) private var lab
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
-    /// Debaixo do console, o painel só pede a altura do que mostra: o que sobra é do histórico.
+    /// Under the console, the panel only asks for the height of what it shows: what is left belongs
+    /// to the history.
     var hugsContent = false
     @State private var contentHeight: CGFloat = 0
 
@@ -629,7 +630,7 @@ private struct FilePanel: View {
                     .fixedSize()
                 }
                 Spacer(minLength: 8)
-                // O resumo inteiro, ou só o número de páginas, ou nada: nunca um pedaço cortado.
+                // The whole summary, or only the number of pages, or nothing: never a clipped piece.
                 ViewThatFits(in: .horizontal) {
                     Text(summary)
                     Text(lang.many(lab.overview.pageCount, "page", "pages", "página", "páginas"))
@@ -669,7 +670,7 @@ private struct FilePanel: View {
     }
 }
 
-/// Cada página do arquivo, em ordem, com o tipo, quanto está ocupado e se o último comando a tocou.
+/// Each page of the file, in order, with its type, how full it is and whether the last command touched it.
 private struct PageMap: View {
     @Environment(PocketLab.self) private var lab
     @Environment(\.appLanguage) private var lang
@@ -692,7 +693,7 @@ private struct PageMap: View {
     }
 }
 
-/// A página escolhida no mapa, em áreas de bytes; os bytes um a um ficam no painel.
+/// The page chosen on the map, as byte areas; the individual bytes are in the panel.
 private struct PagePreview: View {
     @Environment(PocketLab.self) private var lab
     @Environment(\.appLanguage) private var lang
@@ -725,8 +726,8 @@ private struct PagePreview: View {
     }
 }
 
-/// O tipo de uma página, na forma e na cor: círculo é folha e losango é interna; cheio é de tabela e
-/// vazado é de índice.
+/// A page's type, in shape and color: a circle is a leaf and a diamond is interior; filled is a
+/// table's and hollow is an index's.
 private struct PageMark: View {
     @Environment(\.textScale) private var scale
     let kind: PageKind
@@ -865,7 +866,7 @@ private struct TreeView: View {
     }
 }
 
-/// O rastro do último comando, passo a passo: o mapa acende as páginas até o passo escolhido.
+/// The last command's trace, step by step: the map lights up the pages up to the chosen step.
 private struct StepBar: View {
     @Environment(PocketLab.self) private var lab
     @Environment(\.appLanguage) private var lang
@@ -902,7 +903,7 @@ private struct StepBar: View {
                     }
                 }
                 .buttonStyle(.borderless)
-                // Numa linha dela: ao lado dos botões, na janela mínima, só cabia o começo.
+                // On a line of its own: beside the buttons, in the minimum window, only the beginning fit.
                 Text(describe(events[index]))
                     .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4))
                     .foregroundStyle(Theme.text)

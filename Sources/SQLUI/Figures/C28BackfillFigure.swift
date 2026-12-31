@@ -3,11 +3,11 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// O arquivo da tabela durante o backfill: o que é lote e o que é pausa.
+/// The table file during the backfill: what is batch and what is pause.
 struct BackfillFigure: View {
     @Environment(\.appLanguage) private var lang
     @State private var way = BackfillSpace.Way.batches
-    /// Quantas páginas vale cada quadrado.
+    /// How many pages each square stands for.
     private static let unit = 200.0
 
     var body: some View {
@@ -61,7 +61,7 @@ struct BackfillFigure: View {
     }
 }
 
-/// Páginas de quatro tipos em fila, com o contorno das que o arquivo pode vir a ter.
+/// Pages of four types in a row, with the outline of those the file may come to have.
 private struct PageMix: View {
     enum Kind { case old, dead, free, new }
     @Environment(\.textScale) private var scale

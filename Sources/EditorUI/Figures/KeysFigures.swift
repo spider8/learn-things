@@ -4,19 +4,20 @@ import LearnUI
 import PieceUI
 import SwiftUI
 
-// Parte 2: o laço, o estado e os modos.
+// Part 2: the loop, the state and the modes.
 
-/// O laço do editor, um passo por clique, com a tela e o estado de cada momento.
+/// The editor's loop, one step per click, with the screen and the state at each moment.
 struct EditorLoopFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
-    /// O resto por três é a fase, e cada volta gasta uma tecla.
+    /// The remainder by three is the phase, and each turn spends one key.
     @State private var step = 0
 
     private static let turns: [EditExample] = [.l, .x]
 
     var body: some View {
-        // Depois da última mudança falta pintá-la: é o passo em que a letra apagada some da tela.
+        // After the last change it still has to be painted: that's the step in which the erased
+        // letter disappears from the screen.
         let closing = step == Self.turns.count * 3
         let phase = step % 3
         let turn = Self.turns[min(step / 3, Self.turns.count - 1)]
@@ -84,7 +85,7 @@ struct EditorLoopFigure: View {
     }
 }
 
-/// A volta do laço: da última caixa para a primeira, por baixo.
+/// The loop's return: from the last box to the first, underneath.
 private struct ReturnArrow: Shape {
     func path(in rect: CGRect) -> Path {
         Path { path in
@@ -101,7 +102,7 @@ private struct ReturnArrow: Shape {
     }
 }
 
-/// A mesma coluna nos dois modos: um bloco sobre o caractere, uma barra antes dele.
+/// The same column in both modes: a block over the character, a bar before it.
 struct CursorModesFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale

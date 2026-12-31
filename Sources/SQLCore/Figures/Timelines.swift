@@ -1,6 +1,6 @@
 import Foundation
 
-/// Dias contados desde 1º de janeiro de 2025, a data em que os históricos do capítulo 12 começam.
+/// Days counted since January 1, 2025, the date the histories of chapter 12 start.
 public enum CourseDay {
     public static func date(_ day: Int) -> Date { Date(timeIntervalSince1970: 1_735_689_600 + Double(day) * 86_400) }
 
@@ -9,7 +9,7 @@ public enum CourseDay {
     }
 }
 
-/// Um intervalo semiaberto de dias, sem fim quando `end` é nulo.
+/// A half-open interval of days, with no end when `end` is nil.
 public struct DaySpan: Equatable, Hashable, Sendable {
     public let start: Double
     public let end: Double?
@@ -24,14 +24,14 @@ public struct DaySpan: Equatable, Hashable, Sendable {
     }
 }
 
-/// O salário do funcionário 8 nas duas dimensões de tempo (`salaries_bitemporal`).
+/// Employee 8's salary in the two time dimensions (`salaries_bitemporal`).
 public struct SalaryVersion: Identifiable, Equatable, Sendable {
     public let id: Int
     public let salary: Int
-    /// Quando o salário vale, e quando o banco acreditou nisso.
+    /// When the salary applies, and when the database believed it.
     public let valid, known: DaySpan
 
-    /// A correção chegou em 10 de março, às 9h, e vale desde 1º de fevereiro.
+    /// The correction arrived on March 10, at 9 a.m., and applies since February 1.
     public static let correction = 68 + 9.0 / 24
     private static let hired = 4 + 10.0 / 24
 
@@ -41,7 +41,7 @@ public struct SalaryVersion: Identifiable, Equatable, Sendable {
         SalaryVersion(id: 2, salary: 12_500, valid: DaySpan(0, 31), known: DaySpan(correction)),
         SalaryVersion(id: 3, salary: 13_200, valid: DaySpan(31), known: DaySpan(correction)),
     ]
-    /// A mesma correção numa tabela que só guarda a validade.
+    /// The same correction in a table that only keeps validity.
     public static let overwritten = [
         SalaryVersion(id: 2, salary: 12_500, valid: DaySpan(0, 31), known: DaySpan(-1000)),
         SalaryVersion(id: 3, salary: 13_200, valid: DaySpan(31), known: DaySpan(-1000)),
@@ -52,7 +52,7 @@ public struct SalaryVersion: Identifiable, Equatable, Sendable {
     }
 }
 
-/// As vigências de preço de um produto (`price_hist`), e o que as duas restrições temporais respondem.
+/// The price validity periods of a product (`price_hist`), and what the two temporal constraints answer.
 public struct PriceHistory: Sendable {
     public struct Price: Equatable, Sendable { public let cents: Int, span: DaySpan }
 
@@ -66,10 +66,10 @@ public struct PriceHistory: Sendable {
 
     public func price(on day: Double) -> Price? { prices.first { $0.span.contains(day) } }
 
-    /// Os pedaços em que um preço novo valeria ao mesmo tempo que um já guardado: com algum, `23P01`.
+    /// The parts where a new price would apply at the same time as one already stored: with any, `23P01`.
     public func conflicts(_ span: DaySpan) -> [DaySpan] { prices.compactMap { $0.span.overlap(span) } }
 
-    /// O pedaço do período que nenhuma vigência cobre: com algum, a FK temporal responde `23503`. As vigências são
-    /// contíguas, e o buraco só pode estar antes da primeira.
+    /// The part of the period that no validity period covers: with any, the temporal FK answers
+    /// `23503`. The periods are contiguous, and the gap can only be before the first.
     public func uncovered(_ span: DaySpan) -> DaySpan? { DaySpan(span.start, span.end).overlap(DaySpan(-10_000, prices[0].span.start)) }
 }

@@ -1,22 +1,22 @@
 import Foundation
 
-/// A folha de cola do fim de um capítulo, num bloco ```` ```cola ````:
+/// A chapter's closing cheat sheet, in a ```` ```cola ```` block:
 ///
 /// ```text
-/// cut -d, -f2     o campo 2, com vírgula separando
-/// NF  NR          nº de campos, nº da linha
-/// i\  a\  c\      insere antes, anexa depois, troca a linha
-///                 (no macOS, o texto vai na linha de baixo)
+/// cut -d, -f2     field 2, comma separated
+/// NF  NR          no. of fields, line number
+/// i\  a\  c\      inserts before, appends after, replaces the line
+///                 (on macOS, the text goes on the next line)
 /// ```
 ///
-/// Dois ou mais espaços separam as partes de uma linha: a última é a explicação, e as de antes são
-/// comandos. Uma linha de uma parte só é um comando sem explicação. Uma linha recuada continua a
-/// explicação da de cima.
+/// Two or more spaces separate the parts of a line: the last one is the explanation, and the ones
+/// before are commands. A one-part line is a command with no explanation. An indented line
+/// continues the explanation of the one above.
 public struct CheatSheet: Sendable, Hashable {
     public let rows: [Row]
 
     public struct Row: Sendable, Hashable {
-        /// Um comando, ou os que a linha explica juntos.
+        /// One command, or the ones the line explains together.
         public let commands: [String]
         public let explanation: String?
     }

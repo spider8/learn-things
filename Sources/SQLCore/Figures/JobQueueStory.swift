@@ -1,4 +1,4 @@
-/// Três workers tiram jobs da mesma tabela, com três jeitos de escolher o próximo.
+/// Three workers take jobs from the same table, with three ways of choosing the next one.
 public struct JobQueueStory: Sendable {
     public enum Pick: String, CaseIterable, Sendable {
         /// `WHERE id = (SELECT … LIMIT 1) AND status = 'pendente'`
@@ -13,7 +13,7 @@ public struct JobQueueStory: Sendable {
             }
         }
 
-        /// O comando de dequeue de um worker.
+        /// A worker's dequeue statement.
         public func sql(worker: String) -> String {
             let guarded = self == .plain ? " AND status = 'pendente'" : ""
             return "UPDATE jobs SET status = 'rodando', worker = '\(worker)' WHERE id = (SELECT id FROM jobs WHERE status = 'pendente' ORDER BY id LIMIT 1\(clause))\(guarded) RETURNING id"
@@ -24,7 +24,7 @@ public struct JobQueueStory: Sendable {
         case idle
         case works(Int)
         case waits(Int)
-        /// `UPDATE 0`: o job escolhido já era de outro.
+        /// `UPDATE 0`: the chosen job already belonged to another.
         case empty
         case finished(Int)
         case fell
@@ -39,9 +39,9 @@ public struct JobQueueStory: Sendable {
     public struct Moment: Sendable, Equatable {
         public var jobs = [Job](repeating: .pending, count: JobQueueStory.count)
         public var hands: [String: Hand] = Dictionary(uniqueKeysWithValues: JobQueueStory.workers.map { ($0, .idle) })
-        /// Os jobs que cada worker encontrou travados e pulou.
+        /// The jobs each worker found locked and skipped.
         public var skipped: [String: [Int]] = [:]
-        /// Segundos desde o primeiro dequeue.
+        /// Seconds since the first dequeue.
         public var seconds = 0.0
 
         public var done: Int { jobs.count { if case .done = $0 { true } else { false } } }
@@ -49,17 +49,17 @@ public struct JobQueueStory: Sendable {
 
     public static let workers = ["A", "B", "C"]
     public static let count = 5
-    /// Quanto cada job leva, em segundos: um valor de exemplo.
+    /// How long each job takes, in seconds: an example value.
     public static let work = 2.0
 
     public let moments: [Moment]
-    /// Quem age em cada passo; `nil` no primeiro, em que nada aconteceu.
+    /// Who acts at each step; `nil` at the first, where nothing has happened.
     public let actors: [String?]
 
-    /// - falls: o worker A cai no meio do job, e a transação dele é desfeita.
+    /// - falls: worker A crashes in the middle of the job, and its transaction is rolled back.
     public init(_ pick: Pick, falls: Bool) {
         var now = Moment(), moments = [now], actors: [String?] = [nil]
-        /// Quem tem cada job preso na sua transação, e o tempo em que começou.
+        /// Who holds each job in their transaction, and the time it started.
         var started: [String: Double] = [:]
 
         func take(_ worker: String) {
@@ -70,7 +70,7 @@ public struct JobQueueStory: Sendable {
                 now.skipped[worker] = locked.filter { $0 < next }.map { $0 + 1 }
                 hold(worker, next)
             case .plain, .forUpdate:
-                // Os dois param no primeiro job que ainda não foi concluído.
+                // Both stop at the first job that isn't done yet.
                 guard let next = now.jobs.firstIndex(where: { if case .done = $0 { false } else { true } }) else { return now.hands[worker] = .empty }
                 if case .held = now.jobs[next] { now.hands[worker] = .waits(next + 1) } else { hold(worker, next) }
             }
@@ -93,7 +93,8 @@ public struct JobQueueStory: Sendable {
             now.jobs[job - 1] = crash ? .pending : .done(worker)
             now.hands[worker] = crash ? .fell : .finished(job)
             for other in Self.workers where now.hands[other] == .waits(job) {
-                // Sem lock na subconsulta, o job já foi escolhido: se outro o concluiu, não há segunda escolha.
+                // Without a lock in the subquery, the job has already been chosen: if another one
+                // finished it, there is no second choice.
                 if pick == .plain, !crash { now.hands[other] = .empty } else { take(other) }
             }
             moments.append(now)

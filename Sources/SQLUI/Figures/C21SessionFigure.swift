@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Os comandos que uma sessão manda e o que ela segura quando fica parada depois do último.
+/// The commands a session sends and what it holds when it sits idle after the last one.
 struct IdleSessionFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -34,7 +34,7 @@ struct IdleSessionFigure: View {
 
     private func change(_ edit: (inout IdleSession) -> Void) { withAnimation(still ? nil : .smooth(duration: 0.3)) { edit(&session) } }
 
-    // MARK: o painel
+    // MARK: the panel
 
     private var tint: Color {
         switch session.state {
@@ -102,7 +102,7 @@ struct IdleSessionFigure: View {
         .accessibilityValue(held ? value! + (active ? ", " + MarkdownText.plain(effect) : "") : lang.t("nothing", "nada"))
     }
 
-    // MARK: textos
+    // MARK: text
 
     private var longest: [String] {
         [.none, .begun, .alone(.select), .alone(.fail), .ran(.select), .ran(.update), .failed(whole: true), .failed(whole: false), .refused, .saved, .restored, .ended, .undone].map(note)

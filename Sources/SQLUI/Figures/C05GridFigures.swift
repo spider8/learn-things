@@ -3,8 +3,8 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// A grade de todos os pares de duas tabelas. O `ON` apaga células; o outer join e o `EXISTS` olham as
-/// linhas e as colunas que ficaram vazias.
+/// The grid of all pairs of two tables. `ON` erases cells; the outer join and `EXISTS` look at the
+/// rows and columns left empty.
 struct JoinGridFigure: View {
     @Environment(\.appLanguage) private var lang
     let kinds: [JoinGridSketch.Kind]
@@ -48,7 +48,7 @@ struct JoinGridFigure: View {
         }
     }
 
-    // MARK: A grade
+    // MARK: The grid
 
     private func grid(_ sketch: JoinGridSketch, _ moment: Moment) -> some View {
         let filtered = moment != .product, answered = moment == .margin || moment == .result
@@ -105,7 +105,7 @@ struct JoinGridFigure: View {
         JoinCell(on: on).accessibilityLabel(on ? lang.t("pair kept", "par aceso") : lang.t("pair turned off", "par apagado"))
     }
 
-    // MARK: O resultado
+    // MARK: The result
 
     private func result(_ sketch: JoinGridSketch, shown: Bool) -> some View {
         let rows = sketch.result
@@ -161,7 +161,7 @@ struct JoinGridFigure: View {
     }
 }
 
-/// Uma célula da grade: um par aceso ou apagado, com o sinal além da cor.
+/// A grid cell: a pair highlighted or dimmed, with a sign besides the color.
 private struct JoinCell: View {
     @Environment(\.textScale) private var scale
     let on: Bool

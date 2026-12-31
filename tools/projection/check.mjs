@@ -1,11 +1,12 @@
-// Roda os testes dos checkpoints de projeção no Node, sem o app, contra a solução (o trecho dela
-// em pieces.ts) e contra o código inicial, nos dois idiomas. A solução precisa passar em tudo, com
-// pelo menos 6 testes; o código inicial, falhar em quase tudo, sempre numa conferência.
+// Runs the projection checkpoint tests in Node, without the app, against the solution (its snippet
+// in pieces.ts) and against the starting code, in both languages. The solution has to pass
+// everything, with at least 6 tests; the starting code has to fail almost everything, always at an
+// assertion.
 //
-//   node tools/projection/check.mjs              todos os checkpoints
-//   node tools/projection/check.mjs iso          só esses (o id ou a parte)
-//   node tools/projection/check.mjs iso -v       com os passos de cada teste
-//   node tools/projection/check.mjs iso --file x.ts   um arquivo qualquer no lugar do aluno
+//   node tools/projection/check.mjs              all checkpoints
+//   node tools/projection/check.mjs iso          only those (the id or the part)
+//   node tools/projection/check.mjs iso -v       with the steps of each test
+//   node tools/projection/check.mjs iso --file x.ts   any file in place of the learner's
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

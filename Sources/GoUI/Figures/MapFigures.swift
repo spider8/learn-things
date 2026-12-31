@@ -4,7 +4,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// O mapa por dentro: do hash ao grupo, da etiqueta à chave.
+/// Inside the map: from the hash to the group, from the tag to the key.
 enum MapFigures: String, FigureGroup {
     case mapLookup = "map-lookup"
     case mapGrowth = "map-growth"
@@ -19,18 +19,18 @@ enum MapFigures: String, FigureGroup {
     }
 }
 
-/// A cor dos bits que escolhem o grupo e a dos que viram etiqueta.
+/// The color of the bits that pick the group and of the ones that become the tag.
 private let groupTint = TokenPalette.identifier
 private let tagTint = TokenPalette.number
 
-// MARK: Os grupos
+// MARK: The groups
 
-/// O que uma casa mostra num passo da busca.
+/// What a slot shows in a lookup step.
 private enum SlotMark: Equatable {
     case idle, dim, tagMatch, wrongKey, rightKey, tracked
 }
 
-/// A tabela inteira: grupos de oito casas, com a etiqueta em cima e a chave embaixo.
+/// The whole table: groups of eight slots, with the tag on top and the key below.
 private struct MapTable: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -135,7 +135,7 @@ private struct MapTable: View {
     }
 }
 
-// MARK: Achar
+// MARK: Find
 
 private struct MapLookupFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -181,7 +181,7 @@ private struct LookupSteps: View {
         }
     }
 
-    /// Quantas comparações uma busca na lista faria até a chave.
+    /// How many comparisons a list search would take to reach the key.
     private var listPosition: Int { (MapSketch.stock(lang).firstIndex { $0.key == key } ?? sketch.count - 1) + 1 }
 
     private func result(_ search: MapSketch.Search) -> some View {
@@ -226,7 +226,7 @@ private struct LookupSteps: View {
 
 }
 
-/// Os 64 bits do hash: cheios os que valem 1, e uma cor para cada uso.
+/// The hash's 64 bits: the ones that are 1 are filled, with one color for each use.
 private struct HashStrip: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -255,7 +255,7 @@ private struct HashStrip: View {
                 caption(lang.t("7 bits: tag \(MapSketch.tag(hash))", "7 bits: etiqueta \(MapSketch.tag(hash))"), tint: tagTint).opacity(showsTag ? 1 : 0)
             }
         }
-        // 64 casas de 7, os vãos e a folga antes da etiqueta.
+        // 64 cells of 7, the gaps and the space before the tag.
         .frame(maxWidth: 448 * s + 101)
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityElement(children: .ignore)
@@ -268,7 +268,7 @@ private struct HashStrip: View {
     }
 }
 
-// MARK: Crescer
+// MARK: Growing
 
 private struct MapGrowthFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -330,7 +330,7 @@ private struct MapGrowthFigure: View {
     }
 }
 
-// MARK: Compartilhar
+// MARK: Sharing
 
 private struct MapSharedFigure: View {
     @Environment(\.appLanguage) private var lang

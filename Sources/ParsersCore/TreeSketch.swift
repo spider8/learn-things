@@ -1,5 +1,5 @@
 import LearnCore
-/// Uma árvore escrita à mão, sem ids, para os diagramas que mostram árvores fixas.
+/// A handwritten tree, without ids, for diagrams that show fixed trees.
 public struct TreeSketch: Sendable {
     public var label: String
     public var kind: String
@@ -15,7 +15,7 @@ public struct TreeSketch: Sendable {
         self.children = children
     }
 
-    /// A mesma árvore com ids únicos em pré-ordem, que o `TreeLayout` usa como chave.
+    /// The same tree with unique ids in preorder, which `TreeLayout` uses as a key.
     public var numbered: GuideTree {
         var next = 0
         return number(&next)
@@ -29,7 +29,7 @@ public struct TreeSketch: Sendable {
     }
 }
 
-/// Em `demos.json`, `tag`, `cls` e `children` só aparecem quando existem.
+/// In `demos.json`, `tag`, `cls` and `children` only appear when they exist.
 extension TreeSketch: Decodable {
     private enum CodingKeys: String, CodingKey { case label, kind, tag, cls, children }
 

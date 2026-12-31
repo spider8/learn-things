@@ -1,7 +1,7 @@
-/// `SELECT id, 100 / stock FROM products LIMIT n`, linha a linha, com e sem um `Sort` no meio.
-/// A divisão é calculada no `Seq Scan`, o nó mais baixo que tem as colunas.
+/// `SELECT id, 100 / stock FROM products LIMIT n`, row by row, with and without a `Sort` in
+/// between. The division is computed in the `Seq Scan`, the lowest node that has the columns.
 public struct PullStory: Equatable, Sendable {
-    /// `stock` das oito primeiras linhas de `products`, na ordem física, que aqui é a do `id`.
+    /// `stock` of the first eight rows of `products`, in physical order, which here is that of `id`.
     public static let stock = [12, 20, 5, 150, 60, 25, 0, 80]
     public static let table = 34
 
@@ -11,7 +11,7 @@ public struct PullStory: Equatable, Sendable {
 
     public struct Moment: Equatable, Sendable {
         public let phase: Phase
-        /// Os nós que receberam um pedido neste passo, e quantos cada um já recebeu.
+        /// The nodes that received a request at this step, and how many each one has received so far.
         public let asked: Set<Node>, calls: [Node: Int]
         public let read: Int, held: Int, sent: Int
     }
@@ -30,7 +30,7 @@ public struct PullStory: Equatable, Sendable {
         let wanted = sorted ? Self.stock.count : limit
         for row in 1...wanted {
             let broken = Self.stock[row - 1] == 0, delivered = broken ? row - 1 : row
-            // Com o `Sort`, o primeiro pedido do `Limit` ainda não voltou: quem pede de novo é só o `Sort`.
+            // With the `Sort`, the first request from `Limit` hasn't returned yet: only `Sort` asks again.
             let asked: Set<Node> = !sorted ? [.limit, .scan] : row == 1 ? [.limit, .sort, .scan] : [.scan]
             found.append(Moment(phase: broken ? .failed(row) : .row(row), asked: asked,
                                 calls: [.limit: sorted ? 1 : row, .sort: sorted ? 1 : 0, .scan: row],

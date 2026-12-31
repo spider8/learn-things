@@ -1,33 +1,33 @@
-/// Uma CTE recursiva rodada a rodada: o que cada uma lê (a working table) e as linhas que produz.
+/// A recursive CTE round by round: what each one reads (the working table) and the rows it produces.
 package struct RecursionSketch: Sendable {
     package enum Mode: String, CaseIterable, Sendable { case tree, union, unionAll, unionLevel, cycle }
 
     package struct Row: Hashable, Identifiable, Sendable {
         package let id: Int
         package let node: String
-        /// A coluna `level`, começando em 1; no `CYCLE`, também o caminho até a linha.
+        /// The `level` column, starting at 1; in `CYCLE`, also the path to the row.
         package let level: Int
         let path: [String]
-        /// Já estava no resultado, e o `UNION` a descartou.
+        /// It was already in the result, and `UNION` discarded it.
         package let duplicate: Bool
-        /// O `CYCLE` marcou: sai no resultado e não volta para a working table.
+        /// `CYCLE` marked it: it goes to the result and doesn't return to the working table.
         package let inCycle: Bool
     }
 
     package struct Round: Sendable {
         package let read: [Row]
         package let produced: [Row]
-        /// O que vai para o resultado, e o que a rodada seguinte lê.
+        /// What goes to the result, and what the next round reads.
         package var added: [Row] { produced.filter { !$0.duplicate } }
         package var next: [Row] { added.filter { !$0.inCycle } }
     }
 
     package let mode: Mode
     package let rounds: [Round]
-    /// Parou porque a figura desistiu, e não porque a working table esvaziou.
+    /// It stopped because the figure gave up, not because the working table emptied.
     package let endless: Bool
 
-    /// - limit: a última rodada que a figura mostra de uma recursão sem fim.
+    /// - limit: the last round the figure shows of an endless recursion.
     package init(_ mode: Mode, limit: Int = 8) {
         self.mode = mode
         let edges = mode == .tree ? Self.categories : Self.packages
@@ -35,7 +35,8 @@ package struct RecursionSketch: Sendable {
         var seen: Set<String> = []
         func make(_ found: [(node: String, level: Int, path: [String])], round: Int) -> [Row] {
             found.enumerated().map { i, row in
-                // O `UNION` compara a linha inteira: com a coluna `level`, o mesmo nó em outro nível é outra linha.
+                // `UNION` compares the whole row: with the `level` column, the same node at another
+                // level is another row.
                 let key = mode == .unionLevel ? "\(row.node) \(row.level)" : row.node
                 let old = (mode == .union || mode == .unionLevel) && !seen.insert(key).inserted
                 return Row(id: round * 100 + i, node: row.node, level: row.level, path: row.path + [row.node],
@@ -53,7 +54,7 @@ package struct RecursionSketch: Sendable {
 
     package func result(through round: Int) -> [Row] { rounds.prefix(round + 1).flatMap(\.added) }
 
-    // MARK: Os dados do capítulo 7
+    // MARK: The data of chapter 7
 
     package static let categories: [(from: String, to: String)] = [
         ("Eletrônicos", "Computadores"), ("Computadores", "Notebooks"), ("Computadores", "Periféricos"),
@@ -64,7 +65,7 @@ package struct RecursionSketch: Sendable {
         ("db", "net"), ("template", "util"), ("util", "log"), ("log", "util"), ("net", "log"),
     ]
 
-    /// A consulta do modo, em linhas: a âncora é a parte 0, o operador a 1, o termo recursivo a 2.
+    /// The mode's query, in lines: the anchor is part 0, the operator 1, the recursive term 2.
     package static func query(_ mode: Mode) -> [(part: Int?, text: String)] {
         let level = mode == .unionLevel || mode == .cycle
         let head: [(Int?, String)] = mode == .tree ? [

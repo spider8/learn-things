@@ -1,6 +1,6 @@
 import Foundation
 
-/// Como os campos de uma struct ficam na memória, num bloco ```` ```alinhamento ````:
+/// How a struct's fields sit in memory, in a ```` ```alinhamento ```` block:
 ///
 /// ```text
 /// --- Espalhada
@@ -8,9 +8,9 @@ import Foundation
 /// Saldo: int64 8
 /// ```
 ///
-/// `--- nome` abre uma struct, e cada linha é `campo: tipo bytes`. O preenchimento e o tamanho
-/// saem da conta do compilador: um campo começa num múltiplo do próprio tamanho, e a struct termina
-/// num múltiplo do maior deles.
+/// `--- nome` opens a struct, and each line is `campo: tipo bytes`. Padding and size come from the
+/// compiler's calculation: a field starts at a multiple of its own size, and the struct ends at a
+/// multiple of the largest one.
 public struct StructLayout: Sendable, Hashable {
     public static let word = 8
 
@@ -25,7 +25,7 @@ public struct StructLayout: Sendable, Hashable {
         public let offset: Int
     }
 
-    /// Um pedaço de uma palavra: um campo, ou bytes de preenchimento.
+    /// A piece of a word: a field, or padding bytes.
     public struct Segment: Sendable, Hashable {
         public let field: Field?
         public let count: Int
@@ -44,8 +44,8 @@ public struct StructLayout: Sendable, Hashable {
         size = offset.roundedUp(to: fields.map(\.size).max() ?? 1)
     }
 
-    /// A struct em palavras de 8 bytes. Nenhum campo passa de uma palavra para a outra, porque todos
-    /// começam num múltiplo do próprio tamanho; a última pode ter menos de 8 bytes.
+    /// The struct in 8-byte words. No field goes from one word into the next, because they all
+    /// start at a multiple of their own size; the last may have fewer than 8 bytes.
     public var words: [[Segment]] {
         stride(from: 0, to: size, by: Self.word).map { start in
             let end = min(start + Self.word, size)

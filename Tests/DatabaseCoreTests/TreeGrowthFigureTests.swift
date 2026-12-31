@@ -3,8 +3,8 @@ import Testing
 @testable import DatabaseCore
 @testable import DatabaseUI
 
-/// A árvore de brinquedo das figuras contra as peças de referência, numa página de 64 bytes. Com um rowid
-/// de 8 bytes e um registro de 3, cabem nela exatamente 4 linhas por folha e 3 chaves por página interna.
+/// The figures' toy tree against the reference pieces, on a 64-byte page. With an 8-byte rowid and
+/// a 3-byte record, it fits exactly 4 rows per leaf and 3 keys per interior page.
 private struct Dump: Decodable, Sendable {
     struct Page: Decodable, Sendable { let number: Int; let keys: [Int]; let children: [Int] }
     let pages: [Page]
@@ -61,7 +61,7 @@ func theGrowingFigureSplitsLikeInsertRow(_ story: TreeStory) async throws {
     #expect(TreeStory.shrinking.last!.tree == tree)
 }
 
-/// O desenho e as notas contam a mesma história: o que se vê a cada passo tem de levar ao seguinte.
+/// The drawing and the notes tell the same story: what you see at each step has to lead to the next.
 @Test(arguments: TreeStory.allCases)
 func theGrowingFigureLosesNoRow(_ story: TreeStory) {
     var seen = 0
@@ -75,8 +75,8 @@ func theGrowingFigureLosesNoRow(_ story: TreeStory) {
     #expect(seen == 16)
 }
 
-/// O atalho do SQLite: a maior linha de todas não parte a folha cheia. O `sqlite3` confirma, com páginas de
-/// 512 bytes em que cabem 4 linhas.
+/// SQLite's shortcut: the largest row of all doesn't split the full leaf. `sqlite3` confirms it,
+/// with 512-byte pages that fit 4 rows.
 @Test func theQuickSplitIsWhatSQLiteDoes() throws {
     let sql = """
     PRAGMA page_size=512; CREATE TABLE t(x INTEGER PRIMARY KEY, s TEXT);
@@ -88,7 +88,7 @@ func theGrowingFigureLosesNoRow(_ story: TreeStory) {
 }
 
 @Test func theFifthEntryIsCopiedInATableAndPromotedInAnIndex() async throws {
-    // Com textos de 900 letras, uma página de 4 KB guarda quatro entradas, como as da figura.
+    // With 900-letter texts, a 4 KB page holds four entries, like the ones in the figure.
     let trees = try await runPieces("""
     const pager = new Pager(new Disk(), 64), table = pager.allocate(), index = pager.allocate();
     table.init(PageKind.TABLE_LEAF);

@@ -3,8 +3,8 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Exemplo executável do capítulo: o SQL num editor, Executar e o resultado logo abaixo. O código
-/// editado fica salvo; Restaurar volta ao original.
+/// Runnable chapter example: the SQL in an editor, Run and the result right below. The edited code
+/// stays saved; Restore goes back to the original.
 struct ExampleCard: View {
     @Environment(CourseModel.self) private var app
     @Environment(ChapterCards.self) private var cards
@@ -35,9 +35,10 @@ struct ExampleCard: View {
             }
         }
         .motionSafeAnimation(.smooth(duration: 0.2), value: last.running)
-        // Só depois que a página para no alvo. Ela já abre nele, e a linha de cima que muda de altura faz a pilha preguiçosa
-        // se acertar na mesma passada: o que o cartão mudasse ali não ia para a tela até a mudança seguinte. E antes de o
-        // salto terminar: é ele quem devolve a página ao lugar quando o resultado de um exemplo de cima a empurra.
+        // Only after the page stops at the target. It already opens on it, and a row above that
+        // changes height makes the lazy stack adjust in the same pass: what the card changed then
+        // didn't reach the screen until the next change. And before the jump ends: it's the one
+        // that puts the page back when the result of an example above pushes it.
         .task(id: canStart) {
             if example.autorun, canStart, last.output == nil { execute(explain: false) }
         }
@@ -176,7 +177,7 @@ struct ExampleCard: View {
         }
     }
 
-    /// Só depois de um COMMIT de verdade. Restaurar o banco apaga a saída, e o aviso com ela.
+    /// Only after a real COMMIT. Restoring the database erases the output, and the notice with it.
     private var keptNotice: some View {
         let lang = app.language
         return HStack(alignment: .firstTextBaseline, spacing: 10) {
@@ -194,7 +195,7 @@ struct ExampleCard: View {
         .asksNoWidth()
     }
 
-    /// Linha do erro no editor, enquanto o código ainda é o que rodou.
+    /// Error line in the editor, while the code is still what ran.
     private func marks(for code: String) -> [LineMark] {
         switch last.output {
         case .run(let run, let source), .plan(let run, let source):
@@ -205,7 +206,7 @@ struct ExampleCard: View {
         }
     }
 
-    /// O modo que o ScriptRunner vai usar para o código atual.
+    /// The mode ScriptRunner will use for the current code.
     private func effectiveMode(_ statements: [Statement]) -> RunMode {
         !example.alwaysUndo && SQLText.runsAsWritten(statements) ? .raw : example.mode
     }
@@ -218,7 +219,8 @@ struct ExampleCard: View {
         let alwaysUndo = example.alwaysUndo
         let continueOnError = example.continueOnError
         let timeout = ScriptRunner.exampleTimeout(sql)
-        // Um exemplo que é desfeito ao final e ganhou um VACUUM: na loja ele falharia, na cópia ele roda.
+        // An example that is undone at the end and got a VACUUM: on the store it would fail, in the
+        // copy it runs.
         let inCopy = alwaysUndo && !explain && SQLText.split(sql).contains { SQLText.needsNoTx($0.text) }
         let last = last
         let ticket = QueryTicket()

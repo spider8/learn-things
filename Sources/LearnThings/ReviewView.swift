@@ -2,7 +2,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// A revisão do dia: um item por vez, respondido aqui mesmo, sem abrir o curso.
+/// The day's review: one item at a time, answered right here, without opening the course.
 struct ReviewPage: View {
     @Environment(Library.self) private var library
     @Environment(\.textScale) private var scale
@@ -25,7 +25,7 @@ struct ReviewPage: View {
                 .padding(.top, 28)
                 .padding(.bottom, 32)
                 .frame(maxWidth: Theme.overviewMaxWidth, alignment: .leading)
-                // O título começa onde começa o das outras páginas, que são mais largas.
+                // The title starts where the one on the other pages, which are wider, starts.
                 .frame(maxWidth: Theme.overviewGridMaxWidth, alignment: .leading)
                 .frame(maxWidth: .infinity)
                 .id("top")
@@ -77,11 +77,11 @@ struct ReviewPage: View {
     }
 }
 
-/// As teclas de 1 a 9 desta janela, antes de quem tem o foco: um `keyboardShortcut` sem modificador
-/// só vale depois dele, e a barra lateral gasta o 3 procurando "3D" na lista. Quem está escrevendo
-/// (a busca, uma anotação) fica com a tecla.
+/// This window's 1 to 9 keys, ahead of whatever has focus: a `keyboardShortcut` without a modifier
+/// only applies after it, and the sidebar spends the 3 looking for "3D" in the list. Whoever is
+/// typing (search, a note) keeps the key.
 private struct DigitKeys: NSViewRepresentable {
-    /// Devolve se a tecla foi usada.
+    /// Returns whether the key was used.
     let press: (Int) -> Bool
 
     func makeNSView(context: Context) -> KeyView { KeyView() }
@@ -111,7 +111,7 @@ private struct DigitKeys: NSViewRepresentable {
     }
 }
 
-/// O item à mostra: de onde ele vem, o cartão do curso e, depois da resposta, o veredito.
+/// The item on display: where it comes from, the course card and, after the answer, the verdict.
 private struct ReviewItem: View {
     @Environment(Library.self) private var library
     @Environment(\.textScale) private var scale
@@ -132,7 +132,7 @@ private struct ReviewItem: View {
                     .foregroundStyle(Theme.secondary)
                     .lineLimit(1)
                 Spacer(minLength: 8)
-                // No curso o item aparece respondido, com a resposta certa: só depois de responder aqui.
+                // In the course the item shows as answered, with the right answer: only after answering here.
                 if !redo, review.choice != nil {
                     Button(lang.t("Open in Course", "Abrir no curso")) { library.reveal(ref.course, item: ref.id) }
                         .buttonStyle(.link)
@@ -164,7 +164,7 @@ private struct ReviewItem: View {
             }
         }
         .background {
-            // Depois da resposta a tecla não faz nada, mas também não chega à barra lateral.
+            // After the answer the key does nothing, but doesn't reach the sidebar either.
             DigitKeys { digit in
                 guard (1...max(options.count, 1)).contains(digit), !options.isEmpty else { return false }
                 library.answerReview(options[digit - 1])
@@ -231,7 +231,7 @@ private struct ReviewItem: View {
     }
 }
 
-/// Um exercício para refazer: ele se faz no curso, num rascunho à parte.
+/// An exercise to redo: it is done in the course, in a separate draft.
 private struct RedoCard: View {
     @Environment(Library.self) private var library
     @Environment(\.textScale) private var scale
@@ -270,7 +270,7 @@ private struct RedoCard: View {
     }
 }
 
-/// O fim da revisão: quanto acertou, o que errou e quando é a próxima.
+/// The end of the review: how many were right, what was missed and when the next one is.
 private struct ReviewSummary: View {
     @Environment(Library.self) private var library
     @Environment(\.textScale) private var scale
@@ -330,7 +330,7 @@ private struct ReviewSummary: View {
     }
 }
 
-/// Em Todos os cursos, quando há o que revisar hoje.
+/// In All courses, when there is something to review today.
 struct ReviewTodaySection: View {
     @Environment(Library.self) private var library
     @Environment(\.textScale) private var scale

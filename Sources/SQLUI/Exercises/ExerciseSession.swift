@@ -4,7 +4,7 @@ import LearnUI
 import Observation
 import SQLCore
 
-/// O estado de um exercício aberto: código, resultado dos testes e o último "Experimentar".
+/// The state of an open exercise: code, test results and the last "Experimentar".
 @MainActor
 @Observable
 final class ExerciseSession {
@@ -20,30 +20,32 @@ final class ExerciseSession {
         }
     }
 
-    /// Refazendo o exercício na revisão do dia: o código começa do inicial e não toca no salvo.
-    /// Até haver um resultado, ele e as dicas ficam à parte, para quem sai e volta continuar.
+    /// Redoing the exercise in the day's review: the code starts from the starter one and doesn't
+    /// touch the saved one. Until there is a result, it and the hints are kept apart, for whoever
+    /// leaves and comes back to go on.
     private(set) var reviewing: ReviewRun?
     private var reviewHints = 0
 
     private(set) var results: [TestOutcome?]
-    /// Mensagem da regra `forbid` que o código quebrou: os testes nem rodam.
+    /// Message of the `forbid` rule the code broke: the tests don't even run.
     private(set) var forbidMessage: String?
-    /// Falha do banco ao corrigir (conexão caiu, servidor parado), que não é culpa do código.
+    /// Database failure while grading (connection dropped, server stopped), which isn't the code's fault.
     private(set) var failure: String?
     private(set) var running = false
     private(set) var finishedOnce = false
-    /// A tela mostra as confirmações e a folha da solução; o pedido também vem do menu e do painel.
+    /// The screen shows the confirmations and the solution sheet; the request also comes from the
+    /// menu and the panel.
     var confirmingSolution = false
     var confirmingReset = false
     var showingSolution = false
-    /// Código da última correção, para apontar linhas e decidir se vale testar de novo.
+    /// Code of the last grading run, to point at lines and decide whether it's worth testing again.
     private(set) var testedCode: String?
-    /// Quantas rodadas começaram: a explicação de um erro vale só para a rodada que o mostrou.
+    /// How many runs have started: an error's explanation only applies to the run that showed it.
     private(set) var runs = 0
-    /// Resolvido nesta correção (para a comemoração).
+    /// Solved in this grading run (for the celebration).
     private(set) var justSolved = false
 
-    /// Cenário do Experimentar: 0 é o banco original; k usa o setup do teste k.
+    /// Experimentar scenario: 0 is the original database; k uses test k's setup.
     var tryScenario = 0
     var tryPlan = true
     private(set) var tryResult: ScriptRun?
@@ -63,8 +65,8 @@ final class ExerciseSession {
         results = Array(repeating: nil, count: exercise.tests.count)
     }
 
-    /// O mesmo exercício no outro idioma. Testes e SQL são idênticos; se o aluno nunca mexeu no
-    /// código, o inicial acompanha o idioma (os comentários dele são traduzidos).
+    /// The same exercise in the other language. Tests and SQL are identical; if the learner never
+    /// touched the code, the starter follows the language (its comments are translated).
     func setExercise(_ translated: Exercise) {
         exercise = translated
         guard reviewing == nil, app.progress.progress(translated.id).code == nil else { return }
@@ -81,16 +83,16 @@ final class ExerciseSession {
         replace(with: draft?.code ?? exercise.starter)
     }
 
-    /// Guarda o rascunho da revisão; com o resultado, apaga.
+    /// Saves the review draft; with the result, deletes it.
     private func saveReview() {
         guard let run = reviewing else { return }
         app.progress.update(exercise.id) { $0.review = run.draft(code: code, hintsShown: reviewHints) }
     }
 
-    /// Volta ao código salvo.
+    /// Goes back to the saved code.
     func endReview() {
         guard let run = reviewing else { return }
-        // Desistir também é um resultado.
+        // Giving up is also a result.
         if run.outcome != nil { saveReview() }
         reviewing = nil
         replace(with: app.progress.progress(exercise.id).code ?? exercise.starter)
@@ -112,7 +114,7 @@ final class ExerciseSession {
         runs += 1
     }
 
-    /// O que vale para as telas: o salvo, ou o da revisão em andamento.
+    /// What counts for the screens: the saved one, or that of the ongoing review.
     var progress: ExerciseProgress {
         guard let reviewing else { return app.progress.progress(exercise.id) }
         var shown = ExerciseProgress()
@@ -149,7 +151,7 @@ final class ExerciseSession {
         app.progress.update(exercise.id) { $0.hintsShown = 0 }
     }
 
-    /// Quem já resolveu ou já viu a solução abre direto; os outros confirmam antes.
+    /// Whoever already solved it or saw the solution opens it directly; the others confirm first.
     func requestSolution() {
         if progress.solved || progress.sawSolution { openSolution() } else { confirmingSolution = true }
     }
@@ -176,21 +178,21 @@ final class ExerciseSession {
     func resetToStarter() { replaceCode(exercise.starter) }
     func loadSolution() { replaceCode(exercise.solution) }
 
-    /// Para tudo o que ainda poderia gravar no progresso depois de ele ser zerado.
+    /// Stops everything that could still write to progress after it has been reset.
     func cancelPending() {
         suiteTask?.cancel()
         autoRun?.cancel()
         tryTask?.cancel()
     }
 
-    /// O veredito na tela era do código que saiu.
+    /// The verdict on screen was for the code that is gone.
     private func replaceCode(_ text: String) {
         guard text != code else { return }
         code = text
         replace(with: text)
     }
 
-    /// Depois de uma correção que acertou alguma coisa, editar testa de novo sozinho, com calma.
+    /// After a grading run that got something right, editing tests again on its own, without rushing.
     private func scheduleAutoRun() {
         autoRun?.cancel()
         guard finishedOnce, forbidMessage == nil, passedCount > 0 else { return }
@@ -201,8 +203,8 @@ final class ExerciseSession {
         }
     }
 
-    /// `automatic` é a rodada que a edição dispara sozinha: ela não fecha a explicação que o
-    /// aluno está lendo enquanto conserta.
+    /// `automatic` is the run that editing triggers on its own: it doesn't close the explanation
+    /// the learner is reading while fixing.
     func runTests(automatic: Bool = false) {
         autoRun?.cancel()
         let code = self.code
@@ -251,8 +253,8 @@ final class ExerciseSession {
         follow(stream, grading: grading, language: lang)
     }
 
-    /// Mostra cada resultado quando chega. A tarefa não segura a sessão (`weak`): ela guarda o app em
-    /// `unowned`, e uma correção que sobrevivesse aos dois derrubaria o processo.
+    /// Shows each result as it arrives. The task doesn't retain the session (`weak`): the session
+    /// holds the app as `unowned`, and a grading run that outlived both would crash the process.
     func follow(_ stream: AsyncStream<TestOutcome>, grading: Task<String?, Never>, language lang: AppLanguage) {
         suiteTask = Task { [weak self] in
             for await outcome in stream {
@@ -267,7 +269,7 @@ final class ExerciseSession {
         }
     }
 
-    /// O prefixo das chaves das explicações desta rodada.
+    /// The prefix of the keys of this run's explanations.
     var explainScope: String { "sql/\(exercise.id)#\(runs)" }
 
     func errorReport(_ error: PGError, line: Int) -> ErrorReport {
@@ -299,7 +301,7 @@ final class ExerciseSession {
         justSolved = all && !was
     }
 
-    /// O primeiro teste que parou num erro do código, com a linha onde o comando quebrou.
+    /// The first test that stopped on a code error, with the line where the command broke.
     var firstError: (outcome: TestOutcome, line: Int)? {
         guard let src = testedCode else { return nil }
         for r in results.compactMap({ $0 }) {
@@ -310,8 +312,8 @@ final class ExerciseSession {
         return nil
     }
 
-    /// Marcas no editor: o erro dos testes ou do Experimentar, enquanto o código tiver as
-    /// mesmas linhas da execução que o produziu.
+    /// Marks in the editor: the error from the tests or from Experimentar, while the code has the
+    /// same lines as the run that produced it.
     var marks: [LineMark] {
         let lines = Self.lineCount(code)
         if let hit = firstError, let src = testedCode, Self.lineCount(src) == lines {
@@ -324,7 +326,7 @@ final class ExerciseSession {
         return []
     }
 
-    /// Armadilhas do exercício que a última correção disparou.
+    /// Exercise traps the last grading run triggered.
     var trapsHit: [Exercise.Trap] {
         guard finishedOnce, !running, forbidMessage == nil, let src = testedCode else { return [] }
         let done = results.compactMap { $0 }
@@ -377,13 +379,13 @@ final class ExerciseSession {
         app.db.cancel(tryTicket)
     }
 
-    /// Roda o Experimentar no cenário de um teste.
+    /// Runs Experimentar in a test's scenario.
     func openInTry(test index: Int) {
         tryScenario = exercise.tests[index].setup.isEmpty ? 0 : index + 1
         runTry()
     }
 
-    /// Os padrões dos exercícios são regex de JavaScript com a flag `i`.
+    /// The exercise patterns are JavaScript regexes with the `i` flag.
     static func matches(_ text: String, _ pattern: String) -> Bool {
         text.range(of: pattern, options: [.regularExpression, .caseInsensitive]) != nil
     }

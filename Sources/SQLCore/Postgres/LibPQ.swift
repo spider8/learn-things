@@ -1,19 +1,19 @@
 import Foundation
 import Synchronization
 
-/// A libpq do PostgreSQL do Homebrew, aberta com `dlopen` na hora de subir o servidor, e não pelo
-/// dyld na abertura do app. Assim o app abre e compila sem o PostgreSQL, e o PostgreSQL instalado
-/// com o app aberto funciona no "Tentar de novo", sem reabrir o app.
+/// The libpq of Homebrew's PostgreSQL, opened with `dlopen` when the server is started, not by dyld
+/// when the app launches. That way the app opens and compiles without PostgreSQL, and a PostgreSQL
+/// installed while the app is open works on "Try Again", without reopening the app.
 ///
-/// São só as funções que o `PGConnection` usa, com os tipos do `libpq-fe.h`. Uma vez aberta, a
-/// biblioteca fica carregada até o app sair; uma tentativa que falhou não fica guardada.
+/// These are only the functions `PGConnection` uses, with the types from `libpq-fe.h`. Once opened,
+/// the library stays loaded until the app quits; a failed attempt is not cached.
 struct LibPQ: @unchecked Sendable {
     typealias Conn = OpaquePointer
     typealias Result = OpaquePointer
     typealias Cancel = OpaquePointer
     typealias NoticeReceiver = @convention(c) (UnsafeMutableRawPointer?, Result?) -> Void
 
-    // ConnStatusType e ExecStatusType: enums de C, do tamanho de um int.
+    // ConnStatusType and ExecStatusType: C enums, the size of an int.
     static let connectionOK: UInt32 = 0
     static let emptyQuery: UInt32 = 0
     static let commandOK: UInt32 = 1
@@ -58,13 +58,13 @@ struct LibPQ: @unchecked Sendable {
     let resultErrorField: @convention(c) (Result, Int32) -> UnsafePointer<CChar>?
     let resultErrorMessage: @convention(c) (Result) -> UnsafePointer<CChar>
 
-    /// A biblioteca não abriu, ou falta nela uma função.
+    /// The library didn't open, or a function is missing from it.
     struct LoadError: Error, Equatable {
         let path: String
         let reason: String
     }
 
-    /// Onde a libpq fica, a partir da pasta `bin` do PostgreSQL do Homebrew.
+    /// Where libpq is, starting from the `bin` folder of Homebrew's PostgreSQL.
     static func path(forBin bin: URL) -> URL {
         bin.deletingLastPathComponent().appendingPathComponent("lib/postgresql/libpq.5.dylib")
     }

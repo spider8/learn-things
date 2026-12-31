@@ -7,7 +7,7 @@ let resources = EditorSources.resourceDirectory
 let sources = try! EditorSources.load(from: resources)
 let engine = EditorEngine(sources: sources)
 
-/// Os livros das quatro partes, por idioma, na ordem do curso.
+/// The books of the four parts, by language, in course order.
 let books: [AppLanguage: [CheckpointBook]] = Dictionary(uniqueKeysWithValues: AppLanguage.allCases.map { language in
     (language, EditorPart.allCases.map { try! CheckpointBook.load(from: resources, sources: sources, part: $0, language: language) })
 })
@@ -28,7 +28,7 @@ func results(_ checkpoint: Checkpoint, _ code: String, language: AppLanguage) as
     return results
 }
 
-/// As soluções de todos os checkpoints como arquivos do aluno, como o Editor de bolso os recebe.
+/// The solutions of all the checkpoints as learner files, the way the pocket editor receives them.
 func solutionPieces(_ language: AppLanguage) -> [MinePiece] {
     allCheckpoints(language).map { MinePiece(file: SourceFile(name: $0.id, code: $0.solution), names: $0.pieces) }
 }

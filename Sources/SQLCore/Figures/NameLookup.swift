@@ -1,4 +1,5 @@
-/// Um nome sem schema dentro de uma função `SECURITY DEFINER`, e a pilha de schemas em que ele é procurado.
+/// A name without a schema inside a `SECURITY DEFINER` function, and the stack of schemas where it
+/// is looked up.
 package struct NameLookup: Hashable, Sendable {
     package enum Target: CaseIterable, Sendable { case function, table }
     package enum Caller: CaseIterable, Sendable {
@@ -33,12 +34,12 @@ package struct NameLookup: Hashable, Sendable {
 
     package var written: [String] { clause.path ?? caller.path }
 
-    /// Os schemas na ordem da busca. `pg_temp` e `pg_catalog` vão para o topo quando ninguém os cita.
+    /// The schemas in search order. `pg_temp` and `pg_catalog` go to the top when nobody names them.
     package var order: [String] {
         (written.contains("pg_temp") ? [] : ["pg_temp"]) + (written.contains("pg_catalog") ? [] : ["pg_catalog"]) + written
     }
 
-    /// Para funções e operadores, o PostgreSQL pula o schema temporário.
+    /// For functions and operators, PostgreSQL skips the temporary schema.
     package func skips(_ schema: String) -> Bool { target == .function && schema == "pg_temp" }
 
     package func holds(_ schema: String) -> Bool {

@@ -1,17 +1,17 @@
 import Foundation
 
-/// Até a versão 0.7.0 o código dos cursos tinha nomes em português. O que o aluno escreveu com eles
-/// (`agrupar`, `pedidos`) deixaria de passar nos testes, que agora chamam `group` e leem `orders`:
-/// ao abrir um progresso daquele tempo, o app troca os nomes do código salvo, uma vez.
+/// Up to version 0.7.0 the courses' code had Portuguese names. What the learner wrote with them
+/// (`agrupar`, `pedidos`) would stop passing the tests, which now call `group` and read `orders`:
+/// when opening progress from that time, the app renames the names in the saved code, once.
 ///
-/// `Resources/<curso>/renames.json` tem, para cada exercício, o nome de antes e o de agora; em SQL a
-/// entrada vazia vale para qualquer consulta. Um nome que o aluno já usa para outra coisa fica como
-/// está, salvo com `!`, e `nome:` é só a chave de um objeto. Comentários e textos não mudam.
+/// `Resources/<curso>/renames.json` has, for each exercise, the old name and the new one; in SQL
+/// the empty entry applies to any query. A name the learner already uses for something else stays
+/// as is, except with `!`, and `nome:` is only an object key. Comments and texts don't change.
 public struct CodeRenames: Sendable {
     private let names: [String: [String: String]]
     private let grammar: Grammar
 
-    /// `nil` num curso cujo código não mudou.
+    /// `nil` for a course whose code didn't change.
     public init?(for course: CourseID) {
         guard let grammar = Grammar(course),
               let data = try? Data(contentsOf: LearnResources.directory(for: course).appendingPathComponent("renames.json")),
@@ -23,7 +23,7 @@ public struct CodeRenames: Sendable {
         (self.names, self.grammar) = (names, grammar)
     }
 
-    /// `item` é o id do exercício ou do exemplo; vazio, o código que não é de nenhum.
+    /// `item` is the id of the exercise or example; empty for code that belongs to none.
     public func rename(_ code: String, in item: String = "") -> String {
         let all = (names[""] ?? [:]).merging(names[item] ?? [:]) { $1 }
         guard !all.isEmpty else { return code }
@@ -56,7 +56,7 @@ public struct CodeRenames: Sendable {
         return out + text.substring(from: end)
     }
 
-    /// Dentro de um texto só há código no que ele interpola: `{nome}` em Rust, `${nome}` em TypeScript.
+    /// Inside a string there is only code in what it interpolates: `{nome}` in Rust, `${nome}` in TypeScript.
     private func interpolated(_ literal: String, _ word: (String) -> String) -> String {
         guard let holes = grammar.holes else { return literal }
         let text = NSMutableString(string: literal)
@@ -67,7 +67,7 @@ public struct CodeRenames: Sendable {
         return text as String
     }
 
-    /// O que é nome, texto e comentário em cada linguagem: o grupo 1 é um texto, e o 2, um nome.
+    /// What is a name, string and comment in each language: group 1 is a string, and 2, a name.
     struct Grammar: Sendable {
         let tokens: NSRegularExpression
         var holes: NSRegularExpression?
@@ -91,7 +91,7 @@ public struct CodeRenames: Sendable {
                 tokens = regex(#"--[^\n]*|/\*[\s\S]*?\*/|('(?:''|[^'])*'|"(?:""|[^"])*")|"# + name)
                 ignoresCase = true
             case .shell:
-                // O nome de um arquivo é um nome, onde quer que apareça.
+                // A file name is a name, wherever it appears.
                 tokens = regex(#"(?<![^\s;])#[^\n]*|(\x00)|([\w.][\w.-]*)"#)
             default:
                 return nil
@@ -100,10 +100,10 @@ public struct CodeRenames: Sendable {
     }
 }
 
-/// O progresso de um curso cujo código tinha nomes em português.
+/// The progress of a course whose code had Portuguese names.
 public protocol RenamableProgress {
-    /// `false` num arquivo de antes da troca.
+    /// `false` in a file from before the rename.
     var hasEnglishNames: Bool { get set }
-    /// Passa cada código salvo, com o id do item dele, por `rename`.
+    /// Passes each saved piece of code, with its item's id, through `rename`.
     mutating func renameCode(_ rename: (_ code: String, _ item: String) -> String)
 }

@@ -1,7 +1,7 @@
 #!/bin/bash
-# Compila AppIcon.icon em Assets.car + AppIcon.icns, em Icon/out.
-# Caminhos absolutos: o actool repassa o trabalho a um daemon compartilhado, que resolve
-# caminhos relativos a partir da pasta de quem o abriu primeiro.
+# Compiles AppIcon.icon into Assets.car + AppIcon.icns, in Icon/out.
+# Absolute paths: actool hands the work to a shared daemon, which resolves relative paths against
+# the folder of whoever opened it first.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 rm -rf "$HERE/out" && mkdir -p "$HERE/out"

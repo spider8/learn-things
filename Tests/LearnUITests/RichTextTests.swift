@@ -14,14 +14,14 @@ import Testing
         NSHostingView(rootView: Text(drawn(html)).lineSpacing(7).fixedSize(horizontal: false, vertical: true).frame(width: 300)).fittingSize.height
     }
 
-    /// O texto da tela é o que se copia dela e o que o VoiceOver lê.
+    /// The text on screen is what gets copied from it and what VoiceOver reads.
     @Test func whatIsCopiedIsThePlainText() {
         for html in ["9,2 × 10<sup>18</sup>", "p ≈ (1 − e<sup>−kn/m</sup>)<sup>k</sup>", "σ<sub>preco &gt; 2000</sub>(R)"] {
             #expect(String(drawn(html).characters) == RichText.plain(html))
         }
     }
 
-    /// Os guias do SQL são HTML e têm o desenho deles: a cola do código tem de chegar aqui também.
+    /// The SQL guides are HTML and have their own drawing: the code glue has to get here too.
     @Test func aPathInAGuideStaysWhole() {
         #expect(String(drawn("(o <code>/promo</code> não aparece)").characters) == "(o /\u{2060}promo não aparece)")
         #expect(String(drawn("<code>COPY tabela FROM '/caminho'</code>").characters) == "COPY tabela FROM '/\u{2060}caminho'")

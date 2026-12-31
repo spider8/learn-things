@@ -1,25 +1,25 @@
-// O conteúdo em inglês é uma fonte própria, separada da do português.
+// The English content is a source of its own, separate from the Portuguese one.
 //
-// Resources/sql/pt/*.json sai do tools/sql/extract.mjs (o que está em tools/sql/sources), menos
-// o concurrency.json, os roteiros e o modo livre do laboratório de concorrência, que é escrito à mão. O texto
-// em inglês fica em tools/sql/translations/en/, uma entrada por texto traduzível, com a chave do lugar
-// dele na estrutura em português (capítulo, seção, índice do bloco, campo) e o hash do texto em
-// português de onde veio. Resources/sql/en/*.json é montado a partir da estrutura do português com
-// esses textos no lugar: ids, SQL, resultados esperados e todo campo que não é prosa são copiados,
-// nunca traduzidos à mão.
+// Resources/sql/pt/*.json comes from tools/sql/extract.mjs (what is in tools/sql/sources), except
+// concurrency.json, the scenarios and free mode of the concurrency lab, which is written by hand.
+// The English text lives in tools/sql/translations/en/, one entry per translatable text, with the
+// key of its place in the Portuguese structure (chapter, section, block index, field) and the hash
+// of the Portuguese text it came from. Resources/sql/en/*.json is built from the Portuguese
+// structure with those texts in place: ids, SQL, expected results and every field that isn't prose
+// are copied, never translated by hand.
 //
-// Quando o português muda (uma correção nova, uma extração nova), o hash do trecho alterado não
-// confere e o `check` o lista como velho; um bloco que entra ou sai desloca as chaves e aparece
-// como entradas faltando e órfãs. Nada é sobrescrito: o build do inglês se recusa a rodar até as
-// traduções concordarem de novo com o português.
+// When the Portuguese changes (a new fix, a new extraction), the hash of the changed passage
+// doesn't match and `check` lists it as stale; a block that is added or removed shifts the keys and
+// shows up as missing and orphan entries. Nothing is overwritten: the English build refuses to run
+// until the translations agree with the Portuguese again.
 //
-//   node tools/sql/i18n.mjs check                  confere todas as traduções com Resources/sql/pt
-//   node tools/sql/i18n.mjs build                  confere e grava Resources/sql/en/*.json
-//   node tools/sql/i18n.mjs source <unit> <out>    os textos em português de uma unidade, para traduzir
-//   node tools/sql/i18n.mjs adopt <unit> <file>    confere o arquivo de um tradutor e o guarda
-//   node tools/sql/i18n.mjs stale                  entradas velhas, com o texto atual em português
+//   node tools/sql/i18n.mjs check                  checks all translations against Resources/sql/pt
+//   node tools/sql/i18n.mjs build                  checks and writes Resources/sql/en/*.json
+//   node tools/sql/i18n.mjs source <unit> <out>    a unit's Portuguese texts, to translate
+//   node tools/sql/i18n.mjs adopt <unit> <file>    checks a translator's file and stores it
+//   node tools/sql/i18n.mjs stale                  stale entries, with the current Portuguese text
 //
-// Uma unidade é o id de um capítulo (c01…c33), `parts`, `exercises`, `labs` ou `concurrency`.
+// A unit is a chapter id (c01…c33), `parts`, `exercises`, `labs` or `concurrency`.
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -37,9 +37,9 @@ const hash = (s) => createHash('sha1').update(s).digest('hex').slice(0, 12);
 
 // ---------- SQL tokens ----------
 
-// Quebra o SQL em tokens, sem comentários nem espaços. Literais, identificadores entre aspas e
-// corpos entre $$ ficam inteiros: dois scripts que só diferem nos comentários (ou na diagramação
-// em volta deles) dão os mesmos tokens.
+// Splits the SQL into tokens, without comments or whitespace. Literals, quoted identifiers and $$
+// bodies stay whole: two scripts that differ only in comments (or in the layout around them) give
+// the same tokens.
 export function sqlTokens(sql) {
   const out = [];
   let i = 0;
@@ -85,7 +85,7 @@ export function sqlTokens(sql) {
       if (m) {
         const end = sql.indexOf(m[0], i + m[0].length);
         const stop = end < 0 ? n : end + m[0].length;
-        // O corpo de uma função é código: compara os tokens, não os bytes.
+        // A function body is code: compare the tokens, not the bytes.
         out.push({ lit: false, text: m[0] });
         out.push(...sqlTokens(sql.slice(i + m[0].length, end < 0 ? n : end)));
         out.push({ lit: false, text: m[0] });
@@ -104,9 +104,9 @@ export function sqlTokens(sql) {
 
 const codeTokens = (sql) => sqlTokens(sql).filter((t) => !t.comment);
 
-// Mesmo código, só os comentários mudam. Com `literals`, os literais também podem mudar (uma
-// mensagem mostrada ao aluno), e nada mais. Um corpo entre $$ é um literal só para o PostgreSQL, mas
-// aqui é código: dentro dele valem as mesmas regras.
+// Same code, only the comments change. With `literals`, the literals may also change (a message
+// shown to the learner), and nothing else. A $$ body is only a literal to PostgreSQL, but here it
+// is code: the same rules apply inside it.
 function sameSQL(pt, en, literals) {
   const a = codeTokens(pt), b = codeTokens(en);
   const flat = (ts) => ts.map((t) => (!t.lit ? t.text : /^\$\w*\$/.test(t.text) ? flat(codeTokens(t.text.replace(/^\$\w*\$|\$\w*\$$/g, ''))) : '\u0001')).join('');
@@ -114,27 +114,30 @@ function sameSQL(pt, en, literals) {
   return a.map((t) => t.text).join('') === b.map((t) => t.text).join('');
 }
 
-// ---------- unidades traduzíveis ----------
+// ---------- translatable units ----------
 
 const LETTERS = /[A-Za-zÀ-ÿ]/;
 const ONLY_CODE = /^\s*(<code>[^<]*<\/code>[\s,;.]*)+$/;
 
-// Um número com ponto de milhar ("5.000", "1 – 9.999") muda de idioma mesmo sem letras: o inglês
-// escreve "5,000". O primeiro dígito não é zero, para "0.005" (um decimal) passar igual.
+// A number with a thousands dot ("5.000", "1 – 9.999") changes between languages even without
+// letters: English writes "5,000". The first digit isn't zero, so that "0.005" (a decimal) passes
+// through unchanged.
 const THOUSANDS = /(?<![\d.,])[1-9]\d{0,2}(\.\d{3})+(?![\d.])/;
 
-// Um texto que vale traduzir: tem letras ou um número com milhar, e não é só código.
+// A text worth translating: it has letters or a number with thousands, and isn't just code.
 const prosey = (s) => typeof s === 'string' && (LETTERS.test(s) || THOUSANDS.test(s)) && !ONLY_CODE.test(s);
 const hasComment = (s) => typeof s === 'string' && sqlTokens(s).some((t) => t.comment);
-// Código estático num dialeto de SQL tem a mesma conferência do SQL executável: só os comentários mudam.
+// Static code in a SQL dialect gets the same check as executable SQL: only the comments change.
 const SQL_LANG = /sql|postgres|mysql|sqlite|duckdb|clickhouse|oracle|cockroach|citus|psql/;
 const isSQL = (b) => SQL_LANG.test(b.lang) && !/\.conf|\.ini|\.cfg|^(typescript|go)\b/.test(b.lang);
-// A solução de um exercício que se responde em outra linguagem, como o hash join em Go: os comentários são `//`.
+// The solution of an exercise answered in another language, such as the hash join in Go: the
+// comments are `//`.
 const otherLanguage = (s) => typeof s === 'string' && !hasComment(s) && /(^|[\s;{}(])\/\/ /m.test(s);
 
-// Cada entrada é { key, kind, get, set }. kind: html | text | sql | code | svg. Um SQL sem comentário passa
-// igual para o inglês (`optional`), mas pode ter entrada, com `literals`, quando mostra um rótulo ou uma mensagem.
-// O mesmo vale para um texto que é só <code>, com `code`, quando ele traz um nome genérico ("nome", "coluna").
+// Each entry is { key, kind, get, set }. kind: html | text | sql | code | svg. SQL without comments
+// passes through to English unchanged (`optional`), but may have an entry, with `literals`, when it
+// shows a label or a message. The same goes for a text that is only <code>, with `code`, when it
+// brings a generic name ("nome", "coluna").
 function svgTexts(svg) {
   const re = />([^<]+)</g;
   const out = [];
@@ -254,7 +257,7 @@ function labUnits(labs) {
   return out;
 }
 
-// O SQL dos passos não tem comentários e passa igual para o inglês.
+// The SQL of the steps has no comments and passes through to English unchanged.
 function concurrencyUnits({ scenarios, free }) {
   const out = [];
   const field = (obj, name, kind, key) => {
@@ -275,7 +278,7 @@ function concurrencyUnits({ scenarios, free }) {
   return out;
 }
 
-// ---------- leitura ----------
+// ---------- reading ----------
 
 function loadPortuguese() {
   const guide = readJSON(join(ptDir, 'guide.json'));
@@ -286,21 +289,21 @@ function loadPortuguese() {
   return { guide, book, labs, concurrency, units };
 }
 
-// O concurrency.json é lido e editado à mão: indentado, com as listas de ids numa linha só.
-// Só quebras de linha de verdade, que dentro de uma string seriam `\n`: o texto nunca muda.
+// concurrency.json is read and edited by hand: indented, with the id lists on a single line. Only
+// real line breaks, which inside a string would be `\n`: the text never changes.
 const readableJSON = (value) =>
   JSON.stringify(value, null, 2).replace(/\[\n\s*(-?\d+(?:,\n\s*-?\d+)*)\n\s*\]/g, (_, ids) => `[${ids.split(/,\n\s*/).join(', ')}]`) + '\n';
 
 const unitFile = (unit) => (/^c\d+$/.test(unit) || unit === 'parts' ? join(trDir, 'guide', `${unit}.json`) : join(trDir, `${unit}.json`));
 const loadTranslation = (unit) => (existsSync(unitFile(unit)) ? readJSON(unitFile(unit)) : {});
 
-// ---------- conferências ----------
+// ---------- checks ----------
 
-// Português que sobrou no inglês: acentos do português e palavras que o inglês não tem.
+// Portuguese left over in the English: Portuguese accents and words English doesn't have.
 const PT_WORDS = /\b(não|nao|são|também|então|você|vocês|está|estão|isso|essa|esse|esta|este|isto|pelo|pela|pelos|pelas|uma|umas|uns|para|com|sem|que|quando|porque|mas|cada|aqui|ainda|depois|antes|onde|já|só|mais|muito|muitos|entre|sobre|até|dos|das|nas|aos|seu|sua|seus|suas|ou|em|um|na|ao|à|é|linha|linhas|tabela|tabelas|coluna|colunas|consulta|consultas|exemplo|exercício|índice|índices)\b/u;
 const PT_ACCENTS = /[ãõçáàâéêíóôú]/i;
 
-// O texto que o leitor vê, sem código: <code>, literais de SQL e identificadores.
+// The text the reader sees, without code: <code>, SQL literals and identifiers.
 function visibleProse(s, kind) {
   if (kind === 'sql') return sqlTokens(s).filter((t) => t.comment).map((t) => t.text).join('\n');
   if (kind === 'code') {
@@ -311,11 +314,11 @@ function visibleProse(s, kind) {
   return s.replace(/<code>[\s\S]*?<\/code>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/'[^'\n]{0,60}'/g, ' ');
 }
 
-// Exceções (allowed-portuguese.json): `words`, nomes em português citados no texto da interface em inglês (dados,
-// como o nome de uma categoria); `data`, literais que são dados de uma tabela, e não um rótulo para o leitor;
-// `english`, frases em inglês citadas no texto em português (as mensagens de erro do próprio PostgreSQL); `names`, o que
-// `checkNames` tomaria por nome inventado: objetos que um texto cria e palavras de outra língua. No conteúdo, cada
-// entrada usa `allow`.
+// Exceptions (allowed-portuguese.json): `words`, Portuguese names quoted in the English interface
+// text (data, such as the name of a category); `data`, literals that are data of a table, not a
+// label for the reader; `english`, English sentences quoted in the Portuguese text (PostgreSQL's
+// own error messages); `names`, what `checkNames` would take for an invented name: objects a text
+// creates and words from another language. In the content, each entry uses `allow`.
 const ALLOWED = readAllowed();
 function readAllowed() {
   const p = join(trDir, 'allowed-portuguese.json');
@@ -324,7 +327,7 @@ function readAllowed() {
 
 function portugueseLeft(text, kind, key) {
   if (ALLOWED.keys[key]) return null;
-  // Domínios e e-mails (modern-sql.com, ana@exemplo.com) não são prosa em português.
+  // Domains and e-mail addresses (modern-sql.com, ana@exemplo.com) aren't Portuguese prose.
   let prose = visibleProse(text, kind).replace(/[\w.+-]+@[\w.-]+|\b[\w-]+(\.[\w-]+)*\.(com|org|net|io|dev|br)\b/g, ' ');
   for (const w of ALLOWED.words) prose = prose.split(w).join(' ');
   const word = PT_WORDS.exec(prose);
@@ -333,19 +336,21 @@ function portugueseLeft(text, kind, key) {
   return accent ? accent[0] : null;
 }
 
-// Nomes das tags e destinos dos links: a tradução pode mudar a marcação de lugar, mas não criar, tirar ou redirecionar.
+// Tag names and link targets: the translation may move the markup around, but not create, remove or
+// redirect it.
 const tagsOf = (html) => (html.match(/<\/?[a-z0-9]+(\s+href="[^"]*")?/gi) || []).map((t) => t.toLowerCase()).sort().join(' ');
 const codesOf = (html) => (html.match(/<code>[\s\S]*?<\/code>/g) || []).sort();
 
-// Os problemas de uma entrada, ou null.
+// The problems of an entry, or null.
 function entryProblem(u, entry) {
   const en = entry.en;
   const allow = new Set((entry.allow ?? '').split(',').filter(Boolean));
   if (typeof en !== 'string' || !en.trim()) return 'empty';
   const pt = u.get();
-  // Um esqueleto de sintaxe em bloco parado (`{ ROWS | RANGE } BETWEEN início AND fim`) não roda: `code` libera os nomes.
+  // A syntax sketch in a static block (`{ ROWS | RANGE } BETWEEN início AND fim`) doesn't run:
+  // `code` allows the names.
   if (u.kind === 'sql' && !(u.sketch && allow.has('code')) && !sameSQL(pt, en, allow.has('literals'))) return 'sql differs from the Portuguese beyond comments';
-  // Com `code`, um <code> pode entrar ou sair (o nome de uma coluna que o inglês precisa citar).
+  // With `code`, a <code> may be added or removed (the name of a column the English needs to cite).
   const tags = (html) => tagsOf(allow.has('code') ? html.replace(/<\/?code>/g, '') : html);
   if (u.kind === 'html' && tags(pt) !== tags(en)) return `tags differ: pt [${tags(pt)}] en [${tags(en)}]`;
   if (u.kind === 'html' && !allow.has('code') && codesOf(pt).join('\u0000') !== codesOf(en).join('\u0000')) {
@@ -360,7 +365,7 @@ function entryProblem(u, entry) {
   return null;
 }
 
-// Todos os problemas das unidades pedidas, ou de todas.
+// All the problems of the requested units, or of all of them.
 function check(pt, only) {
   const problems = [];
   const units = only ? Object.fromEntries(only.map((u) => [u, pt.units[u]])) : pt.units;
@@ -389,11 +394,12 @@ function report(problems, limit = 60) {
   console.error(`${problems.length} problems: ${Object.entries(byKind).map(([k, v]) => `${k} ${v}`).join(', ')}`);
 }
 
-// ---------- textos da interface ----------
+// ---------- interface texts ----------
 
-// Cada par `t("english", "português")` do Swift: o lado inglês não pode parecer português, e o
-// lado português não pode ser cópia do inglês nem parecer inglês.
-// Com `\b`, o "is" de "papéis" passava por inglês: a letra com acento não conta como palavra.
+// Each `t("english", "português")` pair in the Swift code: the English side can't look like
+// Portuguese, and the Portuguese side can't be a copy of the English or look like English.
+// With `\b`, the "is" in "roles" passed for English: the accented letter doesn't count as a word
+// character.
 const EN_WORDS = /(?<!\p{L})(the|and|with|you|your|is|are|was|of|to|from|this|that|which|when|without|should|could)(?!\p{L})/u;
 
 function swiftPairs() {
@@ -418,13 +424,14 @@ function swiftPairs() {
   return out;
 }
 
-// ---------- português que passa por código ----------
+// ---------- Portuguese that passes as code ----------
 
-// Um rótulo num SELECT, a mensagem de um RAISE, o comentário de um trecho em Go e a saída gravada de um laboratório
-// passam pelo `check` das traduções como código. Quem diz o que é português aqui é o próprio conteúdo: as palavras
-// que o texto em português usa, comentários incluídos, e o inglês nunca usa. Os nomes de tabelas e colunas ficam em português nos dois.
+// A label in a SELECT, the message of a RAISE, the comment of a Go snippet and the recorded output
+// of a lab pass the translation `check` as code. Here the content itself says what is Portuguese:
+// the words the Portuguese text uses, comments included, and the English never uses. Table and
+// column names are in English in both.
 const wordsOf = (s) => s.toLowerCase().match(/\p{L}+/gu) ?? [];
-// `criado_em`, `c33.conta`, `$.marca`, `ana@x.com`, `/contato`, `produto-por-id`, `lento(`: nomes, não palavras.
+// `criado_em`, `c33.conta`, `$.marca`, `ana@x.com`, `/contato`, `produto-por-id`, `lento(`: names, not words.
 const withoutNames = (s) => s.replace(/^[a-z]+(-[a-z]+)+:?$|[\p{L}\w]+(?=\()/gu, ' ').replace(/\bTODO\b/g, ' ').replace(/[\p{L}\w]*[_$@./{}%:\d][\p{L}\w.@_$/{}:%-]*\p{L}[\p{L}\w]*/gu, ' ');
 
 function onlyPortuguese(units) {
@@ -442,7 +449,8 @@ function onlyPortuguese(units) {
 
 const SQL_VERB = /\b(SELECT|INSERT|UPDATE|DELETE|CREATE|ALTER|DROP|CALL|MERGE)\b/;
 
-// Os comentários de qualquer linguagem e os textos entre aspas de um trecho, com o que é nome de coisa à parte.
+// The comments in any language and the quoted texts of a snippet, with what is the name of
+// something set apart.
 function snippetTexts(source, sql) {
   if (sql) {
     const tokens = sqlTokens(source);
@@ -463,7 +471,8 @@ function snippetTexts(source, sql) {
   return { comments, strings, names };
 }
 
-// O inglês montado, bloco a bloco: `en` é o guia, os exercícios, os laboratórios e a concorrência de Resources/sql/en.
+// The built English, block by block: `en` is the guide, the exercises, the labs and the concurrency
+// of Resources/sql/en.
 function checkSnippets(pt) {
   const problems = [];
   const foreign = onlyPortuguese(pt.units);
@@ -474,7 +483,7 @@ function checkSnippets(pt) {
   const say = (unit, key, word, text) => problems.push({ unit, key, problem: `looks Portuguese: “${word}” in ${JSON.stringify(text.trim().slice(0, 80))}` });
   const isData = (text) => data.has(text) || seed.includes(text) || /^\s*[[{]/.test(text);
 
-  // `cited`: o que o enunciado pede letra por letra, e a correção compara.
+  // `cited`: what the statement asks for letter by letter, and the grading compares.
   const snippet = (unit, key, source, sql, known, cited = '') => {
     if (typeof source !== 'string') return;
     const { comments, strings, names } = snippetTexts(source, sql);
@@ -482,7 +491,7 @@ function checkSnippets(pt) {
     for (const c of comments) { const w = find(c.replace(/'[^'\n]*'|"[^"\n]*"/g, ' '), known); if (w) say(unit, key, w, c); }
     for (const s of strings) {
       if (isData(s) || cited.includes(s)) continue;
-      // `'medida'::regclass` e `LIKE 'filhos%'`: o nome de uma tabela do próprio trecho.
+      // `'medida'::regclass` and `LIKE 'filhos%'`: the name of a table of the snippet itself.
       if (own.has(s.replace(/%$/, ''))) continue;
       const w = find(s, SQL_VERB.test(s) ? known : undefined);
       if (w) say(unit, key, w, s);
@@ -520,7 +529,7 @@ function checkSnippets(pt) {
     const known = new Set([seed, snippetTexts(e.starter, true).names, snippetTexts(e.solution, true).names].flatMap(wordsOf));
     for (const f of ['starter', 'solution']) snippet('exercises', `ex/${e.id}:${f}`, e[f], true, known, cited);
   }
-  // Uma saída gravada: os nomes das colunas ficam, e o resto é dado ou mensagem do servidor.
+  // A recorded output: the column names stay, and the rest is data or a server message.
   for (const [id, lab] of Object.entries(read('labs'))) {
     const known = new Set(lab.steps.flatMap((st) => wordsOf(snippetTexts(st.sql ?? '', true).names)));
     lab.steps.forEach((st, i) => {
@@ -538,15 +547,17 @@ function checkSnippets(pt) {
   return problems;
 }
 
-// ---------- nomes inventados no meio da frase ----------
+// ---------- names invented mid-sentence ----------
 
-// `GROUP BY nome_do_alias`, `pg_input_is_valid(texto, tipo)`: um nome que só existe na frase é um lugar a preencher, e
-// quem lê em inglês precisa entendê-lo. Os nomes do banco `loja` e os dos esquemas do capítulo ficam em português.
+// `GROUP BY nome_do_alias`, `pg_input_is_valid(texto, tipo)`: a name that only exists in the
+// sentence is a placeholder, and whoever reads in English needs to understand it. The names in the
+// `store` database and in the chapter schemas are in English.
 const identifiers = (s) => s.toLowerCase().match(/[\p{L}\w]+/gu) ?? [];
 const unaccented = (w) => w.normalize('NFD').replace(/\p{M}/gu, '');
 const inlineCode = (html) => [...html.matchAll(/<code>([\s\S]*?)<\/code>/g)].map((m) => m[1].replace(/&\w+;/g, ' '));
 
-// As palavras que a prosa em português usa e a em inglês quase nunca, com e sem acento: é assim que elas entram num nome.
+// The words Portuguese prose uses and English prose almost never does, with and without accents:
+// that is how they go into a name.
 function mostlyPortuguese(units) {
   const count = { pt: new Map(), en: new Map() };
   const add = (side, s, kind) => wordsOf(visibleProse(s, kind === 'text' ? 'html' : kind)).forEach((w) => count[side].set(w, (count[side].get(w) ?? 0) + 1));
@@ -566,8 +577,9 @@ function checkNames(pt, pairs) {
   const foreign = mostlyPortuguese(pt.units);
   const database = readJSON(join(root, 'Resources/sql/database.json'));
   const shared = [database.seed, database.bootstrap, ...(ALLOWED.names ?? [])].flatMap(identifiers);
-  // As palavras de um nome que não vêm do banco: em `staging_produtos` só sobra `staging`, `autor7` é um valor de `autor`, e em
-  // `nome_do_alias` sobra o `do`, que sozinho nunca é nome. Em `comTransacao`, cada maiúscula abre uma palavra.
+  // The words of a name that don't come from the database: in `staging_produtos` only `staging` is
+  // left, `autor7` is a value of `autor`, and in `nome_do_alias` there is the `do` left, which on
+  // its own is never a name. In `comTransacao`, each capital starts a word.
   const invented = (code, known) => (code.match(/[\p{L}\w]+/gu) ?? []).filter((name) => {
     const parts = name.split(/[_\d]+|(?<=\p{Ll})(?=\p{Lu})/u).map((part) => part.toLowerCase());
     const own = parts.map((part) => !/^d[aeo]s?$/.test(part) && known.has(part));
@@ -601,7 +613,8 @@ function checkNames(pt, pairs) {
       let codes;
       if (u.kind === 'html' || u.kind === 'text') codes = inlineCode(text);
       else {
-        // De um script que roda só os comentários são do texto, e neles o que tem `_` é nome.
+        // In a script that runs, only the comments belong to the text, and in them whatever has `_`
+        // is a name.
         const { names, comments } = snippetTexts(text, u.kind === 'sql');
         codes = [...(u.sketch ? [names] : []), ...comments.map((c) => (c.match(/[\p{L}\d]+(_[\p{L}\d]+)+/gu) ?? []).join(' '))];
       }
@@ -629,7 +642,7 @@ function checkInterface() {
   return { problems, pairs };
 }
 
-// ---------- comandos ----------
+// ---------- commands ----------
 
 function build(pt) {
   const problems = check(pt);
@@ -640,13 +653,13 @@ function build(pt) {
   }
   for (const [unit, list] of Object.entries(pt.units)) {
     const tr = loadTranslation(unit);
-    // Trocar um texto do SVG de uma figura desloca os seguintes: vai de trás para a frente.
+    // Swapping a text in a figure's SVG shifts the following ones: go from back to front.
     for (const u of [...list].reverse()) if (tr[u.key]) u.set(tr[u.key].en);
   }
   translateCases(pt.guide);
   const ptGuide = readFileSync(join(ptDir, 'guide.json'));
   mkdirSync(enDir, { recursive: true });
-  // `source` amarra o inglês ao arquivo exato em português de onde ele saiu; um teste confere.
+  // `source` ties the English to the exact Portuguese file it came from; a test checks it.
   writeFileSync(join(enDir, 'guide.json'), JSON.stringify({ source: hash(ptGuide.toString('utf8')), ...pt.guide }));
   writeFileSync(join(enDir, 'exercises.json'), JSON.stringify(pt.book));
   writeFileSync(join(enDir, 'labs.json'), JSON.stringify(pt.labs));
@@ -655,7 +668,7 @@ function build(pt) {
   console.log(`Resources/en: ${total} strings from ${Object.keys(pt.units).length} units`);
 }
 
-// O título e as frases de cada caso extra de correção ficam nos dois idiomas no próprio tools/sql/checks.
+// The title and sentences of each extra grading case are in both languages in tools/sql/checks itself.
 function translateCases(guide) {
   const checks = loadChecks();
   const visit = (list) => {
@@ -681,9 +694,10 @@ function source(pt, unit, out) {
   console.log(`${Object.keys(obj).length} of ${list.length} strings of ${unit} need translation → ${out}`);
 }
 
-// O arquivo de um tradutor é { chave: inglês, …, "$allow": { chave: "flags" } }; flags é uma lista
-// separada por vírgulas de: literals (um literal de SQL é prosa e foi traduzido), code (um <code>
-// no meio do texto mudou, entrou ou saiu de propósito), portuguese (palavras em português de propósito: dados, nomes).
+// A translator's file is { key: English, …, "$allow": { key: "flags" } }; flags is a
+// comma-separated list of: literals (a SQL literal is prose and was translated), code (a <code> in
+// the middle of the text changed, was added or removed on purpose), portuguese (Portuguese words on
+// purpose: data, names).
 function adopt(pt, unit, file) {
   const list = pt.units[unit];
   if (!list) throw new Error(`no unit ${unit}`);

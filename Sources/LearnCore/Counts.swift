@@ -1,13 +1,13 @@
 import Foundation
 
-/// Os números das telas e das figuras: um jeito só de escrever uma quantidade nos dez cursos.
+/// The numbers on screens and in figures: a single way to write a quantity across the ten courses.
 public extension AppLanguage {
-    /// Um número com o separador de milhar do idioma: "1,500" e "1.500".
+    /// A number with the language's thousands separator: "1,500" and "1.500".
     func number(_ n: Int) -> String { n.formatted(.number.locale(locale)) }
 
-    /// O número que alguém digitou, com ou sem o separador de milhar do idioma: em português, "16.383",
-    /// "50.000,5" e "16383". Sem os grupos de três inteiros, a vírgula e o ponto são decimais nos dois
-    /// idiomas: "1.5" vale um e meio. Nulo, se não é um número.
+    /// The number someone typed, with or without the language's thousands separator: in Portuguese,
+    /// "16.383", "50.000,5" and "16383". Without the whole groups of three, the comma and the
+    /// period are decimal in both languages: "1.5" is one and a half. Nil if it isn't a number.
     func typedNumber(_ text: String) -> Double? {
         let typed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         let grouped = self == .pt ? /[-+]?[1-9]\d{0,2}(\.\d{3})+(,\d*)?/ : /[-+]?[1-9]\d{0,2}(,\d{3})+(\.\d*)?/
@@ -18,18 +18,18 @@ public extension AppLanguage {
         return Double(typed.replacing(",", with: "."))
     }
 
-    /// A quantidade com o nome no número certo: "1 linha", "1.500 linhas".
+    /// The quantity with the noun in the right number: "1 row", "1.500 linhas".
     func many(_ n: Int, _ en: String, _ enMany: String, _ pt: String, _ ptMany: String) -> String {
         number(n) + " " + noun(n, en, enMany, pt, ptMany)
     }
 
-    /// Só o nome (ou o verbo, ou o artigo), para quando o número está noutro lugar da frase.
+    /// Just the noun (or the verb, or the article), for when the number is elsewhere in the sentence.
     func noun(_ n: Int, _ en: String, _ enMany: String, _ pt: String, _ ptMany: String) -> String {
         n == 1 ? t(en, pt) : t(enMany, ptMany)
     }
 }
 
-/// Para um `TextField(value:format:)` de números inteiros: mostra sem separador e lê com ou sem ele.
+/// For a `TextField(value:format:)` of integers: shows without a separator and reads with or without it.
 public struct TypedIntegerFormat: ParseableFormatStyle {
     public struct Strategy: ParseStrategy {
         let language: AppLanguage

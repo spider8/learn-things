@@ -1,7 +1,7 @@
 import Foundation
 import LearnCore
 
-/// Uma expressão do lado direito de uma regra EBNF.
+/// An expression on the right-hand side of an EBNF rule.
 public indirect enum GrammarExpr: Hashable, Sendable {
     case terminal(String)
     case range(String, String)
@@ -13,7 +13,7 @@ public indirect enum GrammarExpr: Hashable, Sendable {
     case optional(GrammarExpr)
     case repetition(GrammarExpr)
 
-    /// Não terminais citados, na ordem em que aparecem.
+    /// Nonterminals referenced, in order of appearance.
     public var references: [String] {
         switch self {
         case .nonterminal(let n): [n]
@@ -23,7 +23,7 @@ public indirect enum GrammarExpr: Hashable, Sendable {
         }
     }
 
-    /// A expressão escrita de volta em EBNF, numa linha.
+    /// The expression written back in EBNF, on one line.
     public var ebnf: String {
         func quoted(_ s: String) -> String { s.contains("\"") ? "'\(s)'" : "\"\(s)\"" }
         return switch self {
@@ -61,8 +61,8 @@ public struct EBNFError: Error, Hashable, Sendable, CustomStringConvertible {
     }
 }
 
-/// Lê a EBNF dos exercícios: `nome = alt ;` com `|`, `( )`, `[ ]`, `{ }`, `"x"`, `'x'`,
-/// `"a".."z"`, `? texto ?` e comentários `(* … *)`.
+/// Reads the exercises' EBNF: `nome = alt ;` with `|`, `( )`, `[ ]`, `{ }`, `"x"`, `'x'`,
+/// `"a".."z"`, `? texto ?` and `(* … *)` comments.
 public enum EBNF {
     public static func parse(_ source: String, language: AppLanguage) throws -> [GrammarRule] {
         var p = Parser(Array(source), language: language)
@@ -73,10 +73,11 @@ public enum EBNF {
         let s: [Character]
         let language: AppLanguage
         var i = 0
-        /// Fim do último símbolo lido e do espaço depois dele: o que falta se aponta no primeiro.
+        /// End of the last symbol read and of the space after it: what is missing is pointed out at
+        /// the first.
         var symbolEnd = 0
         var spaceEnd = 0
-        /// O que ainda falta fechar, do grupo de fora para o de dentro.
+        /// What is still left to close, from the outer group to the inner one.
         var open: [Character] = [";"]
 
         init(_ s: [Character], language: AppLanguage) {
@@ -170,14 +171,14 @@ public enum EBNF {
             return items.count == 1 ? items[0] : .sequence(items)
         }
 
-        /// `nome =`: aqui já é a regra seguinte, e a anterior ficou aberta.
+        /// `nome =`: the next rule already starts here, and the previous one was left open.
         private var startsRule: Bool {
             var ahead = self
             guard (try? ahead.name()) != nil, (try? ahead.ws()) != nil else { return false }
             return ahead.current == "="
         }
 
-        /// O conteúdo de um grupo, até o sinal que o fecha.
+        /// The contents of a group, up to the sign that closes it.
         mutating func group(_ close: Character) throws -> GrammarExpr {
             i += 1
             open.append(close)

@@ -1,8 +1,8 @@
 import LearnCore
 
-/// Os erros de vizinhança: a regra vale para quase todos os operadores, sinais ou letras, e um fica de fora.
-/// Cada uma destas respostas passava antes de 29 de dezembro de 2026, com entradas que o enunciado cobre.
-/// Saíram dos defeitos gerados em série na solução oficial, um por família.
+/// The neighbor mistakes: the rule holds for almost every operator, sign or letter, and one is left
+/// out. Each of these answers passed before December 29, 2026, with inputs the statement covers.
+/// They came from the defects generated in series in the official solution, one per family.
 let neighbourWrongAnswers: [WrongAnswer] = [
     WrongAnswer(.pt, "listas", "aceita vários sinais de menos",
         "s.match('-');",

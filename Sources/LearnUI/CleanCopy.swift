@@ -1,8 +1,9 @@
 import AppKit
 
-/// O texto que se seleciona na tela é o desenhado, com a cola do `LineGlue`, e no Terminal um `$(ls)` com ela é erro de
-/// sintaxe. O SwiftUI não deixa trocar o que ele copia. Mas o ⌘C, o Editar › Copiar e o clique direito são todos
-/// comandos de menu, e o menu avisa depois de cada um: é aí que a cola sai.
+/// The text selected on screen is the drawn one, with the `LineGlue` glue, and in Terminal a
+/// `$(ls)` with it is a syntax error. SwiftUI doesn't let you swap what it copies. But ⌘C, Edit ›
+/// Copy and right-click are all menu commands, and the menu notifies after each one: that is when
+/// the glue comes out.
 @MainActor public final class CleanCopy: NSObject {
     private let pasteboard: NSPasteboard
 
@@ -14,7 +15,7 @@ import AppKit
 
     @objc private func menuSent(_ note: Notification) {
         guard (note.userInfo?["MenuItem"] as? NSMenuItem)?.action == #selector(NSText.copy(_:)) else { return }
-        // Num campo de texto, o que se copia é o que o aluno escreveu.
+        // In a text field, what is copied is what the learner wrote.
         if !(NSApplication.shared.keyWindow?.firstResponder is NSTextView) { LineGlue.loosen(pasteboard) }
     }
 }

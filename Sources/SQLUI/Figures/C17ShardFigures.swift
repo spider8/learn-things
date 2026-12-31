@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Capítulo 17: para que servidor vai cada chave, e o que muda quando entra mais um.
+/// Chapter 17: which server each key goes to, and what changes when one more joins.
 enum C17ShardFigures: String, FigureGroup {
     case shardBalance = "shard-balance"
     case hashRing = "hash-ring"
@@ -16,21 +16,21 @@ enum C17ShardFigures: String, FigureGroup {
     }
 }
 
-/// Uma cor por servidor; o quinto é o que chega.
+/// One color per server; the fifth is the one arriving.
 private enum ServerInk {
     static let all = [TokenPalette.identifier, TokenPalette.string, TokenPalette.op, TokenPalette.keyword, Theme.warn]
 }
 
-/// A parte de cada servidor, em barras de pé.
+/// Each server's share, as upright bars.
 private struct ShareBars: View {
     struct Bar { let label: String, value: Double, tint: Color; var extra = 0.0 }
 
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     let bars: [Bar]
-    /// O valor de uma barra cheia.
+    /// The value of a full bar.
     var top = 1.0
-    /// Onde todas ficariam se a divisão fosse por igual.
+    /// Where all would be if the split were even.
     var even: Double?
     var height: CGFloat = 60
     var width: CGFloat = 46
@@ -66,7 +66,7 @@ private struct ShareBars: View {
     }
 }
 
-// MARK: Hash e faixa
+// MARK: Hash and range
 
 private struct ShardBalanceFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -121,7 +121,7 @@ private struct ShardBalanceFigure: View {
     }
 }
 
-// MARK: O anel
+// MARK: The ring
 
 private struct HashRingFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -131,7 +131,7 @@ private struct HashRingFigure: View {
     @State private var fifth = false
 
     private static let choices = [1, 4, 64, 256]
-    /// As chaves desenhadas: 48 seguidas que se dividem como as 5.000 dos números.
+    /// The keys drawn: 48 consecutive ones that split like the 5,000 in the numbers.
     fileprivate static let drawn = 1_646..<1_694
 
     var body: some View {
@@ -152,7 +152,7 @@ private struct HashRingFigure: View {
 
     private func panel(_ title: String, _ routing: Rebalance.Routing, _ grown: Bool, @ViewBuilder drawing: () -> some View) -> some View {
         let result = Rebalance(routing), shares = grown ? result.after : result.before
-        // Os dois lados na mesma escala, que é a do maior arco do anel.
+        // Both sides on the same scale, which is that of the ring's largest arc.
         let ring = Rebalance(.ring(spots)), largest = (grown ? ring.after : ring.before).max()!
         return FigureTile {
             VStack(spacing: 12) {
@@ -181,7 +181,7 @@ private struct HashRingFigure: View {
     }
 }
 
-/// As chaves em pilhas, uma por servidor. A cor é a do servidor que ela tinha com quatro.
+/// The keys in stacks, one per server. The color is that of the server it had with four.
 private struct ModuloColumns: View {
     @Environment(\.textScale) private var scale
     let servers: Int
@@ -217,7 +217,8 @@ private struct ModuloColumns: View {
     }
 }
 
-/// O círculo dos hashes: os arcos com a cor do dono, os pontos dos servidores e as mesmas chaves do outro lado.
+/// The circle of hashes: the arcs in their owner's color, the servers' points and the same keys on
+/// the other side.
 private struct RingDrawing: View {
     @Environment(\.textScale) private var scale
     let servers: Int
@@ -235,7 +236,7 @@ private struct RingDrawing: View {
                     let arc = Path { $0.addArc(center: center, radius: radius, startAngle: angle(from), endAngle: angle(turns[i]), clockwise: false) }
                     context.stroke(arc, with: .color(ServerInk.all[point.server].opacity(0.75)), lineWidth: 13 * s)
                 }
-                // O ponto fecha o arco que é dele.
+                // The point closes the arc that belongs to it.
                 if spots <= 4 {
                     for (i, point) in ring.points.enumerated() {
                         let at = spot(turns[i], radius, center), size = 9 * s

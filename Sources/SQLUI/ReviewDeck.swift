@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// As perguntas do guia na revisão do dia, fora do curso: não precisam do banco.
+/// The guide's questions in the daily review, outside the course: they don't need the database.
 @MainActor
 final class SQLReviewDeck: ReviewDeck {
     private let quizzes: [String: GuideQuiz]

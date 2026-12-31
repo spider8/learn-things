@@ -3,7 +3,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// As figuras de "Olá, compilador".
+/// The figures of "Hello, compiler".
 enum FirstStepsFigures: String, FigureGroup {
     case pipeline = "compile-pipeline"
     case anatomy = "error-anatomy"
@@ -16,18 +16,18 @@ enum FirstStepsFigures: String, FigureGroup {
     }
 }
 
-// MARK: - As etapas da compilação
+// MARK: - The stages of compilation
 
-/// Um programa com três erros, consertados um a um, e o que o rustc diz de cada versão. O teste compila as
-/// quatro.
+/// A program with three errors, fixed one by one, and what rustc says about each version. The test
+/// compiles all four.
 nonisolated enum PipelineSteps {
     struct Version {
         let source: String
-        /// A linha do erro da vez.
+        /// The line of the current error.
         let line: Int?
-        /// Até onde o programa vai: o índice da etapa que o recusa, ou 6 se ele chega ao fim.
+        /// How far the program gets: the index of the stage that rejects it, or 6 if it reaches the end.
         let stage: Int
-        /// A primeira linha da mensagem, ou o que o programa imprime.
+        /// The first line of the message, or what the program prints.
         let answer: String
     }
 
@@ -60,7 +60,7 @@ private struct PipelineFigure: View {
     @Environment(\.textScale) private var scale
     @Environment(\.accessibilityReduceMotion) private var still
     @State private var version = 0
-    /// Até que etapa a luz já andou nesta compilação.
+    /// Which stage the light has reached in this compilation.
     @State private var reached = 0
 
     private var versions: [PipelineSteps.Version] { PipelineSteps.versions(lang) }
@@ -88,7 +88,7 @@ private struct PipelineFigure: View {
         .task(id: version) { await travel() }
     }
 
-    /// A luz anda de etapa em etapa até a que recusa o programa.
+    /// The light moves from stage to stage up to the one that rejects the program.
     private func travel() async {
         guard reached != current.stage else { return }
         guard !still else { reached = current.stage; return }
@@ -129,7 +129,7 @@ private struct PipelineFigure: View {
         ]
     }
 
-    // MARK: Uma etapa
+    // MARK: One stage
 
     private func mark(_ index: Int) -> (symbol: String, tint: Color) {
         if index == reached, index == current.stage { return ("xmark.circle.fill", Theme.fail) }
@@ -183,16 +183,16 @@ private struct PipelineFigure: View {
     }
 }
 
-// MARK: - As partes de uma mensagem
+// MARK: - The parts of a message
 
-/// A mensagem do rustc para `prinltn!`, partida no que cada trecho diz. O teste a confere com a do rustc.
+/// The rustc message for `prinltn!`, split by what each passage says. The test checks it against rustc's.
 nonisolated enum AnatomySteps {
     static func source(_ lang: AppLanguage) -> String {
         "fn main() {\n    prinltn!(\"\(lang.t("Hello!", "Olá!"))\");\n}\n"
     }
 
-    /// As quatro partes, na ordem: o que, onde, o trecho, o conserto. A nota sobre onde a macro parecida foi
-    /// definida fica de fora.
+    /// The four parts, in order: what, where, the snippet, the fix. The note about where the
+    /// similar macro was defined is left out.
     static func parts(_ lang: AppLanguage) -> [String] {
         let text = lang.t("Hello!", "Olá!")
         return [

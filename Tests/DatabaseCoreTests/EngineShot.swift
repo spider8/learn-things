@@ -4,8 +4,8 @@ import PieceCore
 import Testing
 @testable import DatabaseCore
 
-/// Roda um JavaScript com o motor inteiro de referência e decodifica o que ele devolve: é com isto
-/// que os testes das figuras conferem o que elas mostram.
+/// Runs some JavaScript with the whole reference engine and decodes what it returns: this is what
+/// the figure tests use to check what the figures show.
 func engineShot<T: Decodable & Sendable>(_ script: String, as type: T.Type) async throws -> T {
     let scripts = [
         ("kernel", sources.kernel), ("pieces", sources.pieces), ("sql", sources.sql), ("query", sources.query), ("wal", sources.wal),

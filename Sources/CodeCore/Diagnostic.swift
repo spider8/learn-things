@@ -1,7 +1,7 @@
 import Foundation
 import LearnCore
 
-/// Um ponto do código: arquivo, linha e, quando se sabe, coluna.
+/// A point in the code: file, line, and, when known, column.
 public struct SourceLocation: Sendable, Hashable {
     public let file: String
     public let line: Int
@@ -14,48 +14,48 @@ public struct SourceLocation: Sendable, Hashable {
     }
 }
 
-/// Uma mensagem sobre o código do aluno: um erro do compilador ou da sintaxe, um aviso de um
-/// verificador (`go vet`, ShellCheck, Clippy) ou uma reclamação do programa ao rodar.
+/// A message about the learner's code: a compiler or syntax error, a warning from a checker (`go
+/// vet`, ShellCheck, Clippy), or a complaint from the program as it runs.
 public struct Diagnostic: Sendable, Hashable, Identifiable {
     public enum Level: String, Sendable, Hashable {
-        /// Não compila, ou o bash não aceita o script.
+        /// It doesn't compile, or bash doesn't accept the script.
         case error
-        /// Compila e roda, mas algo parece errado.
+        /// It compiles and runs, but something looks wrong.
         case warning
         case note, help
-        /// O que o compilador escreve sem nível conhecido.
+        /// What the compiler writes with no known level.
         case other
     }
 
     public enum Source: String, Sendable, Hashable {
-        /// O compilador (`rustc`, `go build`).
+        /// The compiler (`rustc`, `go build`).
         case compiler
-        /// Um verificador que roda junto: `go vet`, ShellCheck.
+        /// A checker that runs alongside: `go vet`, ShellCheck.
         case checker
-        /// A leitura da sintaxe antes de rodar (`bash -n`): o programa nem começa.
+        /// The syntax read before running (`bash -n`): the program doesn't even start.
         case syntax
-        /// O programa reclamou no meio da execução e pode ter continuado.
+        /// The program complained in the middle of the run and may have gone on.
         case runtime
-        /// O compilador, no arquivo de testes: o código do aluno compila, mas os testes não
-        /// conseguem usá-lo (falta um nome, ou um tipo é outro).
+        /// The compiler, on the test file: the learner's code compiles, but the tests can't use it
+        /// (a name is missing, or a type is different).
         case tests
     }
 
     public let id: Int
     public let level: Level
     public let source: Source
-    /// A mensagem como a ferramenta escreveu.
+    /// The message as the tool wrote it.
     public let message: String
     public let file: String?
     public let line: Int?
     public let column: Int?
-    /// O código do erro ou do aviso: `E0382`, `SC2086`.
+    /// The error or warning code: `E0382`, `SC2086`.
     public let code: String?
-    /// O nome de um lint do Rust (`unused_variables`), que não é código de erro.
+    /// The name of a Rust lint (`unused_variables`), which is not an error code.
     public let lint: String?
-    /// A explicação longa que a própria ferramenta dá (`rustc --explain`), em inglês.
+    /// The long explanation the tool itself gives (`rustc --explain`), in English.
     public let explanation: String?
-    /// O texto como o terminal mostraria, com o trecho de código e a marca na coluna.
+    /// The text as the terminal would show it, with the code snippet and the mark at the column.
     public let rendered: String
 
     public init(id: Int, level: Level, source: Source = .compiler, message: String, file: String? = nil, line: Int? = nil,
@@ -73,15 +73,16 @@ public struct Diagnostic: Sendable, Hashable, Identifiable {
         self.rendered = rendered ?? message
     }
 
-    /// O mesmo diagnóstico apontando para outro lugar, com outro trecho desenhado.
+    /// The same diagnostic pointing somewhere else, with another snippet drawn.
     public func moved(line: Int?, column: Int?, rendered: String?) -> Diagnostic {
         Diagnostic(id: id, level: level, source: source, message: message, file: file, line: line, column: column,
                    code: code, lint: lint, explanation: explanation, rendered: rendered ?? self.rendered)
     }
 
-    /// As mensagens de um exercício sem o ruído do arquivo de testes, que o aluno não escreveu. Os
-    /// avisos de lá somem. Os erros de lá também, enquanto o arquivo do aluno não compila: quase
-    /// sempre são consequência. Quando só eles sobram, viram `.tests`.
+    /// An exercise's messages without the noise of the test file, which the learner didn't write.
+    /// Warnings from there go away. Errors from there do too, while the learner's file doesn't
+    /// compile: they are almost always a consequence. When only they are left, they become
+    /// `.tests`.
     public static func ofExercise(_ diagnostics: [Diagnostic], testFiles: Set<String>) -> [Diagnostic] {
         func inTests(_ d: Diagnostic) -> Bool { d.file.map(testFiles.contains) ?? false }
         let own = diagnostics.filter { !inTests($0) }
@@ -92,9 +93,10 @@ public struct Diagnostic: Sendable, Hashable, Identifiable {
         }
     }
 
-    /// O mesmo diagnóstico sem as linhas que `code` não tem. Um bloco sem fechar só é percebido no
-    /// fim do arquivo: na linha de testes que o app acrescenta ao Rust, ou na linha vazia depois da
-    /// última. O erro passa a apontar o fim da última linha escrita, e o desenho para nela.
+    /// The same diagnostic without the lines that `code` doesn't have. An unclosed block is only
+    /// noticed at the end of the file: on the test line the app appends to Rust, or on the empty
+    /// line after the last one. The error then points at the end of the last written line, and the
+    /// drawing stops there.
     public func within(_ code: String, file: String) -> Diagnostic {
         let lines = code.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
         guard let line = line(in: file), let last = lines.lastIndex(where: { !$0.allSatisfy(\.isWhitespace) }) else { return self }
@@ -106,8 +108,8 @@ public struct Diagnostic: Sendable, Hashable, Identifiable {
             : moved(line: line, column: column, rendered: drawing)
     }
 
-    /// O trecho desenhado, sem as linhas numeradas depois de `last`, cujo texto é `text`. Uma marca
-    /// que ficava nelas passa para o fim da última.
+    /// The drawn snippet, without the numbered lines after `last`, whose text is `text`. A mark
+    /// that sat on them moves to the end of the last one.
     private static func drawing(_ rendered: String, upTo last: Int, text: String) -> String {
         var drawn: [String] = []
         var drewLast = false
@@ -124,7 +126,7 @@ public struct Diagnostic: Sendable, Hashable, Identifiable {
                     drewLast = true
                 }
             } else if skipping, let m = row.firstMatch(of: /^( *\| \|)_+\^(.*)$/), drawn.last?.hasSuffix("^") != true {
-                // O fecho de uma marca de várias linhas (um comentário que não termina).
+                // The closing of a multi-line mark (a comment that doesn't end).
                 drawn.append(m.output.1 + String(repeating: "_", count: text.count + 1) + "^" + m.output.2)
             } else if skipping, let m = row.firstMatch(of: /^( *) ([|│]) .*\^/), drawn.last?.hasPrefix("\(last) \(m.output.2) ") == true {
                 drawn.append("\(m.output.1) \(m.output.2) " + String(repeating: " ", count: text.count) + "^")
@@ -136,25 +138,25 @@ public struct Diagnostic: Sendable, Hashable, Identifiable {
         return drawn.joined(separator: "\n")
     }
 
-    /// Uma falha do app, e não do código do aluno: sem arquivo nem linha.
+    /// A failure of the app, not of the learner's code: no file or line.
     public static func appError(_ message: String) -> Diagnostic {
         Diagnostic(id: 0, level: .error, message: message)
     }
 
-    /// A linha, se a mensagem cai no arquivo indicado.
+    /// The line, if the message falls in the given file.
     public func line(in file: String) -> Int? {
         guard let own = self.file, Self.matches(own, file: file) else { return nil }
         return line
     }
 
-    /// O Cargo escreve `src/main.rs` onde o rustc sozinho escreveria `main.rs`: os dois valem.
+    /// Cargo writes `src/main.rs` where rustc alone would write `main.rs`: both count.
     public static func matches(_ spanFile: String, file: String) -> Bool {
         spanFile == file || spanFile == "src/\(file)" || (file.hasPrefix("src/") && spanFile == String(file.dropFirst(4)))
     }
 
-    /// `  6 │ 	x := 3` e, embaixo, um `^` na coluna. Tabulações viram quatro espaços nas duas
-    /// linhas, para a marca cair no lugar certo. `column` conta como a ferramenta conta: em
-    /// bytes (o Go) ou em colunas de terminal, com a tabulação valendo até 8 (o ShellCheck).
+    /// `  6 │ 	x := 3` and, below it, a `^` at the column. Tabs become four spaces on both
+    /// lines, so that the mark lands in the right place. `column` counts as the tool counts: in
+    /// bytes (Go) or in terminal columns, with a tab worth up to 8 (ShellCheck).
     public static func snippet(_ source: String?, line: Int, column: Int?, counting: ColumnUnit = .characters) -> String? {
         guard let source else { return nil }
         let lines = source.components(separatedBy: "\n")
@@ -188,9 +190,9 @@ public struct Diagnostic: Sendable, Hashable, Identifiable {
 
     public enum ColumnUnit: Sendable {
         case characters
-        /// O Go conta a coluna em bytes.
+        /// Go counts the column in bytes.
         case bytes
-        /// O ShellCheck conta a tabulação como até 8 colunas.
+        /// ShellCheck counts a tab as up to 8 columns.
         case terminal
     }
 }

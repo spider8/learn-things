@@ -3,8 +3,8 @@ import LearnUI
 import ParsersCore
 import SwiftUI
 
-/// O mesmo programa nas cinco formas por que passa: caracteres, tokens, árvore, árvore com tipos e código. Um pedaço
-/// escolhido fica aceso em todas.
+/// The same program in the five forms it goes through: characters, tokens, tree, typed tree and
+/// code. A chosen piece stays highlighted in all of them.
 struct PipelineFigure: View {
     enum Station: Int, CaseIterable { case characters, tokens, tree, types, code }
 
@@ -13,7 +13,7 @@ struct PipelineFigure: View {
     @Environment(\.demoRoom) private var room
     @Environment(\.figureStep) private var photographed
     @State var station = Station.characters
-    /// O começo do token escolhido.
+    /// The start of the chosen token.
     @State var piece = 15
 
     var body: some View {
@@ -35,7 +35,7 @@ struct PipelineFigure: View {
         }
     }
 
-    // MARK: As estações
+    // MARK: The stations
 
     private func line(_ now: Station) -> some View {
         HStack(spacing: 0) {
@@ -64,7 +64,7 @@ struct PipelineFigure: View {
         }
         .frame(maxWidth: 620 * scale)
         .frame(maxWidth: .infinity)
-        // Arrastar pela linha leva de uma estação à outra.
+        // Dragging along the line moves from one station to another.
         .gesture(DragGesture(minimumDistance: 12).onChanged { drag in
             let index = Int((drag.location.x / max(room * scale, 1) * 5).rounded(.down))
             if let place = Station(rawValue: min(max(index, 0), 4)), place != station { withAnimation(.smooth(duration: 0.35)) { station = place } }
@@ -91,7 +91,7 @@ struct PipelineFigure: View {
         }
     }
 
-    // MARK: O dado de cada uma
+    // MARK: The data of each one
 
     private var characters: some View {
         let chars = Array(SourceStages.source), side: CGFloat = 34
@@ -173,7 +173,7 @@ struct PipelineFigure: View {
         .frame(maxWidth: 240 * min(scale, 1.4))
     }
 
-    // MARK: O que aconteceu com o pedaço
+    // MARK: What happened to the piece
 
     private func message(_ place: Station, _ start: Int? = nil) -> String {
         let token = SourceStages.token(at: start ?? piece)!

@@ -3,8 +3,8 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// "Cada caixa é uma função": as chamadas dos combinadores do capítulo, uma embaixo da outra. A
-/// largura de uma caixa é a das chamadas que ela fez, e o valor aparece nela quando a função volta.
+/// "Each box is a function": the calls of the chapter's combinators, one below the other. A box's
+/// width covers the calls it made, and the value appears in it when the function returns.
 struct CombinatorRunDemo: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -67,7 +67,7 @@ struct CombinatorRunDemo: View {
         }
     }
 
-    // MARK: - A entrada e o trecho da chamada
+    // MARK: - The input and the call's span
 
     private func tape(_ trace: CombinatorTrace, _ step: Int) -> some View {
         let call = trace.calls[trace.steps[step].call]
@@ -103,7 +103,7 @@ struct CombinatorRunDemo: View {
         .accessibilityValue(app.t("this call covers \(call.position) to \(end)", "esta chamada vai de \(call.position) a \(end)"))
     }
 
-    // MARK: - O caminho até a caixa ampliada
+    // MARK: - The path to the enlarged box
 
     private func path(_ trace: CombinatorTrace) -> some View {
         var ids: [Int] = []
@@ -137,7 +137,7 @@ struct CombinatorRunDemo: View {
     }
 }
 
-/// As caixas. O `seq` de dentro de um `map` divide a caixa com ele: os dois fazem as mesmas chamadas.
+/// The boxes. The `seq` inside a `map` shares the box with it: the two make the same calls.
 private struct CallTree: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -205,7 +205,7 @@ private struct CallTree: View {
         return boxes
     }
 
-    /// O valor que a caixa mostra: o do `map`, ou o do `seq` de dentro enquanto o `map` não rodou.
+    /// The value the box shows: the `map`'s, or the inner `seq`'s while the `map` hasn't run.
     private func answer(_ call: CombinatorTrace.Call) -> CombinatorTrace.Call.Result?? {
         if let closed = call.closed, closed <= step { return .some(call.result) }
         guard call.label == "map", let inner = call.children.first, let closed = trace.calls[inner].closed, closed <= step else { return nil }
@@ -244,7 +244,7 @@ private struct CallTree: View {
     }
 }
 
-/// Sem o `lazy`: a construção das três regras para na primeira, antes de existir texto para ler.
+/// Without `lazy`: building the three rules stops at the first one, before there's any text to read.
 private struct BrokenConstruction: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -282,7 +282,8 @@ private struct BrokenConstruction: View {
             GeometryReader { proxy in
                 if let use = frames[AnyHashable(Piece.use)], let definition = frames[AnyHashable(Piece.definition)] {
                     let from = proxy[use], to = proxy[definition]
-                    // Pela margem e pelos vãos entre as caixas, para não riscar o código nem o erro.
+                    // Through the margin and the gaps between the boxes, so it doesn't cross out
+                    // the code or the error.
                     DetourArrow(from: CGPoint(x: from.midX, y: from.maxY + 1), lane: from.maxY + 7, margin: proxy.size.width - 5, back: to.minY - 15, to: CGPoint(x: to.midX, y: to.minY - 1))
                         .stroke(Theme.fail, style: StrokeStyle(lineWidth: 1.6, lineCap: .round, dash: [4, 3]))
                         .accessibilityHidden(true)
@@ -314,7 +315,7 @@ private struct BrokenConstruction: View {
     }
 }
 
-/// Desce até `lane`, vai à margem, desce até `back` e volta por cima do alvo.
+/// Goes down to `lane`, over to the margin, down to `back` and back over the top of the target.
 private struct DetourArrow: Shape {
     let from: CGPoint
     let lane: CGFloat

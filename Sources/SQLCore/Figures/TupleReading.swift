@@ -1,25 +1,26 @@
 import Foundation
 
-/// Uma tupla de `c33.sample` lida pelo que o catálogo diz de cada coluna, como `heap_deform_tuple` faz.
+/// A tuple of `c33.sample` read by what the catalog says about each column, as `heap_deform_tuple` does.
 package struct TupleReading: Hashable, Sendable {
     package enum Catalog: CaseIterable, Sendable { case real, wideID, integerName }
 
     package struct Column: Hashable, Sendable {
         package let name: String, type: String
-        /// `attlen`; −1 é o texto, que traz o tamanho no próprio dado.
+        /// `attlen`; −1 is text, which carries its size in the data itself.
         package let length: Int
         package let align: Character
     }
 
     package enum Value: Hashable, Sendable {
         case null, read(String)
-        /// O cabeçalho do texto não faz sentido: fala de um valor guardado fora ou de um tamanho que não cabe na tupla.
+        /// The text header makes no sense: it speaks of a value stored outside or of a size that
+        /// doesn't fit in the tuple.
         case external, beyond(Int)
     }
 
     package struct Field: Hashable, Sendable {
         package let column: Column
-        /// Os bytes pulados para alinhar, e os da coluna.
+        /// The bytes skipped for alignment, and those of the column.
         package let padding: Range<Int>, bytes: Range<Int>
         package let value: Value
         package var broken: Bool { if case .read = value { false } else { value != .null } }
@@ -50,7 +51,7 @@ package struct TupleReading: Hashable, Sendable {
                 continue
             }
             let width = switch column.align { case "c": 1; case "i": 4; default: 8 }
-            // Um texto com cabeçalho de 1 byte não é alinhado, e o cabeçalho nunca é zero.
+            // A text with a 1-byte header is not aligned, and the header is never zero.
             let start = column.length == -1 && at < bytes.count && bytes[at] != 0 ? at : (at + width - 1) / width * width
             let (length, value) = Self.read(bytes, at: start, column)
             fields.append(Field(column: column, padding: min(at, bytes.count)..<min(start, bytes.count), bytes: min(start, bytes.count)..<min(start + length, bytes.count), value: value))
@@ -65,7 +66,7 @@ package struct TupleReading: Hashable, Sendable {
             guard start + column.length <= bytes.count else { return (bytes.count - start, .beyond(column.length)) }
             let raw = bytes[start..<start + column.length].reversed().reduce(UInt64(0)) { $0 << 8 | UInt64($1) }
             let text = switch column.type {
-            // Como o servidor: qualquer byte que não seja zero é verdadeiro.
+            // Like the server: any byte other than zero is true.
             case "bool": raw != 0 ? "true" : "false"
             case "int4": String(Int32(truncatingIfNeeded: raw))
             default: String(Int64(bitPattern: raw))

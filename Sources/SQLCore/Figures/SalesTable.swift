@@ -1,4 +1,4 @@
-/// `sales` do capítulo 16, linha a linha, pelas mesmas contas da carga.
+/// `sales` from chapter 16, row by row, using the same calculations as the data load.
 public enum SalesTable {
     public static let rows = 120_000, users = 20_000, pages = 1023
 
@@ -8,17 +8,17 @@ public enum SalesTable {
 
     public static func partner(_ id: Int) -> Bool { id % 100 != 0 && id % 50 == 1 }
 
-    /// Segundos desde o começo de 2025. Três vendas dividem cada instante.
+    /// Seconds since the start of 2025. Three sales share each instant.
     public static func instant(_ id: Int) -> Int { id / 3 * 786 }
 }
 
-/// Uma página funda da lista, com o índice `(created_at, id)`: quantas páginas de 8 KB cada forma lê.
-/// Medido no servidor; `OptimizationFigureTests` mede de novo.
+/// A deep page of the list, with the index `(created_at, id)`: how many 8 KB pages each form reads.
+/// Measured in the server; `OptimizationFigureTests` measures again.
 public struct DeepPage: Sendable {
     public enum Form: CaseIterable, Sendable { case offset, keyset, expandedOr }
 
     public static let size = 20
-    /// Quantas linhas vêm antes da página pedida.
+    /// How many rows come before the requested page.
     public let depth: Int
     private let fromStart, seek: Int
 
@@ -26,13 +26,13 @@ public struct DeepPage: Sendable {
         .map { DeepPage(depth: $0.0, fromStart: $0.1, seek: $0.2) }
 
     public func pages(_ form: Form) -> Int { form == .keyset ? seek : fromStart }
-    /// As linhas pelas quais o scan passa.
+    /// The rows the scan goes through.
     public func rows(_ form: Form) -> Int { form == .keyset ? Self.size : depth + Self.size }
     public var number: Int { depth / Self.size + 1 }
 }
 
-/// A virada da primeira para a segunda página, da mais nova para a mais velha, de cinco em cinco, com uma venda
-/// que chega entre as duas leituras.
+/// The turn from the first to the second page, from newest to oldest, five at a time, with a sale
+/// that arrives between the two reads.
 public struct PageTurn: Sendable {
     public enum Cursor: CaseIterable, Sendable { case offset, keyset, onlyTime }
 
@@ -41,7 +41,7 @@ public struct PageTurn: Sendable {
     }
 
     public static let size = 5
-    /// A venda nova chega dez minutos depois da última.
+    /// The new sale arrives ten minutes after the last one.
     public static let arriving = Sale(id: SalesTable.rows + 1, instant: SalesTable.instant(SalesTable.rows) + 600)
 
     public let before: [Sale]
@@ -59,15 +59,15 @@ public struct PageTurn: Sendable {
     }
 
     public var repeated: [Int] { second.filter(first.contains) }
-    /// As vendas que ficaram entre as duas páginas sem sair em nenhuma.
+    /// The sales that ended up between the two pages without appearing in either.
     public var lost: [Int] { before.map(\.id).filter { !first.contains($0) && !second.contains($0) && $0 > second.last! } }
 }
 
-/// Um `ORDER BY … LIMIT` com filtro: em que posição da ordem do índice estão as linhas que passam.
+/// An `ORDER BY … LIMIT` with a filter: at which positions in the index order the rows that pass are.
 public struct FilteredTopN: Sendable {
     public enum Case: CaseIterable, Sendable { case rare, atTheEnd, rightIndex }
 
-    /// As posições, a partir de 1, na ordem em que o índice é lido.
+    /// The positions, starting at 1, in the order the index is read.
     public let positions: [Int]
     public let entries: Int
 
@@ -76,7 +76,8 @@ public struct FilteredTopN: Sendable {
         let rare = { SalesTable.partner($0) && SalesTable.status($0) == "cancelada" }
         switch example {
         case .rare:
-            // De trás para a frente: do maior total para o menor, e nos empates da última linha do arquivo para a primeira.
+            // Backwards: from the largest total to the smallest, and on ties from the last row of
+            // the file to the first.
             let order = ids.sorted { (SalesTable.cents($0), $0) > (SalesTable.cents($1), $1) }
             positions = order.indices.filter { rare(order[$0]) }.map { $0 + 1 }
             entries = SalesTable.rows
@@ -90,11 +91,12 @@ public struct FilteredTopN: Sendable {
     }
 
     public func walked(limit: Int) -> Int { positions[limit - 1] }
-    /// Quantas entradas seriam, com as linhas espalhadas por igual: a conta do planner.
+    /// How many entries it would take, with the rows spread evenly: the planner's calculation.
     public func expected(limit: Int) -> Int { Int((Double(limit) * Double(entries) / Double(positions.count)).rounded()) }
 }
 
-/// Apagar usuários sem vendas: o `DELETE` e o gatilho da chave estrangeira, em milissegundos (medianas de sete rodadas).
+/// Deleting users without sales: the `DELETE` and the foreign key trigger, in milliseconds (medians
+/// of seven rounds).
 public struct ParentDelete: Sendable {
     public let rows: Int
     public let own: Double
@@ -104,11 +106,11 @@ public struct ParentDelete: Sendable {
         .map { ParentDelete(rows: $0.0, own: $0.1, scanning: $0.2, seeking: $0.3) }
 
     public func trigger(indexed: Bool) -> Double { indexed ? seeking : scanning }
-    /// As páginas de `sales`, ou do índice dela, lidas em cada verificação.
+    /// The pages of `sales`, or of its index, read in each check.
     public static func pagesPerCheck(indexed: Bool) -> Int { indexed ? 2 : SalesTable.pages }
 }
 
-/// As vendas de N usuários, de três jeitos: as idas e voltas e o tempo dentro do banco, em milissegundos.
+/// The sales of N users, in three ways: the round trips and the time inside the database, in milliseconds.
 public struct RoundTrips: Sendable {
     public enum Way: CaseIterable, Sendable { case loop, batch, join }
 
@@ -118,20 +120,22 @@ public struct RoundTrips: Sendable {
     public static let all = [(10, 0.08, 0.05, 0.08), (500, 4.7, 1.4, 5.2), (2000, 13, 3.5, 7.7)]
         .map { RoundTrips(users: $0.0, work: [.loop: $0.1, .batch: $0.2, .join: $0.3]) }
 
-    /// A lista de usuários é uma ida. No laço, cada um deles é mais uma; no lote, todos são a segunda.
+    /// The list of users is one trip. In the loop, each of them is one more; in the batch, all of
+    /// them are the second.
     public func trips(_ way: Way) -> Int { way == .loop ? users + 1 : way == .batch ? 2 : 1 }
     public func database(_ way: Way) -> Double { work[way]! }
     public func network(_ way: Way, trip: Double) -> Double { Double(trips(way)) * trip }
     public func total(_ way: Way, trip: Double) -> Double { database(way) + network(way, trip: trip) }
 }
 
-/// O relatório das canceladas do parceiro, antes e depois do índice, com os quatro números que se leem num plano.
+/// The report of the partner's canceled ones, before and after the index, with the four numbers
+/// read in a plan.
 public struct ReportPlan: Sendable {
     public struct Line: Identifiable, Sendable {
         public let id: Int
         public let depth: Int
         public let text: String
-        /// O que esta linha responde.
+        /// What this line answers.
         public let answers: Set<Question>
     }
 

@@ -1,8 +1,8 @@
-/// As páginas do arquivo de `vac2` (capítulo 19) depois de cada comando. `HeapPageTests` as conta no servidor.
+/// The pages of the `vac2` file (chapter 19) after each statement. `HeapPageTests` counts them in the server.
 public struct FileStory: Sendable {
     public enum Ending: String, CaseIterable, Sendable { case insert, full }
 
-    /// O que uma página guarda: a fração viva e a morta. O resto é espaço livre.
+    /// What a page holds: the live fraction and the dead one. The rest is free space.
     public struct Page: Equatable, Sendable {
         public var live: Double
         public var dead: Double = 0
@@ -12,7 +12,7 @@ public struct FileStory: Sendable {
     public struct Step: Sendable {
         public let sql: String
         public let pages: [Page]
-        /// O arquivo novo do `VACUUM FULL`, enquanto os dois existem.
+        /// The new file of `VACUUM FULL`, while both exist.
         public var copy: [Page] = []
         public var locked = false
         public var empty: Int { pages.count(where: \.isEmpty) }
@@ -22,7 +22,7 @@ public struct FileStory: Sendable {
     public let steps: [Step]
 
     public init(_ ending: Ending) {
-        // As linhas são gravadas em ordem: a de `id` n mora na página (n - 1) / 58.
+        // Rows are written in order: the one with `id` n lives on page (n - 1) / 58.
         func pages(_ count: Int, alive: (Int) -> Bool, dead: (Int) -> Bool = { _ in false }) -> [Page] {
             (0..<count).map { page in
                 let ids = (page * Self.rowsPerPage + 1)...min((page + 1) * Self.rowsPerPage, 20_000)
@@ -41,7 +41,7 @@ public struct FileStory: Sendable {
         ]
         switch ending {
         case .insert:
-            // O mapa de espaço livre devolve as páginas do começo: 5.000 linhas enchem 87 das 172 vazias.
+            // The free space map hands out the pages at the start: 5,000 rows fill 87 of the 172 empty ones.
             var filled = cut
             var left = 5000
             for i in filled.indices where filled[i].isEmpty && left > 0 {

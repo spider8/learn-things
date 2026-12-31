@@ -4,12 +4,12 @@ import CodeCore
 @testable import GoCore
 import LearnCore
 
-// A paridade entre os idiomas, as sobras de um idioma no outro e o conteúdo dos capítulos e
-// exercícios são testados uma vez para Rust, Go e Shell, em Tests/CodeCoursesTests. Aqui fica
-// o que só o Go tem.
+// Parity between the languages, leftovers of one language in the other and the content of chapters
+// and exercises are tested once for Rust, Go and Shell, in Tests/CodeCoursesTests. What only Go has
+// stays here.
 
-/// Toda explicação do glossário tem a versão inglesa, e a mensagem do Go escolhe a mesma
-/// entrada nos dois idiomas.
+/// Every glossary explanation has an English version, and the Go message picks the same entry in
+/// both languages.
 @Suite struct LanguageChoice {
     @Test func glossaryHasBothLanguages() {
         #expect(ErrorGlossary.all(in: .en).map(\.id) == ErrorGlossary.patterns.map(\.key))

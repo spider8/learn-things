@@ -1,17 +1,17 @@
 import LearnCore
 
-/// Uma slice de `int` que cresce de um em um, como no Go 1.27: o que o `append` pede ao runtime
-/// (`nextslicecap`) e o tamanho de bloco que o alocador entrega.
+/// A slice of `int` that grows one by one, as in Go 1.27: what `append` asks the runtime for
+/// (`nextslicecap`) and the block size the allocator hands out.
 package struct GrowingSlice: Equatable, Sendable {
     package private(set) var count = 0
     package private(set) var capacity: Int
-    /// Quantas vezes o array foi trocado por outro maior, sem contar o primeiro.
+    /// How many times the array was swapped for a larger one, not counting the first.
     package private(set) var moves = 0
     package private(set) var copied = 0
 
     package init(capacity: Int = 0) { self.capacity = capacity }
 
-    /// Põe mais um no fim. Verdadeiro quando não cabia, e o array é outro.
+    /// Adds one more at the end. True when it didn't fit, and the array is another one.
     @discardableResult package mutating func append() -> Bool {
         defer { count += 1 }
         guard count == capacity else { return false }
@@ -23,8 +23,8 @@ package struct GrowingSlice: Equatable, Sendable {
         return true
     }
 
-    /// A capacidade do array que substitui um cheio. O primeiro de todos, numa slice de `int` que não sai da
-    /// função, tem quatro lugares.
+    /// The capacity of the array that replaces a full one. The very first one, in a slice of `int`
+    /// that doesn't leave the function, has four places.
     package static func capacity(after old: Int, elementSize: Int = 8) -> Int {
         guard old > 0 else { return 4 }
         var wanted = old * 2
@@ -35,7 +35,7 @@ package struct GrowingSlice: Equatable, Sendable {
         return blockSize(for: wanted * elementSize) / elementSize
     }
 
-    /// O bloco que o alocador entrega para este tanto de bytes (`runtime/sizeclasses.go`).
+    /// The block the allocator hands out for this many bytes (`runtime/sizeclasses.go`).
     static func blockSize(for bytes: Int) -> Int {
         blocks.first { $0 >= bytes } ?? (bytes + 8191) / 8192 * 8192
     }
@@ -48,7 +48,7 @@ package struct GrowingSlice: Equatable, Sendable {
     ]
 }
 
-/// Dois `append` na mesma base, com e sem lugar sobrando.
+/// Two `append`s on the same base, with and without spare room.
 package enum SharedAppend: CaseIterable, Sendable {
     case room, full, capped
 
@@ -77,17 +77,17 @@ package enum SharedAppend: CaseIterable, Sendable {
 
     package var base: [Int] { self == .full ? [1, 2, 3] : [0, 0, 0] }
     package var baseCapacity: Int { self == .full ? 3 : 5 }
-    /// Os dois `append` escrevem no array da base.
+    /// The two `append`s write into the base's array.
     package var shares: Bool { self == .room }
 }
 
-/// `letters[i:j]` ou `letters[i:j:k]` sobre um array de oito letras, e a fatia `s[:n]` tirada dela.
+/// `letters[i:j]` or `letters[i:j:k]` over an array of eight letters, and the slice `s[:n]` taken from it.
 package struct SliceWindow: Equatable, Sendable {
     package static let letters = Array("abcdefgh")
 
     package var start: Int
     package var end: Int
-    /// O terceiro número; sem ele, a capacidade vai até o fim do array.
+    /// The third number; without it, the capacity goes to the end of the array.
     package var limit: Int?
     package var again: Int
 
@@ -102,7 +102,7 @@ package struct SliceWindow: Equatable, Sendable {
     package var capacity: Int { (limit ?? Self.letters.count) - start }
     package var text: String { String(Self.letters[start..<end]) }
 
-    /// O que `s[:n]` mostra, ou o pânico que ela causa.
+    /// What `s[:n]` shows, or the panic it causes.
     package var reslice: Result<String, Panic> {
         again <= capacity
             ? .success(String(Self.letters[start..<start + again]))

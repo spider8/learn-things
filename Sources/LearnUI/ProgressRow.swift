@@ -1,7 +1,7 @@
 import LearnCore
 import SwiftUI
 
-/// Uma conta do curso no painel da Visão geral: "Capítulos lidos, 3 de 12", com a barra.
+/// A course tally in the Overview panel: "Chapters read, 3 of 12", with the bar.
 public struct ProgressRow: View {
     @Environment(\.appLanguage) private var language
     @Environment(\.textScale) private var scale

@@ -2,7 +2,8 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Os 2³² xids em círculo. O aluno gira o xid atual, e a linha gravada há muito tempo passa do passado para o futuro.
+/// The 2³² xids in a circle. The learner turns the current xid, and the row written long ago moves
+/// from the past into the future.
 struct XidCircleFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -11,7 +12,7 @@ struct XidCircleFigure: View {
     @State private var frozen = false
     @State private var lets = false
 
-    /// Tudo em milhões de xids.
+    /// Everything in millions of xids.
     private static let turn = 4294.967296
     private static let half = turn / 2
     private static let stop = half - 3
@@ -36,7 +37,8 @@ struct XidCircleFigure: View {
             VStack(spacing: 8) {
                 HStack(spacing: 10) {
                     FigureNote(lang.t("New transactions", "Transações novas")).fixedSize()
-                    // Sem `step` na régua, que desenharia 43 marcas; o valor é que anda de 50 em 50 milhões.
+                    // No `step` on the slider, which would draw 43 tick marks; it's the value that
+                    // moves in steps of 50 million.
                     Slider(value: Binding(get: { age }, set: { age = ($0 / 50).rounded() * 50 }), in: 0...(lets ? 2600 : 2150))
                         .labelsHidden()
                         .figureControls()
@@ -54,7 +56,7 @@ struct XidCircleFigure: View {
         .animation(still ? nil : .smooth(duration: 0.35), value: frozen)
     }
 
-    // MARK: O círculo
+    // MARK: The circle
 
     private func angle(_ xids: Double) -> Angle { .degrees(xids / Self.turn * 360 - 90) }
 
@@ -64,10 +66,11 @@ struct XidCircleFigure: View {
             CGPoint(x: middle.x + cos(angle(xids).radians) * distance, y: middle.y + sin(angle(xids).radians) * distance)
         }
         let now = angle(current), nowText = lang.t("now", "agora")
-        // Deitada, a palavra é mais larga que alta: a distância muda com o ângulo, para ela não encostar no anel.
+        // Lying down, the word is wider than tall: the distance changes with the angle, so it
+        // doesn't touch the ring.
         let nowGap = 11 * s + abs(cos(now.radians)) * CGFloat(nowText.count) * 3.6 * s + abs(sin(now.radians)) * 7 * s
         return ZStack {
-            // A metade de trás do xid atual é passado; a da frente, futuro.
+            // The half behind the current xid is past; the half ahead, future.
             Path { $0.addArc(center: middle, radius: radius, startAngle: now - .degrees(180), endAngle: now, clockwise: false) }
                 .stroke(TokenPalette.identifier.opacity(0.75), style: StrokeStyle(lineWidth: 12 * s))
             Path { $0.addArc(center: middle, radius: radius, startAngle: now, endAngle: now + .degrees(180), clockwise: false) }

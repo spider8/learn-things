@@ -4,9 +4,9 @@ import LearnUI
 import PieceUI
 import SwiftUI
 
-/// O desafio final, acima do editor: a pergunta do passo, as três respostas e, depois da
-/// escolha, o porquê. As teclas do passo vão para a página quando o aluno responde, e o editor
-/// mostra o que elas fizeram.
+/// The final challenge, above the editor: the step's question, the three answers and, after
+/// choosing, the reason. The step's keys go to the page when the learner answers, and the editor
+/// shows what they did.
 struct ChallengeCard: View {
     @Environment(PocketLab.self) private var lab
     @Environment(\.appLanguage) private var lang
@@ -81,7 +81,7 @@ struct ChallengeCard: View {
         }
     }
 
-    /// "Depois de 2wcwazul<Esc>, o que diz a linha 1?", com as teclas em fonte fixa.
+    /// "Depois de 2wcwazul<Esc>, o que diz a linha 1?", with the keys in a monospaced font.
     private func questionText(_ step: Challenge.Step) -> AttributedString {
         if step.asks == .pieces {
             return AttributedString(lang.t("And in how many pieces does the piece table hold the whole text now?", "E em quantos pedaços a piece table guarda o texto inteiro agora?"))
@@ -128,7 +128,8 @@ struct ChallengeCard: View {
     }
 }
 
-/// Uma resposta do desafio: o texto da linha, em fonte fixa, e depois da escolha se era a certa.
+/// A challenge answer: the line's text, in a monospaced font, and after choosing whether it was the
+/// right one.
 private struct ChoiceButton: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale

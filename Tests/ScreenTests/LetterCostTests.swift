@@ -5,7 +5,7 @@ import SwiftUI
 import TestWindows
 import Testing
 
-/// Quanto o app para a cada ⌘+ num capítulo aberto. `COURSE=rust ROUTE=chapter:ownership,chapter:x`.
+/// How long the app freezes on each ⌘+ in an open chapter. `COURSE=rust ROUTE=chapter:ownership,chapter:x`.
 @Suite(.serialized) struct LetterCostTests {
     @Observable final class Letter { var scale: CGFloat = 1 }
     struct Root: View {

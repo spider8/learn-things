@@ -3,7 +3,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// As figuras de "Ownership".
+/// The figures of "Ownership".
 enum OwnershipFigures: String, FigureGroup {
     case lines = "ownership-line-by-line"
     case doubleFree = "double-free"
@@ -16,10 +16,10 @@ enum OwnershipFigures: String, FigureGroup {
     }
 }
 
-// MARK: - A posse, linha a linha
+// MARK: - Ownership, line by line
 
-/// Os dois programas da figura e a memória depois de cada linha. O teste roda uma cópia deles que imprime os
-/// endereços e a saída, e confere os dois.
+/// The two programs of the figure and the memory after each line. The test runs a copy of them that
+/// prints the addresses and the output, and checks both.
 nonisolated enum OwnershipSteps {
     static func strings(_ lang: AppLanguage) -> String {
         """
@@ -113,22 +113,22 @@ private struct OwnershipFigure: View {
     }
 }
 
-// MARK: - Devolver duas vezes
+// MARK: - Freeing twice
 
-/// O mesmo programa com um dono e, só no desenho, com dois. O teste confere no rustc a parte que existe: o
-/// bloco devolvido no `}` é o que o texto seguinte recebe.
+/// The same program with one owner and, only in the drawing, with two. The test checks in rustc the
+/// part that exists: the block freed at the `}` is what the next text receives.
 nonisolated enum DoubleFreeSteps {
-    /// Os lugares do heap.
+    /// The places in the heap.
     enum Block: String { case a = "A", b = "B" }
 
     struct Step {
         let line: Int
-        /// Quem aponta para cada bloco, na ordem em que nasceu.
+        /// Who points to each block, in the order they came to be.
         var owners: [(name: String, block: Block)] = []
         var moved: [String] = []
-        /// O que cada bloco guarda; vazio é um bloco devolvido.
+        /// What each block holds; empty is a freed block.
         var content: [Block: String] = [:]
-        /// A lista de onde o alocador tira o próximo bloco pequeno.
+        /// The list from which the allocator takes the next small block.
         var free: [Block] = []
         var wrong = false
         let note: String

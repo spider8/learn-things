@@ -1,12 +1,12 @@
 import LearnUI
 import SwiftUI
 
-/// Um bloco cercado de um texto: uma figura do curso com a legenda dela, ou código.
+/// A fenced block of a text: a course figure with its caption, or code.
 struct FencedBlock: View {
     @Environment(\.courseFigures) private var figures
     let info: String
     let text: String
-    /// O corpo do texto em volta, já na escala.
+    /// The font size of the surrounding text, already scaled.
     let size: CGFloat
     var padding: CGFloat = 12
 

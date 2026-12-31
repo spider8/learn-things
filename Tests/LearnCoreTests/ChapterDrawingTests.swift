@@ -2,7 +2,7 @@ import Foundation
 import Testing
 import LearnCore
 
-/// Os blocos `cola`, `pastas` e `alinhamento` dos capítulos.
+/// The `cola`, `pastas` and `alinhamento` blocks in the chapters.
 struct ChapterDrawingTests {
     @Test func theLastPartOfALineIsTheExplanation() throws {
         let sheet = try CheatSheet("cut -d, -f2     o campo 2\nNF  NR   nº de campos\ncut | tr\ni\\  a\\   insere\n         (no macOS, embaixo)")
@@ -38,7 +38,7 @@ struct ChapterDrawingTests {
         #expect(error?.description == message)
     }
 
-    /// Os tamanhos que o `unsafe.Sizeof` do Go dá para as mesmas structs.
+    /// The sizes Go's `unsafe.Sizeof` gives for the same structs.
     @Test(arguments: [
         ("a: bool 1\nb: int64 8\nc: bool 1", 24, [1, -7, 8, 1, -7]),
         ("b: int64 8\na: bool 1\nc: bool 1", 16, [8, 1, 1, -6]),

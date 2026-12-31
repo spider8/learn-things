@@ -1,15 +1,15 @@
-/* O SQL que vem pronto: os tokens, o parser, o encaixe dos nomes nas posições da linha, os acessos
-   às árvores e a montagem de uma consulta. Não é peça do aluno; chama as peças da parte 3 (o
-   catálogo, os operadores, as junções e o planner) pelo nome, e no Banco de bolso elas podem ser as
-   dele. */
+/* The ready-made SQL: the tokens, the parser, the binding of names to row positions, the tree
+   accesses and the building of a query. Not a learner piece; it calls the part 3 pieces (the
+   catalog, the operators, the joins and the planner) by name, and in the pocket Database they can
+   be the learner's. */
 
 var __lang: 'en' | 'pt' = 'en';
 
-/* O que um comando disse, nos dois idiomas, enquanto o laboratório o roda: o histórico fica na tela
-   quando o idioma muda. */
+/* What a command said, in both languages, while the lab runs it: the history stays on screen when
+   the language changes. */
 var __said: [string, string][] | null = null;
 
-/* `text`, que saiu no idioma de agora, no outro. */
+/* `text`, which came out in the current language, in the other one. */
 function inOtherLanguage(text: string): string {
   const pt = __lang === 'pt';
   for (const said of __said ?? []) text = text.replace(said[pt ? 1 : 0], () => said[pt ? 0 : 1]);
@@ -21,7 +21,7 @@ function tr(en: string, pt: string): string {
   return __lang === 'pt' ? pt : en;
 }
 
-// As peças do aluno respondem com as mensagens do SQLite, em inglês; o laboratório as traduz aqui.
+// The learner's pieces answer with SQLite's messages, in English; the lab translates them here.
 const LOCALIZED: [RegExp, string][] = [
   [/^no such table: (.+)$/, 'a tabela $1 não existe'],
   [/^no such column: (.+)$/, 'a coluna $1 não existe'],
@@ -58,12 +58,12 @@ class SQLError extends Error {
 
 interface Column {
   name: string;
-  /* O tipo como foi declarado ('INTEGER', 'VARCHAR(20)', 'DOUBLE PRECISION'), ou '' sem tipo. */
+  /* The type as declared ('INTEGER', 'VARCHAR(20)', 'DOUBLE PRECISION'), or '' with no type. */
   type: string;
-  /* INTEGER PRIMARY KEY: o próprio rowid, guardado como NULL no registro. */
+  /* INTEGER PRIMARY KEY: the rowid itself, stored as NULL in the record. */
   key: boolean;
-  /* O DEFAULT, quando a coluna tem um. É o valor de uma linha gravada antes de um ALTER TABLE ADD
-     COLUMN, que não tem o campo, e de um INSERT que não cita a coluna. */
+  /* The DEFAULT, when the column has one. It is the value of a row written before an ALTER TABLE
+     ADD COLUMN, which lacks the field, and of an INSERT that does not name the column. */
   default?: Value;
 }
 
@@ -71,11 +71,11 @@ interface TableInfo {
   name: string;
   root: number;
   columns: Column[];
-  /* Criada com STRICT: cada coluna só aceita valores do tipo dela. */
+  /* Created with STRICT: each column only accepts values of its type. */
   strict: boolean;
 }
 
-/* A afinidade de uma coluna: o tipo que ela prefere guardar (checkpoint 17). */
+/* A column's affinity: the type it prefers to store (checkpoint 17). */
 type Affinity = 'INTEGER' | 'REAL' | 'NUMERIC' | 'TEXT' | 'BLOB';
 
 interface IndexInfo {
@@ -88,7 +88,7 @@ interface IndexInfo {
 type AggregateFn = 'count' | 'sum' | 'min' | 'max' | 'avg';
 type BinaryOp = '=' | '<>' | '<' | '<=' | '>' | '>=' | 'AND' | 'OR' | '+' | '-' | '*' | '/';
 
-/* Uma expressão. Depois do encaixe, `index` é a posição da coluna na linha; antes, -1. */
+/* An expression. After binding, `index` is the column's position in the row; before that, -1. */
 type Expr =
   | { kind: 'literal'; value: Value }
   | { kind: 'column'; table: string | null; name: string; index: number }
@@ -100,13 +100,13 @@ type Expr =
 
 type Row = Value[];
 
-/* De onde vem cada coluna da linha que um operador devolve. */
+/* Where each column of the row an operator returns comes from. */
 interface ColumnRef {
   table: string;
   name: string;
 }
 
-/* Um operador: devolve linhas uma de cada vez. open() começa (ou recomeça) do início. */
+/* An operator: returns rows one at a time. open() starts (or restarts) from the beginning. */
 interface Operator {
   readonly columns: ColumnRef[];
   open(): void;
@@ -124,51 +124,51 @@ interface Aggregate {
   arg: Expr | null;
 }
 
-/* Um lado de um intervalo: o valor e se ele próprio entra. */
+/* One side of a range: the value and whether it is included itself. */
 interface Bound {
   value: Value;
   inclusive: boolean;
 }
 
-/* Como o planner decidiu ler uma tabela. */
+/* How the planner decided to read a table. */
 interface Access {
   kind: 'scan' | 'rowid' | 'index';
   index: IndexInfo | null;
   low: Bound | null;
   high: Bound | null;
-  /* O índice tem tudo o que a consulta lê da tabela: a tabela nem é aberta. */
+  /* The index has everything the query reads from the table: the table is not even opened. */
   covering: boolean;
-  /* As linhas já saem na ordem do ORDER BY. */
+  /* The rows already come out in ORDER BY order. */
   ordered: boolean;
   explain: string;
 }
 
-/* Como o planner decidiu juntar a próxima tabela às linhas que já vieram. */
+/* How the planner decided to join the next table to the rows already produced. */
 interface JoinPlan {
   kind: 'rowid' | 'index' | 'hash' | 'loop';
   index: IndexInfo | null;
-  /* A expressão do lado de fora (nas posições das linhas de fora) que procura a de dentro. */
+  /* The outer side's expression (in the outer row positions) that looks up the inner one. */
   outerKey: Expr | null;
-  /* A coluna da tabela de dentro que a igualdade usa, na posição dela na tabela; -1 no laço. */
+  /* The inner table's column that the equality uses, at its position in the table; -1 in the loop. */
   innerColumn: number;
   explain: string;
 }
 
-/* Uma tabela da consulta: as informações do catálogo, o nome que a consulta usa e os índices dela. */
+/* A table of the query: the catalog information, the name the query uses and its indexes. */
 interface Source {
   table: TableInfo;
   alias: string;
   indexes: IndexInfo[];
 }
 
-/* ---------- Comandos ---------- */
+/* ---------- Commands ---------- */
 
 interface SelectStatement {
   kind: 'select';
-  /* null é o *. */
+  /* null is the *. */
   items: { expr: Expr; name: string }[] | null;
   from: { table: string; alias: string }[];
-  /* on[i] liga from[i] às anteriores; on[0] é sempre null. */
+  /* on[i] links from[i] to the previous ones; on[0] is always null. */
   on: (Expr | null)[];
   where: Expr | null;
   groupBy: Expr[];
@@ -191,7 +191,7 @@ type Statement =
   | { kind: 'fill'; table: string; count: number }
   | { kind: 'rename-table'; table: string; to: string }
   | { kind: 'rename-column'; table: string; column: string; to: string }
-  /* A definição da coluna como foi escrita: o SQLite a copia para o CREATE TABLE guardado. */
+  /* The column definition as written: SQLite copies it into the stored CREATE TABLE. */
   | { kind: 'add-column'; table: string; definition: string }
   | { kind: 'drop-column'; table: string; column: string };
 
@@ -228,20 +228,21 @@ function tokenize(sql: string): Token[] {
   return tokens;
 }
 
-/* Os tipos de uma tabela STRICT. */
+/* The types of a STRICT table. */
 var STRICT_TYPES = ['INT', 'INTEGER', 'REAL', 'TEXT', 'BLOB', 'ANY'];
 
-/* Palavras que não podem ser o apelido de uma coluna ou de uma tabela sem AS. */
+/* Words that cannot be the alias of a column or a table without AS. */
 var KEYWORDS = new Set(['FROM', 'WHERE', 'GROUP', 'ORDER', 'LIMIT', 'JOIN', 'INNER', 'ON', 'AND', 'OR', 'NOT', 'AS', 'BY',
   'ASC', 'DESC', 'IS', 'NULL', 'SET', 'VALUES', 'SELECT', 'INSERT', 'UPDATE', 'DELETE', 'CREATE', 'TABLE', 'INDEX', 'INTO']);
 
-/* SQL que o SQLite aceita e este banco não: o erro diz isso em vez de culpar a sintaxe. */
+/* SQL that SQLite accepts and this database does not: the error says so instead of blaming the syntax. */
 var UNSUPPORTED = new Set(['DROP', 'VACUUM', 'REPLACE', 'WITH', 'SAVEPOINT', 'RELEASE', 'ATTACH', 'DETACH', 'ANALYZE', 'REINDEX',
   'VIEW', 'TRIGGER', 'UNIQUE', 'TEMP', 'TEMPORARY', 'VIRTUAL', 'IF', 'IMMEDIATE', 'EXCLUSIVE', 'DEFERRED', 'DISTINCT', 'LEFT', 'RIGHT',
   'FULL', 'CROSS', 'NATURAL', 'USING', 'UNION', 'INTERSECT', 'EXCEPT', 'HAVING', 'OFFSET', 'LIKE', 'GLOB', 'IN', 'BETWEEN', 'EXISTS',
   'CASE', 'CAST', 'COLLATE', 'OVER', 'RETURNING']);
 
-/* Destas, as que vêm onde um apelido poderia vir: `a LEFT JOIN b` não é a tabela a com o apelido LEFT. */
+/* Among these, the ones that come where an alias could come: `a LEFT JOIN b` is not table a with
+   the alias LEFT. */
 var NOT_ALIAS = new Set(['LEFT', 'RIGHT', 'FULL', 'CROSS', 'NATURAL', 'USING', 'UNION', 'INTERSECT', 'EXCEPT', 'HAVING', 'OFFSET',
   'LIKE', 'GLOB', 'IN', 'BETWEEN', 'COLLATE', 'RETURNING']);
 
@@ -279,7 +280,7 @@ class Parser {
     return t.text;
   }
 
-  /* Um apelido opcional: AS nome, ou um nome que não é palavra-chave. */
+  /* An optional alias: AS name, or a name that is not a keyword. */
   alias(): string | null {
     if (this.accept('AS')) return this.name();
     const t = this.peek();
@@ -288,7 +289,7 @@ class Parser {
     return null;
   }
 
-  /* A contagem do .fill, que não é SQL: aceita o separador de milhar do idioma, como 50.000. */
+  /* The count for .fill, which is not SQL: accepts the language's thousands separator, as in 50,000. */
   typedCount(): number {
     const first = this.peek().at;
     const grouped = new RegExp(`^[1-9]\\d{0,2}(${__lang === 'pt' ? '\\.' : ','}\\d{3})+(?=\\s*;?\\s*$)`).exec(this.sql.slice(first));
@@ -321,7 +322,7 @@ class Parser {
       : tr(`near "${t.text}": syntax error`, `perto de "${t.text}": erro de sintaxe`));
   }
 
-  /* ---------- Expressões, da menor precedência para a maior ---------- */
+  /* ---------- Expressions, from lowest precedence to highest ---------- */
 
   expr(): Expr {
     let left = this.and();
@@ -377,7 +378,7 @@ class Parser {
   private unary(): Expr {
     if (this.accept('-')) {
       const arg = this.unary();
-      // Um número negativo é um literal, como no SQLite: -5 é o valor -5, e não -(5).
+      // A negative number is a literal, as in SQLite: -5 is the value -5, not -(5).
       if (arg.kind === 'literal' && typeof arg.value === 'number') return { kind: 'literal', value: -arg.value };
       return { kind: 'negate', arg };
     }
@@ -419,7 +420,7 @@ class Parser {
     return this.fail();
   }
 
-  /* O texto de uma expressão como foi escrita, que vira o nome da coluna no resultado. */
+  /* The text of an expression as written, which becomes the column name in the result. */
   textSince(start: number): string {
     const first = this.tokens[start];
     const last = this.tokens[this.at - 1];
@@ -430,7 +431,7 @@ class Parser {
     return this.at;
   }
 
-  /* ---------- Comandos ---------- */
+  /* ---------- Commands ---------- */
 
   statement(): Statement {
     let s: Statement;
@@ -524,7 +525,7 @@ class Parser {
     } while (this.accept(','));
     this.expect(')');
     const strict = this.accept('STRICT');
-    // Numa tabela STRICT, o tipo é um dos seis que o SQLite conhece, e não pode faltar.
+    // In a STRICT table, the type is one of the six SQLite knows, and it cannot be missing.
     if (strict) {
       for (const c of columns) {
         if (c.type === '') throw new SQLError(tr(`missing datatype for ${name}.${c.name}`, `falta o tipo de ${name}.${c.name}`));
@@ -536,8 +537,8 @@ class Parser {
     return { kind: 'create-table', name, columns, strict };
   }
 
-  /* O tipo de uma coluna como o SQLite o aceita: zero ou mais palavras, e talvez um ou dois números
-     entre parênteses. VARCHAR(20) e DOUBLE PRECISION são tipos; o número não muda nada. */
+  /* A column type as SQLite accepts it: zero or more words, and maybe one or two numbers in
+     parentheses. VARCHAR(20) and DOUBLE PRECISION are types; the number changes nothing. */
   private typeName(): string {
     const words: string[] = [];
     while (this.peek().kind === 'word' && !this.is('PRIMARY') && !this.is('DEFAULT')) words.push(this.name());
@@ -560,7 +561,7 @@ class Parser {
     return sign + t.text;
   }
 
-  /* O valor de um DEFAULT: um número com ou sem sinal, um texto ou NULL. */
+  /* The value of a DEFAULT: a number with or without a sign, a text or NULL. */
   private defaultValue(): Value {
     const sign = this.accept('-') ? -1 : (this.accept('+'), 1);
     const t = this.peek();
@@ -576,9 +577,9 @@ class Parser {
     throw new SQLError(tr('Cannot add a column with non-constant default', 'o DEFAULT precisa ser um valor: um número, um texto ou NULL'));
   }
 
-  /* ALTER TABLE: RENAME TO, RENAME COLUMN, ADD COLUMN e DROP COLUMN, com a palavra COLUMN opcional
-     como no SQLite. O ADD guarda o texto da definição até o fim do comando: quem confere a
-     definição é o parser do CREATE TABLE, quando ela já estiver dentro dele. */
+  /* ALTER TABLE: RENAME TO, RENAME COLUMN, ADD COLUMN and DROP COLUMN, with the word COLUMN
+     optional as in SQLite. ADD keeps the definition text up to the end of the command: the CREATE
+     TABLE parser is what checks the definition, once it is inside it. */
   private alterTable(): Statement {
     this.expect('TABLE');
     const table = this.name();
@@ -677,14 +678,14 @@ class Parser {
   }
 }
 
-/* Um comando de texto vira uma árvore. */
+/* A command in text becomes a tree. */
 function parse(sql: string): Statement {
   return new Parser(sql).statement();
 }
 
-/* ---------- Encaixe dos nomes ---------- */
+/* ---------- Binding names ---------- */
 
-/* A expressão com cada coluna trocada pela posição dela em `layout`. */
+/* The expression with each column replaced by its position in `layout`. */
 function bind(expr: Expr, layout: ColumnRef[]): Expr {
   switch (expr.kind) {
     case 'literal':
@@ -714,21 +715,22 @@ function bind(expr: Expr, layout: ColumnRef[]): Expr {
   }
 }
 
-/* ---------- Afinidade nas comparações ---------- */
+/* ---------- Affinity in comparisons ---------- */
 
-/* A afinidade de cada coluna de uma tabela, pelas regras do checkpoint 17. */
+/* The affinity of each column of a table, by the rules of checkpoint 17. */
 function affinitiesOf(table: TableInfo): Affinity[] {
   return table.columns.map(c => typeAffinity(c.type, table.strict));
 }
 
 var COMPARISONS = ['=', '<>', '<', '<=', '>', '>='];
 
-/* Uma comparação entre uma coluna e um valor escrito no comando converte o valor pela afinidade da
-   comparação, como o SQLite faz antes de comparar: numa coluna INTEGER, age = '30' vira age = 30, e
-   numa coluna TEXT, code = 30 vira code = '30'. O valor é convertido aqui, uma vez, antes de o
-   planner escolher o acesso; por isso o intervalo de um índice já sai no tipo da coluna. Entre duas
-   colunas, ou entre uma coluna e uma conta, o banco de bolso não converte (o SQLite converte na hora
-   de comparar). `affinities` tem a afinidade de cada posição de coluna, ou null. */
+/* A comparison between a column and a value written in the command converts the value by the
+   comparison's affinity, as SQLite does before comparing: in an INTEGER column, age = '30' becomes
+   age = 30, and in a TEXT column, code = 30 becomes code = '30'. The value is converted here, once,
+   before the planner chooses the access; so an index range already comes out in the column's type.
+   Between two columns, or between a column and an arithmetic expression, the pocket database does
+   not convert (SQLite converts when comparing). `affinities` has the affinity of each column
+   position, or null. */
 function foldAffinity(expr: Expr, affinities: (Affinity | null)[]): Expr {
   const fold = (e: Expr) => foldAffinity(e, affinities);
   switch (expr.kind) {
@@ -749,9 +751,9 @@ function foldAffinity(expr: Expr, affinities: (Affinity | null)[]): Expr {
   }
 }
 
-/* Um número como texto, do jeito do SQLite: o inteiro como está, e o real com 15 algarismos
-   significativos (ou 17, quando 15 não bastam para voltar ao mesmo número), sempre com ponto, e
-   com expoente fora de 0,0001 a 10^17: 2.5, 0.1, 1500.0, 1.0e+20, 1.0e-05. */
+/* A number as text, the SQLite way: an integer as is, and a real with 15 significant digits (or 17,
+   when 15 are not enough to get back to the same number), always with a decimal point, and with an
+   exponent outside 0.0001 to 10^17: 2.5, 0.1, 1500.0, 1.0e+20, 1.0e-05. */
 function numberText(n: number): string {
   if (Number.isSafeInteger(n)) return String(n);
   if (Number.isNaN(n)) return 'NULL';
@@ -767,14 +769,14 @@ function numberText(n: number): string {
   return `${sign}${whole}.${fraction || '0'}`;
 }
 
-/* Os termos de um WHERE ligados por AND, cada um por si. */
+/* The terms of a WHERE joined by AND, each on its own. */
 function conjuncts(expr: Expr | null): Expr[] {
   if (!expr) return [];
   if (expr.kind === 'binary' && expr.op === 'AND') return [...conjuncts(expr.left), ...conjuncts(expr.right)];
   return [expr];
 }
 
-/* As posições de coluna que uma expressão usa. */
+/* The column positions an expression uses. */
 function columnsUsed(expr: Expr | null, out: Set<number> = new Set()): Set<number> {
   if (!expr) return out;
   switch (expr.kind) {
@@ -800,21 +802,21 @@ function sameExpr(a: Expr, b: Expr): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
-/* Um valor como condição: true, false, ou null para desconhecido. Um texto vale o número com que
-   começa, como no SQLite. */
+/* A value as a condition: true, false, or null for unknown. A text is worth the number it starts
+   with, as in SQLite. */
 function truth(v: Value): boolean | null {
   if (v === null) return null;
   if (typeof v === 'number') return v !== 0;
   return (parseFloat(v) || 0) !== 0;
 }
 
-/* ---------- Os acessos às árvores ---------- */
+/* ---------- The tree accesses ---------- */
 
-/* A linha de uma tabela: os valores do registro, com o rowid no lugar da coluna INTEGER PRIMARY KEY
-   (que o registro guarda como NULL). Um registro gravado antes de um ALTER TABLE ADD COLUMN é mais
-   curto que a tabela: o campo que falta vale o DEFAULT da coluna, ou NULL. O DEFAULT é o texto do
-   esquema, então passa pela afinidade da coluna como um valor inserido: DEFAULT '7' numa coluna
-   INTEGER se lê 7. */
+/* A table row: the record's values, with the rowid in place of the INTEGER PRIMARY KEY column
+   (which the record stores as NULL). A record written before an ALTER TABLE ADD COLUMN is shorter
+   than the table: the missing field takes the column's DEFAULT, or NULL. The DEFAULT is the schema
+   text, so it goes through the column's affinity like an inserted value: DEFAULT '7' in an INTEGER
+   column reads as 7. */
 function tableRow(table: TableInfo, rowid: number, values: Value[]): Row {
   return table.columns.map((c, i) => {
     if (c.key) return rowid;
@@ -827,7 +829,7 @@ function columnsOf(source: Source): ColumnRef[] {
   return source.table.columns.map(c => ({ table: source.alias, name: c.name }));
 }
 
-/* Varre a tabela inteira na ordem do rowid. */
+/* Scans the whole table in rowid order. */
 class TableScan implements Operator {
   readonly columns: ColumnRef[];
   private cursor: Cursor | null = null;
@@ -859,7 +861,7 @@ function belowHigh(cmp: number, high: Bound | null): boolean {
   return high === null || cmp < 0 || (cmp === 0 && high.inclusive);
 }
 
-/* As linhas com rowid no intervalo, a partir de um seek. */
+/* The rows with rowid in the range, starting from a seek. */
 class RowidRange implements Operator {
   readonly columns: ColumnRef[];
   private cursor: Cursor | null = null;
@@ -903,10 +905,10 @@ class RowidRange implements Operator {
   }
 }
 
-/* As linhas pelas entradas de um índice no intervalo. Sem limite nenhum, passa por todas as
-   entradas, NULL inclusive; com algum limite, pula os NULL, que nenhuma comparação aceita, a não ser
-   o limite NULL de um IS NULL. Coberto,
-   a linha sai só com a coluna do índice e o rowid, sem abrir a tabela. */
+/* The rows through the entries of an index in the range. With no bound at all, it goes through
+   every entry, NULLs included; with some bound, it skips NULLs, which no comparison accepts, except
+   the NULL bound of an IS NULL. When covered, the row comes out with only the index column and the
+   rowid, without opening the table. */
 class IndexRange implements Operator {
   readonly columns: ColumnRef[];
   private cursor: IndexCursor | null = null;
@@ -959,7 +961,7 @@ class IndexRange implements Operator {
   }
 }
 
-/* Junção pelo rowid: para cada linha de fora, um seek na tabela de dentro. */
+/* Join by rowid: for each outer row, a seek in the inner table. */
 class RowidJoin implements Operator {
   readonly columns: ColumnRef[];
   private cursor: Cursor | null = null;
@@ -988,7 +990,7 @@ class RowidJoin implements Operator {
   }
 }
 
-/* Junção por um índice da tabela de dentro: para cada linha de fora, as entradas com o mesmo valor. */
+/* Join through an index of the inner table: for each outer row, the entries with the same value. */
 class IndexJoin implements Operator {
   readonly columns: ColumnRef[];
   private entries: IndexCursor | null = null;
@@ -1040,8 +1042,9 @@ class IndexJoin implements Operator {
   }
 }
 
-/* Linhas que já estão na memória. Os testes montam operadores em cima disto: `opens` conta quantas
-   vezes alguém recomeçou a leitura, `pulls` quantas linhas saíram e `closes` quantos close(). */
+/* Rows that are already in memory. The tests build operators on top of this: `opens` counts how
+   many times someone restarted the read, `pulls` how many rows came out and `closes` how many
+   close() calls. */
 class Rows implements Operator {
   opens = 0;
   pulls = 0;
@@ -1067,13 +1070,13 @@ class Rows implements Operator {
   }
 }
 
-/* ---------- Montar uma consulta ---------- */
+/* ---------- Building a query ---------- */
 
 interface Built {
   root: Operator;
   columns: string[];
   plan: string[];
-  /* As colunas do resultado que o SQLite mostra como real: 3 numa coluna REAL sai 3.0. */
+  /* The result columns SQLite shows as real: 3 in a REAL column comes out as 3.0. */
   reals: boolean[];
 }
 
@@ -1092,7 +1095,7 @@ function sourcesOf(select: SelectStatement, catalog: Catalog): Source[] {
   return sources;
 }
 
-/* O operador que lê uma tabela do jeito que o planner escolheu. */
+/* The operator that reads a table the way the planner chose. */
 function accessOperator(pager: Pager, source: Source, access: Access): Operator {
   switch (access.kind) {
     case 'rowid': return new RowidRange(pager, source, access.low, access.high);
@@ -1101,8 +1104,8 @@ function accessOperator(pager: Pager, source: Source, access: Access): Operator 
   }
 }
 
-/* Troca, numa expressão já encaixada, cada pedaço igual a uma chave do GROUP BY ou a uma agregação
-   pela coluna que o GroupBy devolve com aquele valor. */
+/* In an already bound expression, replaces each part equal to a GROUP BY key or to an aggregate
+   with the column in which GroupBy returns that value. */
 function overGroups(expr: Expr, keys: Expr[], aggregates: Aggregate[], names: ColumnRef[]): Expr {
   const k = keys.findIndex(key => sameExpr(key, expr));
   if (k >= 0) return { kind: 'column', table: names[k].table, name: names[k].name, index: k };
@@ -1133,8 +1136,8 @@ function collectAggregates(expr: Expr, out: Aggregate[]): void {
   }
 }
 
-/* A consulta inteira: o planner escolhe como ler cada tabela e como juntar, e os operadores fazem o
-   resto. O plano sai em linhas, como o EXPLAIN QUERY PLAN do sqlite3. */
+/* The whole query: the planner chooses how to read each table and how to join, and the operators do
+   the rest. The plan comes out as lines, like sqlite3's EXPLAIN QUERY PLAN. */
 function buildSelect(select: SelectStatement, catalog: Catalog, pager: Pager): Built {
   const sources = sourcesOf(select, catalog);
   const layout: ColumnRef[] = sources.flatMap(columnsOf);
@@ -1151,7 +1154,7 @@ function buildSelect(select: SelectStatement, catalog: Catalog, pager: Pager): B
   const reals = items.map(i => isReal(i.expr, affinities));
   const grouped = groupBy.length > 0 || items.some(i => hasAggregate(i.expr)) || orderBy.some(o => hasAggregate(o.expr));
 
-  // O que a consulta lê da primeira tabela: as colunas citadas em qualquer lugar, ou todas no *.
+  // What the query reads from the first table: the columns mentioned anywhere, or all of them with *.
   const first = sources[0];
   const width = first.table.columns.length;
   const used = new Set<number>();
@@ -1177,7 +1180,7 @@ function buildSelect(select: SelectStatement, catalog: Catalog, pager: Pager): B
       case 'hash': root = new HashJoin(root, new TableScan(pager, inner), join.outerKey!, innerKey!); break;
       default: root = new NestedLoopJoin(root, new TableScan(pager, inner), on[i]); break;
     }
-    // A igualdade usada pela junção é conferida de novo junto com o resto do ON.
+    // The equality the join uses is checked again along with the rest of the ON.
     if (join.kind !== 'loop' && on[i]) root = new Filter(root, on[i]!);
     outerWidth += inner.table.columns.length;
   }
@@ -1199,13 +1202,13 @@ function buildSelect(select: SelectStatement, catalog: Catalog, pager: Pager): B
     plan.push('USE TEMP B-TREE FOR ORDER BY');
   }
   root = new Project(root, outItems.map(i => i.expr), outItems.map(i => i.name));
-  // Um limite negativo é nenhum limite, como no SQLite.
+  // A negative limit is no limit, as in SQLite.
   if (select.limit !== null && select.limit >= 0) root = new Limit(root, select.limit);
   return { root, columns: outItems.map(i => i.name), plan, reals };
 }
 
-/* O resultado é real no SQLite: uma coluna REAL (que guarda 3 e devolve 3.0), avg, e uma conta
-   com um real dentro. Os números do JavaScript não separam 3 de 3.0; isto é só para mostrar. */
+/* The result is real in SQLite: a REAL column (which stores 3 and returns 3.0), avg, and arithmetic
+   with a real in it. JavaScript numbers do not tell 3 from 3.0; this is only for display. */
 function isReal(expr: Expr, affinities: (Affinity | null)[]): boolean {
   switch (expr.kind) {
     case 'column': return affinities[expr.index] === 'REAL';
@@ -1216,7 +1219,7 @@ function isReal(expr: Expr, affinities: (Affinity | null)[]): boolean {
   }
 }
 
-/* Um termo do ORDER BY pode ser o apelido de uma coluna do resultado. */
+/* An ORDER BY term can be the alias of a result column. */
 function bindOrder(expr: Expr, layout: ColumnRef[], items: { expr: Expr; name: string }[]): Expr {
   if (expr.kind === 'column' && expr.table === null) {
     const hit = items.find(i => i.name.toLowerCase() === expr.name.toLowerCase() && !(i.expr.kind === 'column' && i.expr.name.toLowerCase() === expr.name.toLowerCase()));
@@ -1225,7 +1228,7 @@ function bindOrder(expr: Expr, layout: ColumnRef[], items: { expr: Expr; name: s
   return bind(expr, layout);
 }
 
-/* Roda a consulta até o fim. */
+/* Runs the query to the end. */
 function runSelect(select: SelectStatement, catalog: Catalog, pager: Pager): { columns: string[]; rows: Row[]; plan: string[]; reals: boolean[] } {
   const built = buildSelect(select, catalog, pager);
   const rows: Row[] = [];

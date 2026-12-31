@@ -3,53 +3,53 @@ import LearnUI
 import Observation
 import SwiftUI
 
-/// O app inteiro: o idioma, o curso aberto e os cursos já abertos nesta execução. Um curso só
-/// é carregado quando o aluno entra nele, e fica carregado até o app sair: voltar a ele não
-/// perde a tela, o código no editor nem o resultado dos testes.
+/// The whole app: the language, the open course and the courses already opened in this run. A
+/// course is only loaded when the learner enters it, and stays loaded until the app quits: going
+/// back to it doesn't lose the screen, the code in the editor or the test results.
 @MainActor
 @Observable
 final class Library {
     private(set) var language: AppLanguage {
         didSet { AppLanguage.current = language }
     }
-    /// O idioma da abertura, que os menus do sistema mantêm até o app reabrir.
+    /// The launch language, which the system menus keep until the app reopens.
     let menuLanguage: AppLanguage
-    /// O curso na janela; `nil` é uma das páginas do app (`page`).
+    /// The course in the window; `nil` is one of the app's pages (`page`).
     private(set) var current: CourseID?
-    /// O que a janela mostra quando nenhum curso está aberto.
+    /// What the window shows when no course is open.
     private(set) var page: Page = .courses {
         didSet { UserDefaults.standard.set(page.rawValue, forKey: Self.lastPageKey) }
     }
     private(set) var summaries: [CourseID: CourseSummary] = [:]
-    /// Os itens de cada curso no idioma, com os títulos que as páginas do diário mostram.
+    /// Each course's items in the language, with the titles the journal pages show.
     private(set) var catalogs: [CourseID: [StudyItem]] = [:]
-    /// As telas de cada curso no idioma, na ordem do curso, como a exportação as lista.
+    /// Each course's screens in the language, in course order, as the export lists them.
     private(set) var placeLists: [CourseID: [CoursePlace]] = [:] {
         didSet {
             places = placeLists.mapValues { list in Dictionary(list.map { ($0.route, $0) }, uniquingKeysWith: { first, _ in first }) }
         }
     }
-    /// As mesmas telas pela rota: os títulos dos capítulos lidos no histórico e das anotações.
+    /// The same screens by route: the titles of the chapters read in the history and of the notes.
     private(set) var places: [CourseID: [String: CoursePlace]] = [:]
-    /// O diário de estudo dos cursos.
+    /// The courses' study journal.
     let study: StudyLog
-    /// O que foi estudado em cada dia, para a sequência e a página Histórico.
+    /// What was studied on each day, for the streak and the History page.
     let history: StudyHistory
-    /// Os marcadores e as anotações das telas dos cursos.
+    /// The bookmarks and notes of the course screens.
     let notes: PageNotes
-    /// O popover da anotação da tela aberta, que o botão da barra e o menu Curso abrem.
+    /// The open screen's note popover, which the toolbar button and the Course menu open.
     var editingNote = false
-    /// Ajuda ▸ Comandos do modo vim.
+    /// Help ▸ vim mode commands.
     var showsVimHelp = false
-    /// A revisão do dia em andamento: a fila fica fixa enquanto o aluno responde.
+    /// The day's review in progress: the queue stays fixed while the learner answers.
     private(set) var review: ReviewSession?
-    /// Por onde o aluno passou, para o Voltar e o Avançar da barra; começa na primeira tela aberta.
+    /// Where the learner has been, for the toolbar's Back and Forward; starts at the first screen opened.
     private var visits: VisitHistory<Place>?
-    /// A busca global (⌘K).
+    /// Global search (⌘K).
     let search = GlobalSearch()
-    /// O Explicar dos erros dos exercícios, com o modelo do Mac.
+    /// Explain for exercise errors, with the Mac's model.
     let explainer: ErrorExplainer
-    /// As palavras da busca que abriu uma tela, grifadas nela até o aluno sair dela.
+    /// The words of the search that opened a screen, marked on it until the learner leaves it.
     private(set) var highlight: SearchHighlight?
     @ObservationIgnored private var hosts: [CourseID: CourseHost] = [:]
     @ObservationIgnored private var decks: [CourseID: any ReviewDeck] = [:]
@@ -66,14 +66,14 @@ final class Library {
         let terms: [String]
     }
 
-    /// Uma tela da janela: uma página do app ou uma tela de curso.
+    /// A screen of the window: an app page or a course screen.
     enum Place: Hashable {
         case page(Page)
         case screen(CourseID, route: String)
     }
 
     enum Page: String, Hashable {
-        /// As Boas-vindas, com todos os cursos.
+        /// The Welcome screen, with all the courses.
         case courses
         case review
         case weakSpots
@@ -84,7 +84,7 @@ final class Library {
     init(launch: LaunchOptions, defaults: UserDefaults = .standard) {
         self.launch = launch
         explainer = ErrorExplainer.forLaunch(launch.explain)
-        // Com `-test` o curso grava o progresso num arquivo temporário, e o diário também.
+        // With `-test` the course saves progress to a temporary file, and so does the journal.
         let studyURL = launch.test == nil ? StudyLog.defaultURL : LearnResources.temporary("study-log-\(UUID().uuidString).json")
         let historyURL = launch.test == nil ? StudyHistory.defaultURL : LearnResources.temporary("history-\(UUID().uuidString).json")
         history = StudyHistory(url: historyURL)
@@ -97,10 +97,10 @@ final class Library {
         for course in CourseID.allCases {
             LearnResources.importLegacyProgress(for: course)
         }
-        // `-route rust/chapter:ownership` abre um curso numa tela; `-route library`, as Boas-vindas;
-        // `-route review`, a revisão do dia; `-route weak`, os pontos fracos; `-route history`, o
-        // histórico; `-route notes`, os marcadores e as anotações. Sem ele, o último curso aberto
-        // ou, se o app fechou numa página dele, essa página.
+        // `-route rust/chapter:ownership` opens a course on a screen; `-route library`, the Welcome
+        // screen; `-route review`, the day's review; `-route weak`, the weak spots; `-route
+        // history`, the history; `-route notes`, the bookmarks and notes. Without it, the last open
+        // course or, if the app closed on one of its own pages, that page.
         if launch.route == "weak" {
             page = .weakSpots
         } else if launch.route == "history" {
@@ -112,7 +112,8 @@ final class Library {
         } else if let route = launch.route {
             let parts = route.split(separator: "/", maxSplits: 1).map(String.init)
             current = parts.first.flatMap(CourseID.init(rawValue:)).flatMap { Courses.ids.contains($0) ? $0 : nil }
-            // A tela só vale para o curso da rota; `-route foo/bar` não a deixa para o próximo.
+            // The screen only applies to the route's course; `-route foo/bar` doesn't leave it for
+            // the next one.
             pendingRoute = current != nil && parts.count > 1 ? parts[1] : nil
         } else {
             current = defaults.string(forKey: Self.lastCourseKey).flatMap(CourseID.init(rawValue:)).flatMap { Courses.ids.contains($0) ? $0 : nil }
@@ -123,9 +124,9 @@ final class Library {
             search.present()
             search.query = query
         }
-        // Depois da importação do progresso dos apps avulsos, que o diário lê.
+        // After importing the standalone apps' progress, which the journal reads.
         Task { [study] in await study.seedIfNeeded() }
-        // Os títulos das telas (anotações, histórico) servem também a quem abre direto num curso.
+        // The screen titles (notes, history) also serve someone who opens straight into a course.
         refreshSummaries()
         search.notes = { [weak self] in self?.noteDocuments() ?? [] }
     }
@@ -156,12 +157,12 @@ final class Library {
         if page == .review { startReview() }
     }
 
-    /// A tela na janela agora.
+    /// The screen in the window now.
     var place: Place {
         openPage.map { .screen($0.course, route: $0.route) } ?? .page(page)
     }
 
-    /// A tela mudou, por qualquer caminho: a barra lateral, um link do curso, o menu ou a busca.
+    /// The screen changed, by any path: the sidebar, a course link, the menu or search.
     func placeChanged() {
         guard visits != nil else {
             visits = VisitHistory(start: place)
@@ -169,11 +170,11 @@ final class Library {
         }
         visits?.visit(place)
         search.dismiss()
-        // O grifo de outra tela não volta quando o aluno voltar a ela.
+        // Another screen's marking doesn't come back when the learner returns to it.
         if highlightTerms.isEmpty { highlight = nil }
     }
 
-    /// ⌘[ e ⌘]. Com a folha do vim aberta, a tela mudaria atrás dela.
+    /// ⌘[ and ⌘]. With the vim sheet open, the screen would change behind it.
     func step(_ direction: CourseSteps.Direction) {
         guard !showsVimHelp else { return }
         host?.step(direction, actions)
@@ -189,7 +190,7 @@ final class Library {
         case .page(let page):
             open(nil)
             self.page = page
-            // A revisão de hoje volta como estava, até no resumo do fim.
+            // Today's review comes back as it was, even on the final summary.
             if page == .review, review?.day != study.today { startReview() }
         }
     }
@@ -202,24 +203,24 @@ final class Library {
         }
     }
 
-    /// Abre o curso no item, esteja o curso aberto ou não.
+    /// Opens the course at the item, whether the course is open or not.
     func reveal(_ course: CourseID, item: String) {
         open(course)
         host(for: course).reveal(item: item)
     }
 
-    /// A tela de curso aberta agora, onde o marcador e a anotação ficam.
+    /// The course screen open now, where the bookmark and the note live.
     var openPage: (course: CourseID, route: String)? {
         guard let host, let route = host.location else { return nil }
         return (host.course, route)
     }
 
-    /// O título de uma tela no idioma, do catálogo de lugares.
+    /// A screen's title in the language, from the catalog of places.
     func place(_ course: CourseID, _ route: String) -> CoursePlace? {
         places[course]?[route]
     }
 
-    /// As anotações com texto, para a busca: o título e o lugar são os da tela.
+    /// The notes with text, for search: the title and place are the screen's.
     private func noteDocuments() -> [(CourseID, [SearchDocument])] {
         let written = notes.all.filter(\.note.hasText)
         return Courses.ids.map { course in
@@ -231,19 +232,19 @@ final class Library {
         }
     }
 
-    /// Abre uma tela do curso pela rota, como `-route` a abriria, rolada até a seção `anchor`.
+    /// Opens a course screen by route, as `-route` would, scrolled to section `section`.
     func open(_ course: CourseID, route: String, section: String? = nil) {
         open(course)
         let jump = section.map { id in self.section(course, route, id)?.jump ?? id }
         host(for: course).open(route: route, anchor: jump)
     }
 
-    /// Uma seção marcada, pelo catálogo de lugares; `nil` se a tela não a tem mais.
+    /// A bookmarked section, from the catalog of places; `nil` if the screen no longer has it.
     func section(_ course: CourseID, _ route: String, _ id: String) -> CourseSection? {
         place(course, route)?.sections.first { $0.id == id }
     }
 
-    /// As seções marcadas da tela aberta, e como marcar outra, para o título de cada seção.
+    /// The bookmarked sections of the open screen, and how to bookmark another, for each section heading.
     var sectionMarks: SectionMarks? {
         guard let page = openPage else { return nil }
         let notes = notes
@@ -252,29 +253,29 @@ final class Library {
         }
     }
 
-    /// Abre o curso no lugar de um resultado da busca e fecha o painel.
+    /// Opens the course at a search result's place and closes the panel.
     func open(_ hit: SearchHit) {
         open(hit.course)
         let target = hit.document.target
         host(for: hit.course).open(route: target.route, anchor: target.anchor)
-        // O que uma anotação achou está nela, e não na página.
+        // What a note found is in the note, not on the page.
         if hit.document.kind != .note {
             highlight = SearchHighlight(course: hit.course, route: target.route, terms: hit.terms)
         }
     }
 
-    /// As palavras a grifar na tela aberta: as da busca, se ela é a tela do resultado.
+    /// The words to mark on the open screen: the search's, if it is the result's screen.
     var highlightTerms: [String] {
         guard let highlight, let page = openPage, page.course == highlight.course, page.route == highlight.route else { return [] }
         return highlight.terms
     }
 
-    /// Os pontos fracos dos cursos, do que o diário sabe e dos catálogos já lidos.
+    /// The courses' weak spots, from what the journal knows and the catalogs already read.
     var weakSpots: [WeakSpot] {
         WeakSpot.list(entries: study.entries, catalogs: Courses.ids.compactMap { id in catalogs[id].map { (id, $0) } })
     }
 
-    /// O que falta revisar hoje, contado ao vivo do diário.
+    /// What is left to review today, counted live from the journal.
     var reviewQueue: [ReviewRef] {
         StudySchedule.queue(entries: study.entries, catalogs: loadedCatalogs, today: study.today, allowed: [.inline, .redo])
     }
@@ -298,15 +299,15 @@ final class Library {
         return deck
     }
 
-    /// Começa a revisão do dia, a não ser que uma de hoje ainda esteja pela metade. Itens que o
-    /// curso não sabe mais mostrar (um conteúdo que mudou) ficam de fora.
+    /// Starts the day's review, unless one from today is still halfway. Items the course can no
+    /// longer show (content that changed) are left out.
     func startReview() {
         if let review, !review.finished, review.day == study.today { return }
         restartReview()
     }
 
-    /// Uma revisão nova com o que ainda falta hoje, como os itens pulados. O resumo do fim conta
-    /// também o que já foi respondido hoje.
+    /// A new review with what is still left today, such as the skipped items. The final summary
+    /// also counts what was already answered today.
     func restartReview() {
         let refs = reviewQueue.filter {
             item($0)?.review == .redo || deck($0.course)?.options(item: $0.id).isEmpty == false
@@ -321,8 +322,8 @@ final class Library {
         study.review(ref, outcome)
     }
 
-    /// Abre o exercício no curso, para refazer do zero. O curso devolve o resultado e o aluno à
-    /// revisão.
+    /// Opens the exercise in the course, to redo from scratch. The course returns the result and
+    /// the learner to the review.
     func redo(_ ref: ReviewRef) {
         let run = ReviewRun(item: ref.id, finish: { [weak self] outcome in
             self?.finishRedo(ref, outcome)
@@ -338,14 +339,14 @@ final class Library {
         if let review, review.current == ref, review.choice == nil { review.answer(Self.redone, outcome) }
     }
 
-    /// A "escolha" de um exercício refeito, que não tem alternativas.
+    /// The "choice" of a redone exercise, which has no options.
     static let redone = "redone"
 
     func setLanguage(_ next: AppLanguage) {
         guard next != language else { return }
         language = next
         decks = [:]
-        // A explicação aberta foi escrita no outro idioma.
+        // The open explanation was written in the other language.
         explainer.close()
         search.setLanguage(next)
         next.save()
@@ -353,10 +354,10 @@ final class Library {
         refreshSummaries()
     }
 
-    /// Conta o progresso dos cursos fora da thread principal. Até a contagem chegar, as
-    /// Boas-vindas mostram a anterior; uma contagem feita no idioma de antes é descartada.
-    /// A contagem lê os arquivos, então os cursos abertos gravam antes o que ainda espera o
-    /// atraso: um exercício resolvido logo antes de voltar às Boas-vindas já entra no cartão.
+    /// Counts the courses' progress off the main thread. Until the count arrives, the Welcome
+    /// screen shows the previous one; a count made in the previous language is discarded. The count
+    /// reads the files, so the open courses first write what is still waiting on the delay: an
+    /// exercise solved just before going back to the Welcome screen already shows in the card.
     func refreshSummaries() {
         hosts.values.forEach { $0.saveProgress() }
         study.flush()
@@ -372,7 +373,7 @@ final class Library {
             summaries = counted
             catalogs = listed
             placeLists = opened
-            // Com `-route review` a página abre antes dos catálogos, que dizem o que revisar.
+            // With `-route review` the page opens before the catalogs, which say what to review.
             if page == .review, current == nil, review?.items.isEmpty != false { restartReview() }
         }
     }
@@ -417,8 +418,8 @@ final class Library {
 
     func t(_ en: String, _ pt: String) -> String { language.t(en, pt) }
 
-    /// Antes de sair, cada curso aberto grava o progresso e fecha o que precisa (o PostgreSQL
-    /// do SQL).
+    /// Before quitting, each open course saves progress and closes what it needs to (SQL's
+    /// PostgreSQL).
     func prepareToQuit() async {
         for host in hosts.values {
             host.saveProgress()

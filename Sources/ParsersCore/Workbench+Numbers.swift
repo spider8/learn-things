@@ -2,19 +2,19 @@ import Foundation
 import LearnCore
 
 extension Workbench {
-    /// Os números embaixo da régua de `total` passos: todos quando são poucos, e senão o primeiro, o
-    /// último e os do meio à mesma distância.
+    /// The numbers below the scrubber of `total` steps: all of them when there are few, and
+    /// otherwise the first, the last and those in between at the same distance.
     public static func ticks(_ total: Int) -> [Int] {
         guard total > 1 else { return [1] }
         let step = total <= 8 ? 1 : ([2, 5, 10, 20, 50].first { (total - 1) / $0 < 6 } ?? (total + 4) / 5)
         return stride(from: 1, to: total - step / 2, by: step) + [total]
     }
 
-    /// Os números são escritos como na fonte da bancada, com ponto e sem separar os milhares, nos dois
-    /// idiomas: assim uma conta copiada da tela volta a ser lida.
+    /// Numbers are written as in the bench's source, with a point and no thousands separator, in
+    /// both languages: that way a calculation copied from the screen can be read again.
     private static let numbers = FloatingPointFormatStyle<Double>.number.grouping(.never).locale(Locale(identifier: "en_US_POSIX"))
 
-    /// Um valor por extenso até 15 algarismos; fora disso, em notação científica.
+    /// A value written out up to 15 digits; beyond that, in scientific notation.
     public static func format(_ value: Double, language: AppLanguage) -> String {
         if value.isNaN { return language.t("undefined", "indefinido") }
         if value.isInfinite { return value > 0 ? "∞" : "−∞" }
@@ -23,8 +23,8 @@ extension Workbench {
         return value.formatted(plain ? style : style.notation(.scientific))
     }
 
-    /// O valor ao lado de um nó da árvore, com o sinal de igual. Duas casas bastam: mais que isso
-    /// passa por baixo do nó vizinho.
+    /// The value next to a tree node, with the equals sign. Two decimal places are enough: more
+    /// than that runs under the neighboring node.
     public static func nodeValue(_ value: Double, language: AppLanguage) -> String {
         guard value.isFinite, abs(value) >= 1e6 else {
             let rounded = (value * 100).rounded() / 100
@@ -37,8 +37,9 @@ extension Workbench {
 }
 
 extension Workbench.Run {
-    /// Por que a conta não chega a um número: divisão por zero, um número grande demais ou uma potência sem
-    /// valor real. O ∞ do ponto flutuante fica só ao lado do nó, onde a frase não cabe.
+    /// Why the calculation doesn't reach a number: division by zero, a number too large or a power
+    /// with no real value. Floating point's ∞ stays only next to the node, where the sentence
+    /// doesn't fit.
     public func trouble(of id: Int, language: AppLanguage) -> String? {
         let node = nodes[id]
         guard node.isOperator, let result = value(of: id), !result.isFinite else { return nil }
@@ -46,19 +47,20 @@ extension Workbench.Run {
         return result.isNaN ? language.t("undefined", "indefinido") : language.t("too big to show", "grande demais para mostrar")
     }
 
-    /// Os operadores na ordem em que são calculados, das folhas para a raiz.
+    /// The operators in the order they are computed, from the leaves to the root.
     private var evaluation: [Int] {
         func visit(_ id: Int) -> [Int] { nodes[id].children.flatMap(visit) + (nodes[id].isOperator ? [id] : []) }
         return root.map(visit) ?? []
     }
 
-    /// O valor por extenso, ou por que não há um.
+    /// The value written out, or why there isn't one.
     public func result(_ language: AppLanguage) -> String? {
         guard let value else { return nil }
         return evaluation.lazy.compactMap { trouble(of: $0, language: language) }.first ?? Workbench.format(value, language: language)
     }
 
-    /// A árvore lida em voz alta: "3 + 4 dá 7, 2 * 7 dá 14, …". Para na primeira conta sem número.
+    /// The tree read aloud: "3 + 4 gives 7, 2 * 7 gives 14, …". Stops at the first calculation
+    /// without a number.
     public func reading(_ language: AppLanguage) -> String {
         guard value != nil else {
             return language.t(

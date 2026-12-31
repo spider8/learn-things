@@ -4,7 +4,7 @@ import Testing
 @testable import TCPCore
 @testable import TCPUI
 
-/// As figuras da conexão contra a rede de bolso e as peças de referência.
+/// The connection figures against the pocket network and the reference pieces.
 
 private func simulate(_ scenario: String) async throws -> Simulation {
     let runner = NetworkRunner(sources: try StackSources.load(from: StackSources.resourceDirectory))
@@ -35,7 +35,8 @@ private struct Sent: Codable, Hashable {
     let t: Int, ana: Bool, flags: String, seq: Int, ack: Int?
 }
 
-/// Duas pontas montadas com o `TCPSender` e o `TCPReceiver` do curso, com a ida de 21 ms e o RTO de 1.000.
+/// Two ends built with the course's `TCPSender` and `TCPReceiver`, with a 21 ms one-way trip and an
+/// RTO of 1,000.
 @Test(arguments: [(Opening.Case.synLost, 1), (.replyLost, 2)])
 func lostOpeningsRepairThemselvesLikeThePieces(chosen: Opening.Case, lost: Int) throws {
     let real: [Sent] = try StackScript().run("""
@@ -81,11 +82,11 @@ func lostOpeningsRepairThemselvesLikeThePieces(chosen: Opening.Case, lost: Int) 
     for chosen in Opening.Case.allCases {
         let opening = Opening.of(chosen)
         for lang in AppLanguage.allCases { #expect(Opening.notes(chosen, lang).count == opening.moments.count) }
-        // Todo passo tem alguma coisa que acontece naquele instante, e nada fica sem passo.
+        // Every step has something that happens at that instant, and nothing is left without a step.
         let instants = Set(opening.segments.flatMap { [$0.sent, $0.arrival].compactMap(\.self) })
         #expect(instants == Set(opening.moments.map(\.time)))
     }
-    // A Figura 8 da RFC 9293: SYN 90 velho, 300/91, RST 91, 100, 400/101 e 101/401.
+    // Figure 8 of RFC 9293: old SYN 90, 300/91, RST 91, 100, 400/101 and 101/401.
     #expect(Opening.of(.oldSYN).segments.map(\.seq) == [90, 100, 300, 91, 400, 101] && Opening.of(.oldSYN).segments.map(\.ack) == [nil, nil, 91, nil, 101, 401])
 }
 

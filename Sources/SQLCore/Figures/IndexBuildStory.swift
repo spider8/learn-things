@@ -1,17 +1,18 @@
-/// Um `CREATE INDEX CONCURRENTLY` com a aplicação andando: que linhas já estão no índice, e o que o catálogo diz dele.
+/// A `CREATE INDEX CONCURRENTLY` with the application running: which rows are already in the index,
+/// and what the catalog says about it.
 public struct IndexBuildStory: Sendable {
-    /// Onde o comando é cancelado.
+    /// Where the statement is canceled.
     public enum Cancel: String, CaseIterable, Sendable { case never, first, last }
 
-    /// Os objetos que se esperam, só para a `LockTable`: a figura não os mostra.
+    /// The objects that are waited for, only for the `LockTable`: the figure doesn't show them.
     private static let table = "tabela", writer = "transação de A", snapshot = "snapshot de D"
 
     public struct Moment: Sendable, Equatable {
         public var table: [Int]
         public var index: [Int] = []
-        /// `pg_index.indisready`: quem escreve na tabela mantém o índice.
+        /// `pg_index.indisready`: whoever writes to the table maintains the index.
         public var ready = false
-        /// `pg_index.indisvalid`: o planner pode usá-lo.
+        /// `pg_index.indisvalid`: the planner can use it.
         public var valid = false
         public var exists = false
     }

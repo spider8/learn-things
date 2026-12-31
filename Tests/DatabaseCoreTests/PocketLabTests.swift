@@ -6,15 +6,15 @@ import Testing
 @testable import DatabaseCore
 @testable import DatabaseUI
 
-/// O Banco de bolso como a tela o usa: o que fica entre uma sessão e outra, as páginas que um comando
-/// tocou e o laboratório que cada leitura abre.
+/// The pocket database as the screen uses it: what stays from one session to the next, the pages a
+/// statement touched and the lab each reading opens.
 @MainActor
 struct PocketLabTests {
     private func course(storage: URL? = nil, route: String = "pocket", test: String? = "starter") throws -> CourseModel {
         let suite = NSTemporaryDirectory() + "PocketLabTests-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
-        // `-test`: o progresso vai para um arquivo temporário.
+        // `-test`: progress goes to a temporary file.
         defaults.set(test, forKey: "test")
         return try CourseModel(language: .pt, route: route, launch: LaunchOptions(defaults: defaults), study: .none(.database), labStorage: storage)
     }
@@ -29,7 +29,7 @@ struct PocketLabTests {
         await first.run("CREATE TABLE t (id INTEGER PRIMARY KEY, a TEXT)")
         await first.run(".fill t 40")
         await first.run("PRAGMA journal_mode = WAL")
-        // Só no -wal: o arquivo do banco ainda tem 40 linhas.
+        // Only in the -wal: the database file still has 40 rows.
         await first.run("DELETE FROM t WHERE id > 25")
         #expect(first.overview.frames ?? 0 > 0)
 
@@ -45,8 +45,8 @@ struct PocketLabTests {
         #expect(!third.hasData, "o banco apagado não volta")
     }
 
-    /// O exemplo do checkpoint 16: B é recusada uma vez, e o saldo termina com as duas somas. Rodar de
-    /// novo usa a mesma tabela.
+    /// The checkpoint 16 example: B is refused once, and the balance ends with both additions.
+    /// Running again uses the same table.
     @Test func theLostUpdateExampleEndsWithBothAdditions() async throws {
         let lab = try course().lab
         for round in 1...2 {
@@ -61,7 +61,7 @@ struct PocketLabTests {
         }
     }
 
-    /// Uma página com lixo no cabeçalho dava 122.332 bytes de ponteiros no desenho.
+    /// A page with garbage in the header gave 122,332 bytes of pointers in the drawing.
     @Test func aBrokenHeaderStaysInsideThePage() {
         let broken = PageLayout(start: 0, header: 8, pointers: 122_332, free: -175_326, cells: -57_082)
         #expect(broken.areas(.pt).reduce(0) { $0 + $1.bytes } == PageLayout.size)
@@ -70,7 +70,7 @@ struct PocketLabTests {
         #expect(PageLayout(start: 0, header: 8, pointers: 2, free: 4076, cells: 10).warning(.pt) == nil)
     }
 
-    /// Trocar as peças reabre o arquivo: o que estava só no `-wal` sumia.
+    /// Swapping the pieces reopens the file: what was only in the `-wal` vanished.
     @Test func changingThePiecesKeepsTheLog() async throws {
         let lab = try course().lab
         await lab.loadIfNeeded()
@@ -83,7 +83,7 @@ struct PocketLabTests {
         #expect(await lab.engine.counts() == ["t": 12])
     }
 
-    /// Trocar de idioma reabria o arquivo e desfazia o BEGIN do aluno.
+    /// Switching language reopened the file and undid the learner's BEGIN.
     @Test func changingTheLanguageKeepsTheTransactionOpen() async throws {
         let lab = try course().lab
         await lab.loadIfNeeded()
@@ -98,7 +98,7 @@ struct PocketLabTests {
         #expect(await lab.engine.counts() == ["t": 12])
     }
 
-    /// O enunciado do pager não pede o trace(): as páginas de um pager que não o chama também acendem.
+    /// The pager statement doesn't ask for trace(): the pages of a pager that doesn't call it light up too.
     @Test func aPagerThatTracesNothingStillLightsThePages() async throws {
         let engine = PocketEngine(sources: sources)
         let pager = try #require(checkpoint("pager", .pt))
@@ -123,7 +123,8 @@ struct PocketLabTests {
         #expect(model.part(of: open)?.lab?.title.contains(lab) == true)
     }
 
-    /// A frase do banco completo só vale com todas as peças prontas; antes, cada parte fala de si.
+    /// The sentence about the complete database only holds with every piece done; before that, each
+    /// part speaks for itself.
     @Test func onlyTheWholeCourseSaysTheDatabaseIsComplete() throws {
         let begun = try course(), done = try course(test: "solution")
         #expect(begun.parts.allSatisfy { !$0.finished.contains("O banco está completo") })

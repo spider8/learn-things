@@ -4,11 +4,11 @@ import Testing
 @testable import TCPCore
 @testable import TCPUI
 
-/// Os modelos das figuras contra as RFCs e as peças de referência.
+/// The figure models against the RFCs and the reference pieces.
 
-// MARK: Estados
+// MARK: States
 
-/// As mudanças da Figura 5 da RFC 9293 (com a nota 2), e o CLOSED de um RST.
+/// The transitions in Figure 5 of RFC 9293 (with note 2), and the CLOSED from an RST.
 private let allowed: [TCPState: Set<TCPState>] = [
     .closed: [.synSent], .listen: [.synReceived], .synSent: [.established, .closed], .synReceived: [.established, .listen, .closed],
     .established: [.finWait1, .closeWait, .closed], .finWait1: [.finWait2, .closing, .timeWait, .closed], .finWait2: [.timeWait, .closed],
@@ -30,7 +30,7 @@ private let allowed: [TCPState: Set<TCPState>] = [
             open.append(next)
         }
     }
-    // Todos os estados aparecem, e só quem fechou primeiro passa por TIME_WAIT.
+    // All states show up, and only the one that closed first goes through TIME_WAIT.
     #expect(Set(seen.flatMap { $0 }) == Set(TCPState.allCases))
 }
 
@@ -57,7 +57,7 @@ private let allowed: [TCPState: Set<TCPState>] = [
     #expect(reset.last.ana == .closed && reset.last.web == .closed && reset.last.finished)
 }
 
-/// O ack que web devia ao FIN de ana sai uma vez só: sozinho, ou dentro do FIN dela.
+/// The ack web owed for ana's FIN goes out only once: on its own, or inside web's FIN.
 @Test func anOwedAckLeavesOnce() {
     var machine = ConnectionStates()
     for action in ConnectionStates.actions(.together).prefix(6) { machine.perform(action) }
@@ -66,20 +66,20 @@ private let allowed: [TCPState: Set<TCPState>] = [
     #expect(machine.wire.map(\.kind) == [.finAck] && !machine.wire[0].held)
 }
 
-/// RFC 9293, 3.10.5: em SYN_SENT, desistir só apaga a conexão; depois disso sai um RST.
+/// RFC 9293, 3.10.5: in SYN_SENT, giving up just deletes the connection; after that an RST goes out.
 @Test func abortingBeforeTheAnswerSendsNoReset() {
     var machine = ConnectionStates()
     machine.perform(.connect)
     machine.perform(.abort(.ana))
     #expect(machine.ana == .closed && machine.wire.map(\.kind) == [.syn])
-    // O SYN ainda chega, e o SYN+ACK encontra uma conexão que não existe mais: aí, sim, um RST.
+    // The SYN still arrives, and the SYN+ACK finds a connection that no longer exists: then, yes, an RST.
     for side in [ConnectionStates.Side.ana, .web] { machine.perform(.deliver(from: side)) }
     #expect(machine.wire.map(\.kind) == [.rst] && machine.web == .synReceived)
     machine.perform(.deliver(from: .ana))
     #expect(machine.web == .listen && machine.finished)
 }
 
-// MARK: Congestionamento
+// MARK: Congestion
 
 @Test func renoFollowsTheTableInTheText() {
     let trace = RenoTrace(path: Bottleneck(capacity: 20, queue: 10), rounds: 40)
@@ -87,16 +87,18 @@ private let allowed: [TCPState: Set<TCPState>] = [
     #expect(Array(windows.prefix(8)) == [1, 2, 4, 8, 16, 32, 16, 17])
     #expect(Array(windows[6...21]) == Array(16...31) && windows[22] == 15 && windows[23] == 16)
     #expect(trace.rounds[5].event == .loss && trace.rounds[21].event == .loss && trace.rounds[22].threshold == 15)
-    // A fila cresce antes da perda: com 30 no ar, a ida e volta já é uma vez e meia a do caminho vazio.
+    // The queue grows before the loss: with 30 in flight, the round trip is already one and a half
+    // times that of the empty path.
     #expect(trace.path.load(20).waiting == 0 && trace.path.load(21).waiting == 1)
     #expect(trace.path.load(30).roundTrip == 1.5 && trace.path.load(30).dropped == 0 && trace.path.load(31).dropped == 1)
-    // Um timeout volta a 1 e sobe em partida lenta até a metade.
+    // A timeout goes back to 1 and climbs in slow start up to half.
     let slow = RenoTrace(path: trace.path, rounds: 40, forced: [16: .timeout]).rounds.map(\.window)
     #expect(slow[16] == 26 && Array(slow[17...22]) == [1, 2, 4, 8, 13, 14])
 }
 
-/// A frase diz de onde e para onde a janela vai. Ela tem de valer em qualquer ida e volta que o aluno estrague, inclusive com
-/// 1 no ar, quando "cai à metade" subia a janela para 2, e na última, que não tem seguinte.
+/// The sentence says where the window goes from and to. It has to hold at any round trip the
+/// learner spoils, including with 1 in flight, when "cai à metade" raised the window to 2, and on
+/// the last one, which has no next.
 @Test(arguments: [AppLanguage.pt, .en]) func theWindowNoteAgreesWithTheWindow(lang: AppLanguage) throws {
     let path = Bottleneck(capacity: 20, queue: 10)
     var halved = 0
@@ -125,7 +127,7 @@ private let allowed: [TCPState: Set<TCPState>] = [
 @Test func halvingBringsTwoFlowsTogether() {
     let halves = SharedLink(from: .init(x: 4, y: 24), capacity: 30, rounds: 40).points.filter(\.halved).prefix(4)
     #expect(halves.map(\.x) == [3, 5.5, 6.75, 7.375] && halves.map(\.y) == [13, 10.5, 9.25, 8.625])
-    // Quem só subtrai na perda nunca diminui a diferença.
+    // Those that only subtract on loss never narrow the difference.
     #expect(SharedLink(from: .init(x: 4, y: 24), capacity: 30, rounds: 40, decrease: 1, subtract: 3).points.allSatisfy { $0.gap == 20 })
 }
 
@@ -150,7 +152,7 @@ private let allowed: [TCPState: Set<TCPState>] = [
     #expect(RetransmissionTimeout(samples: [42, 42, 42, 42, 120], floor: 200).steps.allSatisfy { !$0.spurious })
 }
 
-// MARK: Cabeçalhos
+// MARK: Headers
 
 @Test func synBytesAreTheScenarios() async throws {
     let runner = NetworkRunner(sources: try StackSources.load(from: StackSources.resourceDirectory))
@@ -165,7 +167,7 @@ private let allowed: [TCPState: Set<TCPState>] = [
         #expect(value("src") == UInt64(IPv4.number(frame.ip!.src)) && value("dst") == UInt64(IPv4.number(frame.ip!.dst)) && value("ttl") == UInt64(frame.ip!.ttl))
         #expect(value("sport") == UInt64(frame.tcp!.srcPort) && value("dport") == UInt64(frame.tcp!.dstPort))
         #expect(value("seq") == UInt64(frame.tcp!.seq) && value("window") == UInt64(frame.tcp!.window) && value("flags") == 2)
-        // Quem recebe soma tudo, checksum junto, e o resultado é só uns.
+        // The receiver adds everything up, checksum included, and the result is all ones.
         #expect(InternetChecksum.fold(InternetChecksum.sum(InternetChecksum.words(drawn.ip))) == 0xFFFF)
     }
     let first = SYNFrame(afterRouter: false), second = SYNFrame(afterRouter: true)
@@ -188,7 +190,7 @@ private let allowed: [TCPState: Set<TCPState>] = [
         flipped[word] ^= 1 << bit
         #expect(InternetChecksum.of(flipped) != 0x691C)
     } }
-    // O TTL cai 1, o byte alto da palavra cai 1, e o checksum sobe 0x0100.
+    // The TTL drops 1, the high byte of the word drops 1, and the checksum goes up 0x0100.
     words[4] = 0x3F06
     #expect(InternetChecksum.sum(words) == 0x195E2 && InternetChecksum.of(words) == 0x6A1C)
 }
@@ -201,7 +203,7 @@ private let allowed: [TCPState: Set<TCPState>] = [
     }
 }
 
-// MARK: Endereços
+// MARK: Addresses
 
 @Test func prefixesCompareLikeTheRouter() throws {
     let script = try StackScript()

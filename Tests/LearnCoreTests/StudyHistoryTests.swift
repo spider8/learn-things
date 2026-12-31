@@ -31,7 +31,7 @@ struct StudyHistoryTests {
     @Test func streakEndsTodayOrYesterday() {
         let days: Set = [day("2026-12-10"), day("2026-12-11"), day("2026-12-12"), day("2026-12-14")]
         #expect(StudyStreak.current(days, today: day("2026-12-14")) == 1)
-        // Hoje ainda sem estudo: a sequência de ontem continua valendo.
+        // Today still without study: yesterday's streak still counts.
         #expect(StudyStreak.current(days, today: day("2026-12-13")) == 3)
         #expect(StudyStreak.current(days, today: day("2026-12-16")) == 0)
         #expect(StudyStreak.current([], today: day("2026-12-16")) == 0)
@@ -60,15 +60,15 @@ struct StudyHistoryTests {
         #expect(today.solved == ["rust/variaveis1", "sql/c01-q1"])
         #expect(today.missed == ["sql/c01-q1"])
         #expect(today.read == ["sql/chapter:c20"])
-        // A última resposta do dia vale.
+        // The last answer of the day counts.
         #expect(today.reviewed == ["go/canais"])
         #expect(today.reviewMissed.isEmpty)
-        // A pergunta errada e depois acertada conta uma vez.
+        // A question missed and then answered right counts once.
         #expect(today.activityCount == 4)
 
         clock.advance(days: 1)
         history.record(.read, key: "tcp/reading:camadas")
-        // Ler de novo um capítulo já lido não conta outra vez, nem no dia seguinte.
+        // Reading an already read chapter again doesn't count again, not even the next day.
         history.record(.read, key: "sql/chapter:c20")
         #expect(history.days[day("2026-12-15")]?.read == ["tcp/reading:camadas"])
         #expect(history.studiedDays == [day("2026-12-14"), day("2026-12-15")])
@@ -109,7 +109,7 @@ struct StudyHistoryTests {
         #expect(history.days[day("2026-12-15")]?.solved == ["rust/a"])
         #expect(history.days[day("2026-12-18")]?.reviewed == ["rust/a"])
         #expect(history.days.count == 2)
-        // Uma segunda vez não repete nem desfaz.
+        // A second time neither repeats nor undoes.
         history.record(.read, key: "sql/chapter:c01")
         history.fillIfNeeded(from: [:])
         #expect(history.days.count == 3)
@@ -130,7 +130,7 @@ struct StudyHistoryTests {
         rust.record(.missed, "preveja1")
         rust.read("chapter:ownership")
         clock.advance(days: 1)
-        // Rodar de novo os testes de um exercício já resolvido não é um dia de estudo.
+        // Running the tests of an already solved exercise again isn't a day of study.
         rust.record(.solved, "variaveis1")
         #expect(history.days[day("2026-12-15")] == nil)
         log.review(ReviewRef(course: .rust, id: "variaveis1"), .wrong)
@@ -139,7 +139,7 @@ struct StudyHistoryTests {
         #expect(first.missed == ["rust/preveja1"])
         #expect(first.read == ["rust/chapter:ownership"])
         #expect(history.days[day("2026-12-15")]?.reviewMissed == ["rust/variaveis1"])
-        // Zerar o curso não apaga o histórico.
+        // Resetting the course doesn't erase the history.
         log.courseWasReset(.rust)
         #expect(history.days.count == 2)
     }

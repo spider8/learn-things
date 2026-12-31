@@ -12,7 +12,7 @@ import Testing
 @testable import SQLUI
 @testable import ShellUI
 
-/// O que as telas de todos os cursos têm em comum: as setas, a marca de lido e a barra lateral.
+/// What the screens of all courses have in common: the arrows, the read mark and the sidebar.
 @MainActor @Suite(.serialized) struct CourseScreensTests {
     static func code(_ spec: CourseSpec, _ language: AppLanguage = .pt) throws -> CodeUI.CourseModel {
         var launch = LaunchOptions(defaults: UserDefaults())
@@ -51,7 +51,7 @@ import Testing
         #expect(sql.path.map(\.key) == sidebar)
     }
 
-    /// Em Parsers o capítulo só se marcava sozinho, e não havia como desmarcar.
+    /// In Parsers a chapter only got marked on its own, and there was no way to unmark it.
     @Test func parsersChaptersCanBeUnread() throws {
         let app = try Self.parsers()
         defer { withExtendedLifetime(app) {} }
@@ -61,8 +61,8 @@ import Testing
         #expect(!app.isRead("pratt"))
     }
 
-    /// As peças comuns valem em toda barra lateral: um título de `Section("…")` sai em 2,2:1, e cada
-    /// curso tinha a sua marca de lido.
+    /// The shared pieces apply to every sidebar: a `Section("…")` title comes out at 2.2:1, and
+    /// each course had its own read mark.
     @Test func theSidebarsShareTheirParts() throws {
         let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("Sources")
@@ -76,7 +76,8 @@ import Testing
         }
     }
 
-    /// Trocar o idioma no meio de um exercício mostrava o código inicial, sem dizer que o outro ficou.
+    /// Switching language in the middle of an exercise showed the starter code, without saying the
+    /// other code was still there.
     @Test func theOtherLanguageCodeIsMentionedUntilThisOneIsWritten() throws {
         let folder = LearnResources.temporary("other-language-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -98,7 +99,8 @@ import Testing
         #expect(!session.keepsOtherCode)
     }
 
-    /// O botão mostra "⌘↩": o atalho vale com o foco fora do editor e sem depender do menu.
+    /// The button shows "⌘↩": the shortcut works with focus outside the editor and without relying
+    /// on the menu.
     @Test func everyTestButtonOwnsItsShortcut() throws {
         let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("Sources")

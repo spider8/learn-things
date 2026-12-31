@@ -3,7 +3,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Um texto nos dois idiomas do app.
+/// A text in the app's two languages.
 package struct Words: Sendable {
     let en: String
     let pt: String
@@ -16,17 +16,17 @@ package struct Words: Sendable {
     func callAsFunction(_ language: AppLanguage) -> String { language.t(en, pt) }
 }
 
-/// Como instalar a ferramenta, para a tela de quando ela falta.
+/// How to install the tool, for the screen shown when it is missing.
 package struct Install {
-    /// Por que ela é necessária e como instalar; recebe a versão velha demais, se foi isso.
+    /// Why it is needed and how to install it; receives the version that is too old, if that was it.
     package var explanation: (_ outdated: (any CodeToolchain)?) -> Words
-    /// O comando para colar no Terminal, lido na hora: pode depender do que já está instalado.
+    /// The command to paste into Terminal, read on the spot: it may depend on what is already installed.
     package var command: () -> String?
-    /// A página do instalador oficial.
+    /// The official installer's page.
     package var page: URL?
-    /// As pastas onde o app procurou.
+    /// The folders where the app looked.
     package var lookedIn: () -> [String]
-    /// A linha do painel quando a versão encontrada é velha demais.
+    /// The panel's line when the version found is too old.
     package var tooOld: (any CodeToolchain) -> Words
 
     package init(explanation: @escaping ((any CodeToolchain)?) -> Words, command: @autoclosure @escaping () -> String? = nil, page: URL? = nil,
@@ -39,11 +39,11 @@ package struct Install {
     }
 }
 
-/// O que falta além da ferramenta da linguagem, quando ela foi achada mas sozinha não roda nada:
-/// o rustc sem o `cc` das Command Line Tools.
+/// What is missing beyond the language's tool, when it was found but runs nothing on its own: rustc
+/// without the `cc` of the Command Line Tools.
 package struct Prerequisite {
     package var title: Words
-    /// A linha curta da barra lateral, debaixo do nome do curso.
+    /// The sidebar's short line, under the course name.
     package var status: Words
     package var explanation: Words
     package var command: String
@@ -56,83 +56,83 @@ package struct Prerequisite {
     }
 }
 
-/// O que um curso de programação declara de seu para as telas comuns: a linguagem, os nomes da
-/// ferramenta, o Rascunho e os textos em que um curso difere do outro. O resto das telas é igual
-/// nos três. Os textos padrão são os de uma linguagem compilada (Rust e Go); o Shell troca quase
-/// todos.
+/// What a programming course declares of its own for the common screens: the language, the tool's
+/// names, the Playground, and the texts where one course differs from another. The rest of the
+/// screens is the same in all three. The default texts are those of a compiled language (Rust and
+/// Go); Shell replaces almost all of them.
 package struct CourseSpec {
     package let language: any CodeLanguage
-    /// "Rust", "Go", "Shell", como a linguagem aparece nas frases ("O Rust não está instalado").
+    /// "Rust", "Go", "Shell", as the language shows in sentences ("Rust is not installed").
     package let name: String
-    /// Quem roda o código, como aparece nas frases: "rustc", "Go", "bash".
+    /// Whoever runs the code, as it shows in sentences: "rustc", "Go", "bash".
     package let tool: String
     package let makePlayground: @MainActor (ProgressStore, AppLanguage) -> any CoursePlayground
-    /// Os desenhos dos blocos ```` ```figure <id> ```` dos capítulos.
+    /// The drawings of the chapters' ```` ```figure <id> ```` blocks.
     package var figures: CourseFigures?
     package var install: Install
 
-    // Visão geral e barra lateral.
+    // Overview and sidebar.
     package var tagline: Words
     package var playgroundBlurb: Words
     package var howItWorks: Words
-    /// O que vem sob o título "Guias a fundo", nos cursos que os têm.
+    /// What goes under the "Deep guides" title, in the courses that have them.
     package var guidesSubtitle: Words?
     package var toolTitle = Words("The compiler", "O compilador")
     package var searching: Words
     package var notFound: Words
     package var missing: Words
-    /// O que mais o painel da Visão geral mostra sobre a ferramenta (o ShellCheck do Shell).
+    /// What else the Overview panel shows about the tool (Shell's ShellCheck).
     package var toolchainExtra: @MainActor (any CodeToolchain) -> AnyView = { _ in AnyView(EmptyView()) }
-    /// Estados fingidos da ferramenta por argumento de lançamento, além do `-toolchain missing`.
+    /// Pretend tool states by launch argument, beyond `-toolchain missing`.
     package var pretend: @MainActor (any CodeToolchain, LaunchOptions) -> ToolchainSearch? = { _, _ in nil }
-    /// O que ainda falta para a ferramenta encontrada rodar alguma coisa, se faltar.
+    /// What is still missing for the found tool to run anything, if something is.
     package var prerequisite: @MainActor (any CodeToolchain) -> Prerequisite? = { _ in nil }
     package var helpLinks: [(title: Words, url: String)] = []
-    /// O que Zerar o progresso apaga: "the code" ou "the scripts".
+    /// What Reset progress deletes: "the code" or "the scripts".
     package var resetWhat = Words("the code", "o código")
 
-    // Capítulos e exemplos.
+    // Chapters and examples.
     package var examplesNote: (Course) -> Words
-    /// "program" ou "script", em "O programa não imprimiu nada".
+    /// "program" or "script", in "The program printed nothing".
     package var program = Words("program", "programa")
-    /// A dica do Executar de um exemplo, com e sem a ferramenta instalada.
+    /// The tooltip of an example's Run, with and without the tool installed.
     package var runExample = Words("Compile and run this example", "Compilar e rodar este exemplo")
-    /// A nota de um exemplo que avisa de propósito.
+    /// The note of an example that warns on purpose.
     package var warnsNote: Words
-    /// O que pode ter acontecido quando um programa passa do prazo.
+    /// What may have happened when a program times out.
     package var timeoutHint = Words("an endless loop?", "laço sem fim?")
-    /// Mostra o código de saída mesmo quando é 0: no shell, ele é parte do que se aprende.
+    /// Shows the exit status even when it is 0: in shell, it is part of what one learns.
     package var showsZeroStatus = false
 
-    // Exercícios.
+    // Exercises.
     package var runTestsHelp = Words("Compile and run every test", "Compilar e rodar todos os testes")
     package var runningPill = Words("Compiling", "Compilando")
     package var testingProgress = Words("Compiling and testing…", "Compilando e testando…")
     package var testsIntro: Words
-    /// O começo da frase quando o código usa uma palavra proibida: "O arquivo nem foi compilado".
+    /// The start of the sentence when the code uses a forbidden word: "O arquivo nem foi compilado".
     package var notEvenRun = Words("The file was not even compiled", "O arquivo nem foi compilado")
     package var rejectedPill = Words("Doesn't compile", "Não compila")
     package var rejectedSummary: (_ errors: Int) -> Words = { count in
         count == 1 ? Words("The file doesn't compile: 1 error.", "O arquivo não compila: 1 erro.")
             : Words("The file doesn't compile: \(count) errors.", "O arquivo não compila: \(count) erros.")
     }
-    /// A explicação acima dos erros de uma rodada recusada; aceita Markdown em linha.
+    /// The explanation above the errors of a refused run; accepts inline Markdown.
     package var rejectedIntro: (_ errors: [Diagnostic]) -> Words = { _ in
         Words("The compiler rejected the file, so the tests did not run. Start with the first error: the ones after it are often a consequence of it.",
               "O compilador recusou o arquivo, e os testes não rodaram. Comece pelo primeiro erro: os seguintes costumam ser consequência dele.")
     }
     package var testTimeoutHint = Words("Probably an endless loop: check the stopping condition of your loops.",
                                         "Provável laço sem fim: confira a condição de parada dos seus laços.")
-    /// Os códigos curtos do texto não quebram nos espaços (`MarkdownText.joined`).
+    /// The short codes in the text don't break at spaces (`MarkdownText.joined`).
     package var joinsShortCode = true
     package var expectedLabel = Words("expected", "esperado")
     package var obtainedLabel = Words("actual", "obtido")
     package var printedLabel = Words("output", "saída")
-    /// A palavra antes do nome da função de um teste: `fn`, `func`.
+    /// The word before a test's function name: `fn`, `func`.
     package var functionKeyword = "fn"
-    /// Como um teste de programa chama o script, na linha de comando mostrada: `bash conta.sh`.
+    /// How a program test calls the script, on the command line shown: `bash conta.sh`.
     package var scriptRunner = "bash"
-    /// O código de um exercício roda sozinho, e pode ir para o Rascunho.
+    /// An exercise's code runs on its own, and can go to the Playground.
     package var isProgram: (_ code: String) -> Bool = { $0.contains(/\b(fn|func)\s+main\s*\(/) }
     package var solutionNudge = Words("It will still be here later. A hint, or the compiler's message read carefully, is usually enough.",
                                       "Ela continua aqui depois. Uma dica, ou a mensagem do compilador lida com calma, costuma bastar.")
@@ -160,12 +160,12 @@ package struct CourseSpec {
                                 "O que acontece quando o \(tool) compila e roda este programa?")
     }
 
-    /// O verificador que roda antes dos testes (o `go vet`) recusou, e não o compilador: o código compila.
+    /// The checker that runs before the tests (`go vet`) refused, not the compiler: the code compiles.
     private func onlyChecker(_ errors: [Diagnostic]) -> Bool {
         !errors.isEmpty && errors.allSatisfy { $0.source == .checker }
     }
 
-    /// O arquivo do aluno compila, e quem não compila com ele é o de testes.
+    /// The learner's file compiles, and what doesn't compile with it is the test file.
     private func onlyTests(_ errors: [Diagnostic]) -> Bool {
         !errors.isEmpty && errors.allSatisfy { $0.source == .tests }
     }

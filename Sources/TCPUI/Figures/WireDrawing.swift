@@ -2,23 +2,23 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Uma conversa entre máquinas, na ordem em que as coisas acontecem.
+/// A conversation between machines, in the order things happen.
 struct WireScript {
     struct Trip {
         let from: Int
         let to: Int
         let label: String
-        /// Uma segunda linha sob o rótulo: a janela de um ack.
+        /// A second line under the label: an ack's window.
         var detail: String?
         let tint: Color
         var lost = false
     }
 
     enum Item: Equatable {
-        /// Um segmento sai ou chega: a posição em `trips`.
+        /// A segment leaves or arrives: the position in `trips`.
         case departs(Int)
         case arrives(Int)
-        /// Algo que acontece dentro de uma máquina.
+        /// Something that happens inside a machine.
         case happens(lane: Int, String)
     }
 
@@ -27,7 +27,7 @@ struct WireScript {
         let item: Item
     }
 
-    /// Uma espera numa máquina, da entrada `from` à entrada `to`: um temporizador.
+    /// A wait on a machine, from entry `from` to entry `to`: a timer.
     struct Wait {
         let lane: Int
         let from: Int
@@ -40,12 +40,12 @@ struct WireScript {
     var trips: [Trip] = []
     var entries: [Entry] = []
     var waits: [Wait] = []
-    /// Falso quando a ordem importa e os instantes não vêm de lugar nenhum.
+    /// False when the order matters and the instants don't come from anywhere.
     var clocked = true
 
     init(lanes: [String]) { self.lanes = lanes }
 
-    /// Põe um segmento que sai em `sent` e chega em `arrival`; a ordem final é a do tempo.
+    /// Adds a segment that leaves at `sent` and arrives at `arrival`; the final order is by time.
     mutating func send(_ trip: Trip, sent: Int, arrival: Int) {
         trips.append(trip)
         insert(.init(time: sent, item: .departs(trips.count - 1)))
@@ -82,7 +82,7 @@ struct WireScript {
     }
 }
 
-/// Onde cada entrada cai na vertical. O tempo é a altura: um espaço comprido é encolhido e leva o número.
+/// Where each entry falls vertically. Time is the height: a long gap is shrunk and gets the number.
 struct WireRuler {
     struct Break: Equatable {
         let top: CGFloat
@@ -94,11 +94,11 @@ struct WireRuler {
     private(set) var breaks: [Break] = []
     private(set) var height: CGFloat = 0
 
-    /// - unit: pontos por milissegundo. - patience: a partir de quantos ms o espaço é encolhido.
-    /// - fall: o mínimo que uma viagem desce, para a seta curta não ficar deitada sobre a seguinte.
+    /// - unit: points per millisecond. - patience: from how many ms the gap is shrunk.
+    /// - fall: the minimum a trip drops, so a short arrow doesn't lie over the next one.
     init(_ script: WireScript, unit: CGFloat, patience: Int, fall: CGFloat, scale: CGFloat) {
         var now = 16 * scale
-        // Até onde cada raia está ocupada pelo rótulo anterior.
+        // How far down each lane is occupied by the previous label.
         var free = Array(repeating: CGFloat.zero, count: script.lanes.count)
         for (index, entry) in script.entries.enumerated() {
             let lane = script.lane(entry.item)
@@ -111,7 +111,7 @@ struct WireRuler {
                 } else {
                     now += CGFloat(elapsed) * unit * scale
                 }
-                // A resposta sai do ponto em que o segmento chegou.
+                // The reply leaves from the point where the segment arrived.
                 if case .arrives = before.item, case .departs = entry.item, elapsed == 0, script.lane(before.item) == lane {} else {
                     now = max(now, free[lane])
                 }
@@ -135,18 +135,19 @@ struct WireRuler {
     }
 }
 
-/// A conversa desenhada: uma raia por máquina, o tempo para baixo e cada segmento inclinado pela viagem.
-/// `reach` é a altura até onde o tempo já passou, e anima entre um passo e outro: os pacotes andam.
+/// The conversation drawn: one lane per machine, time going down and each segment slanted by its
+/// trip. `reach` is the height time has got to, and animates between one step and another: the
+/// packets move.
 struct WireDrawing: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var textScale
     let script: WireScript
-    /// O índice da última entrada que já aconteceu.
+    /// The index of the last entry that has happened.
     let reached: Int
     var states: [String?] = []
     var unit: CGFloat = 1.5
     var patience = 120
-    /// A altura máxima; uma conversa mais alta rola sozinha para acompanhar o presente.
+    /// The maximum height; a taller conversation scrolls on its own to follow the present.
     var viewport: CGFloat = 330
     @State private var width = CGFloat.infinity
 
@@ -165,15 +166,17 @@ struct WireDrawing: View {
         .accessibilityLabel((max(0, shown - 2)...shown).map { script.spoken($0, lang) }.joined(separator: "; "))
     }
 
-    /// Os rótulos de fora crescem com a letra e comeriam o meio, até ana e web ficarem uma em cima da outra.
-    /// Quando falta lugar, a letra desta figura para de crescer antes, sem ficar menor que a normal.
+    /// The outer labels grow with the text and would eat the middle, until ana and web ended up on
+    /// top of each other. When room runs short, this figure's font stops growing earlier, without
+    /// getting smaller than normal.
     private var fitting: CGFloat {
         let s = textScale.figureScale, sides = margins(1)
         guard script.lanes.count == 2 else { return s }
         return min(s, max(width / (sides.0 + sides.1 + 100), 1))
     }
 
-    /// O lugar dos rótulos de fora: com duas raias eles ficam ao lado delas, e o meio é só das setas.
+    /// The room for the outer labels: with two lanes they sit beside them, and the middle is for
+    /// the arrows only.
     private func margins(_ s: CGFloat) -> (CGFloat, CGFloat) {
         let clock = WireCanvas.clockWidth(script, s), glyph = 6.7 * s
         guard script.lanes.count == 2 else { return (clock + 14 * s, clock + 14 * s) }
@@ -239,7 +242,7 @@ private struct WireCanvas: View, @preconcurrency Animatable {
     }
 
     static func x(_ lane: Int, of count: Int, width: CGFloat, margins: (CGFloat, CGFloat)) -> CGFloat {
-        // Num cartão largo as raias não se afastam sem fim: a viagem ficaria deitada.
+        // In a wide card the lanes don't move apart endlessly: the trip would lie flat.
         let spare = max(width - margins.0 - margins.1 - (count == 2 ? 300 : 420), 0) / 2
         let left = margins.0 + spare, right = width - margins.1 - spare
         return left + (right - left) * CGFloat(lane) / CGFloat(max(count - 1, 1))
@@ -280,10 +283,10 @@ private struct WireCanvas: View, @preconcurrency Animatable {
             }
             line(&ctx, x, top, ruler.height, [])
         }
-        // Onde uma espera leva o nome e o tamanho dela, o número do espaço só confundiria.
+        // Where a wait has its name and length, the gap number would only confuse.
         for gap in ruler.breaks where gap.top < reach && !script.waits.contains(where: { ruler.y[$0.from] <= gap.top && ruler.y[$0.to] >= gap.bottom }) {
             let text = ctx.resolve(Text(Numbers.ms(gap.duration, language: language)).font(font(12, mono: false)).foregroundStyle(Theme.secondary))
-            // Entre as duas primeiras raias: no meio do desenho, com três, passa a raia do meio.
+            // Between the first two lanes: in the middle of the drawing, with three, runs the middle lane.
             ctx.draw(text, at: CGPoint(x: (xs[0] + xs[1]) / 2, y: (gap.top + gap.bottom) / 2))
         }
     }
@@ -296,13 +299,14 @@ private struct WireCanvas: View, @preconcurrency Animatable {
         ctx.stroke(path, with: .color(Theme.tertiary.opacity(0.55)), style: StrokeStyle(lineWidth: 1.6, lineCap: .round, dash: dash))
     }
 
-    /// Uma espera, colada na raia pelo lado das setas.
+    /// A wait, attached to the lane on the arrow side.
     private func draw(_ ctx: inout GraphicsContext, _ wait: WireScript.Wait, _ xs: [CGFloat]) {
         let top = ruler.y[wait.from], bottom = min(reach, ruler.y[wait.to])
         guard bottom > top else { return }
         let inward: CGFloat = wait.lane == 0 ? 1 : -1, x = xs[wait.lane] + 5 * inward
         ctx.fill(Path(roundedRect: CGRect(x: x - 2, y: top, width: 4, height: bottom - top), cornerRadius: 2), with: .color(wait.tint.opacity(0.8)))
-        // O nome cabe onde o tempo foi encolhido, ou no meio de uma espera em que nada viaja: no resto passam as setas.
+        // The name fits where time was shrunk, or in the middle of a wait during which nothing
+        // travels: elsewhere the arrows pass.
         let end = ruler.y[wait.to], quiet = wait.to == wait.from + 1 && bottom == end
         guard let gap = ruler.breaks.first(where: { $0.top >= top && $0.bottom <= bottom }).map({ ($0.top + $0.bottom) / 2 }) ?? (quiet ? (top + end) / 2 : nil) else { return }
         let text = ctx.resolve(Text(wait.label).font(font(11, mono: false)).foregroundStyle(wait.tint))
@@ -322,7 +326,7 @@ private struct WireCanvas: View, @preconcurrency Animatable {
         side(&ctx, words, nil, Theme.text, lane: lane, y: y, xs)
     }
 
-    /// O rótulo do lado de fora da raia; na do meio, à direita dela.
+    /// The label on the outer side of the lane; on the middle one, to its right.
     private func side(_ ctx: inout GraphicsContext, _ words: String, _ detail: String?, _ tint: Color, lane: Int, y: CGFloat, _ xs: [CGFloat]) {
         let first = lane == 0 && beside, x = xs[lane] + (first ? -8 : 8), anchor: UnitPoint = first ? .trailing : .leading
         ctx.draw(ctx.resolve(Text(words).font(font()).foregroundStyle(tint)), at: CGPoint(x: x, y: y), anchor: anchor)
@@ -361,12 +365,13 @@ private struct WireCanvas: View, @preconcurrency Animatable {
         if beside {
             side(&ctx, trip.label, trip.detail, color, lane: trip.from, y: start.y, xs)
         } else {
-            // Com três raias não há lado de fora para a do meio: o rótulo vai deitado sobre a seta, no meio dela.
+            // With three lanes there is no outer side for the middle one: the label lies along the
+            // arrow, in its middle.
             let text = ctx.resolve(Text(trip.label).font(font()).foregroundStyle(color))
             var turned = ctx
             turned.translateBy(x: (start.x + end.x) / 2, y: (start.y + end.y) / 2)
             turned.rotate(by: .radians(right ? angle : angle - .pi))
-            // O × de uma viagem perdida fica no meio da seta, bem debaixo do rótulo.
+            // The × of a lost trip is in the middle of the arrow, right under the label.
             turned.draw(text, at: CGPoint(x: 0, y: trip.lost ? -8 : -2), anchor: .bottom)
         }
     }

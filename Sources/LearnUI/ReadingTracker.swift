@@ -2,12 +2,13 @@ import LearnCore
 import SwiftUI
 
 public extension View {
-    /// Num `ScrollView` com um capítulo: reabre onde o aluno parou, fica na mesma linha quando a janela ou o
-    /// tamanho do texto mudam (as linhas são `pageRow` e `pageSegment`) e avisa quando ele chegou ao fim tendo
-    /// lido o caminho (`ReadingSpot`).
+    /// On a `ScrollView` with a chapter: reopens where the learner stopped, stays on the same row
+    /// when the window or the text size change (the rows are `pageRow` and `pageSegment`) and
+    /// reports when they reached the end having read the way there (`ReadingSpot`).
     ///
-    /// `jump` é o id para onde rolar (a busca, o sumário), só quando o pedido é para este capítulo: na
-    /// troca, o que sai ainda vê o pedido do que entra. `jumped` o apaga. `glides` rola com animação.
+    /// `jump` is the id to scroll to (search, table of contents), only when the request is for this
+    /// chapter: during a switch, the outgoing one still sees the incoming one's request. `jumped`
+    /// clears it. `glides` scrolls with animation.
     func tracksReading(_ key: String, in places: ReadingPlaces, jump: (any Hashable & Sendable)?, glides: Bool = true,
                        jumped: @escaping () -> Void, finished: @escaping () -> Void) -> some View {
         modifier(ReadingTracker(key: key, places: places, jump: jump, glides: glides, jumped: jumped, finished: finished))
@@ -17,7 +18,7 @@ public extension View {
 private struct ReadingTracker: ViewModifier {
     @State private var position: ScrollPosition
     @State private var gliding = Gliding()
-    /// A rolagem que o app pediu e ainda não soltou a página.
+    /// The scroll the app asked for and that hasn't released the page yet.
     @State private var scrolling: Task<Void, Never>?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var page = PagePlace()
@@ -31,14 +32,14 @@ private struct ReadingTracker: ViewModifier {
     let jumped: () -> Void
     let finished: () -> Void
 
-    /// Uma rolagem animada até outra seção passa por cima do texto sem que ninguém o leia. Uma
-    /// classe sem observação: mudar de fase não redesenha o capítulo.
+    /// An animated scroll to another section passes over text without anyone reading it. A class
+    /// with no observation: changing phase doesn't redraw the chapter.
     @MainActor
     private final class Gliding {
         var isOn = false
-        /// O aluno rolou depois do último salto: a página já não é do app.
+        /// The learner scrolled after the last jump: the page no longer belongs to the app.
         var isOver = false
-        /// O app ainda está levando a página a algum lugar: o que está no alto não é onde a leitura está.
+        /// The app is still taking the page somewhere: what is at the top isn't where the reading is.
         var isJumping = true
         var viewport: Viewport?
     }
@@ -88,7 +89,7 @@ private struct ReadingTracker: ViewModifier {
             }
             .environment(\.pagePlace, page)
             .onChange(of: scale) { page.resized() }
-            // A página é a mesma nos dois idiomas, com outro texto: as linhas têm o mesmo nome.
+            // The page is the same in both languages, with different text: the rows have the same name.
             .onChange(of: language) { page.resized() }
             .onDisappear { page.stopWatching() }
             .onAppear {
@@ -101,7 +102,7 @@ private struct ReadingTracker: ViewModifier {
                     places[key].reflow(height: now.content)
                     see(now)
                 }
-                // O pedido feito antes de a página existir espera o texto montar.
+                // A request made before the page existed waits for the text to be laid out.
                 scrolling = Task {
                     try? await Task.sleep(for: .milliseconds(250))
                     guard !Task.isCancelled else { return }
@@ -118,7 +119,7 @@ private struct ReadingTracker: ViewModifier {
             }
     }
 
-    /// O app soltou a página: onde ela está é onde a leitura está.
+    /// The app released the page: where it is, is where the reading is.
     private func land() {
         position = ScrollPosition()
         gliding.isJumping = false
@@ -132,12 +133,12 @@ private struct ReadingTracker: ViewModifier {
         gliding.isJumping = true
         page.release()
         withAnimation(animation) { position.scrollTo(id: id, anchor: .top) }
-        // Enquanto a posição guarda o alvo, um relayout volta a ele se a rolagem não veio do trackpad
-        // (o cursor do editor, um leitor de tela).
+        // While the position holds the target, a relayout goes back to it if the scroll didn't come
+        // from the trackpad (the editor's cursor, a screen reader).
         scrolling = Task {
             try? await Task.sleep(for: .milliseconds(animation == nil ? 100 : 700))
-            // Soltar logo depois da animação não basta: a primeira rolagem de fora do trackpad a refaria
-            // até o alvo. Um salto seco para o mesmo lugar a encerra.
+            // Releasing right after the animation isn't enough: the first scroll not from the
+            // trackpad would redo it up to the target. An instant jump to the same place ends it.
             if animation != nil, !Task.isCancelled, !gliding.isOver {
                 position.scrollTo(id: id, anchor: .top)
                 try? await Task.sleep(for: .milliseconds(100))
@@ -147,12 +148,12 @@ private struct ReadingTracker: ViewModifier {
     }
 
     private func see(_ now: Viewport) {
-        // Enquanto a página se acerta, o que passa pela tela ninguém leu.
+        // While the page is settling, nobody has read what goes by on screen.
         guard now.height > 0, now.content > 0, !page.isHolding else { return }
         let bottom = now.top + now.height
         var spot = places[key]
         spot.offset = now.top
-        // O fim é o rodapé começando a aparecer, e não a última linha dele.
+        // The end is the footer starting to show, not its last line.
         let isRead = spot.see(now.top...max(bottom, now.top), height: now.content,
                               atEnd: bottom >= now.content - max(80, now.height * 0.25))
         places[key] = spot

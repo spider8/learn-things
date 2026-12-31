@@ -3,7 +3,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// O que uma `macro_rules!` casa e o que ela escreve no lugar da chamada.
+/// What a `macro_rules!` matches and what it writes in place of the call.
 enum MacroFigures: String, FigureGroup {
     case expansion = "macro-expansion"
 
@@ -14,7 +14,7 @@ enum MacroFigures: String, FigureGroup {
     }
 }
 
-/// A chamada `mapa!` do capítulo com um número de pares, e o código que ela vira.
+/// The chapter's `mapa!` call with a number of pairs, and the code it turns into.
 nonisolated struct MapCall: Hashable, Sendable {
     struct Pair: Hashable, Sendable {
         let key: String
@@ -26,20 +26,20 @@ nonisolated struct MapCall: Hashable, Sendable {
     let count: Int
     let trailing: Bool
     var pairs: ArraySlice<Pair> { Self.pairs.prefix(count) }
-    /// A vírgula final só tem lugar depois de um par.
+    /// The trailing comma only has a place after a pair.
     var hasTrailingComma: Bool { trailing && count > 0 }
 
     var call: String {
         "map! { " + pairs.map { "\($0.key) => \($0.value)" }.joined(separator: ", ") + (hasTrailingComma ? ", }" : count == 0 ? "}" : " }")
     }
 
-    /// O código gerado, uma linha por instrução.
+    /// The generated code, one line per statement.
     func expansion(inserts: Int? = nil) -> [String] {
         ["{", "    let mut m = HashMap::new();"] + pairs.prefix(inserts ?? count).map { "    m.insert(\($0.key), \($0.value));" } + ["    m", "}"]
     }
 }
 
-/// `double!(1 + 2)`: o que o Rust gera, e o que uma macro que cola texto geraria.
+/// `double!(1 + 2)`: what Rust generates, and what a text-pasting macro would generate.
 nonisolated enum DoubleCall {
     static let argument = "1 + 2"
     static let rust = (code: "(1 + 2) * 2", value: 6)
@@ -99,7 +99,7 @@ private struct ExpansionFigure: View {
     }
 }
 
-/// O código de cada captura leva a mesma cor na chamada, no padrão e no código gerado.
+/// The code of each capture has the same color in the call, in the pattern, and in the generated code.
 private enum CaptureInk {
     @MainActor static let key = RoleInk.shared
     @MainActor static let value = RoleInk.value
@@ -113,7 +113,7 @@ private struct MapStage: View {
     let step: Int
 
     private var pairSteps: Int { max(call.count, 1) }
-    /// A repetição que casa agora, ou nenhuma.
+    /// The repetition matching now, or none.
     private var current: Int? { call.count > 0 && (1...call.count).contains(step) ? step - 1 : nil }
     private var matched: Int { min(max(step, 0), call.count) }
     private var onComma: Bool { call.hasTrailingComma && step == pairSteps + 1 }

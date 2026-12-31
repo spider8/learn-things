@@ -3,7 +3,7 @@ import LearnCore
 import Testing
 @testable import GoCore
 
-/// O código do aluno compila, e quem não compila é o arquivo de testes, que ele não vê.
+/// The learner's code compiles, and what doesn't is the test file, which they don't see.
 @Suite(.enabled(if: toolchain != nil)) struct TestFileErrors {
     @Test func aKeyOfAnotherTypeIsNotReportedAsTheStudentsError() async throws {
         let course = try GoLanguage().loadCourse(.pt)
@@ -24,8 +24,9 @@ import Testing
         #expect(diagnostics.allSatisfy { $0.source == .tests })
     }
 
-    /// `int | float64 | string` compila com os testes de números e de textos. Quem a recusa é um tipo que o enunciado
-    /// promete e a lista não tem, e a mensagem diz qual falta. Por não compilar, não cabe em `WrongAnswers`.
+    /// `int | float64 | string` compiles with the number and string tests. What refuses it is a
+    /// type the statement promises and the list lacks, and the message says which one is missing.
+    /// Since it doesn't compile, it doesn't fit in `WrongAnswers`.
     @Test(arguments: [("maior-generico", "cmp.Ordered", "int | float64 | string"), ("menor-e-maior", "~int | ~float64", "int | float64")])
     func aConstraintThatListsOnlySomeTypesIsRefused(_ id: String, _ constraint: String, _ list: String) async throws {
         for language in AppLanguage.allCases {

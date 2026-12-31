@@ -5,8 +5,9 @@ import PieceCore
 import Testing
 @testable import BrowserCore
 
-/// O motor de referência, no JavaScriptCore do app: as páginas gravadas do WebKit saem iguais, as
-/// suítes filtradas do html5lib e do WPT passam, e o juiz acusa uma peça que erra.
+/// The reference engine, in the app's JavaScriptCore: the pages recorded from WebKit come out the
+/// same, the filtered html5lib and WPT suites pass, and the judge flags a piece that gets things
+/// wrong.
 
 private struct Report: Decodable {
     let pages: Int
@@ -14,7 +15,7 @@ private struct Report: Decodable {
     let differences: [String]
 }
 
-/// Roda `script` num contexto com todos os fontes do curso e devolve o texto que ele produzir.
+/// Runs `script` in a context with all the course sources and returns the text it produces.
 private func run(_ script: String) async throws -> String {
     let output = await engine.pieces.perform { () -> String? in
         guard let ctx = JSContext(virtualMachine: JSVirtualMachine()) else { return nil }
@@ -32,7 +33,7 @@ private func run(_ script: String) async throws -> String {
     return try #require(output)
 }
 
-/// Troca o que `patch` disser na referência e julga todas as páginas gravadas.
+/// Swaps whatever `patch` says in the reference and judges every recorded page.
 private func judge(patch: String = "") async throws -> Report {
     let text = try await run("""
         (function () {
@@ -59,7 +60,7 @@ private func judge(patch: String = "") async throws -> Report {
     #expect(report.differences.isEmpty, "\(report.differences.count) diferenças: \(report.differences.prefix(5))")
 }
 
-/// O juiz não é de enfeite: um tokenizador que grita o texto faz as páginas divergirem.
+/// The judge isn't just for show: a tokenizer that shouts the text makes the pages diverge.
 @Test func judgeCatchesABrokenPiece() async throws {
     let report = try await judge(patch: """
     const tokenize = P.tokenize;
@@ -68,9 +69,9 @@ private func judge(patch: String = "") async throws -> Report {
     #expect(!report.differences.isEmpty)
 }
 
-/// Cada diferença vem também com o lugar dela, para o laboratório desenhar sobre a página: uma
-/// cascata que não lê `text-align` desloca o texto centrado, e a caixa em linha que andou tem um
-/// retângulo em cada lado, em lugares diferentes.
+/// Each difference also comes with its location, so the lab can draw over the page: a cascade that
+/// doesn't read `text-align` shifts centered text, and the inline box that moved has a rectangle on
+/// each side, in different places.
 @Test func judgeSaysWhereEachDifferenceIs() async throws {
     struct Finding: Decodable {
         let text: String
@@ -139,8 +140,8 @@ private func suites() async throws -> Suites {
     #expect(report.differences.isEmpty, "\(report.differences.count) diferenças: \(report.differences.prefix(5))")
 }
 
-/// O enunciado do tokenizador diz quantos casos do html5lib o último teste roda: o número tem que
-/// acompanhar o arquivo quando o `suites.mjs` o gravar de novo.
+/// The tokenizer statement says how many html5lib cases the last test runs: the number has to keep
+/// up with the file when `suites.mjs` writes it again.
 @Test(arguments: AppLanguage.allCases)
 func tokenizerSummaryCountsTheHtml5libCases(language: AppLanguage) async throws {
     let report = try await suites()
@@ -155,8 +156,8 @@ func treeSummaryCountsTheHtml5libTrees(language: AppLanguage) async throws {
     #expect(summary.contains("\(report.trees)"), "o enunciado em \(language) não diz \(report.trees)")
 }
 
-/// O `expandShorthand` vem pronto para o aluno: um atalho com uma parte inválida não vale nada, e
-/// `inherit` chega a todas as propriedades longas. Os casos foram conferidos no WebKit.
+/// `expandShorthand` is given to the learner: a shorthand with an invalid part is worth nothing,
+/// and `inherit` reaches every longhand. The cases were checked in WebKit.
 @Test(arguments: [
     ("margin: 1px big", 0), ("margin: 1px inherit", 0), ("border-color: red foo", 0), ("border: solid inherit", 0),
     ("font: 12px inherit", 0), ("margin: 1px auto", 4), ("margin: inherit", 4), ("border: inherit", 12),

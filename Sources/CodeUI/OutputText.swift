@@ -4,8 +4,8 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Uma saída monoespaçada, até onde a tela aguenta (`OutputHead`). O que não aparece continua ao
-/// alcance: o rodapé diz quanto falta e copia a saída inteira.
+/// A monospaced output, as much as the screen can take (`OutputHead`). What doesn't show is still
+/// within reach: the footer says how much is missing and copies the whole output.
 struct OutputText: View {
     @Environment(\.textScale) private var scale
     let text: String
@@ -35,7 +35,7 @@ struct OutputText: View {
     }
 }
 
-/// O meio de uma saída interrompida, entre o começo e o fim dela.
+/// The middle of an interrupted output, between its start and its end.
 private struct OutputGap: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -48,7 +48,7 @@ private struct OutputGap: View {
     }
 }
 
-/// O rodapé de uma saída cortada.
+/// The footer of a truncated output.
 struct OutputRest: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale

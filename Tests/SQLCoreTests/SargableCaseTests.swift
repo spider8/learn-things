@@ -3,7 +3,8 @@ import Testing
 @testable import SQLCore
 
 extension DatabaseTests {
-    /// Cada condição das figuras dos capítulos 13 e 16, rodada no servidor: o nó, as linhas, as páginas e as chaves mostradas.
+    /// Each condition in the figures of chapters 13 and 16, run on the server: the node, the rows,
+    /// the pages and the keys shown.
     @Test(arguments: SargableCase.filters + SargableCase.rewrites) func theConditionReadsWhatTheFigureSays(_ item: SargableCase) async throws {
         let c = try Self.grader(fresh: false)
         _ = try await c.exec("BEGIN; SET LOCAL search_path = \(item.schema), public")
@@ -16,8 +17,8 @@ extension DatabaseTests {
         #expect(node["Actual Rows"] as? Double == Double(item.kept))
         #expect((node["Rows Removed by Filter"] as? Int).map { $0 + item.kept } == (item.usesIndex ? nil : item.computed))
         let pages = (node["Shared Hit Blocks"] as? Int ?? 0) + (node["Shared Read Blocks"] as? Int ?? 0)
-        // Depois de um VACUUM, o index-only scan dispensa as páginas da tabela. Uma escrita desfeita por outro teste
-        // apaga a marca da página em que mexeu, e o scan volta a ela.
+        // After a VACUUM, the index-only scan skips the table pages. A write undone by another test
+        // clears the mark of the page it touched, and the scan goes back to it.
         let fetches = node["Heap Fetches"] as? Int ?? 0
         #expect(item.id == "range" ? (4...item.pages).contains(pages) : (item.pages...item.pages + fetches).contains(pages),
                 "\(item.id): \(pages), \(fetches) idas à tabela")
@@ -33,7 +34,7 @@ extension DatabaseTests {
             """).rows[0].map { Double($0 ?? "")! / 120_000 }
         #expect(abs(position[0] - item.match.lowerBound) < 1e-9 && abs(position[1] - item.match.upperBound) < 1e-9)
 
-        // As chaves mostradas existem, em ordem, e só as que servem estão marcadas.
+        // The keys shown exist, in order, and only the ones that qualify are marked.
         let shown = item.id == "cast" || item.id == "range" ? "to_char(created_at, 'DD/MM HH24:MI')" : "(\(item.indexed))::text"
         for key in item.keys {
             let row = try await c.exec("SELECT bool_and(\(item.condition)) FROM \(table) WHERE \(shown) = '\(key.key)'").rows[0][0]

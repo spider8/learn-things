@@ -1,10 +1,10 @@
-// Confere o banco de bolso de referência contra o SQLite do macOS: cenários com milhares de
-// inserções e remoções em ordem embaralhada, e depois de cada um o arquivo passa pelo
-// `PRAGMA integrity_check` e as consultas dão o mesmo resultado nos dois bancos. Também faz a
-// volta: o SQLite escreve no arquivo e o banco de bolso lê o que ele escreveu.
+// Checks the reference pocket database against the macOS SQLite: scenarios with thousands of
+// inserts and deletes in shuffled order, and after each one the file goes through `PRAGMA
+// integrity_check` and the queries give the same result in both databases. It also goes the other
+// way: SQLite writes to the file and the pocket database reads what it wrote.
 //
-//   node tools/database/conform.mjs          todos os cenários
-//   node tools/database/conform.mjs -v       com o que cada passo fez
+//   node tools/database/conform.mjs          all scenarios
+//   node tools/database/conform.mjs -v       with what each step did
 
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
@@ -28,7 +28,7 @@ function engine() {
   for (const file of ["kernel.ts", "pieces.ts", "sql.ts", "query.ts", "wal.ts", "closer.ts", "alter.ts", "commands.ts"]) {
     vm.runInContext(strip(read('database/js/' + file)), ctx, { filename: file });
   }
-  // Classes do topo de um script não viram propriedades do objeto global; o var sim.
+  // Top-level classes of a script don't become properties of the global object; var does.
   vm.runInContext('var __api = { Database, Disk, WalFile, Header, getU32, Pager, Cursor, deleteRow };', ctx);
   return ctx.__api;
 }
@@ -52,7 +52,7 @@ function check(label, ok, detail = '') {
   }
 }
 
-/* Gerador com semente: o mesmo cenário em toda execução. */
+/* Seeded generator: the same scenario on every run. */
 function rng(seed) {
   return () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
 }
@@ -61,8 +61,8 @@ const sql = v => (v === null ? 'NULL' : typeof v === 'number' ? String(v) : `'${
 const canonical = rows => rows.map(r => JSON.stringify(r)).sort();
 const same = (a, b) => JSON.stringify(canonical(a)) === JSON.stringify(canonical(b));
 
-/* Linha a linha, com os números reais comparados com folga: o sum() do SQLite soma com
-   compensação (Kahan-Babuska-Neumaier), e a soma simples erra na 12ª casa. */
+/* Row by row, with real numbers compared with some slack: SQLite's sum() adds with compensation
+   (Kahan-Babuska-Neumaier), and the plain sum is off in the 12th place. */
 function close(a, b) {
   if (typeof a === 'number' && typeof b === 'number') return Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
   return a === b;
@@ -75,7 +75,7 @@ function sameRows(a, b, ordered) {
   return x.every((row, i) => row.length === y[i].length && row.every((v, j) => close(v, y[i][j])));
 }
 
-/* As linhas do SQLite como listas, na ordem das colunas: o -json junta colunas de mesmo nome. */
+/* The SQLite rows as lists, in column order: -json merges columns with the same name. */
 function sqliteRows(file, query) {
   const out = execFileSync('/usr/bin/sqlite3', ['-batch', '-quote', '-noheader', file, query], { encoding: 'utf8', maxBuffer: 1 << 28 });
   return out.split('\n').filter(line => line.length > 0).map(line => {
@@ -107,13 +107,13 @@ function sqlitePlan(file, query) {
     .trim().split('\n').slice(1).map(line => line.replace(/^[\s|`-]+/, ''));
 }
 
-/* As linhas de uma consulta nossa como objetos, para comparar com o -json do SQLite. */
+/* The rows of one of our queries as objects, to compare with SQLite's -json. */
 function ours(db, query) {
   const result = db.exec(query);
   return result.rows.map(row => Object.fromEntries(result.columns.map((c, i) => [c, row[i]])));
 }
 
-/* Grava o arquivo, confere a integridade e compara as consultas nos dois bancos. */
+/* Writes the file, checks integrity and compares the queries in both databases. */
 function compare(label, ctx, db, queries) {
   const file = join(work, label.replace(/\W+/g, '-') + '.db');
   writeFileSync(file, Buffer.from(db.disk.bytes()));
@@ -144,7 +144,7 @@ function randomValue(type, random) {
   return words[Math.floor(random() * words.length)] + (random() < 0.7 ? ' ' + Math.floor(random() * 500) : '');
 }
 
-/* ---------- Cenários ---------- */
+/* ---------- Scenarios ---------- */
 
 function scenarioMixed() {
   console.log('Cenário 1: chave inteira, dois índices, inserções e remoções embaralhadas');
@@ -222,7 +222,7 @@ function scenarioAppend() {
   check(`append: plano "${plan}"`, JSON.stringify(plan) === JSON.stringify(['SEARCH evento USING COVERING INDEX evento_tipo (tipo=?)']));
 }
 
-/* A volta: o SQLite muda o arquivo e o nosso banco lê. */
+/* The other way around: SQLite changes the file and our database reads it. */
 function scenarioRoundTrip(previous) {
   console.log('Cenário 4: o SQLite escreve, o banco de bolso lê');
   const ctx = engine();
@@ -270,8 +270,9 @@ function scenarioErrors() {
   refuses('CREATE TABLE u (a) STRICT', 'missing datatype for u.a');
 }
 
-/* A parte 3: as mesmas consultas nos dois bancos, com junções, agregações, ordem e LIMIT. Nas de
-   uma tabela só (fora as simplificações que a leitura conta), o plano é o mesmo também. */
+/* Part 3: the same queries in both databases, with joins, aggregations, ordering and LIMIT. For
+   single-table ones (apart from the simplifications the reading mentions), the plan is the same
+   too. */
 function scenarioQueries() {
   console.log('Cenário 6: consultas da parte 3, linhas e planos');
   const ctx = engine();
@@ -297,7 +298,7 @@ function scenarioQueries() {
   const file = join(work, 'queries.db');
   writeFileSync(file, Buffer.from(db.disk.bytes()));
   check('queries: integrity_check', integrity(file) === 'ok');
-  // [consulta, o plano tem de ser igual ao do SQLite]
+  // [query, the plan has to be the same as SQLite's]
   const queries = [
     ['SELECT * FROM customer WHERE id = 42', true],
     ['SELECT * FROM customer WHERE id > 100 AND id <= 200', true],
@@ -344,7 +345,7 @@ function scenarioQueries() {
   }
 }
 
-/* A parte 4: o -wal que nós gravamos, o SQLite recupera; o que o SQLite grava, nós recuperamos. */
+/* Part 4: SQLite recovers the -wal we write; we recover what SQLite writes. */
 function scenarioWAL() {
   console.log('Cenário 7: o WAL nos dois sentidos');
   const ctx = engine();
@@ -382,15 +383,15 @@ function scenarioWAL() {
   }
 }
 
-/* A parte 5: o ALTER TABLE edita o texto do esquema como o SQLite edita, letra por letra, e as
-   linhas antigas, mais curtas, leem o DEFAULT nos dois bancos. */
+/* Part 5: ALTER TABLE edits the schema text the way SQLite does, letter by letter, and the old,
+   shorter rows read the DEFAULT in both databases. */
 function scenarioAlter() {
   console.log('Cenário 8: ALTER TABLE nos dois sentidos');
   const ctx = engine();
   const db = new ctx.Database(new ctx.Disk(), 16);
   const random = rng(11);
   const statements = [
-    // Sem espaço antes do "(": é como o catálogo escreve, e o texto tem de bater letra por letra.
+    // No space before the "(": that is how the catalog writes it, and the text has to match letter by letter.
     'CREATE TABLE customer(id INTEGER PRIMARY KEY, name TEXT, city TEXT, balance REAL) STRICT',
     'CREATE INDEX customer_city ON customer(city)',
   ];
@@ -426,9 +427,9 @@ function scenarioAlter() {
     check(`alter: ${q} (${a.length} linhas)`, sameRows(a, sqliteRows(file, q), false) && sameRows(a, sqliteRows(theirs, q), false));
   }
 
-  // O SQLite acrescenta a coluna e nós lemos as linhas curtas; depois nós mudamos o arquivo dele.
-  // O arquivo começa vazio pelo nosso banco: o sqlite3 do macOS reserva 12 bytes no fim de cada
-  // página dos arquivos que ele cria, e as peças do curso não reservam.
+  // SQLite adds the column and we read the short rows; then we change its file. The file starts out
+  // empty, made by our database: the macOS sqlite3 reserves 12 bytes at the end of each page of the
+  // files it creates, and the course pieces don't.
   const back = join(work, 'alter-back.db');
   writeFileSync(back, Buffer.from(new ctx.Database(new ctx.Disk(), 16).disk.bytes()));
   execFileSync('/usr/bin/sqlite3', [back, [
@@ -449,7 +450,7 @@ function scenarioAlter() {
     check(`alter: ${q} depois dos nossos ALTER`, sameRows(mine.exec(q).rows, sqliteRows(back, q), false));
   }
 
-  // O que os dois recusam, com a mesma mensagem.
+  // What both refuse, with the same message.
   const fresh = join(work, 'alter-refuse.db');
   const setup = ['CREATE TABLE r (id INTEGER PRIMARY KEY, a TEXT, b TEXT) STRICT', 'CREATE INDEX r_a ON r(a)', 'CREATE TABLE s (x INTEGER) STRICT',
     "INSERT INTO r VALUES (1, 'um', 'one')"];
@@ -467,9 +468,9 @@ function scenarioAlter() {
   }
 }
 
-/* A parte 5: afinidade. O mesmo roteiro roda no banco de bolso e no sqlite3, cada um no seu
-   arquivo: os comandos que um recusa o outro recusa, com a mesma mensagem, e no fim as tabelas
-   têm os mesmos valores, da mesma classe (o -quote separa '42' de 42). */
+/* Part 5: affinity. The same script runs in the pocket database and in sqlite3, each on its own
+   file: the commands one refuses the other refuses, with the same message, and at the end the
+   tables have the same values, of the same class (-quote tells '42' from 42). */
 function scenarioTypes() {
   console.log('Cenário 9: afinidade de tipo, tabelas STRICT e comparações');
   const ctx = engine();
@@ -486,12 +487,12 @@ function scenarioTypes() {
     check(`types: ${q}${ours ? ' recusado' : ''}`, ours === null ? theirs === null : theirs !== null && theirs.endsWith(ours),
       `nosso ${JSON.stringify(ours)} × SQLite ${JSON.stringify(theirs)}`);
   };
-  // Cada tipo declarado das regras da documentação, e uma coluna sem tipo.
+  // Each declared type from the documentation's rules, and a column with no type.
   both('CREATE TABLE loose (id INTEGER PRIMARY KEY, i INT, t VARCHAR(20), b BLOB, r DOUBLE PRECISION, n NUMERIC, ' +
     'f FLOATING POINT, s STRING, c CHARINT, a ANY, d DECIMAL(10, 2), x)');
   both('CREATE TABLE tight (id INTEGER PRIMARY KEY, i INT, n INTEGER, r REAL, t TEXT, b BLOB, a ANY) STRICT');
-  // Sem o literal 3.0: o JavaScript não separa 3.0 de 3, e numa coluna TEXT o SQLite guarda '3.0' e
-  // o banco de bolso, '3'. A leitura sobre tipos conta essa simplificação.
+  // Without the literal 3.0: JavaScript doesn't tell 3.0 from 3, and in a TEXT column SQLite stores
+  // '3.0' and the pocket database, '3'. The reading on types mentions that simplification.
   const values = ["'42'", "' 12 '", "'3.0'", "'1e3'", "'.5'", "'5.'", "'+7'", "'0x10'", "'12abc'", "''", "'1e'", "'Infinity'",
     '42', '-7', '2.5', '-2.25', '0.1', '1e20', '1e-5', 'NULL', "'ação'"];
   let id = 1;
@@ -506,7 +507,7 @@ function scenarioTypes() {
   both("INSERT INTO tight (id) VALUES ('200')");
   both("UPDATE loose SET t = 7, i = '8' WHERE id = 1");
   both("UPDATE tight SET n = 'nove' WHERE id = 3");
-  // O DEFAULT de um ADD COLUMN passa pela afinidade como um valor inserido, e só o STRICT o recusa.
+  // The DEFAULT of an ADD COLUMN goes through affinity like an inserted value, and only STRICT refuses it.
   both("ALTER TABLE loose ADD COLUMN k INTEGER DEFAULT ' 8 '");
   both("ALTER TABLE loose ADD COLUMN m NUMERIC DEFAULT '3.50'");
   both("ALTER TABLE loose ADD COLUMN w INTEGER DEFAULT 'big'");
@@ -548,7 +549,7 @@ function scenarioTypes() {
     const plan = sqlitePlan(file, q);
     check(`types: plano de ${q}`, JSON.stringify(plan) === JSON.stringify(db.exec(q).plan), `nosso ${JSON.stringify(db.exec(q).plan)} × SQLite ${JSON.stringify(plan)}`);
   }
-  // A volta: uma tabela que o SQLite criou com tipos que o banco de bolso não escreveria.
+  // The other way around: a table SQLite created with types the pocket database wouldn't write.
   execFileSync('/usr/bin/sqlite3', [file, "CREATE TABLE theirs (k varchar( 8 ), v double, w); INSERT INTO theirs VALUES (1, '2', '3'), ('a', 4, X'')".replace(", X''", ", 'z'")]);
   const reopened = new ctx.Database(ctx.Disk.fromBytes(new Uint8Array(readFileSync(file))), 16);
   reopened.exec("INSERT INTO theirs VALUES (5, '6.5', '7')");
@@ -559,9 +560,9 @@ function scenarioTypes() {
     `nosso ${JSON.stringify(reopened.exec('SELECT * FROM theirs').rows)} × SQLite ${JSON.stringify(sqliteRows(again, 'SELECT * FROM theirs'))}`);
 }
 
-/* A página 1 tem 100 bytes a menos que as outras: uma linha do esquema que não cabe nela sozinha
-   deixa a raiz sem células, só com o filho da direita. O ALTER TABLE tira a linha e põe outra, e o
-   deleteRow direto esvazia a árvore em toda ordem. */
+/* Page 1 has 100 bytes less than the others: a schema row that doesn't fit in it on its own leaves
+   the root with no cells, only with the right child. ALTER TABLE removes the row and puts another,
+   and direct deleteRow empties the tree in every order. */
 function scenarioFirstPage() {
   console.log('Cenário 10: o esquema que não cabe na página 1');
   const ctx = engine();
@@ -590,7 +591,7 @@ function scenarioFirstPage() {
     stored(label + ' small', db, ['wider', 'small']);
     compare(label + ' rows', ctx, db, ['SELECT * FROM small', 'SELECT id, c0000, c0002 FROM wider']);
   }
-  // Linhas do esquema de todo tamanho, tiradas em toda ordem: uma folha cheia pode sobrar sozinha.
+  // Schema rows of every size, removed in every order: a full leaf may be left on its own.
   for (let seed = 1; seed <= 40; seed++) {
     const random = rng(seed * 7919);
     const db = new ctx.Database(new ctx.Disk(), 16);

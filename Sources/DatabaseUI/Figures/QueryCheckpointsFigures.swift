@@ -18,7 +18,7 @@ enum QueryCheckpointsFigures: String, FigureGroup {
     }
 }
 
-/// Uma linha da sqlite_schema.
+/// A row of sqlite_schema.
 struct SchemaRow: Equatable {
     let type: String
     let name: String
@@ -27,7 +27,7 @@ struct SchemaRow: Equatable {
     let sql: String
 
     var page: PageKind { type == "table" ? .tableLeaf : .indexLeaf }
-    /// O trecho do `sql` que só existe ali: as colunas.
+    /// The snippet of `sql` that only exists there: the columns.
     var columns: Substring { sql.drop { $0 != "(" }.dropFirst().prefix { $0 != ")" } }
 
     static let example = [
@@ -114,7 +114,7 @@ enum JoinExample {
     static let outside: [(id: Int, name: String)] = [(1, "ana"), (2, "bia")]
     static let inside: [(id: Int, person: Int, total: Int)] = [(10, 2, 50), (11, 1, 20), (12, 2, 5)]
 
-    /// Cada linha de fora com as de dentro que têm a chave dela, na ordem do laço aninhado.
+    /// Each outer row with the inner ones that have its key, in nested loop order.
     static let joined: [[String]] = outside.flatMap { p in
         inside.filter { $0.person == p.id }.map { cells(p) + cells($0) }
     }
@@ -173,10 +173,10 @@ private struct JoinRowsFigure: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// O vão entre os dois lados, igual nas listas e no resultado.
+    /// The gap between the two sides, the same in the lists and in the result.
     private func gap(_ column: Int) -> CGFloat { column == 2 ? 8 : 0 }
 
-    /// A chave da junção vai cheia e em negrito; o resto, claro.
+    /// The join key is solid and bold; the rest is light.
     private func cell(_ value: String, tint: Color, key: Bool) -> some View {
         let shape = RoundedRectangle(cornerRadius: Theme.chipRadius, style: .continuous)
         return Text(value)
@@ -191,21 +191,21 @@ private struct JoinRowsFigure: View {
     }
 }
 
-/// `Limit(2)` sobre `Sort` sobre `Filter(score > 5)` sobre a varredura, numa tabela de cinco linhas,
-/// um pedido por vez: onde está cada linha e quantas vezes cada operador já foi chamado.
+/// `Limit(2)` over `Sort` over `Filter(score > 5)` over the scan, on a five-row table, one request
+/// at a time: where each row is and how many times each operator has been called.
 nonisolated struct PullRun: Sendable {
     enum Operator: Int, CaseIterable, Sendable { case limit, sort, filter, scan }
     enum Place: Equatable, Sendable { case table, dropped, held, out }
 
     struct Step: Sendable {
-        /// O lugar de cada linha da tabela.
+        /// The place of each row of the table.
         var places = [Place](repeating: .table, count: scores.count)
-        /// Quantas linhas a varredura já entregou.
+        /// How many rows the scan has handed over.
         var read = 0
-        /// As linhas guardadas no `Sort`, pela posição na tabela e na ordem em que ele as tem.
+        /// The rows held in `Sort`, by position in the table and in the order it has them.
         var held: [Int] = []
         var out: [Int] = []
-        /// Quantos `next()` cada operador já recebeu, e quais receberam neste passo.
+        /// How many `next()` calls each operator has received, and which ones received them in this step.
         var calls = [0, 0, 0, 0]
         var asked: Set<Operator> = []
     }
@@ -213,7 +213,7 @@ nonisolated struct PullRun: Sendable {
     static let scores: [Int?] = [6, nil, 9, 2, 7]
     static let count = 2
 
-    /// O começo, cada `next()` que o `Sort` faz no `open()`, e cada `next()` pedido ao `Limit`.
+    /// The start, each `next()` that `Sort` makes in `open()`, and each `next()` requested from `Limit`.
     static let steps: [Step] = {
         var steps = [Step()], step = Step()
         var filling = true
@@ -278,7 +278,7 @@ private struct OperatorPullFigure: View {
         .frame(maxWidth: 400)
     }
 
-    /// Um operador, o número de `next()` que recebeu e as linhas que estão com ele.
+    /// An operator, the number of `next()` calls it received and the rows it holds.
     private func box(_ op: PullRun.Operator, _ name: String, _ step: PullRun.Step, @ViewBuilder content: () -> some View = { EmptyView() }) -> some View {
         let asked = step.asked.contains(op), calls = step.calls[op.rawValue]
         let shape = RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous)
@@ -310,7 +310,7 @@ private struct OperatorPullFigure: View {
         }
     }
 
-    /// O pedido que desce de um operador ao de baixo; aceso quando houve um neste passo.
+    /// The request that goes down from one operator to the one below; lit when there was one in this step.
     private func link(_ below: PullRun.Operator, _ step: PullRun.Step) -> some View {
         let lit = step.asked.contains(below)
         return Image(systemName: "arrow.up.arrow.down")
@@ -320,7 +320,7 @@ private struct OperatorPullFigure: View {
             .accessibilityHidden(true)
     }
 
-    /// As linhas de um lugar; a altura é a mesma sem nenhuma.
+    /// The rows of a place; the height is the same with none.
     private func shelf(_ held: [Int], as place: PullRun.Place) -> some View {
         HStack(spacing: 4) {
             ForEach(held, id: \.self) { row in

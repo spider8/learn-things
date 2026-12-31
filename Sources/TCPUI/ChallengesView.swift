@@ -73,8 +73,9 @@ struct ChallengesView: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
-    /// Que peças entram nos desafios. O código e os desafios vencidos são de cada idioma: sem dizer onde
-    /// estão as peças resolvidas no outro, o 0 de 4 parecia progresso perdido.
+    /// Which pieces go into the challenges. The code and the beaten challenges are per language:
+    /// without saying where the pieces solved in the other one are, 0 of 4 looked like lost
+    /// progress.
     static func note(mine: [String], elsewhere: Int, wonElsewhere: Bool = false, _ lang: AppLanguage) -> String {
         if mine.isEmpty, elsewhere == 0 {
             return lang.t("None of your pieces passes its tests yet: challenges run with the reference stack and do not count as won.",

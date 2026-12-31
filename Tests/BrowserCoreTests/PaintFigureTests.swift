@@ -3,7 +3,7 @@ import LearnCore
 import Testing
 @testable import BrowserUI
 
-/// Uma linha por pedaço, com os textos vizinhos do mesmo elemento juntos, como a figura os mostra.
+/// One line per piece, with neighboring text from the same element joined, as the figure shows them.
 private let paintedPieces = """
     const pieces = html => {
       const { root, display } = page(html, 300), out = [], tag = n => n.kind === 'element' ? [n.tag, ...tag(n.parent)] : [];
@@ -47,14 +47,15 @@ func paintedPagesMatchTheEngine(lang: AppLanguage) async throws {
         let real = try await pageEngine(paintedPieces + "return pieces(\(jsJSON(page.html)));", as: [EnginePiece].self)
         #expect(page.pieces.filter { $0.paint != .nothing }.map(\.enginePiece) == real)
     }
-    // Um bloco de cada vez põe o fundo do segundo depois do texto que transborda, e só esse texto fica embaixo dele.
+    // One block at a time puts the second block's background after the overflowing text, and only
+    // that text ends up under it.
     let pieces = PaintedPage.overflow(lang).pieces, order = PaintedPage.blockByBlock
     #expect(order.sorted() == pieces.map(\.id))
     let yellow = order.firstIndex(of: 1)!
     #expect(order[..<yellow].filter { id in id > 1 && pieces[id].rect.intersects(pieces[1].rect) } == [3])
 }
 
-/// O clique da figura em cada pixel da página, contra `hitTest`.
+/// The figure's click at every pixel of the page, against `hitTest`.
 @Test(arguments: AppLanguage.allCases)
 func hitTestFigureAnswersLikeTheEngine(lang: AppLanguage) async throws {
     let page = PaintedPage.link(lang)
@@ -71,8 +72,9 @@ func hitTestFigureAnswersLikeTheEngine(lang: AppLanguage) async throws {
     }
 }
 
-/// De cima para baixo no ponto que as três cobrem, na resposta de `document.elementsFromPoint` do WebKit para as 60
-/// combinações: A em `auto`, 0, 1, 2 e 3, B de 0 a 3 e C em `auto`, 1 e 9999, nessa ordem.
+/// From top to bottom at the point all three cover, as answered by WebKit's
+/// `document.elementsFromPoint` for the 60 combinations: A at `auto`, 0, 1, 2 and 3, B from 0 to 3
+/// and C at `auto`, 1 and 9999, in that order.
 @Test func stackingFigureMatchesWebKit() {
     let webKit = """
         BCA CBA CBA BCA BCA CBA BCA BCA CBA BCA BCA CBA

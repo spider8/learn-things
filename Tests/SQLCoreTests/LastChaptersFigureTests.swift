@@ -3,7 +3,8 @@ import Testing
 @testable import SQLCore
 import SQLite3
 
-/// Os desenhos dos capítulos 23 a 33: o que cada modelo diz, e o que o servidor responde às mesmas perguntas.
+/// The drawings of chapters 23 to 33: what each model says, and what the server answers to the same
+/// questions.
 struct StorageFigureTests {
     @Test func aFullLeafSplitsWhereTheServerSplits() {
         let story = SplitStory()
@@ -15,7 +16,7 @@ struct StorageFigureTests {
         #expect(story.separator == 326)
         #expect(story.after.leaves.map(\.id) == [1, 8, 2, 4, 5, 6, 7])
         #expect(story.after.leaves[0].keys.count == 203 && story.after.leaves[1].keys.count == 204)
-        // A pergunta c23-q8: a mesma conta na folha 2.
+        // Question c23-q8: the same count on leaf 2.
         var index = story.before
         for key in stride(from: 735, through: 815, by: 2) { index.insert(key) }
         #expect(index.leaves[1].high == 1058 && index.leaves[1].keys.count == 203)
@@ -34,7 +35,7 @@ struct StorageFigureTests {
 }
 
 extension DatabaseTests {
-    /// Uma sessão com um esquema só dela, desfeito no fim.
+    /// A session with a schema of its own, dropped at the end.
     static func sketch<T>(_ body: (PGConnection) async throws -> T) async throws -> T {
         let c = try shared.connect("teste", database: StoreDatabase.gradingName)
         _ = try await c.exec("BEGIN; CREATE SCHEMA figura; SET search_path = figura, public")
@@ -78,12 +79,12 @@ extension DatabaseTests {
     }
 }
 
-/// Capítulo 24: as páginas são as que o servidor conta.
+/// Chapter 24: the pages are the ones the server counts.
 extension DatabaseTests {
     @Test func theJoinTouchesThePagesInTheChart() async throws {
         let c = try Self.grader(fresh: true)
         _ = try await c.exec("SET search_path = c24, public; SET max_parallel_workers_per_gather = 0; SET jit = off")
-        // O mapa de visibilidade tem de estar em dia, ou o índice sozinho não basta para `cust`.
+        // The visibility map has to be up to date, or the index alone isn't enough for `cust`.
         _ = try await c.exec("VACUUM ANALYZE cust, ord")
         func pages(_ clients: Int, off: [String]) async throws -> (Int, String) {
             let query = "SELECT sum(p.value) FROM cust c JOIN ord p ON p.cust_id = c.id WHERE c.id <= \(clients)"
@@ -94,7 +95,7 @@ extension DatabaseTests {
             return (plan["Shared Hit Blocks"] as! Int + (plan["Shared Read Blocks"] as! Int), join)
         }
         for row in JoinPages.measured {
-            // A tabela do capítulo é sorteada com semente; o índice pode mudar uma página ou outra.
+            // The chapter's table is randomized with a seed; the index may change a page or so.
             for (way, off, name) in [(JoinPages.Way.index, ["hashjoin", "mergejoin"], "Nested Loop"), (.hash, ["nestloop", "mergejoin"], "Hash Join"), (.merge, ["nestloop", "hashjoin"], "Merge Join")] {
                 let (count, join) = try await pages(row.clients, off: off)
                 #expect(join == name)
@@ -105,7 +106,7 @@ extension DatabaseTests {
     }
 }
 
-/// Capítulo 29: de quem é o disco que enche.
+/// Chapter 29: whose disk fills up.
 struct WalTapeTests {
     private func ending(_ trouble: WalTape.Trouble, _ slot: WalTape.Slot, _ hours: Int) -> WalTape.Frame.Event { WalTape(trouble, slot: slot, hours: hours).frames.last!.event }
 
@@ -115,7 +116,7 @@ struct WalTapeTests {
         #expect(ending(.network, .limited, 4) == .caughtUp)
         #expect(ending(.network, .limited, 8) == .refused)
         #expect(ending(.network, .none, 4) == .refused)
-        // Recebido e não reaplicado: quem enche é a réplica, com slot ou sem.
+        // Received but not replayed: the replica's disk is the one that fills, slot or no slot.
         for slot in WalTape.Slot.allCases {
             #expect(ending(.replay, slot, 4) == .caughtUp)
             let long = WalTape(.replay, slot: slot, hours: 8).frames.last!
@@ -138,12 +139,12 @@ struct WalTapeTests {
     }
 }
 
-/// Capítulo 28: o que cada versão do código recebe em cada esquema.
+/// Chapter 28: what each version of the code gets on each schema.
 struct SchemaWalkTests {
     @Test func onlyTheSixStepsNeverBreak() {
         for path in SchemaWalk.Path.allCases {
             let broken = SchemaWalk(path).moments.contains { !$0.replies.allSatisfy(\.works) }
-            // Antes do backfill as linhas antigas têm `name` nulo, mas ninguém o lê ainda.
+            // Before the backfill the old rows have a null `name`, but nobody reads it yet.
             #expect(broken == (path != .expandContract), "\(path)")
         }
         let back = SchemaWalk(.expandContract, rollback: true).moments
@@ -192,7 +193,7 @@ extension DatabaseTests {
     }
 }
 
-/// Capítulo 23: a LSM-tree da figura contra as funções do setup.
+/// Chapter 23: the figure's LSM-tree against the setup's functions.
 extension DatabaseTests {
     @Test func theToyTreeAnswersLikeTheSetup() async throws {
         try await Self.sketch { c in
@@ -245,7 +246,7 @@ extension DatabaseTests {
     }
 }
 
-/// Capítulo 25: a ordem dos triggers da figura contra os `NOTICE` do servidor.
+/// Chapter 25: the trigger order in the figure against the server's `NOTICE` messages.
 extension DatabaseTests {
     @Test(arguments: ["corrige", "zz_corrige"], TriggerRun.Fix.allCases) func theTriggersFireLikeTheModel(_ fixer: String, _ fix: TriggerRun.Fix) async throws {
         for after in TriggerRun.After.allCases {
@@ -301,7 +302,7 @@ extension DatabaseTests {
     }
 }
 
-/// Capítulo 27: cada posição da figura de RLS contra as policies de verdade.
+/// Chapter 27: each position of the RLS figure against the real policies.
 extension DatabaseTests {
     @Test func thePoliciesDecideLikeTheModel() async throws {
         try await Self.sketch { c in
@@ -340,7 +341,7 @@ extension DatabaseTests {
     }
 }
 
-/// Capítulo 23: as linhas e as páginas da figura de linhas e colunas.
+/// Chapter 23: the rows and pages of the rows and columns figure.
 extension DatabaseTests {
     @Test func theLayoutsReadThePagesInTheFigure() async throws {
         try await Self.sketch { c in
@@ -350,7 +351,7 @@ extension DatabaseTests {
 
             func pages(_ query: String) async throws -> Int {
                 var text = ""
-                // Na segunda vez o catálogo já está no cache, e só sobram as páginas da consulta.
+                // The second time the catalog is already cached, and only the query's pages remain.
                 for _ in 0..<2 { text = try await c.exec("EXPLAIN (ANALYZE, BUFFERS, COSTS OFF, TIMING OFF, SUMMARY OFF) \(query)").rows.compactMap { $0[0] }.first { $0.contains("Buffers:") } ?? "" }
                 return text.matches(of: /(?:hit|read)=(\d+)/).reduce(0) { $0 + (Int($1.1) ?? 0) }
             }
@@ -366,7 +367,7 @@ extension DatabaseTests {
     }
 }
 
-/// Capítulo 29: a chave de líder e as duas janelas perigosas.
+/// Chapter 29: the leader key and the two dangerous windows.
 struct LeaderLeaseTests {
     @Test func theRuleKeepsTheOldPrimaryAhead() {
         var lease = LeaderLease()
@@ -394,8 +395,8 @@ struct LeaderLeaseTests {
         #expect(lease.both == nil && lease.newStarts == nil && lease.lostRows == 0)
     }
 
-    /// O nó isolado não alcança o etcd para tirar a réplica da lista, e nenhum COMMIT dele termina. Com o etcd sem
-    /// maioria, a réplica continua respondendo.
+    /// The isolated node can't reach etcd to take the replica off the list, and none of its COMMITs
+    /// finishes. With etcd lacking a majority, the replica keeps responding.
     @Test func aSynchronousPrimaryStopsConfirmingAtTheFailure() {
         for guardian in LeaderLease.Guardian.allCases {
             var lease = LeaderLease()
@@ -407,12 +408,12 @@ struct LeaderLeaseTests {
     }
 }
 
-/// Capítulo 30: o que cada comando deixa numa conexão real, e o que outra conexão responde.
+/// Chapter 30: what each command leaves on a real connection, and what another connection answers.
 extension DatabaseTests {
     @Test(arguments: PoolRun.Command.allCases) func theConnectionKeepsWhatTheFigureSays(_ command: PoolRun.Command) async throws {
         let one = try Self.shared.connect("teste", database: StoreDatabase.gradingName)
         let other = try Self.shared.connect("teste", database: StoreDatabase.gradingName)
-        // Juntos num exec, os dois viram uma transação, e o DISCARD ALL recusa.
+        // Together in one exec, the two become one transaction, and DISCARD ALL refuses.
         for c in [one, other] {
             _ = try await c.exec("DISCARD ALL")
             _ = try await c.exec("SET work_mem = '4MB'")
@@ -439,7 +440,7 @@ extension DatabaseTests {
     }
 }
 
-/// Capítulos 29 e 30: as figuras em que algo cai no meio.
+/// Chapters 29 and 30: the figures where something fails midway.
 struct FailureFigureTests {
     @Test func theOutboxOnlyRepeats() {
         func ends(_ order: OutboxRun.Order) -> [[Int]] {
@@ -450,7 +451,7 @@ struct FailureFigureTests {
         #expect(ends(.outbox) == [[0, 0], [0, 0], [0, 0], [1, 1], [1, 1], [1, 2], [1, 1]])
     }
 
-    /// Os mesmos números do exercício `c29-e11`.
+    /// The same numbers as exercise `c29-e11`.
     @Test func theRecoveryCostsWhatTheExerciseSays() {
         var plan = Recovery()
         #expect(abs(plan.copyHours - 1.456) < 0.001 && abs(plan.replayHours - 1.422) < 0.001 && !plan.bringsAccident)
@@ -482,7 +483,8 @@ extension DatabaseTests {
         }
     }
 
-    /// Cada fim de história, com `SAVEPOINT` no lugar da conexão que cai. A corrida é o `c30-lab1`, que tem teste próprio.
+    /// Each story ending, with `SAVEPOINT` in place of the dropped connection. The race is
+    /// `c30-lab1`, which has its own test.
     @Test(arguments: [RetryRun.Trouble.beforeInsert, .beforeCommit, .afterCommit], [true, false])
     func theRetryChargesLikeTheModel(_ trouble: RetryRun.Trouble, _ withKey: Bool) async throws {
         let run = RetryRun(trouble, withKey: withKey)
@@ -506,7 +508,7 @@ extension DatabaseTests {
     }
 }
 
-// Capítulos 25 a 28: medidas e respostas do servidor.
+// Chapters 25 to 28: server measurements and answers.
 extension DatabaseTests {
     @Test(arguments: ViewPushdown.allCases) func theFilterStopsWhereTheFigureSays(_ story: ViewPushdown) async throws {
         try await Self.sketch { c in
@@ -595,7 +597,7 @@ extension DatabaseTests {
         }
     }
 
-    /// `CREATE INDEX CONCURRENTLY` não roda dentro de uma transação; a trava dele está nos exemplos do capítulo.
+    /// `CREATE INDEX CONCURRENTLY` doesn't run inside a transaction; its lock is in the chapter's examples.
     @Test(arguments: MigrationWindow.Task.allCases) func theMigrationTakesTheLockInTheFigure(_ task: MigrationWindow.Task) async throws {
         for way in MigrationWindow.ways(task) where way != .oneTransaction && !(task == .index && way == .phases) {
             for phase in MigrationWindow(task, way).phases where !(task == .notNull && phase.sql.hasPrefix("VALIDATE")) {
@@ -619,7 +621,7 @@ extension DatabaseTests {
     }
 }
 
-/// Capítulo 31: o SQLite do próprio Mac, em memória.
+/// Chapter 31: the Mac's own SQLite, in memory.
 struct FourEnginesTests {
     @Test(arguments: FourEngines.Input.allCases, [true, false]) func sqliteStoresWhatTheFigureSays(_ input: FourEngines.Input, _ strict: Bool) {
         var story = FourEngines(input)
@@ -721,7 +723,8 @@ extension DatabaseTests {
         }
     }
 
-    /// Cada combinação numa transação própria, porque `catalog_written()` conta o que a transação inteira escreveu.
+    /// Each combination in its own transaction, because `catalog_written()` counts what the whole
+    /// transaction wrote.
     @Test func everyClauseWritesTheRowsInTheFigure() async throws {
         let c = try Self.shared.connect("teste", database: StoreDatabase.gradingName)
         let optional = CatalogRows.Feature.allCases.filter { $0 != .table }
@@ -740,7 +743,7 @@ extension DatabaseTests {
         try await Self.sketch { c in
             let raw = try await c.exec("SELECT encode(t_data, 'hex') FROM heap_page_items(get_raw_page('c33.sample', 0)) WHERE lp = \(tuple + 1)").rows[0][0]
             #expect(raw == reading.bytes.map { ($0 < 16 ? "0" : "") + String($0, radix: 16) }.joined())
-            // A mentira é escrita no catálogo de verdade e desfeita com a transação.
+            // The lie is written into the real catalog and undone with the transaction.
             switch catalog {
             case .real: break
             case .wideID: _ = try await c.exec("UPDATE pg_attribute SET atttypid = 'int8'::regtype, attlen = 8, attalign = 'd' WHERE attrelid = 'c33.sample'::regclass AND attname = 'id'")
@@ -748,7 +751,7 @@ extension DatabaseTests {
             }
             for (i, field) in reading.fields.enumerated() {
                 if field.broken { continue }
-                // Com um tamanho absurdo, a função do capítulo cai fora dos bytes e falha inteira.
+                // With an absurd size, the chapter's function runs past the bytes and fails as a whole.
                 guard let row = try? await c.exec("SELECT starts_at, value FROM c33.decode_tuple('c33.sample', 0, \(tuple + 1)) LIMIT 1 OFFSET \(i)").rows else {
                     #expect(reading.fields.last?.broken == true)
                     return

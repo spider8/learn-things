@@ -1,24 +1,24 @@
 import Foundation
 import LearnCore
 
-/// Os cartões do percurso guiado: antes de mexer nos controles, o aluno aposta numa resposta. O
-/// nome da técnica só aparece depois da aposta e da conta.
+/// The guided path's cards: before touching the controls, the learner bets on an answer. The
+/// technique's name only appears after the bet and the calculation.
 package struct Guide: Sendable {
     package struct Card: Decodable, Equatable, Identifiable, Sendable {
-        /// O id do checkpoint da etapa, `globe-1` a `globe-4` nos estágios do globo, ou `return`
-        /// na volta para a placa.
+        /// The stage's checkpoint id, `globe-1` to `globe-4` in the globe stages, or `return` on
+        /// the way back to the board.
         package let id: String
         package let question: String
-        /// O progresso guarda a aposta como um índice desta lista: ela não muda de ordem. O lugar de
-        /// cada opção na tela é `order`.
+        /// Progress stores the bet as an index into this list: its order doesn't change. Each
+        /// option's place on screen is `order`.
         package let options: [String]
         package let answer: Int
         package let order: [Int]
-        /// A conta que explica a resposta, mostrada depois da aposta.
+        /// The calculation that explains the answer, shown after the bet.
         package let why: String
-        /// O que mexer para conferir.
+        /// What to tweak to check.
         package let tryThis: [String]
-        /// O nome da técnica.
+        /// The technique's name.
         package let name: String
 
         enum CodingKeys: String, CodingKey {

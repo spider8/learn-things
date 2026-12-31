@@ -1,13 +1,14 @@
 import Foundation
 
-/// Os cursos do app, na ordem das Boas-vindas. O valor bruto nomeia a pasta de conteúdo
-/// (`Resources/<id>`), a pasta de progresso e o prefixo das rotas (`rust/chapter:ownership`).
+/// The app's courses, in the order of the Welcome screen. The raw value names the content folder
+/// (`Resources/<id>`), the progress folder and the route prefix (`rust/chapter:ownership`).
 public enum CourseID: String, CaseIterable, Codable, Sendable, Identifiable {
     case tcp, sql, parsers, rust, go, shell, database, editor, browser, projection
 
     public var id: String { rawValue }
 
-    /// O nome do curso na tela. O de `tcp` cresceu para redes; o id e as pastas continuam os mesmos.
+    /// The course name on screen. The one for `tcp` grew into networking; the id and the folders
+    /// are still the same.
     public func title(_ language: AppLanguage) -> String {
         switch self {
         case .tcp: language.t("Networking", "Redes")
@@ -38,7 +39,7 @@ public enum CourseID: String, CaseIterable, Codable, Sendable, Identifiable {
         }
     }
 
-    /// As letras do ícone pequeno do curso.
+    /// The letters of the course's small icon.
     public var monogram: String {
         switch self {
         case .tcp: "NET"
@@ -54,8 +55,8 @@ public enum CourseID: String, CaseIterable, Codable, Sendable, Identifiable {
         }
     }
 
-    /// A pasta em `Application Support` do app avulso, de onde o progresso é copiado na
-    /// primeira vez que o curso abre aqui. Um curso que nasceu no Learn Things não tem.
+    /// The standalone app's folder in `Application Support`, from which progress is copied the
+    /// first time the course opens here. A course born in Learn Things has none.
     public var legacySupportFolder: String? {
         switch self {
         case .tcp: "TCPdoZero"

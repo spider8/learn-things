@@ -4,10 +4,10 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-// As peças que as figuras do Rust dividem: as cores por papel, o código de uma linha, a caixa com
-// nome e as setas de um ponto a outro do desenho.
+// The pieces the Rust figures share: the colors by role, a line of code, the named box, and the
+// arrows from one point of the drawing to another.
 
-/// As mesmas cores de `Lifelines`: quem é dono, quem só lê e quem escreve sozinho.
+/// The same colors as `Lifelines`: who owns, who only reads, and who writes alone.
 enum RoleInk {
     static let owner = TokenPalette.type
     static let shared = TokenPalette.identifier
@@ -15,8 +15,8 @@ enum RoleInk {
     static let value = TokenPalette.number
 }
 
-/// O exemplo escolhido de uma figura, no espaço do mais alto entre todos: trocar de exemplo não tira os
-/// botões de baixo do ponteiro. Cada exemplo começa do primeiro passo.
+/// The chosen example of a figure, in the space of the tallest of them all: switching examples
+/// doesn't move the buttons below away from the pointer. Each example starts from the first step.
 struct SameHeight<Option: Hashable, Content: View>: View {
     let option: Option
     let options: [Option]
@@ -37,15 +37,15 @@ struct SameHeight<Option: Hashable, Content: View>: View {
     }
 }
 
-/// Uma peça sobre a outra, todas com a altura da mais alta. Só reservar o espaço não basta: numa figura mais
-/// baixa a sobra ficaria embaixo dos botões, e eles subiriam.
+/// One piece on top of another, all with the height of the tallest. Reserving the space is not
+/// enough: in a shorter figure the leftover would end up below the buttons, and they would move up.
 private struct TallestLayout: Layout {
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let sizes = subviews.map { $0.sizeThatFits(.init(width: proposal.width, height: nil)) }
         return CGSize(width: sizes.map(\.width).max() ?? 0, height: sizes.map(\.height).max() ?? 0)
     }
 
-    // Sem isto, o SwiftUI posiciona tudo outra vez para procurar um alinhamento que ninguém usa.
+    // Without this, SwiftUI lays everything out again to look for an alignment nobody uses.
     func explicitAlignment(of guide: HorizontalAlignment, in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) -> CGFloat? { nil }
     func explicitAlignment(of guide: VerticalAlignment, in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) -> CGFloat? { nil }
 
@@ -56,7 +56,7 @@ private struct TallestLayout: Layout {
     }
 }
 
-/// Um texto curto em fonte de código, que não quebra.
+/// A short text in a code font that doesn't wrap.
 struct Mono: View {
     @Environment(\.textScale) private var scale
     let text: String
@@ -79,7 +79,7 @@ struct Mono: View {
     }
 }
 
-/// Um rótulo pequeno em fonte de texto, que não quebra.
+/// A small label in a text font that doesn't wrap.
 struct Caption: View {
     @Environment(\.textScale) private var scale
     let text: String
@@ -102,7 +102,7 @@ struct Caption: View {
     }
 }
 
-/// Código colorido sem números de linha.
+/// Colored code without line numbers.
 struct CodeText: View {
     @Environment(\.codeLanguage) private var language
     @Environment(\.textScale) private var scale
@@ -119,7 +119,7 @@ struct CodeText: View {
     }
 }
 
-/// Uma caixa com o nome em cima: um valor na memória, uma thread, uma tabela.
+/// A box with its name on top: a value in memory, a thread, a table.
 struct NamedBox<Content: View>: View {
     @Environment(\.textScale) private var scale
     let name: String
@@ -128,8 +128,8 @@ struct NamedBox<Content: View>: View {
     let dashed: Bool
     let content: Content
 
-    /// - detail: ao lado do nome, em cinza: o tipo ou o tamanho.
-    /// - dashed: não existe mais, ou ainda não.
+    /// - detail: next to the name, in gray: the type or the size.
+    /// - dashed: no longer exists, or not yet.
     init(_ name: String, detail: String? = nil, tint: Color? = nil, dashed: Bool = false, @ViewBuilder content: () -> Content) {
         self.name = name
         self.detail = detail
@@ -155,7 +155,7 @@ struct NamedBox<Content: View>: View {
     }
 }
 
-/// Um valor curto numa moldura, como um campo de uma struct ou uma célula.
+/// A short value in a frame, like a field of a struct or a cell.
 struct FieldChip: View {
     @Environment(\.textScale) private var scale
     let text: String
@@ -181,7 +181,7 @@ struct FieldChip: View {
     }
 }
 
-// MARK: Setas
+// MARK: Arrows
 
 private struct LinkEnds: PreferenceKey {
     static let defaultValue: [String: Anchor<CGRect>] = [:]
@@ -190,10 +190,10 @@ private struct LinkEnds: PreferenceKey {
     }
 }
 
-/// Uma seta de uma peça marcada com `linkEnd` a outra.
+/// An arrow from a piece marked with `linkEnd` to another.
 struct FigureLink: Identifiable {
-    /// Por onde ela sai e chega: da direita de uma à esquerda da outra, de baixo ao topo, ou as duas
-    /// pontas do mesmo lado, com a volta por fora.
+    /// Where it leaves and arrives: from the right of one to the left of the other, from the bottom
+    /// to the top, or both ends on the same side, looping around the outside.
     enum Route { case across, back, down, up, aroundRight, aroundLeft }
 
     let id: String
@@ -214,13 +214,13 @@ struct FigureLink: Identifiable {
 }
 
 extension View {
-    /// Marca a peça como ponta de uma seta.
+    /// Marks the piece as the end of an arrow.
     func linkEnd(_ id: String) -> some View {
-        // transform, e não anchorPreference: a de um pai apagaria as dos filhos.
+        // transform, not anchorPreference: a parent's would erase the children's.
         transformAnchorPreference(key: LinkEnds.self, value: .bounds) { $0[id] = $1 }
     }
 
-    /// Desenha as setas por cima das peças marcadas aqui dentro.
+    /// Draws the arrows over the pieces marked in here.
     func links(_ links: [FigureLink]) -> some View {
         overlayPreferenceValue(LinkEnds.self) { ends in
             GeometryReader { space in
@@ -243,7 +243,7 @@ private struct LinkArrow: Shape {
     var to: CGRect
     let route: FigureLink.Route
 
-    /// A mesma seta anda até o alvo novo.
+    /// The same arrow moves to the new target.
     var animatableData: AnimatablePair<CGRect.AnimatableData, CGRect.AnimatableData> {
         get { AnimatablePair(from.animatableData, to.animatableData) }
         set {
@@ -254,7 +254,7 @@ private struct LinkArrow: Shape {
 
     func path(in _: CGRect) -> Path {
         let start: CGPoint, end: CGPoint, first: CGPoint, second: CGPoint
-        // O sentido em que a seta anda ao chegar, para abrir a ponta.
+        // The direction the arrow is moving when it arrives, to open the head.
         let heading: CGVector
         switch route {
         case .across:

@@ -3,18 +3,18 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// "Descida recursiva, passo a passo": as três funções, a pilha de chamadas e as árvores que
-/// nascem na volta de cada chamada.
+/// "Recursive descent, step by step": the three functions, the call stack and the trees born as
+/// each call returns.
 struct RecursiveDescentDemo: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     @Environment(\.demoRoom) private var room
     @State private var source = "1 + 2 * 3"
     @State private var step = 0
-    /// O tamanho da maior floresta do rastro de cada entrada, medido uma vez.
+    /// The size of the largest forest in each input's trace, measured once.
     @State private var forests = BoundedCache<String, CGSize>(capacity: 8)
 
-    // O rastro de cada entrada fica no cache do motor: um passo do reprodutor só redesenha.
+    // Each input's trace stays in the engine's cache: a player step only redraws.
     var body: some View {
         let outcome = InputLimit.stepByStep.run(source, language: app.language) { try app.engine.recursiveDescent($0) }
         VStack(alignment: .leading, spacing: 14) {
@@ -32,7 +32,7 @@ struct RecursiveDescentDemo: View {
         let current = trace.steps.indices.contains(step) ? trace.steps[step] : trace.steps.last
         if let current {
             StepperBar(index: $step, count: trace.steps.count, message: current.msg, kind: current.type)
-            // Empilhado, o que muda a cada passo fica perto dos botões, e o código vai para baixo.
+            // When stacked, what changes at each step stays near the buttons, and the code goes below.
             Columns(split: .leading(440 * scale), stacked: room < 680, trailingFirst: true) {
                 DemoPanel {
                     PanelLabel(app.t("The three functions", "As três funções"))
@@ -63,12 +63,12 @@ struct RecursiveDescentDemo: View {
     }
 }
 
-/// Pilha de chamadas vertical: o topo em cima, destacado.
+/// Vertical call stack: the top at the top, highlighted.
 struct CallStackView: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     let frames: [String]
-    /// Quantas chamadas a pilha chega a ter: o lugar delas fica reservado (até oito).
+    /// How many calls the stack gets to have: their room is reserved (up to eight).
     var rows = 4
 
     var body: some View {

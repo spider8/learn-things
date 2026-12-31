@@ -1,20 +1,20 @@
 import Foundation
 import Observation
 
-/// O marcador e a anotação de uma tela de curso, e as seções marcadas nela. Qualquer um pode
-/// faltar; sem nenhum, a tela some do arquivo.
+/// The bookmark and note of a course screen, and the sections bookmarked in it. Any of them can be
+/// missing; with none, the screen leaves the file.
 public struct PageNote: Codable, Equatable, Sendable {
     public var bookmarked: Bool
-    /// As âncoras das seções marcadas (`CourseSection.id`), na ordem em que foram marcadas.
+    /// The anchors of the bookmarked sections (`CourseSection.id`), in the order they were bookmarked.
     public var sections: [String]
     public var text: String
     public var created: Date
     public var modified: Date
 
-    /// A anotação conta como escrita quando tem algo além de espaços.
+    /// The note counts as written when it has something besides spaces.
     public var hasText: Bool { !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     var isEmpty: Bool { !bookmarked && sections.isEmpty && !hasText }
-    /// A tela ou alguma seção dela tem marcador: é o que a barra lateral do curso mostra.
+    /// The screen or one of its sections has a bookmark: it is what the course sidebar shows.
     public var hasBookmark: Bool { bookmarked || !sections.isEmpty }
 
     public init(from decoder: any Decoder) throws {
@@ -35,7 +35,7 @@ public struct PageNote: Codable, Equatable, Sendable {
     }
 }
 
-/// Uma tela com marcador ou anotação, para as listas.
+/// A screen with a bookmark or note, for the lists.
 public struct NotedPage: Sendable, Equatable, Identifiable {
     public let course: CourseID
     public let route: String
@@ -44,9 +44,8 @@ public struct NotedPage: Sendable, Equatable, Identifiable {
     public var id: String { StudyLog.key(course, route) }
 }
 
-/// Os marcadores e as anotações dos cursos: `Application Support/LearnThings/notes.json`,
-/// um arquivo só para os dois idiomas, porque as rotas são as mesmas. Zerar um curso não apaga
-/// nada daqui.
+/// The courses' bookmarks and notes: `Application Support/LearnThings/notes.json`, a single file
+/// for both languages, because the routes are the same. Resetting a course erases nothing here.
 @MainActor
 @Observable
 public final class PageNotes {
@@ -61,7 +60,7 @@ public final class PageNotes {
         }
     }
 
-    /// Pela chave do diário: "sql/chapter:c20".
+    /// By the journal key: "sql/chapter:c20".
     public private(set) var pages: [String: PageNote]
     @ObservationIgnored private let file: ProgressFile<State>
     @ObservationIgnored private let now: () -> Date
@@ -95,7 +94,7 @@ public final class PageNotes {
         }
     }
 
-    /// As telas do curso com marcador na tela ou numa seção, pela rota.
+    /// The course screens bookmarked on the screen or on a section, by route.
     public func bookmarkedRoutes(_ course: CourseID) -> Set<String> {
         let prefix = course.rawValue + "/"
         return Set(pages.compactMap { key, note in
@@ -103,19 +102,19 @@ public final class PageNotes {
         })
     }
 
-    /// O texto como foi digitado; só espaços conta como apagado.
+    /// The text as typed; only spaces counts as erased.
     public func setText(_ text: String, _ course: CourseID, _ route: String) {
         guard note(course, route)?.text ?? "" != text else { return }
         change(course, route) { $0.text = text }
     }
 
-    /// Quantas linhas a página Marcadores e notas tem: cada tela marcada ou anotada, e cada seção
-    /// marcada.
+    /// How many rows the Bookmarks and notes page has: each bookmarked or annotated screen, and
+    /// each bookmarked section.
     public var itemCount: Int {
         pages.values.reduce(0) { $0 + ($1.bookmarked || $1.hasText ? 1 : 0) + $1.sections.count }
     }
 
-    /// As telas com marcador ou anotação, a editada mais recentemente primeiro.
+    /// The screens with a bookmark or note, most recently edited first.
     public var all: [NotedPage] {
         pages.compactMap { key, note in
             guard let slash = key.firstIndex(of: "/"), let course = CourseID(rawValue: String(key[..<slash])) else { return nil }

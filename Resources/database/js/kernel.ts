@@ -1,14 +1,14 @@
-/* O que vem pronto no banco de bolso: o disco, o texto em UTF-8 e os números do cabeçalho do
-   arquivo. As peças do aluno (reference.ts) e a camada de comandos (commands.ts) rodam em cima
-   disto. O que o Swift lê do objeto global é declarado com var. */
+/* What comes ready-made in the pocket database: the disk, UTF-8 text and the numbers in the file
+   header. The learner's pieces (reference.ts) and the command layer (commands.ts) run on top of
+   this. What Swift reads from the global object is declared with var. */
 
 var PAGE_SIZE = 4096;
 
-/* Um valor de uma coluna: NULL, número (inteiro ou real) ou texto. */
+/* A column value: NULL, number (integer or real) or text. */
 type Value = null | number | string;
 
 /* ---------- UTF-8 ----------
-   O JavaScriptCore não tem TextEncoder. */
+   JavaScriptCore has no TextEncoder. */
 
 function utf8Encode(text: string): Uint8Array {
   const out: number[] = [];
@@ -39,7 +39,7 @@ function utf8Decode(bytes: Uint8Array): string {
   return text;
 }
 
-/* ---------- Números em big-endian ---------- */
+/* ---------- Big-endian numbers ---------- */
 
 function getU16(b: Uint8Array, at: number): number {
   return (b[at] << 8) | b[at + 1];
@@ -61,9 +61,9 @@ function putU32(b: Uint8Array, at: number, v: number): void {
   b[at + 3] = v & 255;
 }
 
-/* ---------- O registro do que aconteceu ----------
-   O disco, o pager e a árvore contam aqui o que fizeram. O Banco de bolso desenha a partir disto;
-   nos testes ninguém escuta. */
+/* ---------- The record of what happened ----------
+   The disk, the pager and the tree report here what they did. The pocket Database draws from this;
+   in the tests nobody listens. */
 
 interface TraceEvent {
   kind: string;
@@ -71,7 +71,7 @@ interface TraceEvent {
   [field: string]: unknown;
 }
 
-/* A lista tem teto; as contas do comando (passos, divisões, páginas tocadas) não têm. */
+/* The list is capped; the command's tallies (steps, splits, pages touched) are not. */
 var __trace = { events: [] as TraceEvent[], on: false, total: 0, splits: 0, pages: new Set<number>() };
 
 function startTrace(): void {
@@ -92,16 +92,16 @@ function trace(kind: string, fields: Record<string, unknown> = {}): void {
   if (__trace.events.length < 600) __trace.events.push({ kind, ...fields });
 }
 
-/* ---------- O disco ----------
-   Um arquivo de páginas de 4 KB, numeradas a partir de 1, guardado em memória. Ler e gravar
-   copiam a página inteira, como um disco de verdade, e cada operação é contada. */
+/* ---------- The disk ----------
+   A file of 4 KB pages, numbered from 1, kept in memory. Reading and writing copy the whole page,
+   like a real disk, and each operation is counted. */
 
-/* O que a Queda de energia precisa saber de cada arquivo: as gravações e os sync, em ordem, com
-   os bytes de cada gravação. Fica desligado fora dela. */
+/* What Power failure needs to know about each file: the writes and syncs, in order, with the bytes
+   of each write. It stays off outside it. */
 interface FileOp {
   file: 'db' | 'wal';
   kind: 'write' | 'sync' | 'truncate';
-  /* Numa gravação do banco, a página; numa do WAL, onde ela começa no arquivo. */
+  /* In a database write, the page; in a WAL one, where it starts in the file. */
   page?: number;
   offset?: number;
   data?: Uint8Array;
@@ -152,20 +152,20 @@ class Disk {
     recordOp({ file: 'db', kind: 'write', page: n, data: this.pages[n - 1] });
   }
 
-  /* Espera as gravações chegarem ao disco de verdade. Aqui é só uma marca: a Queda de energia
-     decide o que se perde entre um sync e outro. */
+  /* Waits for the writes to actually reach the disk. Here it is just a mark: Power failure decides
+     what gets lost between one sync and the next. */
   sync(): void {
     this.syncs++;
     trace('sync', { file: 'db' });
     recordOp({ file: 'db', kind: 'sync' });
   }
 
-  /* A página como está no disco, sem contar como leitura: é como a tela do laboratório olha. */
+  /* The page as it is on disk, without counting as a read: this is how the lab screen looks at it. */
   peek(n: number): Uint8Array {
     return this.pages[n - 1];
   }
 
-  /* O arquivo inteiro, para gravar no Mac ou abrir com o SQLite. */
+  /* The whole file, to write to the Mac or open with SQLite. */
   bytes(): Uint8Array {
     const out = new Uint8Array(this.pages.length * PAGE_SIZE);
     this.pages.forEach((p, i) => out.set(p, i * PAGE_SIZE));
@@ -173,8 +173,8 @@ class Disk {
   }
 }
 
-/* ---------- O cabeçalho do arquivo ----------
-   Os primeiros 100 bytes da página 1. Os campos que o banco de bolso usa. */
+/* ---------- The file header ----------
+   The first 100 bytes of page 1. The fields the pocket database uses. */
 
 var Header = {
   CHANGE_COUNTER: 24,
@@ -186,34 +186,34 @@ var Header = {
   SIZE: 100,
 };
 
-/* Uma página 1 nova: o cabeçalho do arquivo e, depois dele, a folha vazia da sqlite_schema. */
+/* A new page 1: the file header and, after it, the empty leaf of sqlite_schema. */
 function newFirstPage(): Uint8Array {
   const b = new Uint8Array(PAGE_SIZE);
   b.set(utf8Encode('SQLite format 3\0'), 0);
   putU16(b, 16, PAGE_SIZE);
-  b[18] = 1; // gravação sem WAL
-  b[19] = 1; // leitura sem WAL
-  b[20] = 0; // bytes reservados no fim de cada página
-  b[21] = 64; // fração máxima de payload embutido (fixo no formato)
-  b[22] = 32; // fração mínima
-  b[23] = 32; // fração da folha
+  b[18] = 1; // writing without WAL
+  b[19] = 1; // reading without WAL
+  b[20] = 0; // bytes reserved at the end of each page
+  b[21] = 64; // maximum embedded payload fraction (fixed by the format)
+  b[22] = 32; // minimum fraction
+  b[23] = 32; // leaf fraction
   putU32(b, Header.PAGE_COUNT, 1);
-  putU32(b, 44, 4); // formato do esquema: 4 aceita os tipos 8 e 9 (0 e 1 sem bytes)
-  putU32(b, 56, 1); // texto em UTF-8
-  putU32(b, 96, 3054000); // a versão do SQLite que o formato imita
-  b[100] = 13; // a sqlite_schema começa como uma folha de tabela vazia
+  putU32(b, 44, 4); // schema format: 4 accepts types 8 and 9 (0 and 1 with no bytes)
+  putU32(b, 56, 1); // UTF-8 text
+  putU32(b, 96, 3054000); // the SQLite version the format imitates
+  b[100] = 13; // sqlite_schema starts as an empty table leaf
   putU16(b, 105, PAGE_SIZE);
   return b;
 }
 
-/* ---------- O arquivo do WAL ----------
-   O -wal do SQLite: um cabeçalho de 32 bytes e quadros de 24 + 4096 bytes, um depois do outro.
-   É um arquivo de bytes, e não de páginas: cresce do tamanho que cada gravação pedir. */
+/* ---------- The WAL file ----------
+   SQLite's -wal: a 32-byte header and frames of 24 + 4096 bytes, one after another. It is a file of
+   bytes, not pages: it grows by whatever each write asks for. */
 
 var WAL_HEADER = 32;
 var FRAME_HEADER = 24;
 var FRAME_SIZE = FRAME_HEADER + PAGE_SIZE;
-/* O magic diz a ordem das palavras nas somas: ...83 é big-endian, ...82 little-endian. */
+/* The magic tells the word order in the checksums: ...83 is big-endian, ...82 little-endian. */
 var WAL_MAGIC_BE = 0x377f0683;
 var WAL_MAGIC_LE = 0x377f0682;
 var WAL_VERSION = 3007000;
@@ -253,7 +253,7 @@ class WalFile {
     this.data.set(bytes, offset);
     this.length = Math.max(this.length, end);
     this.writes++;
-    // Um quadro começa pelo número da página que guarda.
+    // A frame starts with the number of the page it holds.
     const frame = offset >= WAL_HEADER && (offset - WAL_HEADER) % FRAME_SIZE === 0 && bytes.length >= 4;
     trace('wal-write', { offset, size: bytes.length, ...(frame ? { page: getU32(bytes, 0) } : {}) });
     recordOp({ file: 'wal', kind: 'write', offset, data: bytes.slice() });
@@ -275,7 +275,7 @@ class WalFile {
   }
 }
 
-/* O sal de um WAL novo vem daqui, e não do relógio: o mesmo comando dá sempre o mesmo arquivo. */
+/* The salt of a new WAL comes from here, not from the clock: the same command always yields the same file. */
 var __salt = { seed: 0x5eed1e55 };
 
 function nextSalt(): number {
@@ -283,8 +283,8 @@ function nextSalt(): number {
   return __salt.seed;
 }
 
-/* Lançado quando outra conexão já escreve, ou quando o snapshot de quem quer escrever ficou velho.
-   A mensagem é a do SQLITE_BUSY. */
+/* Thrown when another connection is already writing, or when the snapshot of whoever wants to write
+   is stale. The message is SQLITE_BUSY's. */
 class BusyError extends Error {
   constructor(message = 'database is locked') {
     super(message);
@@ -292,32 +292,32 @@ class BusyError extends Error {
   }
 }
 
-/* Um leitor: o último quadro que ele enxerga do WAL. 0 quer dizer só o arquivo do banco. */
+/* A reader: the last WAL frame it sees. 0 means only the database file. */
 interface Snapshot {
   mark: number;
 }
 
-/* O estado do WAL que as peças da parte 4 leem e mudam. No SQLite boa parte disto mora no -shm,
-   o índice do WAL compartilhado entre processos; aqui fica na memória. */
+/* The WAL state that the part 4 pieces read and change. In SQLite much of this lives in the -shm,
+   the WAL index shared between processes; here it stays in memory. */
 class Wal {
   readonly file: WalFile;
-  /* Do cabeçalho: o número do checkpoint e os dois sais, que todo quadro válido repete. */
+  /* From the header: the checkpoint number and the two salts, which every valid frame repeats. */
   checkpointSeq = 0;
   salt1 = 0;
   salt2 = 0;
-  /* Se as somas são em big-endian, como as que este banco grava. */
+  /* Whether the checksums are big-endian, like the ones this database writes. */
   bigEndian = true;
-  /* O último quadro do último commit inteiro: o mxFrame do SQLite. */
+  /* The last frame of the last complete commit: SQLite's mxFrame. */
   frames = 0;
-  /* A soma de verificação depois do quadro `frames` (ou do cabeçalho, sem quadros). */
+  /* The checksum after frame `frames` (or after the header, with no frames). */
   checksum: [number, number] = [0, 0];
-  /* Para cada página, os quadros que a guardam, em ordem crescente. Só quadros de commits inteiros. */
+  /* For each page, the frames that hold it, in ascending order. Only frames of complete commits. */
   index = new Map<number, number[]>();
-  /* Quantas páginas o banco tem depois do último commit. */
+  /* How many pages the database has after the last commit. */
   dbSize = 0;
-  /* Até que quadro o conteúdo já foi copiado de volta para o arquivo do banco. */
+  /* Up to which frame the content has been copied back to the database file. */
   backfilled = 0;
-  /* Os leitores abertos e o escritor, se houver. */
+  /* The open readers and the writer, if there is one. */
   readers: Snapshot[] = [];
   writer: Snapshot | null = null;
 
@@ -327,32 +327,32 @@ class Wal {
     this.salt2 = nextSalt();
   }
 
-  /* Onde começa o quadro k (contando de 1) no arquivo. */
+  /* Where frame k (counting from 1) starts in the file. */
   static offset(k: number): number {
     return WAL_HEADER + (k - 1) * FRAME_SIZE;
   }
 
-  /* Os 4096 bytes da página guardada no quadro k. Conta como uma leitura. */
+  /* The 4096 bytes of the page held in frame k. Counts as a read. */
   frameData(k: number): Uint8Array {
     this.file.reads++;
     trace('wal-read', { frame: k, page: getU32(this.file.read(Wal.offset(k), 4), 0) });
     return this.file.read(Wal.offset(k) + FRAME_HEADER, PAGE_SIZE);
   }
 
-  /* O tamanho do banco gravado no quadro de commit k. */
+  /* The database size recorded in commit frame k. */
   commitSize(k: number): number {
     return getU32(this.file.read(Wal.offset(k) + 4, 4), 0);
   }
 }
 
-/* ---------- Estatísticas ----------
-   O que um ANALYZE deixaria à mão do planner. Só o desafio do intervalo as preenche: sem elas as
-   duas funções devolvem null, e o planner segue as regras do checkpoint 12. */
+/* ---------- Statistics ----------
+   What an ANALYZE would leave at hand for the planner. Only the range challenge fills them in:
+   without them both functions return null, and the planner follows the rules of checkpoint 12. */
 interface TableStats {
-  /* Quantas páginas a tabela tem. */
+  /* How many pages the table has. */
   pages: number;
-  /* O nome do índice com histograma, quantas entradas ele tem, e os limites de grupos com a mesma
-     quantidade de linhas, do menor valor ao maior. */
+  /* The name of the index with a histogram, how many entries it has, and the bounds of groups with
+     the same number of rows, from the lowest value to the highest. */
   index: string;
   rows: number;
   bounds: number[];
@@ -360,13 +360,13 @@ interface TableStats {
 
 var __stats: Record<string, TableStats> = {};
 
-/* Quantas páginas uma varredura desta tabela lê, ou null sem estatísticas. */
+/* How many pages a scan of this table reads, or null without statistics. */
 function tablePages(table: { name: string }): number | null {
   return __stats[table.name]?.pages ?? null;
 }
 
-/* Quantas linhas do índice devem cair entre os dois limites (null: sem limite), ou null sem
-   estatísticas. Dentro de um grupo do histograma, supõe os valores espalhados por igual. */
+/* How many index rows should fall between the two bounds (null: no bound), or null without
+   statistics. Within a histogram group, it assumes the values are evenly spread. */
 function estimateRows(index: { name: string }, low: { value: Value } | null, high: { value: Value } | null): number | null {
   const stats = Object.values(__stats).find(s => s.index === index.name);
   if (!stats) return null;

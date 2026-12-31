@@ -2,7 +2,8 @@ import Foundation
 import Testing
 @testable import SQLCore
 
-/// As figuras do capítulo 16, medidas de novo no servidor. Os tempos não entram: só as linhas, as páginas e as idas.
+/// The figures of chapter 16, measured again on the server. Times don't count: only the rows, the
+/// pages and the round trips.
 extension DatabaseTests {
     private typealias Rows = (_ sql: String) async throws -> [[String]]
 
@@ -14,7 +15,7 @@ extension DatabaseTests {
     }
 
     private static func explain(_ rows: Rows, _ sql: String) async throws -> [String: Any] {
-        // Na segunda vez o visibility map e o catálogo já estão na memória.
+        // The second time the visibility map and the catalog are already in memory.
         _ = try await rows(sql)
         let json = try await rows("EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) \(sql)")[0][0]
         return try #require((try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [[String: Any]])?.first)
@@ -38,7 +39,7 @@ extension DatabaseTests {
             _ = try await rows("DROP INDEX sales_created_at_idx")
             _ = try await rows("CREATE INDEX figura_page ON sales (created_at, id)")
             for page in DeepPage.all {
-                // Antes da primeira página não há última linha vista: qualquer chave menor que todas serve.
+                // Before the first page there is no last row seen: any key smaller than all of them works.
                 let key = page.depth == 0 ? ["2024-12-31 00:00-03", "0"] : try await rows("SELECT created_at, id FROM sales ORDER BY created_at, id OFFSET \(page.depth - 1) LIMIT 1")[0]
                 let order = "ORDER BY created_at, id"
                 for (form, sql) in [

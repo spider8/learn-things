@@ -4,9 +4,9 @@ import LearnUI
 import PieceUI
 import SwiftUI
 
-// Parte 3, "Andar pelo texto": o Walker, as paradas das palavras, a conta dos parênteses e os objetos.
+// Part 3, "Walking through the text": the Walker, the word stops, the parenthesis count and the objects.
 
-/// O número que o `inc()` e o `dec()` devolvem, na cor que ele tem nas duas figuras do `Walker`.
+/// The number `inc()` and `dec()` return, in the color it has in both `Walker` figures.
 private struct ReturnCode: View {
     @Environment(\.textScale) private var scale
     let code: Int?
@@ -33,13 +33,13 @@ private struct ReturnCode: View {
     }
 }
 
-/// `um`, uma linha vazia e `oi`, um passo por clique, com o que cada passo devolve.
+/// `um`, an empty line and `oi`, one step per click, with what each step returns.
 struct WalkerStepsFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     @Environment(\.figureStep) private var photographed
     @Namespace private var space
-    /// Os passos dados: verdadeiro para o `inc()`.
+    /// The steps taken: true for `inc()`.
     @State private var taken: [Bool] = []
 
     private static let lines = ["um", "", "oi"]
@@ -126,7 +126,7 @@ struct WalkerStepsFigure: View {
         }
     }
 
-    /// Os últimos retornos, em fila.
+    /// The latest returns, in a row.
     private func trail(_ codes: [Int]) -> some View {
         let last = Array(codes.enumerated().suffix(8))
         return HStack(spacing: 4) {
@@ -138,7 +138,7 @@ struct WalkerStepsFigure: View {
     }
 }
 
-/// Os quatro retornos do `inc()`, cada um com o passo que o dá, numa coluna que cabe no painel da peça.
+/// The four returns of `inc()`, each with the step that produces it, in a column that fits the piece panel.
 struct WalkerCodesFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -187,7 +187,7 @@ struct WalkerCodesFigure: View {
     }
 }
 
-/// As letras na cor da classe, e as paradas do movimento que o aluno aperta.
+/// The letters in their class color, and the stops of the motion the learner presses.
 struct WordStopsFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.figureStep) private var photographed
@@ -286,7 +286,7 @@ struct WordStopsFigure: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel(lang.t("line \(row), column \(col)", "linha \(row), coluna \(col)") + (char.map { ": \($0)" } ?? ""))
                     .accessibilityAddTraits(place == run.at ? .isSelected : [])
-                    // A parada fica marcada embaixo da letra.
+                    // The stop is marked under the letter.
                     Capsule().fill(run.stops.contains(place) ? FigureInk.verb : .clear).frame(width: width * 0.6, height: 3)
                 }
             }
@@ -315,7 +315,7 @@ struct WordStopsFigure: View {
     }
 }
 
-/// O `%` contando parênteses: quantos estão abertos, em degraus embaixo da linha.
+/// `%` counting parentheses: how many are open, as steps under the line.
 struct BracketDepthFigure: View {
     @Environment(\.appLanguage) private var lang
     @State private var line = BracketWalk.nested
@@ -414,7 +414,7 @@ private struct BracketStairs: View {
     }
 }
 
-/// O que cada objeto de texto acha a partir de qualquer letra, e o que o operador faz com ele.
+/// What each text object finds from any letter, and what the operator does with it.
 struct TextObjectLabFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -458,7 +458,7 @@ struct TextObjectLabFigure: View {
                     .accessibilityAddTraits(col == cursor ? .isSelected : [])
                 }
             }
-            // A régua do trecho, embaixo das letras dele.
+            // The range's ruler, under its letters.
             Capsule().fill(FigureInk.object)
                 .frame(width: max(CGFloat(sketch.range?.count ?? 0) * (width + 1) - 1, 0), height: 3)
                 .offset(x: CGFloat(sketch.range?.lowerBound ?? cursor) * (width + 1))

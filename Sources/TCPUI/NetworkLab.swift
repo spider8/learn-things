@@ -134,14 +134,16 @@ final class NetworkLab {
         }
     }
 
-    /// As peças do aluno que podem entrar na rede: a última versão de cada uma que passou em todos
-    /// os testes. Mexer numa peça não a tira daqui; a versão nova entra quando passar.
+    /// The learner's pieces that can go into the network: the latest version of each one that
+    /// passed all the tests. Editing a piece doesn't remove it from here; the new version goes in
+    /// when it passes.
     var mine: [MinePiece] { progress.minePieces(books.flatMap(\.checkpoints)) }
 
-    /// As peças de `mine` que são da pilha TCP: as únicas que rodam nos Desafios, sem HTTP.
+    /// The pieces in `mine` that belong to the TCP stack: the only ones that run in the Challenges,
+    /// without HTTP.
     var mineInTCP: [MinePiece] { progress.minePieces(books.flatMap(\.checkpoints).filter { $0.part == Part.tcp.rawValue }) }
 
-    /// Os checkpoints de `mine`, para dizer na tela quais são.
+    /// The checkpoints of `mine`, to say on screen which they are.
     var passing: [Checkpoint] {
         books.flatMap(\.checkpoints).filter { $0.minePiece(progress.progress($0.id)) != nil }
     }
@@ -167,9 +169,8 @@ final class NetworkLab {
     /// Steps are available and belong to the current run.
     var ready: Bool { !loading && stepCount > 0 }
 
-    /// Re-runs only if the scenario, language, or student code changed since the last run.
-    /// Roda de novo se as peças do aluno mudaram, mas só se a rede já rodou: quem abre a tela depois
-    /// a roda com as de agora.
+    /// Runs again if the learner's pieces changed, but only if the network has already run: whoever
+    /// opens the screen later runs it with the current ones.
     func refreshPieces() async {
         guard loadedKey != nil else { return }
         await loadIfStale()

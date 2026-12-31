@@ -3,8 +3,9 @@ import LearnUI
 import SwiftUI
 import CodeCore
 
-/// Um capítulo: corpo em serifa numa coluna de 600 pt (cerca de 70 caracteres por linha), com
-/// blocos de código e diagramas saindo dela no mesmo eixo, até onde o conteúdo pede, e os exercícios no fim.
+/// A chapter: serif body in a 600 pt column (about 70 characters per line), with code blocks and
+/// diagrams breaking out of it on the same axis, as far as the content needs, and the exercises at
+/// the end.
 struct ChapterView: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -14,14 +15,15 @@ struct ChapterView: View {
 
     private var margin: CGFloat { scale >= 1.5 ? 24 : 36 }
 
-    /// Um bloco da página para a rolagem achar. Vale a posição no capítulo, e não o conteúdo: a legenda de uma figura
-    /// muda com o idioma, e um id que muda refaz a figura, com o passo e o que o aluno pôs nela.
+    /// A block of the page for scrolling to find. What counts is the position in the chapter, not
+    /// the content: a figure's caption changes with the language, and an id that changes rebuilds
+    /// the figure, losing the step and what the learner put in it.
     private struct BlockID: Hashable {
         let chapter: String
         let index: Int
     }
 
-    /// O bloco dos estágios fica dentro da seção que talvez ainda espere para rolar: ele vence.
+    /// The stages block is inside the section that may still be waiting to scroll: it wins.
     private var jump: (any Hashable & Sendable)? {
         guard app.route == .chapter(chapter.id) else { return nil }
         let staged = app.stagesJump.flatMap { example in
@@ -129,7 +131,7 @@ struct ChapterView: View {
         }
     }
 
-    /// O fim do capítulo: os exercícios dele, e cartões discretos de capítulo anterior e próximo.
+    /// The end of the chapter: its exercises, and discreet previous and next chapter cards.
     private var footer: some View {
         let prev = app.previousChapter(before: chapter)
         let next = app.nextChapter(after: chapter)
@@ -171,8 +173,8 @@ struct ChapterView: View {
     }
 }
 
-/// Divide o Markdown do capítulo em trechos de prosa, tabelas e blocos de código ou diagrama, para
-/// só a prosa ficar presa à coluna de leitura.
+/// Splits the chapter's Markdown into passages of prose, tables, and code or diagram blocks, so
+/// that only the prose is held to the reading column.
 enum ChapterSegment {
     case prose(String, startsWithHeading: Bool, endsWithHeading: Bool)
     case code(info: String, body: String)
@@ -231,7 +233,7 @@ enum ChapterSegment {
     }
 }
 
-/// Cartão discreto de capítulo anterior / próximo no rodapé da leitura.
+/// Discreet previous / next chapter card at the foot of the reading.
 private struct ChapterNavCard: View {
     @Environment(\.textScale) private var scale
     @State private var hovering = false
@@ -279,7 +281,7 @@ private struct ChapterNavCard: View {
     }
 }
 
-/// Uma linha que abre um exercício, com o estado dele.
+/// A row that opens an exercise, with its state.
 private struct ExerciseLink: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -322,7 +324,7 @@ private struct ExerciseLink: View {
     }
 }
 
-/// O painel de um capítulo: as seções dele, que levam até o título, e os exercícios.
+/// A chapter's panel: its sections, which lead to the heading, and the exercises.
 struct ChapterInspector: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -381,7 +383,7 @@ private struct InspectorLinkRow: View {
     let text: AttributedString
     var font: Font? = nil
     let done: Bool
-    /// A seção que o aluno está lendo.
+    /// The section the learner is reading.
     var current = false
     let action: () -> Void
 
@@ -419,7 +421,7 @@ private struct InspectorLinkRow: View {
         .motionSafeAnimation(.easeOut(duration: 0.15), value: hovering)
     }
 
-    /// Cada trecho do texto já traz a fonte dele, que um `bold()` de fora não muda.
+    /// Each run of the text already carries its own font, which an outer `bold()` doesn't change.
     private var semibold: AttributedString {
         var out = text
         for run in text.runs { out[run.range].font = run.font?.weight(.semibold) }

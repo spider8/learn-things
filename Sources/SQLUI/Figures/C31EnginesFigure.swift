@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Um valor que não cabe na coluna, e o que cada banco faz com ele.
+/// A value that doesn't fit in the column, and what each database does with it.
 struct EnginesFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale

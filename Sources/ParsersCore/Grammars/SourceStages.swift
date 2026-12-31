@@ -1,8 +1,8 @@
 import Foundation
 import LearnCore
 
-/// `total = 2 * (3 + 4)` nas cinco formas por que passa num compilador, com o fio que liga cada pedaço ao
-/// mesmo pedaço nas outras.
+/// `total = 2 * (3 + 4)` in the five forms it takes through a compiler, with the wire that links
+/// each piece to the same piece in the others.
 public enum SourceStages {
     public static let source = "total = 2 * (3 + 4)"
 
@@ -11,7 +11,7 @@ public enum SourceStages {
         public let range: Range<Int>
         public let kind: String
         public var id: Int { range.lowerBound }
-        /// O começo do token que virou o nó da árvore; `nil` para os parênteses, que não viram nó.
+        /// The start of the token that became the tree node; `nil` for parentheses, which don't become nodes.
         public let node: Int?
     }
 
@@ -31,10 +31,10 @@ public enum SourceStages {
         return tokens
     }()
 
-    /// O token que cobre um caractere; `nil` num espaço.
+    /// The token that covers a character; `nil` on a space.
     public static func token(at index: Int) -> Token? { tokens.first { $0.range.contains(index) } }
 
-    /// A AST; o id de cada nó é o começo do token de que ele veio.
+    /// The AST; each node's id is the start of the token it came from.
     public static func tree(typed: Bool) -> GuideTree {
         func node(_ at: Int, _ children: [GuideTree] = []) -> GuideTree {
             let token = tokens.first { $0.id == at }!
@@ -45,11 +45,11 @@ public enum SourceStages {
 
     public struct Instruction: Sendable, Hashable {
         public let text: String
-        /// O nó de que a instrução saiu.
+        /// The node the instruction came from.
         public let node: Int
     }
 
-    /// Código para uma máquina de pilha: os operandos primeiro, a operação depois.
+    /// Code for a stack machine: operands first, then the operation.
     public static let instructions: [Instruction] = {
         let names = ["+": "add", "*": "mul"]
         func emit(_ tree: GuideTree) -> [Instruction] {
@@ -61,12 +61,12 @@ public enum SourceStages {
     }()
 }
 
-/// Da CST à AST em etapas: primeiro sai a pontuação, depois os nós de um filho só, e por fim o operador
-/// sobe para o lugar da regra.
+/// From CST to AST in stages: first the punctuation goes, then the single-child nodes, and finally
+/// the operator moves up into the rule's place.
 public struct TreeCollapse: Sendable {
     public enum Stage: Sendable, Hashable {
         case concrete, punctuation
-        /// Os nós de um filho só de uma regra (`factor`, `term` ou `expr`).
+        /// The single-child nodes of a rule (`factor`, `term` or `expr`).
         case chain(String)
         case operators
     }
@@ -77,7 +77,7 @@ public struct TreeCollapse: Sendable {
     }
 
     public let steps: [Step]
-    /// Os nós da CST que viraram cada nó da AST.
+    /// The CST nodes that became each AST node.
     public let origins: [Int: Set<Int>]
 
     public init(_ concrete: GuideTree) {
@@ -101,7 +101,7 @@ public struct TreeCollapse: Sendable {
         func lifting(_ tree: GuideTree) -> GuideTree {
             let children = tree.children.map(lifting)
             guard tree.kind == "nt", children.count >= 3 else { return copy(tree, children) }
-            // `a + b + c` numa lista só: cada operador abraça o que já foi montado à esquerda.
+            // `a + b + c` in a single list: each operator wraps what has already been built on the left.
             var left = children[0]
             for i in stride(from: 1, to: children.count - 1, by: 2) {
                 left = copy(children[i], [left, children[i + 1]])

@@ -44,7 +44,7 @@ struct SearchTextTests {
         #expect(plain == "A note with a link and emphasis.\nA B\nx y\n2 * 3 * 4")
     }
 
-    /// A busca por operador lê o código como foi escrito.
+    /// Searching for an operator reads the code as written.
     @Test func plainKeepsTheSymbolsOfCode() {
         let markdown = """
         Use `a || b` and **`2 ** 40`** or `__init__`.

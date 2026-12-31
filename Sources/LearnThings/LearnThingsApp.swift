@@ -11,17 +11,18 @@ struct LearnThingsApp: App {
     @AppStorage(SettingsKey.showInspector) private var showInspector = true
 
     init() {
-        // Sem abas automáticas: o app tem uma janela única.
+        // No automatic tabs: the app has a single window.
         NSWindow.allowsAutomaticWindowTabbing = false
-        // Sem a restauração de janelas do AppKit: o app já reabre no último curso e na última tela,
-        // e um estado salvo por uma versão anterior "restaurava" uma janela que o SwiftUI não
-        // reconhece, e o app abria sem janela nenhuma.
+        // No AppKit window restoration: the app already reopens in the last course and on the last
+        // screen, and a state saved by a previous version "restored" a window SwiftUI doesn't
+        // recognize, and the app opened with no window at all.
         UserDefaults.standard.register(defaults: ["ApplePersistenceIgnoreState": true])
         let launch = LaunchOptions(defaults: .standard)
-        // `-lang en|pt` vale também para os menus do sistema nesta execução, sem gravar nada.
+        // `-lang en|pt` also applies to the system menus in this run, without saving anything.
         launch.language?.applyToSystemMenus()
-        // `-appearance light`, `dark`, `light-hc` ou `dark-hc` na linha de comando, para conferir
-        // as telas em cada aparência sem mexer nos Ajustes do Sistema. Sem ele, segue o sistema.
+        // `-appearance light`, `dark`, `light-hc` or `dark-hc` on the command line, to check the
+        // screens in each appearance without touching System Settings. Without it, follows the
+        // system.
         let names: [String: NSAppearance.Name] = [
             "light": .aqua, "dark": .darkAqua,
             "light-hc": .accessibilityHighContrastAqua, "dark-hc": .accessibilityHighContrastDarkAqua,
@@ -29,14 +30,14 @@ struct LearnThingsApp: App {
         if let key = launch.appearance, let name = names[key] {
             NSApplication.shared.appearance = NSAppearance(named: name)
         }
-        // `-window 1160x680` abre a janela num tamanho, para conferir o mínimo sem arrastar a borda.
+        // `-window 1160x680` opens the window at a size, to check the minimum without dragging the edge.
         if let size = launch.windowSize { LaunchWindow.open(at: size) }
         _library = State(initialValue: Library(launch: launch))
     }
 
     var body: some Scene {
-        // Com id fixo, a janela salva continua reconhecível depois de uma atualização: sem ele o
-        // macOS pode "restaurar" uma janela que não existe e o app abrir sem janela nenhuma.
+        // With a fixed id, the saved window is still recognizable after an update: without it macOS
+        // may "restore" a window that doesn't exist and the app opens with no window at all.
         WindowGroup("Learn Things", id: "main") {
             RootView()
                 .environment(library)
@@ -45,7 +46,7 @@ struct LearnThingsApp: App {
                 .environment(\.locale, library.language.locale)
                 .environment(\.errorExplainer, library.explainer)
                 .onAppear { delegate.library = library }
-                // Só a altura: a largura mínima sai das colunas de cada tela.
+                // Only the height: the minimum width comes from each screen's columns.
                 .frame(minHeight: 680)
         }
         .defaultSize(width: 1440, height: 900)
@@ -57,8 +58,8 @@ struct LearnThingsApp: App {
         let lang = library.language
         let scalesText = library.host?.scalesText ?? true
         SidebarCommands()
-        // Uma janela só: os cursos abertos e o PostgreSQL do SQL pertencem ao app, e uma segunda
-        // janela dividiria o mesmo estado sem saber da outra.
+        // A single window: the open courses and SQL's PostgreSQL belong to the app, and a second
+        // window would split the same state without knowing about the other.
         CommandGroup(replacing: .newItem) {}
         CommandGroup(replacing: .importExport) {
             Button(lang.t("Export Bookmarks and Notes…", "Exportar marcadores e notas…")) { NotesExporter.run(library) }
@@ -73,7 +74,7 @@ struct LearnThingsApp: App {
                 .disabled(library.showsVimHelp)
             }
         }
-        // Com a folha do vim aberta, a busca ou outra tela abririam atrás dela.
+        // With the vim sheet open, search or another screen would open behind it.
         CommandMenu(lang.t("Course", "Curso")) {
             courseItems
         }
@@ -140,7 +141,8 @@ struct LearnThingsApp: App {
             let page = library.openPage
             Button(page.flatMap { library.notes.note($0.course, $0.route) }?.bookmarked == true
                    ? lang.t("Remove Bookmark", "Tirar marcador") : lang.t("Bookmark This Page", "Marcar esta tela")) {
-                // A tela desta hora: o item só é redesenhado quando o menu abre, e o ⌘D marcaria a de antes.
+                // The screen at this moment: the item is only redrawn when the menu opens, and ⌘D
+                // would bookmark the previous one.
                 if let page = library.openPage { library.notes.toggleBookmark(page.course, page.route) }
             }
             .keyboardShortcut("d")
@@ -158,7 +160,7 @@ struct LearnThingsApp: App {
     }
 }
 
-/// Editar ▸ Modo vim, que vale para os editores de código de todos os cursos.
+/// Edit ▸ vim mode, which applies to the code editors of all courses.
 private struct EditorCommands: Commands {
     @AppStorage(SettingsKey.vimMode) private var vimMode = false
     @AppStorage(SettingsKey.relativeLineNumbers) private var relativeLineNumbers = true
@@ -175,8 +177,8 @@ private struct EditorCommands: Commands {
     }
 }
 
-/// O menu do exercício, checkpoint, rascunho ou capítulo aberto. Fora deles os itens ficam desligados,
-/// e um item desligado deixa o ⌘↩ passar para o editor da tela.
+/// The menu of the open exercise, checkpoint, playground or chapter. Outside them the items are
+/// disabled, and a disabled item lets ⌘↩ through to the screen's editor.
 private struct ScreenCommands: Commands {
     let library: Library
 
@@ -190,8 +192,9 @@ private struct ScreenCommands: Commands {
                     .keyboardShortcut(.run)
                     .disabled(true)
             }
-            // Fora do `if` e sempre ligados: um item que muda com a tela só é trocado quando o menu
-            // abre, e até lá o ⌘] andaria a partir da tela anterior, ou estaria desligado.
+            // Outside the `if` and always enabled: an item that changes with the screen is only
+            // swapped when the menu opens, and until then ⌘] would step from the previous screen,
+            // or be disabled.
             if menu?.items.isEmpty != true { Divider() }
             step(.previous, library.t("Previous", "Anterior"), .previous)
             step(.next, library.t("Next", "Próximo"), .next)
@@ -204,8 +207,8 @@ private struct ScreenCommands: Commands {
     }
 }
 
-/// Os menus próprios do curso aberto, se ele tiver. A barra de menus não aceita uma lista de
-/// tamanho variável, por isso dois lugares fixos.
+/// The open course's own menus, if it has any. The menu bar doesn't accept a variable-length list,
+/// hence two fixed places.
 private struct CourseCommands: Commands {
     let library: Library
 
@@ -227,7 +230,7 @@ private struct CourseCommands: Commands {
 
 private struct MenuItems: View {
     let menu: MenuContent
-    /// O menu na hora do clique ou do atalho (`MenuContent.current`).
+    /// The menu at the moment of the click or shortcut (`MenuContent.current`).
     let now: @MainActor () -> MenuContent?
 
     var body: some View {
@@ -240,8 +243,8 @@ private struct MenuItems: View {
     }
 }
 
-/// Antes de sair, cada curso aberto fecha o que precisa. Se algo travar, o app sai mesmo assim
-/// depois de 3 s.
+/// Before quitting, each open course closes what it needs to. If something hangs, the app quits
+/// anyway after 3 s.
 final class AppDelegate: NSObject, NSApplicationDelegate {
     var library: Library?
     private var cleanCopy: CleanCopy?
@@ -265,7 +268,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
-/// O tamanho pedido por `-window`, aplicado à primeira janela que aparecer.
+/// The size asked by `-window`, applied to the first window that shows up.
 @MainActor
 private enum LaunchWindow {
     private static var pending: NSSize?
@@ -273,9 +276,9 @@ private enum LaunchWindow {
 
     static func open(at size: NSSize) {
         pending = size
-        // Na primeira atualização da janela, e não quando ela vira a principal: aberto em segundo
-        // plano (`open -g`), o app nunca recebe esse aviso. O aviso chega a cada atualização de
-        // qualquer janela, por isso o observador sai assim que a janela ganha o tamanho.
+        // On the window's first update, and not when it becomes main: opened in the background
+        // (`open -g`), the app never receives that notification. The notification arrives on every
+        // update of any window, so the observer leaves as soon as the window gets its size.
         observer = NotificationCenter.default.addObserver(forName: NSWindow.didUpdateNotification, object: nil, queue: .main) { note in
             guard let window = note.object as? NSWindow else { return }
             Task { @MainActor in
@@ -290,7 +293,7 @@ private enum LaunchWindow {
     }
 }
 
-/// Comandos de Visualizar: painel da direita e escala de texto.
+/// View commands: right panel and text scale.
 private struct InspectorAndTextCommands: Commands {
     let language: AppLanguage
     let hasCourse: Bool
@@ -320,7 +323,7 @@ private struct InspectorAndTextCommands: Commands {
     }
 }
 
-/// O que a janela mostra: as Boas-vindas com todos os cursos, ou o curso aberto inteiro.
+/// What the window shows: the Welcome screen with all the courses, or the open course, whole.
 struct RootView: View {
     @Environment(Library.self) private var library
     @AppStorage(SettingsKey.textScale) private var textScale = 1.0
@@ -339,7 +342,7 @@ struct RootView: View {
                 if library.search.isPresented {
                     GeometryReader { window in
                         ZStack(alignment: .top) {
-                            // Um clique fora do painel o fecha, como no Abrir rapidamente do Xcode.
+                            // A click outside the panel closes it, as in Xcode's Open Quickly.
                             Color.clear
                                 .contentShape(Rectangle())
                                 .onTapGesture { library.search.dismiss() }
@@ -352,8 +355,9 @@ struct RootView: View {
             }
     }
 
-    /// O Voltar de toda tela do app, antes do que cada uma põe na barra. O Avançar só aparece com
-    /// aonde ir: a barra de um exercício não tem largura para um botão quase sempre desligado.
+    /// The Back of every app screen, before what each one puts in the toolbar. Forward only shows
+    /// when there is somewhere to go: an exercise's toolbar has no width for a button that is
+    /// almost always disabled.
     @ToolbarContentBuilder private var historyButtons: some ToolbarContent {
         let actions = library.actions
         ToolbarItemGroup(placement: .navigation) {
@@ -373,8 +377,8 @@ struct RootView: View {
 
     private var content: some View {
         let host = library.host
-        // O ⌘+ fica desligado num curso que não escala o texto, mas a escala gravada em outro curso
-        // chegaria ao editor de código dele.
+        // ⌘+ is disabled in a course that doesn't scale text, but the scale saved in another course
+        // would reach its code editor.
         let scalesText = host?.scalesText ?? true
         return CourseWindow(host) { AnyView(LibraryView(part: $0)) }
             .toolbar {

@@ -1,15 +1,15 @@
 import Foundation
 import LearnCore
 
-/// Os erros dos checkpoints no formato que o Explicar manda ao modelo.
+/// The checkpoint errors in the format that Explain sends to the model.
 public extension ErrorReport {
-    /// A peça do aluno não compilou.
+    /// The learner's piece didn't compile.
     static func piece(_ error: CompileError, checkpoint: Checkpoint, code: String, course: CourseID) -> ErrorReport {
         ErrorReport(course: course, exercise: checkpoint.title, statement: checkpoint.summary, fileName: checkpoint.fileName, code: code,
                     failure: .compile([Problem(message: error.message, line: error.file == checkpoint.id ? error.line : nil)]))
     }
 
-    /// Um teste que falhou: os passos até o que quebrou, o esperado e o obtido dele, e o console.
+    /// A failed test: the steps up to the one that broke, its expected and got values, and the console.
     static func piece(_ run: TestResult, checkpoint: Checkpoint, code: String, course: CourseID, timeLimit: Int, language lang: AppLanguage) -> ErrorReport {
         let t = lang.t
         var facts: [Fact] = []
@@ -20,7 +20,7 @@ public extension ErrorReport {
         }
         let failing = run.steps.firstIndex { !$0.ok }
         let shown = run.steps.prefix(failing.map { $0 + 1 } ?? run.steps.count)
-        // Os passos do fim importam mais: os primeiros saem quando a lista é longa.
+        // The last steps matter most: the first ones are dropped when the list is long.
         let steps = shown.suffix(12).map { ($0.ok ? "✓ " : "✗ ") + $0.label }
         if !steps.isEmpty {
             facts.append(Fact(t("Steps up to the failure", "Passos até a falha"),
@@ -34,7 +34,8 @@ public extension ErrorReport {
             if let error = step.error { facts.append(Fact(t("Exception thrown by the piece", "Exceção lançada pela peça"), error)) }
         }
         if !run.logs.isEmpty { facts.append(Fact("console.log", run.logs.joined(separator: "\n"))) }
-        // O arquivo do aluno chega pelo id, sem o `.ts`: é o nome que o harness tira da pilha.
+        // The learner's file arrives by id, without the `.ts`: it's the name the harness takes from
+        // the stack.
         let line = step?.at.flatMap { $0.file == checkpoint.id ? $0.line : nil }
         let failed = FailedTest(name: run.name, facts: facts, line: line, timedOut: run.outcome == .timedOut)
         return ErrorReport(course: course, exercise: checkpoint.title, statement: checkpoint.summary, fileName: checkpoint.fileName, code: code,

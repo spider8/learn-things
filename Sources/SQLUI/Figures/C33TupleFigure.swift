@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Os bytes de uma tupla, de oito em oito, cortados coluna por coluna pelo que `pg_attribute` diz.
+/// The bytes of a tuple, eight at a time, cut column by column by what `pg_attribute` says.
 struct TupleReadingFigure: View {
     @Environment(\.appLanguage) private var lang
     @State private var tuple = 0
@@ -81,7 +81,7 @@ private struct TupleStage: View {
         }
     }
 
-    /// Todas as fileiras de oito, menos o miolo do texto de 200 letras.
+    /// All rows of eight, except the middle of the 200-letter text.
     private var lines: [Int] {
         let count = (reading.bytes.count + 7) / 8
         return count <= 5 ? Array(0..<count) : [0, 1, 2, -1, count - 2, count - 1]

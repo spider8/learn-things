@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// A tabela muda enquanto a instrução roda; a foto que ela lê, não.
+/// The table changes while the statement runs; the snapshot it reads doesn't.
 struct OneSnapshotFigure: View {
     @Environment(\.appLanguage) private var lang
     @State private var example = SnapshotSketch.Example.insert
@@ -42,7 +42,7 @@ struct OneSnapshotFigure: View {
     private func text(_ row: SnapshotSketch.Row) -> String { "\(row.page) \(row.total)" }
     private func chips(_ rows: [SnapshotSketch.Row]) -> some View { ForEach(rows) { RowChip(text: text($0)) } }
 
-    /// A parte acesa em cada passo.
+    /// The part highlighted at each step.
     private var sql: [(part: Int?, text: String)] {
         switch example {
         case .insert: [

@@ -2,7 +2,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// O custo de uma mudança: as etapas que ela refaz e o layout que um laço força.
+/// The cost of a change: the steps it redoes and the layout a loop forces.
 enum ChangeFigures: String, FigureGroup {
     case changeCost = "change-cost"
     case forcedLayout = "forced-layout"
@@ -15,16 +15,17 @@ enum ChangeFigures: String, FigureGroup {
     }
 }
 
-/// Uma página e o que cada etapa do motor dá de diferente quando uma coisa muda nela.
+/// A page and what each engine step produces differently when one thing changes on it.
 struct ChangeSketch {
     enum Change: CaseIterable { case base, width, hidden, text, color, transform }
 
     struct Result {
-        /// Os índices do que sai diferente, na página de antes.
+        /// The indices of what comes out different, on the previous page.
         let styles, boxes, lines, items: [ClosedRange<Int>]
-        /// Os retângulos pintados: `x`, `y`, largura e altura.
+        /// The painted rectangles: `x`, `y`, width and height.
         let rects: [[Int]]
-        /// As linhas: qual era antes, `x`, `y`, largura, altura e 1 se ela sai com outra tinta.
+        /// The lines: which one it was before, `x`, `y`, width, height and 1 if it comes out with
+        /// different ink.
         let drawn: [[Int]]
     }
 
@@ -33,7 +34,8 @@ struct ChangeSketch {
 
     static func count(_ ranges: [ClosedRange<Int>]) -> Int { ranges.reduce(0) { $0 + $1.count } }
 
-    /// O motor não tem `transform`: ele muda o estilo do `h1` e, por definição, mais nada até a composição.
+    /// The engine has no `transform`: it changes the `h1` style and, by definition, nothing else
+    /// until compositing.
     func result(_ change: Change) -> Result {
         guard change == .transform, let base = results[.base] else { return results[change]! }
         return Result(styles: [11...11], boxes: [], lines: [], items: [], rects: base.rects, drawn: base.drawn)
@@ -97,7 +99,7 @@ private struct ChangeCostFigure: View {
     }
 }
 
-/// A página em miniatura: uma barra por linha de texto, acesa quando sai com outra tinta.
+/// The page in miniature: one bar per line of text, highlighted when it comes out with different ink.
 private struct ChangedPage: View {
     @Environment(\.appLanguage) private var lang
     let result: ChangeSketch.Result
@@ -134,7 +136,7 @@ private struct ChangedPage: View {
     }
 }
 
-/// Uma etapa: se ela roda, e um quadradinho por resultado dela, aceso quando sai diferente.
+/// A step: whether it runs, and one little square per result of it, highlighted when it comes out different.
 private struct StageRow: View {
     struct Field {
         let name: String
@@ -189,26 +191,27 @@ private struct StageRow: View {
     }
 }
 
-// MARK: - Layout forçado
+// MARK: - Forced layout
 
-/// Um laço que mede e muda parágrafos, e quando o navegador precisa refazer o layout.
+/// A loop that measures and changes paragraphs, and when the browser has to redo layout.
 struct ForcedLayout {
     enum Action: Equatable { case read(Int), write(Int), frame }
 
     struct Step {
         let action: Action
-        /// O layout roda antes de a ação responder.
+        /// Layout runs before the action answers.
         let layout: Bool
     }
 
     static let paragraphs = 5
-    /// Lê tudo e depois escreve tudo.
+    /// Reads everything and then writes everything.
     let apart: Bool
 
     var steps: [Step] {
         let all = 1...Self.paragraphs
         let actions = apart ? all.map(Action.read) + all.map(Action.write) : all.flatMap { [Action.read($0), .write($0)] }
-        // A página começa montada. Escrever só suja; ler, ou chegar ao fim do quadro, cobra o layout.
+        // The page starts laid out. Writing only marks it dirty; reading, or reaching the end of
+        // the frame, charges the layout.
         var dirty = false
         return (actions + [.frame]).map { action in
             if case .write = action {
@@ -266,7 +269,7 @@ private struct ForcedLayoutFigure: View {
                 .overlay(shape.strokeBorder(reading ? EngineInk.click : tall ? EngineInk.layout : Theme.hairline, lineWidth: reading ? 2 : 1))
                 .frame(minHeight: 68 * scale.figureScale, alignment: .top)
                 .overlay {
-                    // A altura já pedida, que o layout ainda não deu.
+                    // The height already requested, which layout has not delivered yet.
                     shape.strokeBorder(EngineInk.css, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])).opacity(waiting ? 1 : 0)
                 }
             }

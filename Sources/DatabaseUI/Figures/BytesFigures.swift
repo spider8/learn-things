@@ -23,22 +23,22 @@ enum BytesFigures: String, FigureGroup {
     }
 }
 
-/// As contas que as figuras mostram, conferidas contra o motor em `BytesFigureTests`.
+/// The sums the figures show, checked against the engine in `BytesFigureTests`.
 enum ByteMath {
-    /// `value` em `size` bytes, o que vale mais primeiro; um negativo sai em complemento de dois.
+    /// `value` in `size` bytes, most significant first; a negative one comes out in two's complement.
     static func bigEndian(_ value: Int, size: Int) -> [UInt8] {
         (0..<size).reversed().map { UInt8(truncatingIfNeeded: value >> (8 * $0)) }
     }
 
     static func hex(_ byte: some BinaryInteger) -> String { (byte < 16 ? "0" : "") + String(byte, radix: 16) }
 
-    // Os operadores do JavaScript, que cortam o número para 32 bits antes da conta.
+    // JavaScript's operators, which cut the number to 32 bits before the operation.
     static func and127(_ x: Int) -> Int { Int(Int32(truncatingIfNeeded: x) & 127) }
     static func shiftRight7(_ x: Int) -> Int { Int(UInt32(truncatingIfNeeded: x) >> 7) }
     static func shiftLeft7(_ x: Int, or group: Int32) -> Int { Int(Int32(truncatingIfNeeded: x) << 7 | group) }
 }
 
-/// Uma conta com máscara ou deslocamento sobre um byte, como o JavaScript a faz.
+/// A mask or shift operation on a byte, done the way JavaScript does it.
 nonisolated enum MaskOperation: String, CaseIterable, Sendable {
     case low = "& 127", high = "& 128", set = "| 128", right = ">>> 7", double = "<< 1"
 
@@ -62,18 +62,18 @@ nonisolated enum MaskOperation: String, CaseIterable, Sendable {
     }
 }
 
-/// Um caractere em UTF-8: os bits do code point, repartidos entre os bytes depois do começo de cada um.
+/// A character in UTF-8: the bits of the code point, split among the bytes after the prefix of each one.
 nonisolated struct EncodedCharacter: Sendable {
     let scalar: Unicode.Scalar
     var bytes: [UInt8] { Array(String(scalar).utf8) }
 
-    /// Os bits de cada byte que dizem o papel dele, e não o caractere.
+    /// The bits of each byte that tell its role, not the character.
     func prefix(_ index: Int) -> Int { index > 0 ? 2 : bytes.count == 1 ? 1 : bytes.count + 1 }
 
     static let samples = ["a", "é", "日", "😀"].map { EncodedCharacter(scalar: $0.unicodeScalars.first!) }
 }
 
-/// Um bit: cheio quando está ligado, só o contorno quando está desligado.
+/// A bit: filled when on, outline only when off.
 private struct BitCell: View {
     @Environment(\.textScale) private var scale
     let on: Bool
@@ -96,7 +96,7 @@ private extension UInt8 {
     func has(_ bit: Int) -> Bool { self >> bit & 1 == 1 }
 }
 
-/// O peso de cada bit; um clique liga ou desliga, e a soma acompanha.
+/// The weight of each bit; a click turns it on or off, and the sum follows.
 private struct ByteBitsFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -152,7 +152,7 @@ private struct ByteBitsFigure: View {
     }
 }
 
-/// Um byte que o aluno monta, a máscara embaixo dele e o resultado, coluna por coluna.
+/// A byte the learner builds, the mask below it and the result, column by column.
 private struct MasksFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -195,7 +195,7 @@ private struct MasksFigure: View {
             Divider().gridCellUnsizedAxes(.horizontal)
             row("=", "\(operation.result(byte))", accent) { bit in
                 let on = operation.result(byte) >> bit & 1 == 1
-                // O contorno forte é o de um bit que a conta mudou.
+                // The strong outline marks a bit the operation changed.
                 BitCell(on: on, tint: accent, side: side)
                     .overlay { if on != byte.has(bit) { RoundedRectangle(cornerRadius: Theme.chipRadius, style: .continuous).strokeBorder(Theme.warn, lineWidth: 2) } }
             }
@@ -226,7 +226,7 @@ private struct MasksFigure: View {
     }
 }
 
-/// Os bits do code point em cima e, embaixo, os mesmos bits nos bytes do arquivo.
+/// The code point's bits on top and, below, the same bits in the file's bytes.
 private struct TextBytesFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -238,7 +238,7 @@ private struct TextBytesFigure: View {
         VStack(spacing: 14) {
             FigurePicker(label: lang.t("Character", "Caractere"), selection: $index, options: EncodedCharacter.samples.enumerated().map { ($0, String($1.scalar)) })
             ZStack(alignment: .top) {
-                // A figura já nasce da altura do caractere de quatro bytes.
+                // The figure starts out at the height of the four-byte character.
                 drawing(EncodedCharacter.samples.last!).hidden().accessibilityHidden(true)
                 drawing(character)
             }
@@ -270,7 +270,7 @@ private struct TextBytesFigure: View {
                         FigureNote(role(i, of: character.bytes.count)).padding(.leading, 5)
                     }
                 }
-                // Os bytes que este caractere não gasta, para a figura ter sempre a altura de quatro.
+                // The bytes this character doesn't use, so the figure always has the height of four.
                 ForEach(character.bytes.count..<4, id: \.self) { _ in
                     RoundedRectangle(cornerRadius: 3, style: .continuous)
                         .strokeBorder(Theme.tertiary.opacity(0.3), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
@@ -282,7 +282,7 @@ private struct TextBytesFigure: View {
         .accessibilityLabel("\(character.scalar): code point \(character.scalar.value), " + character.bytes.map(ByteMath.hex).joined(separator: " "))
     }
 
-    /// O bit da casa `place`, contada da esquerda; sem cor, é do começo do byte.
+    /// The bit at position `place`, counted from the left; with no color, it belongs to the byte's prefix.
     private func bit(_ byte: UInt8, _ place: Int, _ tint: Color?) -> some View {
         let shape = RoundedRectangle(cornerRadius: 3, style: .continuous)
         return Text(byte.has(7 - place) ? "1" : "0")
@@ -299,8 +299,8 @@ private struct TextBytesFigure: View {
     }
 }
 
-/// A conta que serve para qualquer tamanho ao lado do operador de 32 bits, com um número que cabe e um
-/// que não cabe.
+/// The arithmetic that works for any size next to the 32-bit operator, with a number that fits and
+/// one that doesn't.
 private struct ArithmeticFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -353,7 +353,8 @@ private struct ArithmeticFigure: View {
     }
 }
 
-/// O mesmo número nas duas ordens; o byte leva o peso dele, e a cor forte é a do que vale mais.
+/// The same number in both orders; each byte carries its weight, and the strong color marks the
+/// most significant one.
 private struct ByteOrderFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -407,7 +408,7 @@ private struct ByteOrderFigure: View {
     }
 }
 
-/// Os 256 valores de um byte com sinal numa régua, e quatro números a caminho do arquivo.
+/// The 256 values of a signed byte on a ruler, and four numbers on their way to the file.
 private struct SignedFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.figureAccent) private var accent

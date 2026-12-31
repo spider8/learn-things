@@ -28,7 +28,7 @@ extension SYNFrame.Layer {
     }
 }
 
-/// O que cada campo do SYN é, quanto vale e para que serve.
+/// What each field of the SYN is, its value and what it is for.
 struct HeaderFieldStory {
     let short: String
     let name: String
@@ -120,7 +120,7 @@ private struct HeaderBytesFigure: View {
         }
     }
 
-    /// Linhas de 32 bits, como nas RFCs; os três campos do Ethernet cabem numa só.
+    /// 32-bit rows, as in the RFCs; the three Ethernet fields fit in a single one.
     private func rows(_ layer: SYNFrame.Layer) -> [[SYNFrame.Field]] {
         let fields = SYNFrame.fields.filter { $0.layer == layer }
         guard layer != .ethernet else { return [fields] }
@@ -149,7 +149,7 @@ private struct HeaderBytesFigure: View {
         .accessibilityAddTraits(lit ? .isSelected : [])
     }
 
-    /// O campo em hexadecimal; o MAC vai sem separador, para caber.
+    /// The field in hexadecimal; the MAC has no separator, so it fits.
     private func digits(_ field: SYNFrame.Field) -> String {
         let text = String(format: "%0\(field.bits / 4)llX", frame.value(field))
         guard field.bits == 32 || field.bits == 16 else { return text }
@@ -205,7 +205,7 @@ private struct OverheadFigure: View {
         .frame(maxWidth: 560 * s)
     }
 
-    /// O que passa pelo fio, em escala.
+    /// What goes over the wire, to scale.
     private func bar(_ cost: WireCost) -> some View {
         let parts: [(Int, Color)] = [
             (WireCost.preamble + WireCost.ethernet, LayerInk.ethernet), (WireCost.ip, LayerInk.ip), (WireCost.tcp, LayerInk.tcp),

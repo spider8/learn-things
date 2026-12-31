@@ -1,4 +1,4 @@
-/// A leitura que vem 3 s depois da escrita, na fotografia das quatro réplicas (`replicas_snapshot`).
+/// The read that comes 3 s after the write, in the snapshot of the four replicas (`replicas_snapshot`).
 package struct ReplicaChoice: Hashable, Sendable {
     package enum Replica: String, CaseIterable, Sendable {
         case a, b, c, d
@@ -10,7 +10,7 @@ package struct ReplicaChoice: Hashable, Sendable {
             case .d: "59/F0000000"
             }
         }
-        /// Há quanto tempo foi confirmada a última transação que ela reaplicou.
+        /// How long ago the last transaction it replayed was committed.
         package var millisecondsBehind: Int {
             switch self {
             case .a: 200

@@ -2,18 +2,18 @@ import Foundation
 import LearnCore
 import JavaScriptCore
 
-/// Os pedaços de JavaScript que o playground original rodava num Web Worker.
+/// The pieces of JavaScript the original playground ran in a Web Worker.
 public struct RuntimeSources: Sendable {
     public let shared: String
     public let runtime: String
     public let scanner: String
     public let harness: String
     public let sucrase: String
-    /// A biblioteca em TypeScript e as declarações de tipo, para leitura.
+    /// The library in TypeScript and the type declarations, for reading.
     public let scannerTypeScript: String
     public let declarations: String
 
-    /// O runtime é o mesmo nos dois idiomas; a biblioteca em TypeScript, com os comentários, é traduzida.
+    /// The runtime is the same in both languages; the TypeScript library, with its comments, is translated.
     public static func load(for language: AppLanguage) throws -> RuntimeSources {
         func read(_ dir: URL, _ name: String) throws -> String {
             try String(contentsOf: dir.appendingPathComponent(name), encoding: .utf8)
@@ -32,16 +32,16 @@ public struct RuntimeSources: Sendable {
     }
 }
 
-/// Erro que impede o código de rodar: sintaxe, ou o arquivo não compila.
+/// An error that keeps the code from running: syntax, or the file doesn't compile.
 public struct CompileError: Error, Hashable, Sendable {
     public let message: String
-    /// Linha no código do aluno, contando de 1.
+    /// Line in the learner's code, counting from 1.
     public let line: Int?
 }
 
-/// Por que uma execução falhou, no formato que o harness do playground produz.
+/// Why a run failed, in the format the playground's harness produces.
 public struct RunError: Decodable, Hashable, Sendable {
-    /// "parse" (ParseError), "runtime" (outra exceção) ou "fatal" (laço, recursão, tempo).
+    /// "parse" (ParseError), "runtime" (another exception) or "fatal" (loop, recursion, time).
     public let kind: String
     public let fatal: String?
     public let message: String
@@ -76,7 +76,7 @@ public struct RunError: Decodable, Hashable, Sendable {
 public struct TestOutcome: Hashable, Sendable {
     public let index: Int
     public let passed: Bool
-    /// value, rejected, accepted, pos, runtime, fatal ou parse.
+    /// value, rejected, accepted, pos, runtime, fatal or parse.
     public let why: String?
     public let error: RunError?
     public let got: String?
@@ -91,40 +91,40 @@ public enum SuiteEvent: Hashable, Sendable {
     case finished
 }
 
-/// Uma execução de `parse(input)` com o rastro das chamadas de cada regra.
+/// A run of `parse(input)` with the trace of each rule's calls.
 public struct TraceResult: Hashable, Sendable {
     public let ok: Bool
     public let milliseconds: Double
     public let logs: [String]
     public let ruleNames: [String]
-    /// Eventos no formato do runtime: [1, regra, início, args, linha] ao entrar,
-    /// [0, fim, valor?] ao sair e [2, fim, mensagem] ao sair com exceção.
+    /// Events in the runtime's format: [1, rule, start, args, line] on entry, [0, end, value?] on
+    /// exit and [2, end, message] on exit with an exception.
     public let events: [[JSONValue]]
     public let truncated: Bool
     public let got: String?
     public let error: RunError?
     public let compileError: CompileError?
-    /// Posições de erro que o próprio resultado aponta (exercício de recuperação).
+    /// Error positions the result itself points to (recovery exercise).
     public let marks: [Int]
 }
 
-/// Roda o código do aluno no JavaScriptCore, um teste de cada vez, com limite de tempo.
+/// Runs the learner's code in JavaScriptCore, one test at a time, with a time limit.
 ///
-/// Cada programa ganha um contexto novo, como o playground criava um Worker novo. Um laço
-/// infinito é interrompido pelo watchdog do JavaScriptCore; depois disso o contexto é
-/// descartado e os testes seguintes continuam num contexto novo.
+/// Each program gets a new context, as the playground created a new Worker. An infinite loop is
+/// interrupted by JavaScriptCore's watchdog; after that the context is discarded and the following
+/// tests continue in a new context.
 ///
-/// O watchdog depende de uma função privada do sistema. Por isso o Swift também conta o tempo:
-/// o JavaScript roda numa fila própria e, se não voltar no prazo mais uma folga, a rodada
-/// termina com "tempo esgotado" do mesmo jeito. Uma rodada nunca fica presa. Os dois prazos
-/// são tempo de CPU da thread do JavaScript, que é o que o watchdog mede.
+/// The watchdog depends on a private system function. So Swift also keeps time: the JavaScript runs
+/// on its own queue and, if it doesn't return within the deadline plus some slack, the run ends
+/// with "timed out" just the same. A run never gets stuck. Both deadlines are CPU time of the
+/// JavaScript thread, which is what the watchdog measures.
 public final class ExerciseRunner: @unchecked Sendable {
     public static let timeLimit: TimeInterval = 2.5
-    /// Quanto tempo de CPU o Swift espera além do prazo antes de desistir de um contexto que não
-    /// voltou.
+    /// How much CPU time Swift waits past the deadline before giving up on a context that didn't
+    /// return.
     static let grace: TimeInterval = 1
-    /// Depois de tantos testes com tempo esgotado, os que faltam não rodam: o mesmo laço
-    /// faria a rodada inteira custar 2,5 s por teste.
+    /// After this many timed-out tests, the remaining ones don't run: the same loop would make the
+    /// whole run cost 2.5 s per test.
     static let maxTimeouts = 3
 
     private let sources: RuntimeSources
@@ -137,7 +137,7 @@ public final class ExerciseRunner: @unchecked Sendable {
         self.init(sources: sources, language: language, usesWatchdog: true)
     }
 
-    /// Sem o watchdog, só o prazo do Swift interrompe a espera. Existe para os testes.
+    /// Without the watchdog, only Swift's deadline interrupts the wait. It exists for the tests.
     init(sources: RuntimeSources, language: AppLanguage, usesWatchdog: Bool) {
         self.sources = sources
         self.language = language
@@ -167,7 +167,7 @@ public final class ExerciseRunner: @unchecked Sendable {
         }
     }
 
-    /// Só a compilação (tirar os tipos e montar o programa), para mostrar erros de sintaxe.
+    /// Compilation only (stripping the types and building the program), to show syntax errors.
     public func check(code: String, exercise: Exercise) async -> CompileError? {
         await withCheckedContinuation { continuation in
             queue.async {
@@ -179,7 +179,7 @@ public final class ExerciseRunner: @unchecked Sendable {
         }
     }
 
-    // MARK: Compilação
+    // MARK: Compilation
 
     private struct Program {
         let source: String
@@ -198,7 +198,7 @@ public final class ExerciseRunner: @unchecked Sendable {
     }
 
     private func compile(code: String, exercise: Exercise) -> Result<Program, CompileError> {
-        // O JavaScriptCore só deixa de criar um contexto sem memória.
+        // JavaScriptCore only fails to create a context when out of memory.
         guard let ctx = compilerContext() else {
             return .failure(CompileError(message: language.t("JavaScriptCore could not start", "O JavaScriptCore não abriu"), line: nil))
         }
@@ -233,11 +233,11 @@ public final class ExerciseRunner: @unchecked Sendable {
         ))
     }
 
-    // MARK: Execução
+    // MARK: Execution
 
     private static let sourceURL = URL(string: "parser.js")!
 
-    /// O lugar do Worker: `self.postMessage` guarda as mensagens para o Swift ler.
+    /// Stands in for the Worker: `self.postMessage` stores the messages for Swift to read.
     private static let shim = """
     var self = this;
     self.location = { href: 'parser.js' };
@@ -262,17 +262,17 @@ public final class ExerciseRunner: @unchecked Sendable {
 
     private enum Reply {
         case messages([[String: Any]])
-        /// O watchdog interrompeu o JavaScript: o contexto morreu, mas a thread voltou.
+        /// The watchdog interrupted the JavaScript: the context died, but the thread came back.
         case interrupted
-        /// O JavaScript não voltou nem depois da folga. A thread dele continua presa.
+        /// The JavaScript didn't return even after the slack. Its thread is still stuck.
         case stuck
     }
 
-    /// Um contexto do JavaScriptCore e a fila onde tudo dele acontece.
+    /// A JavaScriptCore context and the queue where everything about it happens.
     ///
-    /// Nenhum `JSValue` deste contexto pode nascer em outra thread: ao ser liberado ele pede a
-    /// trava da máquina virtual, e se o JavaScript estiver preso num laço a thread que o libera
-    /// (a do runner, ao esvaziar o autorelease pool) fica presa junto.
+    /// No `JSValue` of this context may be born on another thread: when released it asks for the
+    /// virtual machine's lock, and if the JavaScript is stuck in a loop the thread releasing it
+    /// (the runner's, when draining the autorelease pool) gets stuck with it.
     private final class Sandbox: @unchecked Sendable {
         private let context: JSContext
         private let watchdog: Watchdog?
@@ -316,7 +316,7 @@ public final class ExerciseRunner: @unchecked Sendable {
             return CompileError(message: "\(name): \(JavaScriptErrors.engine(message, language: language))\(suffix)", line: line)
         }
 
-        /// Manda uma mensagem ao harness e espera a resposta até o prazo mais a folga.
+        /// Sends a message to the harness and waits for the reply up to the deadline plus the slack.
         func send(_ message: [String: Any], marksField: String?) -> Reply {
             guard let data = try? JSONSerialization.data(withJSONObject: message),
                   let json = String(data: data, encoding: .utf8)
@@ -328,10 +328,10 @@ public final class ExerciseRunner: @unchecked Sendable {
                 autoreleasepool { answer.set(call(json, marksField: marksField)) }
                 done.signal()
             }
-            // O watchdog corta depois de tanto tempo de CPU, não de relógio de parede: com a
-            // máquina carregada, 2,5 s de CPU levam bem mais que 2,5 s. Medida no relógio, a
-            // folga vencia antes do watchdog e um laço que ele ainda ia cortar virava "preso",
-            // pulando os testes seguintes. O teto no relógio só vale se a CPU não puder ser lida.
+            // The watchdog cuts off after that much CPU time, not wall-clock time: with the machine
+            // loaded, 2.5 s of CPU take well over 2.5 s. Measured on the clock, the slack ran out
+            // before the watchdog and a loop it was still going to cut became "stuck", skipping the
+            // following tests. The clock cap only applies if the CPU time can't be read.
             let budget = ExerciseRunner.timeLimit + ExerciseRunner.grace
             let ceiling = DispatchTime.now() + budget * 10
             while done.wait(timeout: .now() + .milliseconds(50)) == .timedOut {
@@ -343,7 +343,7 @@ public final class ExerciseRunner: @unchecked Sendable {
             return .messages(list)
         }
 
-        /// O texto que o harness devolveu, ou nil quando o watchdog interrompeu a execução.
+        /// The text the harness returned, or nil when the watchdog interrupted the run.
         private func call(_ json: String, marksField: String?) -> String? {
             watchdog?.arm(seconds: ExerciseRunner.timeLimit)
             defer { watchdog?.disarm() }
@@ -357,7 +357,7 @@ public final class ExerciseRunner: @unchecked Sendable {
         }
     }
 
-    /// A resposta do harness e a thread que a calcula, para medir o tempo de CPU dela.
+    /// The harness's reply and the thread that computes it, to measure its CPU time.
     private final class Answer: @unchecked Sendable {
         private let lock = NSLock()
         private var value: String?
@@ -366,7 +366,7 @@ public final class ExerciseRunner: @unchecked Sendable {
         var text: String? { lock.withLock { value } }
         func set(_ text: String?) { lock.withLock { value = text } }
 
-        /// Na thread do JavaScript, antes dele começar.
+        /// On the JavaScript thread, before it starts.
         func begin() {
             let thread = pthread_mach_thread_np(pthread_self())
             let cpu = Self.cpuSeconds(thread) ?? 0
@@ -376,7 +376,7 @@ public final class ExerciseRunner: @unchecked Sendable {
             }
         }
 
-        /// O tempo de CPU que o JavaScript gastou até agora; zero antes de começar.
+        /// The CPU time the JavaScript has spent so far; zero before it starts.
         var cpuUsed: TimeInterval {
             lock.withLock {
                 guard let thread, let now = Self.cpuSeconds(thread) else { return 0 }
@@ -443,8 +443,8 @@ public final class ExerciseRunner: @unchecked Sendable {
             fail(i, .timeout(language: language), milliseconds: Self.timeLimit * 1000)
             sandbox = nil
             timeouts += 1
-            // Preso, cada teste a mais deixaria outra thread girando; e três esgotados já
-            // dizem o que há para dizer.
+            // Once stuck, each further test would leave another thread spinning; and three timeouts
+            // already say what there is to say.
             var stuck = false
             if case .stuck = reply { stuck = true }
             if stuck || timeouts == Self.maxTimeouts {
@@ -482,7 +482,7 @@ public final class ExerciseRunner: @unchecked Sendable {
         )
     }
 
-    // MARK: Conversões
+    // MARK: Conversions
 
     private func outcome(_ m: [String: Any], index: Int) -> TestOutcome {
         TestOutcome(

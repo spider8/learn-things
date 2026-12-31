@@ -3,12 +3,12 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Doze clientes repartidos em lotes pelos bits do hash, e dois pedidos que chegam depois.
+/// Twelve customers split into batches by the hash bits, and two orders that arrive later.
 struct HashBatchesFigure: View {
     @Environment(\.appLanguage) private var lang
     @State private var setting = HashBatches.kB64
 
-    /// O pedido que tem de esperar: o primeiro cliente que não é do lote 0.
+    /// The order that has to wait: the first customer that isn't in batch 0.
     private var late: Int? { HashBatches.customers.first { setting.batch($0) != 0 } }
 
     var body: some View {
@@ -50,7 +50,7 @@ private struct BatchesStage: View {
     private var boxTop: CGFloat { 34 * k }
     private var memoryHeight: CGFloat { 50 * k }
     private var filesTop: CGFloat { boxTop + memoryHeight + 14 * k }
-    /// Na coluna estreita o pedido não cabe ao lado do nome do lote e ganha uma linha.
+    /// In the narrow column the order doesn't fit beside the batch name and gets a line of its own.
     private var narrow: Bool { width < 530 * k }
     private var fileHeight: CGFloat { (narrow ? 70 : 48) * k }
     private var columns: Int { min(4, max(1, setting.batches - 1)) }
@@ -92,7 +92,7 @@ private struct BatchesStage: View {
     }
 
     private func inMemory(_ customer: Int) -> Bool { setting.batch(customer) == current }
-    /// Terminado o lote 0, os clientes dele somem da memória.
+    /// Once batch 0 is done, its customers leave memory.
     private func faded(_ customer: Int) -> Bool { step >= 4 && setting.batch(customer) == 0 && current != 0 }
 
     private func position(_ customer: Int) -> CGPoint {
@@ -124,7 +124,7 @@ private struct BatchesStage: View {
             }
     }
 
-    /// Os 16 bits baixos do hash do cliente em foco, com o balde numa cor e o lote noutra.
+    /// The low 16 bits of the focused customer's hash, with the bucket in one color and the batch in another.
     private var bits: some View {
         let customer = step == 2 || late == nil ? 8 : late!
         let hash = UInt32(bitPattern: PostgresHash.int4(customer))

@@ -1,9 +1,9 @@
 import Foundation
 import LearnCore
 
-/// O resultado de uma rodada do Rust, do Go ou do Shell no formato que o Explicar manda ao modelo.
+/// The result of a Rust, Go, or Shell run in the format that Explain sends to the model.
 public extension ErrorReport {
-    /// Não compilou (ou o `bash -n` recusou): só os erros, sem os avisos.
+    /// It didn't compile (or `bash -n` refused it): only the errors, without the warnings.
     static func compile(_ diagnostics: [Diagnostic], exercise: Exercise, code: String, course: CourseID) -> ErrorReport {
         let errors = diagnostics.filter { $0.level == .error }
         let problems = (errors.isEmpty ? diagnostics : errors).map { d -> Problem in
@@ -16,8 +16,8 @@ public extension ErrorReport {
                            code: code, failure: .compile(problems))
     }
 
-    /// Um teste que falhou ou passou do tempo, com o que o painel mostra dele. `call` é a função
-    /// que ele chama ou a linha de comando do script, como o painel escreve.
+    /// A test that failed or timed out, with what the panel shows of it. `call` is the function it
+    /// calls or the script's command line, as the panel writes it.
     static func test(_ run: TestResult, call: String?, timeLimit: Int, exercise: Exercise, code: String, course: CourseID,
                      language lang: AppLanguage) -> ErrorReport {
         let t = lang.t

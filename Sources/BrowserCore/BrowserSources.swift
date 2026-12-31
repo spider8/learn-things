@@ -2,30 +2,30 @@ import Foundation
 import LearnCore
 import PieceCore
 
-/// Os fontes do navegador: o sucrase, as fontes de bolso, o núcleo que junta as peças, as peças de
-/// referência e o que os testes usam.
+/// The browser sources: sucrase, the pocket fonts, the kernel that joins the pieces, the reference
+/// pieces and what the tests use.
 public struct BrowserSources: Sendable {
     public let sucrase: String
-    /// A tabela das fontes de bolso, gerada do CoreText pelo `tools/browser/fonts.swift`.
+    /// The table of the pocket fonts, generated from CoreText by `tools/browser/fonts.swift`.
     public let fonts: String
-    /// Os tipos, a medida do texto e o `render`: o que liga as peças e não é peça do aluno.
+    /// The types, text measurement and `render`: what connects the pieces and is not a learner piece.
     public let kernel: String
-    /// As doze peças de referência, cortadas pelos marcadores `Checkpoint N`.
+    /// The twelve reference pieces, cut at the `Checkpoint N` markers.
     public let pieces: String
-    /// Páginas e o que o WebKit fez com cada uma, gravadas pelo `tools/browser/conform.swift --write`.
+    /// Pages and what WebKit did with each one, written by `tools/browser/conform.swift --write`.
     public let webkitCases: String
-    /// Os testes de tokenizador e de árvore do html5lib, filtrados pelo `tools/browser/suites.mjs`.
+    /// The html5lib tokenizer and tree tests, filtered by `tools/browser/suites.mjs`.
     public let html5lib: String
-    /// Os casos de URL do WPT, filtrados pelo mesmo `suites.mjs`.
+    /// The WPT URL cases, filtered by the same `suites.mjs`.
     public let urlCases: String
-    /// O que os testes das peças usam além das peças: o juiz que compara com o WebKit e as
-    /// conferências das suítes.
+    /// What the piece tests use besides the pieces: the judge that compares with WebKit and the
+    /// suite checks.
     public let testkit: String
-    /// A lista das peças que o aluno troca, em `__reference`.
+    /// The list of the pieces the learner swaps, in `__reference`.
     public let reference: String
-    /// O script da página do Navegador de bolso: os dois lados, os cliques e o estado do painel.
+    /// The script of the pocket Browser page: the two sides, the clicks and the panel state.
     public let page: String
-    /// O HTML e o CSS da página, com os lugares onde o script e o estilo entram.
+    /// The page's HTML and CSS, with the places where the script and the style go in.
     public let html: String
     public let css: String
     public let harness: String
@@ -51,10 +51,10 @@ public struct BrowserSources: Sendable {
         )
     }
 
-    /// `Resources/browser`: `js/`, `web/`, `site/` e uma pasta por idioma.
+    /// `Resources/browser`: `js/`, `web/`, `site/` and one folder per language.
     public static var resourceDirectory: URL { LearnResources.directory(for: .browser) }
 
-    /// As páginas do site de bolso num idioma, pelo nome do arquivo: o que o navegador abre em
+    /// The pages of the pocket site in one language, by file name: what the browser opens at
     /// `http://pocket.test/`.
     public static func site(from resources: URL, language: AppLanguage) throws -> [String: String] {
         let folder = resources.appendingPathComponent("site").appendingPathComponent(language.rawValue)
@@ -67,17 +67,17 @@ public struct BrowserSources: Sendable {
     }
 }
 
-/// As partes do curso, cada uma com `checkpoints/` e `readings/` em `<idioma>/<parte>/`. As peças
-/// de todas estão no mesmo `pieces.ts`, numeradas de 1 a 12. As partes entram aqui à medida que o
-/// curso as ganha.
+/// The parts of the course, each with `checkpoints/` and `readings/` in `<idioma>/<parte>/`. The
+/// pieces of all of them are in the same `pieces.ts`, numbered 1 to 12. Parts are added here as the
+/// course gains them.
 public enum BrowserPart: String, Sendable, CaseIterable {
-    /// Do texto à árvore: o tokenizador e a árvore.
+    /// From text to tree: the tokenizer and the tree.
     case markup
-    /// Do CSS ao estilo: o parser de CSS, os seletores e a cascata.
+    /// From CSS to style: the CSS parser, the selectors and the cascade.
     case style
-    /// Caixas e linhas: a árvore de caixas, os blocos, a quebra de linhas e o layout em linha.
+    /// Boxes and lines: the box tree, the blocks, line breaking and inline layout.
     case layout
-    /// Pixels e cliques: a lista de pintura, o teste de clique e a navegação.
+    /// Pixels and clicks: the display list, hit testing and navigation.
     case pixels
 
     func folder(_ name: String, in resources: URL, language: AppLanguage) -> URL {
@@ -102,7 +102,8 @@ public extension Reading {
     }
 }
 
-/// O que a busca global procura no curso: as leituras, uma seção por documento, e os checkpoints.
+/// What the global search looks for in the course: the readings, one section per document, and the
+/// checkpoints.
 public enum BrowserSearch {
     public static func documents(from resources: URL, language: AppLanguage) -> [SearchDocument] {
         BrowserPart.allCases.flatMap { part in
@@ -112,18 +113,18 @@ public enum BrowserSearch {
     }
 }
 
-/// O que a página do Navegador de bolso recebe: o HTML inteiro, com o script e o estilo dentro.
+/// What the pocket Browser page receives: the whole HTML, with the script and the style inside.
 public struct BrowserPage: Sendable, Hashable {
     public let html: String
-    /// Uma peça do aluno que não carregou: a página segue com a referência no lugar dela.
+    /// A learner piece that did not load: the page goes on with the reference in its place.
     public let refused: CompileError?
 }
 
-/// Roda os testes das peças e monta a página do Navegador de bolso. O motor inteiro mora nos
-/// fontes: as peças do aluno entram no lugar das de referência pelo nome, como nos outros cursos
-/// de peças. Na página ele roda no WebKit, ao lado do próprio WebKit.
+/// Runs the piece tests and builds the pocket Browser page. The whole engine lives in the sources:
+/// the learner's pieces replace the reference ones by name, as in the other piece courses. On the
+/// page it runs in WebKit, beside WebKit itself.
 public final class BrowserEngine: @unchecked Sendable {
-    /// Prazo para um arquivo do aluno carregar, sem contar os testes.
+    /// Deadline for a learner file to load, not counting the tests.
     private let loadLimit: TimeInterval = 5
 
     public let pieces: PieceRunner
@@ -152,8 +153,9 @@ public final class BrowserEngine: @unchecked Sendable {
                              harness: sources.harness)
     }
 
-    /// A página com as peças de referência e, no lugar delas, as do aluno em `mine`. `site` são as
-    /// páginas de `http://pocket.test/`, e `address` a que abre primeiro (nil para a inicial).
+    /// The page with the reference pieces and, in their place, the learner's ones in `mine`. `site`
+    /// holds the pages of `http://pocket.test/`, and `address` is the one that opens first (nil for
+    /// the home page).
     public func page(mine: [MinePiece], site: [String: String], address: String?, title: String,
                      language: AppLanguage) async -> Result<BrowserPage, EngineFailure> {
         await pieces.perform { self.build(mine: mine, site: site, address: address, title: title, language: language) }
@@ -163,7 +165,7 @@ public final class BrowserEngine: @unchecked Sendable {
                        language: AppLanguage) -> Result<BrowserPage, EngineFailure> {
         var scripts: [String] = []
         do {
-            // O testkit traz a foto do WebKit e o juiz que compara os dois lados.
+            // The testkit brings the WebKit snapshot and the judge that compares the two sides.
             for script in [fonts, kernel, piecesScript, testkit, reference] { scripts.append(try pieces.compiled(script)) }
         } catch let failure as EngineFailure {
             return .failure(failure)

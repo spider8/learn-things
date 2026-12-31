@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Cartões em colunas iguais, tantas quantas cabem com `minimum` cada uma, e os de uma linha com
-/// a altura do maior. Ao contrário do `LazyVGrid`, quem a usa pode perguntar a largura da coluna.
+/// Cards in equal columns, as many as fit with `minimum` each, and those in a row with the height
+/// of the tallest. Unlike `LazyVGrid`, whoever uses it can ask for the column width.
 public struct CardGrid: Layout {
     let minimum: CGFloat
     let limit: Int
@@ -22,7 +22,7 @@ public struct CardGrid: Layout {
         min(max(Int((width + spacing) / (minimum + spacing)), 1), limit)
     }
 
-    /// As linhas, com a altura de cada uma. Um cartão de `wholeRow` fecha a linha aberta e ocupa a dele.
+    /// The rows, with each one's height. A `wholeRow` card closes the open row and takes its own.
     private func rows(_ subviews: Subviews, width: CGFloat) -> [(cards: [LayoutSubview], width: CGFloat, height: CGFloat)] {
         let count = columns(in: width), column = columnWidth(in: width)
         var groups: [(cards: [LayoutSubview], width: CGFloat)] = []
@@ -63,6 +63,6 @@ public struct CardGrid: Layout {
 }
 
 extension View {
-    /// Numa `CardGrid`, o cartão ocupa a linha inteira.
+    /// In a `CardGrid`, the card takes the whole row.
     public func wholeCardRow() -> some View { layoutValue(key: CardGrid.WholeRow.self, value: true) }
 }

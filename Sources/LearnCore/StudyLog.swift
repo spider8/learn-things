@@ -1,8 +1,8 @@
 import Foundation
 import Observation
 
-/// Um dia do calendário local, gravado como `yyyy-MM-dd`. A revisão é decidida por dia: com um
-/// `Date` cru, um item mudava de dia quando o fuso mudava.
+/// A day of the local calendar, saved as `yyyy-MM-dd`. Review is decided by day: with a raw `Date`,
+/// an item changed days when the time zone changed.
 public struct StudyDay: Hashable, Comparable, Sendable, Codable, CustomStringConvertible {
     public let year: Int
     public let month: Int
@@ -19,14 +19,14 @@ public struct StudyDay: Hashable, Comparable, Sendable, Codable, CustomStringCon
         self.init(year: c.year!, month: c.month!, day: c.day!)
     }
 
-    /// A conta é feita em UTC, onde todo dia tem 24 horas.
+    /// The calculation is done in UTC, where every day has 24 hours.
     public func adding(days: Int) -> StudyDay {
         let utc = Self.utc
         let date = utc.date(from: DateComponents(year: year, month: month, day: day))!
         return StudyDay(utc.date(byAdding: .day, value: days, to: date)!, calendar: utc)
     }
 
-    /// Quantos dias faltam até `other` (negativo se já passou).
+    /// How many days are left until `other` (negative if it has passed).
     public func days(until other: StudyDay) -> Int {
         let utc = Self.utc
         let from = utc.date(from: DateComponents(year: year, month: month, day: day))!
@@ -63,7 +63,7 @@ public struct StudyDay: Hashable, Comparable, Sendable, Codable, CustomStringCon
     }
 }
 
-/// A ajuda que o aluno usou num item até o primeiro acerto.
+/// The help the learner used on an item until the first success.
 public enum StudyHelp: String, Codable, Sendable, Comparable {
     case none, hints, solution
 
@@ -78,31 +78,30 @@ public enum StudyHelp: String, Codable, Sendable, Comparable {
     public static func < (a: StudyHelp, b: StudyHelp) -> Bool { a.rank < b.rank }
 }
 
-/// O que o diário sabe de um item: quando foi resolvido, com quanta ajuda, quantas vezes o aluno
-/// errou e quando ele volta na revisão.
+/// What the journal knows about an item: when it was solved, with how much help, how many times the
+/// learner missed it and when it comes back in review.
 public struct StudyEntry: Codable, Equatable, Sendable {
     public var solved = false
-    /// `nil` num item que veio do progresso de antes do diário, que não tinha datas.
+    /// `nil` in an item that came from progress from before the journal, which had no dates.
     public var firstSolved: Date?
-    /// Veio do progresso de antes do diário.
+    /// Came from progress from before the journal.
     public var seeded = false
     public var help: StudyHelp = .none
-    /// Respostas erradas: uma previsão, uma pergunta, uma revisão.
+    /// Wrong answers: a prediction, a question, a review.
     public var missed = 0
-    /// Acertos seguidos na revisão. Dois tiram o item dos pontos fracos.
+    /// Consecutive successes in review. Two take the item off the weak spots.
     public var streak = 0
-    /// O degrau na escada de intervalos; `nil` enquanto o item não está na fila de revisão.
+    /// The rung on the interval ladder; `nil` while the item isn't in the review queue.
     public var step: Int?
     public var due: StudyDay?
     public var lastReviewed: StudyDay?
-    /// O dia em que um item do progresso de antes do diário entrou na revisão: a fila só
-    /// admite uns poucos desses por dia.
+    /// The day an item from progress from before the journal entered review: the queue only admits
+    /// a few of these per day.
     public var introduced: StudyDay?
 
     public init() {}
 
-    /// Resolvido com ajuda, ou respondido errado, e ainda não acertado duas vezes seguidas na
-    /// revisão.
+    /// Solved with help, or answered wrong, and not yet answered right twice in a row in review.
     public var isWeak: Bool {
         ((solved && help != .none) || missed > 0) && streak < 2
     }
@@ -122,34 +121,34 @@ public struct StudyEntry: Codable, Equatable, Sendable {
     }
 }
 
-/// O que um curso conta ao diário.
+/// What a course reports to the journal.
 public enum StudyEvent: Sendable {
-    /// O aluno abriu uma dica.
+    /// The learner opened a hint.
     case hint
-    /// O aluno abriu a solução.
+    /// The learner opened the solution.
     case solution
-    /// Os testes passaram, a previsão ou a pergunta acertou. Repetir não muda nada.
+    /// The tests passed, or the prediction or question was right. Repeating changes nothing.
     case solved
-    /// A previsão ou a pergunta errou.
+    /// The prediction or question was wrong.
     case missed
 }
 
 @MainActor
 public protocol StudyRecorder: AnyObject {
     func record(_ event: StudyEvent, item: String, course: CourseID)
-    /// Um capítulo ou uma leitura foi lido até o fim: conta como estudo no histórico. `route` é a
-    /// rota da tela, como em `-route` ("chapter:c20").
+    /// A chapter or a reading was read to the end: it counts as study in the history. `route` is
+    /// the screen's route, as in `-route` ("chapter:c20").
     func recordRead(route: String, course: CourseID)
-    /// O progresso do curso foi zerado e já está gravado no disco.
+    /// The course progress was reset and is already saved to disk.
     func courseWasReset(_ course: CourseID)
 }
 
-/// O diário visto de dentro de um curso: o curso conta o que aconteceu num item seu, sem saber
-/// onde nem como isso é guardado.
+/// The journal seen from inside a course: the course reports what happened to an item of its own,
+/// without knowing where or how that is kept.
 @MainActor
 public struct CourseStudy {
     public let course: CourseID
-    /// Onde a leitura de cada capítulo ficou.
+    /// Where each chapter's reading stopped.
     public let readingPlaces = ReadingPlaces()
     private let recorder: (any StudyRecorder)?
 
@@ -158,7 +157,7 @@ public struct CourseStudy {
         self.recorder = recorder
     }
 
-    /// Um curso que não conta nada a ninguém.
+    /// A course that tells nobody anything.
     public static func none(_ course: CourseID) -> CourseStudy {
         CourseStudy(course: course, recorder: nil)
     }
@@ -167,30 +166,30 @@ public struct CourseStudy {
         recorder?.record(event, item: item, course: course)
     }
 
-    /// Chame quando o curso marca um capítulo ou uma leitura como lido, com a rota da tela.
+    /// Call when the course marks a chapter or a reading as read, with the screen's route.
     public func read(_ route: String) {
         recorder?.recordRead(route: route, course: course)
     }
 
-    /// Chame depois de gravar no disco o progresso zerado.
+    /// Call after writing the reset progress to disk.
     public func progressWasReset() {
         readingPlaces.forget()
         recorder?.courseWasReset(course)
     }
 }
 
-/// O diário de estudo dos cursos, num arquivo só para os dois idiomas (os ids são os
-/// mesmos): `Application Support/LearnThings/study-log.json`. O progresso de cada curso continua
-/// dele; aqui ficam as datas, a ajuda usada e a agenda da revisão.
+/// The courses' study journal, in a single file for both languages (the ids are the same):
+/// `Application Support/LearnThings/study-log.json`. Each course's progress is still its own; here
+/// are the dates, the help used and the review schedule.
 @MainActor
 @Observable
 public final class StudyLog: StudyRecorder {
-    /// O que cada curso já tinha no progresso, lido do disco. Roda fora da thread principal.
+    /// What each course already had in its progress, read from disk. Runs off the main thread.
     public typealias Seeder = @Sendable () -> [StudySeed]
 
     struct State: Codable {
         var entries: [String: StudyEntry] = [:]
-        /// Quando o progresso de antes do diário foi lido. Só uma vez.
+        /// When the progress from before the journal was read. Only once.
         var seededAt: Date?
 
         init() {}
@@ -208,7 +207,7 @@ public final class StudyLog: StudyRecorder {
     @ObservationIgnored private let seeders: [CourseID: Seeder]
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let calendar: Calendar
-    /// O que acontece em cada dia, para a sequência e a página Histórico.
+    /// What happens on each day, for the streak and the History page.
     public let history: StudyHistory?
 
     public init(url: URL, seeders: [CourseID: Seeder] = [:], history: StudyHistory? = nil, now: @escaping () -> Date = Date.init, calendar: Calendar = .current) {
@@ -248,8 +247,8 @@ public final class StudyLog: StudyRecorder {
             if entry.step == nil { enqueue(&entry) }
             history?.record(.solved, key: key)
         case .missed:
-            // Uma previsão ou uma pergunta errada entra na fila mesmo sem estar resolvida: é
-            // justamente o que precisa voltar.
+            // A missed prediction or question goes into the queue even without being solved: it is
+            // exactly what needs to come back.
             entry.missed += 1
             entry.streak = 0
             enqueue(&entry)
@@ -260,7 +259,7 @@ public final class StudyLog: StudyRecorder {
         save()
     }
 
-    /// Uma revisão feita hoje: o item sobe ou volta na escada (`StudySchedule.apply`).
+    /// A review done today: the item goes up or back on the ladder (`StudySchedule.apply`).
     public func review(_ ref: ReviewRef, _ outcome: ReviewOutcome) {
         let key = Self.key(ref.course, ref.id)
         let entry = StudySchedule.apply(outcome, to: entries[key] ?? StudyEntry(), on: today)
@@ -277,7 +276,7 @@ public final class StudyLog: StudyRecorder {
         let prefix = course.rawValue + "/"
         entries = entries.filter { !$0.key.hasPrefix(prefix) }
         save()
-        // O outro idioma pode ter ficado com o que tinha: ele volta como progresso antigo.
+        // The other language may still have what it had: it comes back as old progress.
         guard let seeder = seeders[course] else { return }
         Task {
             let seeds = await Self.run([course: seeder])
@@ -285,7 +284,7 @@ public final class StudyLog: StudyRecorder {
         }
     }
 
-    /// Lê, uma vez, o progresso que os cursos já tinham antes do diário.
+    /// Reads, once, the progress the courses already had before the journal.
     public func seedIfNeeded() async {
         guard seededAt == nil else { return }
         let seeds = await Self.run(seeders)
@@ -294,8 +293,8 @@ public final class StudyLog: StudyRecorder {
         save()
     }
 
-    /// O que veio do progresso entra junto com o que o diário já tem: o que um curso contou
-    /// enquanto a leitura corria não se perde.
+    /// What came from progress goes in alongside what the journal already has: what a course
+    /// reported while the read was running isn't lost.
     func merge(_ seeds: [StudySeed], into course: CourseID) {
         var changed = false
         for seed in seeds {
@@ -319,7 +318,7 @@ public final class StudyLog: StudyRecorder {
         history?.flush()
     }
 
-    /// Um item entra (ou volta) no primeiro degrau: amanhã.
+    /// An item enters (or goes back to) the first rung: tomorrow.
     private func enqueue(_ entry: inout StudyEntry) {
         entry.step = 0
         entry.due = today.adding(days: 1)

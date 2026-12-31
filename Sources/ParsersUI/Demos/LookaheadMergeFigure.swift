@@ -3,8 +3,8 @@ import LearnUI
 import ParsersCore
 import SwiftUI
 
-/// O mesmo estado visto por LR(0), SLR, LR(1) e LALR: em que tokens cada um reduz. Na gramática em que a fusão
-/// estraga, os dois estados do LR(1) são cartões que o aluno junta.
+/// The same state as seen by LR(0), SLR, LR(1) and LALR: on which tokens each one reduces. In the
+/// grammar where merging breaks things, the two LR(1) states are cards that the learner joins.
 struct LookaheadMergeFigure: View {
     enum Example: CaseIterable { case pointer, merge, expression }
 
@@ -142,11 +142,11 @@ struct LookaheadMergeFigure: View {
     }
 }
 
-/// Uma gramática nas quatro tabelas, e os caminhos que levam ao estado comparado.
+/// A grammar in the four tables, and the paths that lead to the compared state.
 private struct Study {
     let tables: [LRMethod: LRTable]
     let prefixes: [[String]]
-    /// Os tokens que interessam; nos outros, só o LR(0) faz alguma coisa.
+    /// The tokens that matter; on the others, only LR(0) does anything.
     let columns: [String]
 
     init(_ grammar: ContextFreeGrammar, prefixes: [[String]], columns: [String]) {
@@ -161,7 +161,7 @@ private struct Study {
         .expression: Study(.expression, prefixes: [["T"], ["(", "T"]], columns: ["+", "*", ")", "$"]),
     ]
 
-    /// Os estados a que os caminhos levam neste método; dois caminhos para o mesmo estado são uma linha só.
+    /// The states the paths lead to in this method; two paths to the same state are a single line.
     func rows(_ method: LRMethod) -> [(state: Int, after: [[String]])] {
         var rows: [(state: Int, after: [[String]])] = []
         for prefix in prefixes {
@@ -176,8 +176,8 @@ private struct Study {
     }
 }
 
-/// O autômato LR(1) da gramática que o LALR estraga. Arrastar um dos dois cartões até o outro faz a fusão, e as
-/// arestas vão junto.
+/// The LR(1) automaton of the grammar that LALR breaks. Dragging one of the two cards onto the
+/// other merges them, and the edges go along.
 private struct MergeGraph: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -242,7 +242,7 @@ private struct MergeGraph: View {
     }
 }
 
-/// Um estado com o lookahead de cada item ao lado.
+/// A state with each item's lookahead beside it.
 private struct LookaheadCard: View {
     let table: LRTable
     let state: Int

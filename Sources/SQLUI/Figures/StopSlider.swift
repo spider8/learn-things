@@ -1,7 +1,7 @@
 import LearnUI
 import SwiftUI
 
-/// Uma régua que só para nos valores medidos, com o nome e o valor escritos acima dela.
+/// A slider that only stops at measured values, with the name and value written above it.
 struct StopSlider: View {
     @Environment(\.textScale) private var scale
     let name: String
@@ -26,8 +26,9 @@ struct StopSlider: View {
 }
 
 extension View {
-    /// O valor de um `Slider` é a posição, "3" em vez de "10.000 clientes", e o texto só vai na descrição, que nem todo
-    /// leitor usa. No lugar dele fica um controle de mais e menos, que tem o texto como valor.
+    /// A `Slider`'s value is the position, "3" instead of "10.000 clientes", and the text only goes
+    /// into the description, which not every reader uses. In its place there's a plus and minus
+    /// control, which has the text as its value.
     func spoken(_ name: String, _ value: String, move: @escaping (_ up: Bool) -> Void) -> some View {
         accessibilityRepresentation {
             Stepper(name) { move(true) } onDecrement: { move(false) }

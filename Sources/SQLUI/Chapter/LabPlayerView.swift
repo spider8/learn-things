@@ -3,7 +3,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Reproduz uma gravação de laboratório (duas ou três sessões no mesmo banco).
+/// Plays back a lab recording (two or three sessions on the same database).
 struct LabPlayerView: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -12,7 +12,7 @@ struct LabPlayerView: View {
     let title: String
     let recording: LabRecording?
 
-    /// Quantos passos já rodaram: 0 é antes do primeiro, `steps.count` é o fim.
+    /// How many steps have run: 0 is before the first, `steps.count` is the end.
     @State private var position = 0
     @State private var playing = false
     @State private var width: CGFloat = 0
@@ -162,7 +162,7 @@ struct LabPlayerView: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
         .background(Theme.fill, in: .capsule)
-        // A linha do tempo passa por baixo quando a barra gruda no alto.
+        // The timeline goes underneath when the bar sticks to the top.
         .background(Theme.fill, in: .capsule)
         .background(Color(nsColor: .windowBackgroundColor), in: .capsule)
         .overlay(Capsule().strokeBorder(Theme.hairline))
@@ -170,7 +170,7 @@ struct LabPlayerView: View {
 
     private func markID(_ step: Int) -> String { "\(id)/t\(step + 1)" }
 
-    /// O alvo da rolagem: o passo, com o que a barra cobre em cima e uma folga embaixo.
+    /// The scroll target: the step, with what the bar covers on top and some room below.
     private func mark(_ step: Int) -> some View {
         Color.clear
             .id(markID(step))
@@ -179,14 +179,14 @@ struct LabPlayerView: View {
             .accessibilityHidden(true)
     }
 
-    /// A linha do tempo cresce para baixo: sem isto, do sexto passo em diante o comando novo nascia fora da tela.
+    /// The timeline grows downward: without this, from the sixth step on the new command was born off screen.
     private func show(step: Int, from old: Int) {
         guard let pageScroll else { return }
         Task { @MainActor in
-            // Voltando muito, o cartão encolhe tanto que sai da vista, e a pilha preguiçosa desfaz os passos: o
-            // cartão, que é uma linha dela, sempre se acha.
+            // Going back a lot, the card shrinks so much that it leaves the view, and the lazy
+            // stack discards the steps: the card, which is one of its rows, can always be found.
             if step < old - 1 { pageScroll.open(id) }
-            try? await Task.sleep(for: .milliseconds(50)) // o passo ainda não tem a altura nova
+            try? await Task.sleep(for: .milliseconds(50)) // the step doesn't have its new height yet
             pageScroll.reveal(markID(step))
         }
     }
@@ -198,7 +198,8 @@ struct LabPlayerView: View {
 }
 
 private extension View {
-    /// Fica no lugar até a página rolar por cima, e daí em diante no alto da vista, sem sair do fim de `space`.
+    /// Stays in place until the page scrolls past it, and from then on at the top of the view,
+    /// without leaving the end of `space`.
     func staysInView(within space: String) -> some View {
         visualEffect { content, geometry in
             let top = geometry.bounds(of: .scrollView)?.minY ?? 0
@@ -212,8 +213,8 @@ enum LabTimeline {
     static let space = "lab"
     static let badgeWidth: CGFloat = 34
     static let gap: CGFloat = 10
-    /// A coluna de uma sessão quando há lugar, e a menor em que o SQL ainda se lê; abaixo dela os
-    /// passos vão um embaixo do outro.
+    /// A session's column when there's room, and the narrowest where the SQL is still readable;
+    /// below it the steps go one under another.
     static let column: CGFloat = 460
     static let narrowest: CGFloat = 230
 
@@ -221,7 +222,7 @@ enum LabTimeline {
         LabelText(lang.t("Session \(session)", "Sessão \(session)"), color: color(of: session))
     }
 
-    /// As cores das sessões: A azul, B lilás, C verde-água. As gravações vão até a C; as figuras, até a E.
+    /// Session colors: A blue, B lilac, C sea green. Recordings go up to C; figures, up to E.
     static func color(of session: String) -> Color {
         switch session {
         case "A": TokenPalette.identifier

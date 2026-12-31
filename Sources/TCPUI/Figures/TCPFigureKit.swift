@@ -3,10 +3,10 @@ import LearnUI
 import SwiftUI
 import TCPCore
 
-// O que mais de uma figura do curso usa: o controle deslizante, a pergunta de antes, a legenda
-// de cores e a fita do fluxo de bytes.
+// What more than one of the course's figures uses: the slider, the question asked beforehand, the
+// color legend and the byte stream tape.
 
-/// Um controle com o nome e o valor dele. O `step:` do `Slider` desenharia uma marca por passo.
+/// A control with its name and value. The `Slider`'s `step:` would draw a tick per step.
 struct FigureDial: View {
     @Environment(\.textScale) private var scale
     let label: String
@@ -37,7 +37,7 @@ struct FigureDial: View {
     }
 }
 
-/// Uma pergunta para responder antes de mexer na figura. Não vale nota: a resposta sai com o porquê.
+/// A question to answer before playing with the figure. It isn't graded: the answer comes with the reason.
 struct FigureGuess: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.accessibilityReduceMotion) private var still
@@ -80,7 +80,7 @@ struct FigureGuess: View {
     }
 }
 
-/// O que cada cor quer dizer.
+/// What each color means.
 struct FigureLegend: View {
     struct Entry: Identifiable {
         let id: String
@@ -109,7 +109,7 @@ struct FigureLegend: View {
     }
 }
 
-/// O fundo de um bloco: cheio, ou só o contorno tracejado do que ainda não foi mandado.
+/// A block's background: filled, or just the dashed outline of what hasn't been sent yet.
 struct Swatch: View {
     let tint: Color
     var hollow = false
@@ -122,7 +122,7 @@ struct Swatch: View {
     }
 }
 
-/// O fluxo de bytes em blocos de um segmento, com a janela por cima.
+/// The byte stream in blocks of one segment, with the window on top.
 struct StreamTape: View {
     enum Role: CaseIterable {
         case confirmed, flying, ready, outside
@@ -152,9 +152,9 @@ struct StreamTape: View {
     @Environment(\.textScale) private var scale
     let bytes: Int
     let moment: Exchange.Moment
-    /// Mostra a moldura da janela e os marcadores UNA e NXT.
+    /// Shows the window frame and the UNA and NXT markers.
     var framed = true
-    /// Os blocos que se pode perder, e os que já vão se perder.
+    /// The blocks that can be lost, and those already set to be lost.
     var losable: Set<Int> = []
     var lost: Set<Int> = []
     var tap: (Int) -> Void = { _ in }
@@ -233,12 +233,12 @@ struct StreamTape: View {
     }
 }
 
-/// Um botão desligado não desbota: o bloco que não se pode perder continua com a cor do estado dele.
+/// A disabled button doesn't fade: a block that can't be lost keeps its state color.
 private struct BareButton: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View { configuration.label.opacity(configuration.isPressed ? 0.6 : 1) }
 }
 
-/// Leituras lado a lado, em colunas iguais: um valor que cresce não empurra o desenho.
+/// Readouts side by side, in equal columns: a value that grows doesn't push the drawing.
 struct FigureReadout: View {
     struct Entry: Identifiable {
         let id: String

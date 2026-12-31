@@ -3,8 +3,8 @@ import LearnUI
 import ParsersCore
 import SwiftUI
 
-/// O conflito shift/reduce de `E → E + E | E * E | num`: primeiro o aluno decide, depois as declarações de
-/// precedência decidem por ele.
+/// The shift/reduce conflict of `E → E + E | E * E | num`: first the learner decides, then the
+/// precedence declarations decide for them.
 struct ConflictLabFigure: View {
     enum Mode { case you, declared }
 
@@ -34,7 +34,7 @@ struct ConflictLabFigure: View {
     }
 }
 
-// MARK: À mão
+// MARK: By hand
 
 private struct ConflictByHand: View {
     @Environment(CourseModel.self) private var app
@@ -97,7 +97,7 @@ private struct ConflictByHand: View {
             Button(title) { choice = taken ? nil : mine }
                 .buttonStyle(ChipStyle(selected: taken))
                 .accessibilityAddTraits(taken ? .isSelected : [])
-            // Antes da escolha, o que já está na pilha; depois, a árvore inteira, no mesmo lugar.
+            // Before the choice, what's already on the stack; after it, the whole tree, in the same place.
             TreeView(roots: taken ? [tree] : waiting.stack.compactMap(\.tree), name: title, reserving: TreeView.size(of: [[tree], waiting.stack.compactMap(\.tree)]))
             Text(taken ? "\(tree.arithmeticText()) = \(tree.arithmeticValue ?? 0)" : " ")
                 .font(Theme.scaled(14, scale: scale, maxFactor: 1.4, weight: .semibold, design: .monospaced))
@@ -127,7 +127,7 @@ private struct ConflictByHand: View {
     }
 }
 
-/// Os sete estados da gramática ambígua. Os dois em que cabem duas ações são o fim de cada operação.
+/// The seven states of the ambiguous grammar. The two where two actions fit are the end of each operation.
 private struct AmbiguousAutomaton: View {
     @Environment(\.textScale) private var scale
     let table: LRTable
@@ -162,7 +162,7 @@ private struct AmbiguousAutomaton: View {
     }
 }
 
-// MARK: Com declarações
+// MARK: With declarations
 
 private struct ConflictByDeclaration: View {
     @Environment(CourseModel.self) private var app
@@ -277,7 +277,7 @@ private struct ConflictByDeclaration: View {
         .scrollingTable()
     }
 
-    /// A árvore que sai com estas declarações: a célula sem decisão empilha, como o yacc faz.
+    /// The tree that comes out with these declarations: the undecided cell shifts, as yacc does.
     @ViewBuilder
     private func result(_ declared: Precedence) -> some View {
         let tokens = arithmeticTokens(source)
@@ -320,7 +320,7 @@ private struct ConflictByDeclaration: View {
         [[], [Precedence.Level(.left, ["+"])], [.init(.left, ["+"]), .init(.left, ["*"])], [.init(.nonassoc, ["+", "*"])]].map { sentence(conflict, Precedence($0)) }
     }
 
-    /// A comparação que o yacc faz na célula escolhida.
+    /// The comparison yacc makes in the chosen cell.
     private func sentence(_ conflict: LRTable.Conflict, _ declared: Precedence) -> String {
         let rule = rule(conflict), own = Precedence.lastTerminal(of: rule, in: grammar)!, token = conflict.token
         let start = app.t("On the stack, <code>\(rule.rhsText)</code>; next comes <code>\(token)</code>. ", "Na pilha, <code>\(rule.rhsText)</code>; vem <code>\(token)</code>. ")

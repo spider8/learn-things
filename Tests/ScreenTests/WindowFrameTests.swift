@@ -5,7 +5,7 @@ import TestWindows
 import Testing
 @testable import LearnUI
 
-/// A janela do app com os botões que o `RootView` põe nela, fora da tela.
+/// The app window with the buttons `RootView` puts in it, off screen.
 @MainActor final class WindowStage {
     @Observable final class Shown {
         var host: (any CourseHost)?
@@ -34,7 +34,7 @@ import Testing
             .defaultAppStorage(settings)
             .environment(\.appLanguage, language)
             .environment(\.accessibilityEnabled, true)
-            // Fora da vista, uma rolagem animada não anda.
+            // Out of sight, an animated scroll doesn't move.
             .environment(\._accessibilityReduceMotion, true)
         }
     }
@@ -46,12 +46,14 @@ import Testing
     private let suite = NSTemporaryDirectory() + "janela-\(UUID().uuidString)"
     private var hosts: [CourseID: any CourseHost] = [:]
     private var observer: CFRunLoopObserver?
-    /// Chamada a cada quadro, depois da entrega do Core Animation, que é na volta 2.000.000 do mesmo aviso.
+    /// Called on every frame, after Core Animation's commit, which is at order 2,000,000 of the
+    /// same notification.
     var onFrame: (() -> Void)?
 
-    /// `like`: outra janela, de quem esta lê os ajustes, como o app reaberto.
+    /// `like`: another window, whose settings this one reads, like the app reopened.
     init(_ width: CGFloat, _ height: CGFloat, panel: Bool = true, language: AppLanguage = .pt, like other: WindowStage? = nil) {
-        // Sem alguém lendo a tela, o SwiftUI não monta a árvore de acessibilidade, por onde os testes acham a divisória.
+        // Without someone reading the screen, SwiftUI doesn't build the accessibility tree, which
+        // is how the tests find the divider.
         _ = NSApplication.shared.perform(NSSelectorFromString("accessibilitySetValue:forAttribute:"), with: true as NSNumber, with: "AXEnhancedUserInterface")
         self.language = language
         settings = other?.settings ?? UserDefaults(suiteName: suite)!
@@ -59,7 +61,8 @@ import Testing
         let size = NSSize(width: width, height: height)
         window = OffscreenWindow(size, styleMask: [.titled, .resizable, .fullSizeContentView])
         window.toolbarStyle = .unified
-        // Como no app: com o título à vista, a barra guarda um lugar para ele e os botões caem antes.
+        // As in the app: with the title showing, the toolbar saves room for it and the buttons drop
+        // out sooner.
         window.titleVisibility = .hidden
         let view = NSHostingView(rootView: Root(shown: shown, settings: settings, language: language))
         view.sceneBridgingOptions = [.toolbars, .title]
@@ -78,7 +81,7 @@ import Testing
         window.close()
     }
 
-    /// O curso, aberto uma vez só, como o app faz.
+    /// The course, opened only once, as the app does.
     func host(_ entry: CourseEntry) -> any CourseHost {
         if let host = hosts[entry.id] { return host }
         var launch = LaunchOptions(defaults: UserDefaults())
@@ -95,7 +98,7 @@ import Testing
         return host
     }
 
-    /// Todos os cursos, a tela sem painel.
+    /// All courses, the screen without a panel.
     func showHome() { shown.host = nil }
 
     func settle(_ milliseconds: Int = 400) async throws {
@@ -110,22 +113,22 @@ import Testing
         return ((view as? T).map { [$0] } ?? []) + view.subviews.flatMap { all(type, in: $0) }
     }
 
-    /// O split view da moldura: a barra lateral, a tela e o painel.
+    /// The frame's split view: the sidebar, the screen and the panel.
     var columns: [NSSplitViewController] {
         all(NSSplitView.self).compactMap { $0.delegate as? NSSplitViewController }
     }
 
-    /// Fora da tela a barra lateral abre na largura mínima, e não na de fábrica.
+    /// Off screen the sidebar opens at its minimum width, not at the default one.
     func setSidebar(_ width: CGFloat) {
         columns.first { $0.splitViewItems.contains { $0.behavior == .sidebar } }?.splitView.setPosition(width, ofDividerAt: 0)
     }
 
     var panel: NSSplitViewItem? { columns.flatMap(\.splitViewItems).first { $0.behavior == .inspector } }
 
-    /// A lista de capítulos e exercícios da barra lateral.
+    /// The sidebar's list of chapters and exercises.
     var list: NSOutlineView? { all(NSOutlineView.self).max { $0.numberOfRows < $1.numberOfRows } }
 
-    /// O que está escrito nas linhas da lista que se veem inteiras.
+    /// What is written on the list rows that are fully visible.
     var listed: [String] {
         guard let list, let clip = list.enclosingScrollView?.contentView else { return [] }
         let shown = clip.bounds.insetBy(dx: 0, dy: clip.contentInsets.top / 2).offsetBy(dx: 0, dy: clip.contentInsets.top / 2)
@@ -137,15 +140,15 @@ import Testing
             .compactMap { list.rowView(atRow: $0, makeIfNecessary: false).flatMap(label) }
     }
 
-    /// Os botões e o caminho que a barra mandou para o menu de sobra (»).
+    /// The buttons and the path the toolbar sent to the overflow menu (»).
     var overflow: [String] {
         guard let bar = window.toolbar else { return ["sem barra"] }
         let visible = bar.visibleItems ?? []
         return bar.items.filter { item in item.view != nil && !visible.contains { $0 === item } }.map { $0.label.isEmpty ? "o caminho" : $0.label }
     }
 
-    /// A divisória entre o editor e os resultados, pelo rótulo que o VoiceOver lê. Fora da vista o SwiftUI não segue o
-    /// mouse, e os testes a movem pela ação de acessibilidade.
+    /// The divider between the editor and the results, by the label VoiceOver reads. Out of sight
+    /// SwiftUI doesn't follow the mouse, and the tests move it through the accessibility action.
     var divider: AnyObject? {
         func find(_ node: Any) -> AnyObject? {
             let node = node as AnyObject
@@ -155,10 +158,10 @@ import Testing
         return window.contentView.flatMap(find)
     }
 
-    /// Quanto do comprimento o editor ocupa, como o VoiceOver diz: "55%".
+    /// How much of the length the editor takes up, as VoiceOver says it: "55%".
     var dividerPlace: String? { divider.map { ChapterWalk.text($0, "accessibilityValueDescription") } }
 
-    /// O menu que o botão direito abre ali, subindo da vista clicada como o AppKit sobe.
+    /// The menu the right button opens there, going up from the clicked view as AppKit does.
     func menu(at point: NSPoint) -> NSMenu? {
         let event = NSEvent.mouseEvent(with: .rightMouseDown, location: point, modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber,
                                        context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
@@ -172,12 +175,13 @@ import Testing
 }
 
 extension PlaceTests {
-    /// O que é da janela, e por isso tem de valer nos dez cursos. Dentro da `PlaceTests`, para as duas não correrem ao
-    /// mesmo tempo: o `ReadingPlace.Open` é um só no processo, e uma lia o sumário da tela que a outra abriu.
+    /// What belongs to the window, and therefore has to hold in all ten courses. Inside
+    /// `PlaceTests`, so the two don't run at the same time: there is only one `ReadingPlace.Open`
+    /// in the process, and one would read the outline of the screen the other opened.
     @Suite(.serialized) @MainActor struct WindowFrameTests {
         static let courses = ScreenTests.courses.filter { ScreenTests.ids.contains($0.id.rawValue) }
 
-        /// Só em Parsers o botão direito no contador abria o menu.
+        /// Only in Parsers did a right click on the counter open the menu.
         @Test(.timeLimit(.minutes(2)), arguments: AppLanguage.allCases)
         func theProgressCounterResetsFromItsMenu(_ language: AppLanguage) async throws {
             let stage = WindowStage(1240, 800, language: language)
@@ -185,21 +189,22 @@ extension PlaceTests {
             for entry in Self.courses {
                 stage.show(entry)
                 try await stage.settle()
-                // O título, a barra e a margem do contador.
+                // The title, the toolbar and the counter's margin.
                 for y in [14.0, 20, 34] {
                     #expect(stage.menu(at: NSPoint(x: 120, y: y))?.items.map(\.title) == [language.t("Reset Progress…", "Zerar o progresso…")], "\(entry.id.rawValue) em \(y)")
                 }
             }
         }
 
-        /// A 1160 com o painel, Restaurar, Mostrar a solução e Abrir no Rascunho iam para o » conforme o título do exercício.
+        /// At 1160 with the panel, Restore, Show Solution and Open in Playground went to »
+        /// depending on the exercise title.
         @Test(.timeLimit(.minutes(5)), arguments: AppLanguage.allCases)
         func theTitleYieldsBeforeTheButtons(_ language: AppLanguage) async throws {
             for (width, panel, sidebar) in [(1160.0, true, Theme.sidebarIdeal), (1160, false, Theme.sidebarIdeal), (800, false, Theme.sidebarMin)] {
                 let stage = WindowStage(width, 760, panel: panel, language: language)
                 defer { stage.close() }
                 for entry in Self.courses {
-                    // De cada tipo de tela, a de título mais comprido.
+                    // Of each kind of screen, the one with the longest title.
                     let kinds = Dictionary(grouping: entry.places(language)) { $0.route.prefix { $0 != ":" } }
                     for place in kinds.values.compactMap({ $0.max { $0.title.count < $1.title.count } }).sorted(by: { $0.route < $1.route }) {
                         stage.show(entry, place.route)
@@ -213,7 +218,8 @@ extension PlaceTests {
             }
         }
 
-        /// A divisória entre o editor e os resultados voltava ao lugar a cada exercício e a cada curso.
+        /// The divider between the editor and the results went back to its place at every exercise
+        /// and every course.
         @Test(.timeLimit(.minutes(3))) func theDividerStaysWhereItWasLeft() async throws {
             let stage = WindowStage(1240, 900)
             defer { stage.close() }
@@ -227,7 +233,7 @@ extension PlaceTests {
                     #expect(place.hasSuffix("%"))
                     if let left { #expect(place == left, "\(entry.id.rawValue) \(route)") }
                     guard route == routes[0] else { continue }
-                    // Ora para um lado, ora para o outro: no fim do curso ela não anda mais.
+                    // Now to one side, now to the other: at the end of the course it doesn't move anymore.
                     _ = entry.id.rawValue.count.isMultiple(of: 2) ? stage.divider?.accessibilityPerformIncrement?() : stage.divider?.accessibilityPerformDecrement?()
                     try await stage.settle(200)
                     left = stage.dividerPlace
@@ -236,7 +242,8 @@ extension PlaceTests {
             }
         }
 
-        /// Trocar de curso mostrava a lista no topo, que rolava sozinha até a linha aberta meio segundo depois.
+        /// Switching course showed the list at the top, which scrolled on its own to the open row
+        /// half a second later.
         @Test(.timeLimit(.minutes(2))) func theSidebarOpensAtTheOpenRow() async throws {
             let stage = WindowStage(1240, 800)
             defer { stage.close() }
@@ -249,7 +256,7 @@ extension PlaceTests {
                 try await stage.settle(300)
             }
             for entry in Self.courses {
-                // De Todos os cursos, para valer também com um curso só (`COURSE=sql`).
+                // From Todos os cursos, so it also holds with a single course (`COURSE=sql`).
                 stage.showHome()
                 try await stage.settle(100)
                 let before = stage.list
@@ -266,7 +273,7 @@ extension PlaceTests {
             }
         }
 
-        /// Os grupos que o aluno abriu voltavam fechados. Só Parsers e SQL têm grupos.
+        /// The groups the learner opened came back closed. Only Parsers and SQL have groups.
         @Test(.timeLimit(.minutes(1))) func theOpenGroupsStayOpen() async throws {
             let stage = WindowStage(1240, 800)
             defer { stage.close() }
@@ -286,8 +293,9 @@ extension PlaceTests {
             }
         }
 
-        /// Voltar de Todos os cursos pelo menu devolvia o painel à largura de fábrica. Aqui o mesmo acontece quando a troca cai num
-        /// grupo de animação do AppKit: o painel reabre na largura ideal, e não na que tinha.
+        /// Coming back from Todos os cursos through the menu returned the panel to the default
+        /// width. Here the same happens when the switch falls inside an AppKit animation group: the
+        /// panel reopens at the ideal width, not at the one it had.
         @Test(.timeLimit(.minutes(1)), arguments: [false, true]) func thePanelKeepsItsWidth(insideAnAnimationGroup: Bool) async throws {
             let stage = WindowStage(1440, 900)
             defer { stage.close() }

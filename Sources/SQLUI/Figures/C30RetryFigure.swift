@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// A cobrança que perde a resposta: em que ponto caiu, e o que a segunda tentativa faz.
+/// The charge that loses its response: where it failed, and what the second attempt does.
 struct RetryFigure: View {
     @Environment(\.appLanguage) private var lang
     @State private var trouble = RetryRun.Trouble.afterCommit

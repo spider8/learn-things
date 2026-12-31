@@ -3,8 +3,8 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// "A pilha se divide e se junta": o GLR sobre `E → E "+" E | E "*" E | num`. Cada nó é um estado
-/// na coluna dos tokens já lidos; cada linha é um pedaço de árvore empilhado entre dois estados.
+/// "The stack splits and rejoins": GLR over `E → E "+" E | E "*" E | num`. Each node is a state in
+/// the column of the tokens read so far; each line is a piece of tree stacked between two states.
 struct GLRDemo: View {
     typealias Node = GLRTrace.Node
 
@@ -14,7 +14,7 @@ struct GLRDemo: View {
     @State private var source = "1 + 2 * 3"
     @State private var precedence = false
     @State private var step = 0
-    /// Os nós da pilha comum que o aluno escolheu ver.
+    /// The nodes of the ordinary stack that the learner chose to view.
     @State private var picked: [Node]?
     @State private var traces = BoundedCache<String, GLRTrace>(capacity: 12)
 
@@ -74,7 +74,7 @@ struct GLRDemo: View {
 
     // MARK: - As pilhas comuns
 
-    /// Um ramo que serve a mais de uma pilha mostra uma por clique, e depois nenhuma.
+    /// A branch that serves more than one stack shows one per click, and then none.
     private func pick(_ edge: GLRTrace.PlacedEdge, in stacks: [[Node]]) {
         let through = stacks.filter { zip($0, $0.dropFirst()).contains { $0 == edge.to && $1 == edge.from } }
         let next = picked.flatMap(through.firstIndex).map { $0 + 1 } ?? 0
@@ -113,13 +113,13 @@ struct GLRDemo: View {
     }
 }
 
-/// O grafo: colunas são tokens lidos, faixas separam os ramos.
+/// The graph: columns are tokens read, lanes separate the branches.
 private struct GraphStack: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     let trace: GLRTrace
     let step: GLRTrace.Step
-    /// Os nós em destaque: o caminho da redução ou a pilha escolhida.
+    /// The highlighted nodes: the reduction's path or the chosen stack.
     let route: [GLRTrace.Node]
     let pick: (GLRTrace.PlacedEdge) -> Void
 
@@ -217,7 +217,7 @@ private struct GraphStack: View {
     }
 }
 
-/// Uma aresta que sai de um nó, corre pela faixa dela e entra no outro.
+/// An edge that leaves a node, runs along its lane and enters the other.
 private struct StackEdge: Shape {
     var from: CGPoint
     var to: CGPoint
@@ -240,7 +240,7 @@ private struct StackEdge: Shape {
     }
 }
 
-/// A tabela ACTION, com as duas ações de cada conflito na mesma célula.
+/// The ACTION table, with the two actions of each conflict in the same cell.
 private struct ActionGrid: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale

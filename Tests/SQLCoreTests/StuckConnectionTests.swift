@@ -4,8 +4,8 @@ import LearnCore
 @testable import SQLCore
 
 extension DatabaseTests {
-    /// Nada que o aluno escreva pode deixar a conexão das telas presa: um `COPY … TO STDOUT` a prendia até o
-    /// app reabrir, porque ninguém lia as linhas que o servidor mandava.
+    /// Nothing the learner writes may leave the screens' connection stuck: a `COPY … TO STDOUT`
+    /// held it until the app was reopened, because nobody read the rows the server was sending.
     @Test(.timeLimit(.minutes(3))) func everyCommandGivesTheConnectionBack() async throws {
         let c = try Self.shared.connect("teste")
         func run(_ sql: String) async throws -> PGResult { try await c.exec(sql) }
@@ -27,10 +27,11 @@ extension DatabaseTests {
             #expect(try await answers(), "\(sql)")
         }
 
-        // Um texto com vários comandos continua dando o último resultado.
+        // A text with several commands still gives the last result.
         #expect(try await run("SELECT 1; COPY categories TO STDOUT; SELECT 2").rows == [["2"]])
 
-        // O Interromper solta quem espera, quem manda linhas sem fim e quem está numa transação.
+        // Interromper releases a command that is waiting, one that sends rows endlessly and one
+        // that is in a transaction.
         for sql in ["SELECT pg_sleep(60)", "COPY (SELECT g FROM generate_series(1, 100000000) g) TO STDOUT", "SELECT count(*) FROM generate_series(1, 10000000000)"] {
             let task = Task { try await c.exec(sql) }
             try await Task.sleep(for: .milliseconds(300))
@@ -46,7 +47,7 @@ extension DatabaseTests {
         _ = try await run("UNLISTEN *")
     }
 
-    /// Quem corrige não tem o botão Interromper, e a resposta do aluno pode desligar o `statement_timeout`.
+    /// The grader has no Interromper button, and the learner's answer can turn off `statement_timeout`.
     @Test func theGraderStopsWhatNeverEnds() async throws {
         let c = try Self.shared.connect("teste")
         c.longestStatement = .milliseconds(400)
@@ -54,8 +55,9 @@ extension DatabaseTests {
         #expect(try await c.exec("SELECT 1").rows == [["1"]])
     }
 
-    /// Acima de 30 mil linhas o `ANALYZE` sorteia uma amostra: dois Macs tinham estatísticas diferentes, e a
-    /// solução oficial de um exercício de plano passava num e era recusada no outro. O modelo lê a tabela inteira.
+    /// Above 30 thousand rows `ANALYZE` takes a random sample: two Macs had different statistics,
+    /// and the official solution of a plan exercise passed on one and was rejected on the other.
+    /// The template reads the whole table.
     @Test func theModelHasTheSameStatisticsOnEveryMac() async throws {
         let c = try Self.grader(fresh: true)
         #expect(try await c.exec("SELECT stxname FROM pg_statistic_ext WHERE stxname LIKE 'app%'").rows.isEmpty)

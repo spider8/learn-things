@@ -1,10 +1,10 @@
-/// Os programas que as figuras mostram e a saída que elas afirmam. Os testes os rodam com o `go`.
+/// The programs the figures show and the output they claim. The tests run them with `go`.
 package struct FigureProgram: Sendable {
-    /// O que roda junto e a figura não mostra, como o tipo já visto no texto.
+    /// What runs along with it and the figure doesn't show, such as the type already seen in the text.
     package let before: String
     package let code: String
     package let output: String
-    /// O erro do compilador, quando o programa existe para não compilar.
+    /// The compiler error, when the program exists in order not to compile.
     package let error: String?
 
     init(before: String = "", code: String, output: String = "", error: String? = nil) {
@@ -35,16 +35,16 @@ package struct FigureProgram: Sendable {
         fmt.Println(x, p == q)
         """, output: "10\n20 true")
 
-    /// O que a função faz com o endereço da variável dela.
+    /// What the function does with the address of its variable.
     package enum Escape: CaseIterable, Sendable {
-        /// Devolve uma cópia.
+        /// Returns a copy.
         case copy
-        /// Devolve o endereço.
+        /// Returns the address.
         case address
-        /// Usa o endereço só ali dentro.
+        /// Uses the address only inside it.
         case local
 
-        /// O que o `-gcflags=-m` diz da variável; nulo quando não diz nada, e ela fica na pilha.
+        /// What `-gcflags=-m` says about the variable; nil when it says nothing, and it stays on the stack.
         package var verdict: String? { self == .address ? "moved to heap: p" : nil }
 
         package var program: FigureProgram {
@@ -85,7 +85,7 @@ package struct FigureProgram: Sendable {
         }
     }
 
-    /// Um tipo com um método, guardado numa interface. Só o valor com receptor ponteiro é recusado.
+    /// A type with one method, stored in an interface. Only the value with a pointer receiver is rejected.
     package static func methodSet(pointerReceiver: Bool, storesPointer: Bool) -> FigureProgram {
         let refused = pointerReceiver && !storesPointer
         return .init(before: """
@@ -102,7 +102,7 @@ package struct FigureProgram: Sendable {
             """, output: refused ? "" : "7", error: refused ? "method Show has pointer receiver" : nil)
     }
 
-    /// De onde o Go tira o tipo que falta.
+    /// Where Go gets the missing type from.
     package enum Inference: CaseIterable, Sendable {
         case arguments, assignment, nothing
 
@@ -147,7 +147,7 @@ package struct FigureProgram: Sendable {
             }
         }
 
-        /// A primeira linha da função chamada.
+        /// The first line of the called function.
         package var signature: String {
             switch self {
             case .arguments: "func Group[T any, K comparable](\n\tlist []T,\n\tkey func(T) K,\n) map[K][]T"
@@ -157,7 +157,7 @@ package struct FigureProgram: Sendable {
         }
     }
 
-    /// O laço e a função que se revezam. A função teimosa não olha o que o `yield` devolve.
+    /// The loop and the function that take turns. The stubborn function doesn't look at what `yield` returns.
     package static func yielding(stubborn: Bool) -> FigureProgram {
         let call = stubborn ? "\t\t\tyield(i)" : "\t\t\tif !yield(i) {\n\t\t\t\treturn\n\t\t\t}"
         return .init(code: """

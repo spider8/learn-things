@@ -6,12 +6,12 @@ import Testing
 @testable import TCPCore
 @testable import TCPUI
 
-/// O que as figuras do HTTP afirmam, contra as peças de referência e contra as contas do texto.
+/// What the HTTP figures state, against the reference pieces and against the math in the text.
 
 private let sources = try! StackSources.load(from: StackSources.resourceDirectory)
 private let runner = NetworkRunner(sources: sources)
 
-/// Avalia `script` com as peças de referência carregadas e lê o resultado em JSON.
+/// Evaluates `script` with the reference pieces loaded and reads the result as JSON.
 private func reference<T: Decodable & Sendable>(_ script: String, as type: T.Type) async throws -> T {
     let output = await runner.pieces.perform { () -> String? in
         guard let ctx = JSContext() else { return nil }
@@ -25,9 +25,10 @@ private func reference<T: Decodable & Sendable>(_ script: String, as type: T.Typ
 
 private func js(_ text: String) -> String { PieceRunner.jsString(text) }
 
-// MARK: O pedido em pedaços
+// MARK: The request in chunks
 
-/// A mesma regra da figura, com as peças de verdade: chega um pedaço, a peça tenta até usar 0.
+/// The same rule as the figure, with the real pieces: a chunk arrives, the piece keeps trying until
+/// it uses 0.
 private func feed(cuts: [Int]) async throws -> [Int] {
     try await reference("""
         const all = \(js(RequestFeed.request)), edges = \(cuts + [RequestFeed.request.utf8.count]);
@@ -65,7 +66,7 @@ func requestFeedConsumesLikeThePieces(cuts: [Int]) async throws {
     #expect(RequestFeed.lines.map(\.count) == [16, 20, 21, 13, 2])
 }
 
-/// O pedido da figura é o que ana manda na rede de bolso.
+/// The figure's request is what ana sends on the pocket network.
 @Test func requestFeedIsThePocketRequest() async throws {
     guard case .finished(let sim) = await runner.run(scenario: "http-get", files: [], language: .en, request: nil) else {
         throw EngineFailure.message("http-get não terminou")
@@ -73,7 +74,7 @@ func requestFeedConsumesLikeThePieces(cuts: [Int]) async throws {
     #expect(try #require(sim.flows.first?.http).request == RequestFeed.request)
 }
 
-// MARK: Bordas no TCP e no UDP
+// MARK: Boundaries in TCP and UDP
 
 @Test func socketReadsKeepBytesOrEdges() {
     for size in [4, 8, 16, 64] {
@@ -88,31 +89,31 @@ func requestFeedConsumesLikeThePieces(cuts: [Int]) async throws {
     #expect(SocketReads.udp(size: 4, .none).last == SocketReads.Read(bytes: "CCCC", cut: "CC"))
 }
 
-// MARK: Onde o corpo acaba
+// MARK: Where the body ends
 
 @Test func bodyLengthFollowsTheRFCOrder() {
     func verdict(_ body: BodyLength) -> BodyLength.Verdict { body.path.verdict }
-    // Pedido.
+    // Request.
     #expect(verdict(.init()) == .noBody)
     #expect(verdict(.init(length: .five)) == .bytes(5))
     #expect(verdict(.init(chunked: true)) == .untilZeroChunk)
     #expect(verdict(.init(chunked: true, length: .five)) == .refuse)
     #expect(verdict(.init(length: .conflicting)) == .refuse)
     #expect(verdict(.init(length: .malformed)) == .refuse)
-    // Resposta.
+    // Response.
     #expect(verdict(.init(isResponse: true)) == .untilClose)
     #expect(verdict(.init(isResponse: true, chunked: true, length: .five)) == .untilZeroChunk)
     #expect(verdict(.init(isResponse: true, length: .malformed)) == .broken)
     for answer in [BodyLength.Answer.noContent, .notModified, .toHead] {
         #expect(verdict(.init(isResponse: true, answer: answer, chunked: true, length: .five)) == .noBody)
     }
-    // As perguntas à vista são todas as feitas, até a última.
+    // The questions in view are all the ones asked, up to the last.
     func asked(_ body: BodyLength) -> [BodyLength.Question] { body.path.asked.map(\.question) }
     #expect(asked(.init()) == [.neverHasBody, .chunked, .length, .response])
     #expect(asked(.init(length: .five)) == [.neverHasBody, .chunked, .length, .validLength])
     #expect(asked(.init(chunked: true)) == [.neverHasBody, .chunked])
     #expect(asked(.init(isResponse: true, answer: .toHead)) == [.neverHasBody])
-    // Um pedido nunca lê até fechar.
+    // A request never reads until close.
     for chunked in [true, false] {
         for length in BodyLength.Length.allCases {
             #expect(verdict(.init(answer: .noContent, chunked: chunked, length: length)) != .untilClose)
@@ -133,7 +134,8 @@ func requestFeedConsumesLikeThePieces(cuts: [Int]) async throws {
     for attack in Smuggling.Attack.allCases {
         let bytes = Smuggling(attack)
         let total = bytes.stream.utf8.count
-        // Quem usa o Content-Length vê o pedido de bia inteiro depois do corpo; o outro, o contrabando.
+        // Whoever uses Content-Length sees bia's whole request after the body; the other one, the
+        // smuggled one.
         #expect(bytes.spans(.contentLength, strict: false).last == .init(role: .next, range: total - Smuggling.next.joined().utf8.count..<total))
         #expect(bytes.spans(.other, strict: false).last?.role == .smuggled)
         for reader in Smuggling.Reader.allCases {
@@ -146,7 +148,7 @@ func requestFeedConsumesLikeThePieces(cuts: [Int]) async throws {
     }
 }
 
-/// O que sobra para quem segue o chunked é um pedido inteiro, e a linha de bia vira valor do `X`.
+/// What is left for whoever follows chunked is a whole request, and bia's line becomes the value of `X`.
 @Test func smuggledRestIsAWholeRequest() async throws {
     struct Seen: Decodable, Sendable { let target: String, x: String?, host: String? }
     for attack in Smuggling.Attack.allCases {
@@ -164,7 +166,7 @@ func requestFeedConsumesLikeThePieces(cuts: [Int]) async throws {
     }
 }
 
-/// A chave "recusar o ambíguo" é o que as nossas peças fazem.
+/// The "refuse the ambiguous" switch is what our pieces do.
 @Test func strictReaderIsWhatThePiecesDo() async throws {
     for attack in Smuggling.Attack.allCases {
         let out = try await reference("""
@@ -177,7 +179,7 @@ func requestFeedConsumesLikeThePieces(cuts: [Int]) async throws {
     }
 }
 
-// MARK: O fim da resposta
+// MARK: The end of the response
 
 @Test func responseTapesCarryTheSameBody() async throws {
     #expect(ResponseTape.body.utf8.count == 12)
@@ -197,7 +199,7 @@ func requestFeedConsumesLikeThePieces(cuts: [Int]) async throws {
     #expect(ResponseTape.chunked.wire == chunked)
     for tape in ResponseTape.allCases {
         #expect(tape.parts.filter(\.isBody).map(\.bytes).joined() == ResponseTape.body)
-        // O corpo que chegou é sempre o que o controle diz.
+        // The body that arrived is always what the control says.
         for got in 0...12 {
             let arrived = tape.wire.utf8.prefix(tape.arrived(got: got, whole: false)).count
             var seen = 0, at = 0
@@ -218,7 +220,7 @@ func requestFeedConsumesLikeThePieces(cuts: [Int]) async throws {
         #expect(ResponseTape.chunked.verdict(got: got, whole: false) == .unfinished)
         #expect(ResponseTape.untilClose.verdict(got: got, whole: false) == .deceived(got: got))
     }
-    // Com o corpo inteiro e sem o pedaço zero, o chunked ainda não sabe que acabou.
+    // With the whole body and without the zero chunk, chunked doesn't yet know it's over.
     #expect(ResponseTape.chunked.verdict(got: 12, whole: false) == .unfinished)
     #expect(ResponseTape.allCases.allSatisfy { $0.verdict(got: 12, whole: true) == .complete })
 }
@@ -248,7 +250,7 @@ func requestFeedConsumesLikeThePieces(cuts: [Int]) async throws {
     #expect(!ChunkTape([5], ended: false).clientDone)
 }
 
-// MARK: Conexão persistente
+// MARK: Persistent connection
 
 @Test func persistentFeedCutsLikeThePiece() async throws {
     let total = PersistentFeed.stream.utf8.count
@@ -270,7 +272,7 @@ func requestFeedConsumesLikeThePieces(cuts: [Int]) async throws {
     }
 }
 
-// MARK: As contas de tempo
+// MARK: The timing math
 
 @Test func connectionPlansAddUpToTheNumbersInTheText() {
     func total(_ mode: ConnectionPlan.Mode, _ count: Int, rtt: Int = 42, slow: Int = 0) -> Int { ConnectionPlan(mode, count: count, rtt: rtt, slow: slow).total }
@@ -282,7 +284,7 @@ func requestFeedConsumesLikeThePieces(cuts: [Int]) async throws {
     #expect(total(.closes, 6, slow: 200) == 704)
     #expect(total(.keeps, 6, slow: 200) == 494)
 
-    // Com a primeira lenta, o pipelining segura todas; as seis conexões, só ela.
+    // With the first one slow, pipelining holds all of them; the six connections, only that one.
     let pipelined = ConnectionPlan(.pipelines, count: 6, rtt: 42, slow: 200)
     #expect(pipelined.rows.map(\.end) == Array(repeating: 284, count: 6))
     #expect(pipelined.rows.dropFirst().allSatisfy { $0.spans.last?.phase == .blocked })
@@ -292,7 +294,7 @@ func requestFeedConsumesLikeThePieces(cuts: [Int]) async throws {
     #expect(ConnectionPlan(.keeps, count: 6, rtt: 42).connections == 1)
     #expect(ConnectionPlan(.six, count: 12, rtt: 42).connections == 6)
     #expect(ConnectionPlan(.six, count: 4, rtt: 42).connections == 4)
-    // A legenda conta as conexões que o desenho mostra.
+    // The caption counts the connections the drawing shows.
     #expect(ConnectionPlan(.six, count: 12, rtt: 5).note(.six, .en).contains("six handshakes and six connections"))
     #expect(ConnectionPlan(.six, count: 4, rtt: 42).note(.six, .en) == "With 4 resources, only 4 of the six open. Each one pays its own handshake.")
     #expect(ConnectionPlan(.six, count: 1, rtt: 42).note(.six, .pt) == "Com 1 recurso, só 1 das seis se abre. Cada uma paga o próprio aperto de mãos.")
@@ -305,10 +307,10 @@ func requestFeedConsumesLikeThePieces(cuts: [Int]) async throws {
     #expect(FrameSchedule.finish(3, in: plain) == 5)
     #expect(FrameSchedule.finish(3, in: FrameSchedule.inOrder(delay: 0)) == 5)
 
-    // O html atrasado segura tudo no HTTP/1.1, e nada no HTTP/2.
+    // The delayed html holds everything in HTTP/1.1, and nothing in HTTP/2.
     #expect(FrameSchedule.finish(3, in: FrameSchedule.inOrder(delay: 4)) == 9)
     #expect(FrameSchedule.finish(3, in: FrameSchedule.interleaved(delay: 4)) == 3)
-    // O css urgente sai na frente.
+    // The urgent css goes out first.
     #expect(FrameSchedule.interleaved(delay: 0, first: 3).prefix(2).allSatisfy { $0?.stream == 3 })
 
     for delay in 0...6 {
@@ -324,7 +326,7 @@ func requestFeedConsumesLikeThePieces(cuts: [Int]) async throws {
 }
 
 @Test func headOfLineHoldsOneOrder() {
-    // O pacote 2 é o primeiro do css.
+    // Packet 2 is the first of the css.
     #expect(HeadOfLine.frames[1].stream == 3)
     let end = HeadOfLine(lost: 1, step: 9)
     #expect(end.tcp == [.delivered, .lost] + Array(repeating: .held, count: 7))
@@ -334,7 +336,7 @@ func requestFeedConsumesLikeThePieces(cuts: [Int]) async throws {
     for lost in 0..<9 {
         for step in 0...HeadOfLine.lastStep {
             let run = HeadOfLine(lost: lost, step: step)
-            // O QUIC nunca entrega menos que o TCP.
+            // QUIC never delivers less than TCP.
             for (tcp, quic) in zip(run.tcp, run.quic) where tcp == .delivered { #expect(quic == .delivered) }
         }
         #expect(HeadOfLine(lost: lost, step: 10).quic.allSatisfy { $0 == .delivered })
@@ -351,13 +353,13 @@ func requestFeedConsumesLikeThePieces(cuts: [Int]) async throws {
     walk.ask()
     #expect(walk.last == .fresh && walk.received == 0 && walk.cited == nil)
     walk.wait(30)
-    // 60 segundos com max-age=60: já venceu.
+    // 60 seconds with max-age=60: it has expired.
     #expect(!walk.isFresh)
     walk.ask()
     #expect(walk.last == .notModified && walk.age == 0 && walk.cited == 1)
     #expect(walk.received == CacheWalk.response(.notModified, version: 1).utf8.count && walk.received < 100)
 
-    // Publicar não avisa ninguém: dentro do prazo, a cópia velha continua valendo.
+    // Publishing notifies no one: within the lifetime, the old copy stays valid.
     walk.publish()
     walk.ask()
     #expect(walk.last == .fresh && walk.copy?.version == 1)
@@ -373,13 +375,13 @@ func requestFeedConsumesLikeThePieces(cuts: [Int]) async throws {
     for start in SecureStart.allCases {
         #expect(start.flights.last?.messages.last?.name == "200 OK")
         #expect(start.flights.last?.arrives == start.roundTrips * 4)
-        // Só sem TLS a página de r1 passa e ele lê o pedido.
+        // Only without TLS does r1's page get through, and r1 reads the request.
         #expect(start.impostor.contains { $0.messages.contains { $0.name == "GET /" && !$0.sealed } } == (start == .plain))
         let fooled = start.impostor.contains { $0.messages.contains { $0.name == "200 OK" } }
         #expect(fooled == (start == .plain))
         #expect(start.impostor.allSatisfy { $0.from != .web && $0.to != .web })
     }
-    // No 1.2 o certificado passa às claras; no 1.3, não.
+    // In 1.2 the certificate goes in the clear; in 1.3, it doesn't.
     func certificate(_ start: SecureStart) -> SecureStart.Message? { start.flights.flatMap(\.messages).first { $0.name == "Certificate" } }
     #expect(certificate(.tls12)?.sealed == false)
     #expect(certificate(.tls13)?.sealed == true)

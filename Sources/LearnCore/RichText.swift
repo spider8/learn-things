@@ -1,34 +1,34 @@
 import Foundation
 
-/// Texto corrido com o pouco de marcação que os enunciados usam.
+/// Running text with the little markup the statements use.
 public enum RichInline: Hashable, Sendable {
     case text(String, bold: Bool, italic: Bool)
     case code(String)
     case link(String, url: String)
-    /// Só o expoente ou índice que o Unicode não tem (`e^(−kn/m)`, `σ_cond`): `10<sup>18</sup>` já
-    /// chega no texto como `10¹⁸`.
+    /// Only the exponent or index that Unicode doesn't have (`e^(−kn/m)`, `σ_cond`):
+    /// `10<sup>18</sup>` already arrives in the text as `10¹⁸`.
     indirect case script(RichScript, [RichInline])
 }
 
-/// Sobrescrito e subscrito.
+/// Superscript and subscript.
 public enum RichScript: Hashable, Sendable {
     case sup, sub
 
-    /// O texto elevado ou rebaixado, sem marcação. `18` nunca encosta no `10` como `1018`: sai em
-    /// `¹⁸`, ou com `^` e `_` quando algum caractere não existe em Unicode.
+    /// The text raised or lowered, without markup. `18` never touches `10` as `1018`: it comes out
+    /// as `¹⁸`, or with `^` and `_` when some character doesn't exist in Unicode.
     public func plain(_ text: String) -> String {
         if let converted = unicode(text) { return converted }
         let marks = marks(around: text)
         return marks.open + text + marks.close
     }
 
-    /// O que separa o trecho do que vem antes e depois no texto puro.
+    /// What separates the passage from what comes before and after in plain text.
     public func marks(around text: String) -> (open: String, close: String) {
         let sign = self == .sup ? "^" : "_"
         return text.allSatisfy { $0.isLetter || $0.isNumber } ? (sign, "") : (sign + "(", ")")
     }
 
-    /// Duas letras ou mais ficam de fora: `ₛₜₐₜᵤₛ` não se lê nem se acha na busca.
+    /// Two letters or more are left out: `ₛₜₐₜᵤₛ` can't be read or found in a search.
     func unicode(_ text: String) -> String? {
         guard !text.isEmpty, text.filter(\.isLetter).count <= 1 else { return nil }
         let table = self == .sup ? Self.superscripts : Self.subscripts
@@ -43,7 +43,7 @@ public enum RichScript: Hashable, Sendable {
     private static let superscripts = table("0123456789+-−=()abcdefghijklmnoprstuvwxyz", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁻⁼⁽⁾ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏˡᵐⁿᵒᵖʳˢᵗᵘᵛʷˣʸᶻ")
     private static let subscripts = table("0123456789+-−=()aehijklmnoprstuvx", "₀₁₂₃₄₅₆₇₈₉₊₋₋₌₍₎ₐₑₕᵢⱼₖₗₘₙₒₚᵣₛₜᵤᵥₓ")
 
-    /// Os caracteres que `unicode` devolve.
+    /// The characters `unicode` returns.
     public static let characters = Set(superscripts.values).union(subscripts.values)
 
     private static func table(_ from: String, _ to: String) -> [Character: Character] {
@@ -59,23 +59,23 @@ public enum RichBlock: Hashable, Sendable {
     case heading([RichInline], level: Int)
 }
 
-/// Lê o HTML dos artefatos (p, b, strong, i, em, code, sup, sub, pre, ul, ol, li, a, br, h2–h4) e
-/// devolve blocos. Qualquer outra tag é ignorada e só o texto dela fica (`unknownTags`).
+/// Reads the artifacts' HTML (p, b, strong, i, em, code, sup, sub, pre, ul, ol, li, a, br, h2–h4)
+/// and returns blocks. Any other tag is ignored and only its text stays (`unknownTags`).
 public enum RichText {
     public static func parse(_ html: String) -> [RichBlock] {
         var parser = Parser(html)
         return parser.run()
     }
 
-    /// As tags do texto que `parse` ignora. O conteúdo não pode ter nenhuma: foi assim que
-    /// `10<sup>18</sup>` virou `1018` na tela.
+    /// The tags in the text that `parse` ignores. The content can't have any: that's how
+    /// `10<sup>18</sup>` became `1018` on screen.
     public static func unknownTags(_ html: String) -> Set<String> {
         var parser = Parser(html)
         _ = parser.run()
         return parser.unknown
     }
 
-    /// Só o texto, sem marcação: para rótulos e buscas.
+    /// Just the text, without markup: for labels and searches.
     public static func plain(_ html: String) -> String {
         parse(html).map { block in
             switch block {
@@ -146,7 +146,7 @@ public enum RichText {
         var linkHref: String?
         var pre: String?
         var heading: Int?
-        /// Os `<sup>` e `<sub>` abertos, cada um com o que vinha antes dele.
+        /// The open `<sup>` and `<sub>`, each with what came before it.
         var scripts: [(script: RichScript, before: [RichInline])] = []
         var preScripts: [(script: RichScript, before: String)] = []
         var unknown: Set<String> = []
@@ -169,8 +169,8 @@ public enum RichText {
             return blocks
         }
 
-        /// Como no navegador, um `<` só abre uma tag antes de uma letra, `/` ou `!`: o “<” que o aluno
-        /// digitou, repetido numa mensagem, é texto.
+        /// As in the browser, a `<` only opens a tag before a letter, `/` or `!`: the “<” the
+        /// learner typed, repeated in a message, is text.
         private func opensTag(_ i: Int) -> Bool {
             guard s[i] == "<", i + 1 < s.count else { return false }
             let next = s[i + 1]
@@ -180,7 +180,7 @@ public enum RichText {
         mutating func text(_ t: String) {
             if pre != nil { pre! += t; return }
             if code > 0 { appendCode(t); return }
-            // Espaços em branco do HTML colapsam como no navegador.
+            // HTML whitespace collapses as in the browser.
             var collapsed = t.replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
             if runs.isEmpty || endsWithSpace { collapsed = String(collapsed.drop { $0 == " " }) }
             guard !collapsed.isEmpty else { return }
@@ -191,7 +191,7 @@ public enum RichText {
             }
         }
 
-        /// Junta ao trecho anterior o que tem o mesmo estilo.
+        /// Joins what has the same style to the previous run.
         mutating func append(_ run: RichInline) {
             switch (runs.last, run) {
             case (.text(let prev, let b, let i), .text(let s, let bold, let italic)) where b == bold && i == italic:
@@ -287,11 +287,11 @@ public enum RichText {
                     heading = Int(String(name.dropFirst())) ?? 3
                 }
             case "span":
-                break // só dá cor nas tabelas do Parsers
+                break // only gives color in the Parsers tables
             default:
                 unknown.insert(name)
             }
-            // Um <code> vazio que sobrou de uma abertura sem texto não vale nada.
+            // An empty <code> left over from an opening with no text is worth nothing.
             if closing, name == "code", case .code("")? = runs.last { runs.removeLast() }
         }
 
@@ -307,7 +307,7 @@ public enum RichText {
             if !item.isEmpty { blocks.append(.paragraph(item)) }
         }
 
-        /// No bloco de código tudo é texto puro.
+        /// In a code block everything is plain text.
         mutating func preScript(_ script: RichScript, closing: Bool) {
             if !closing {
                 preScripts.append((script, pre ?? ""))

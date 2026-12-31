@@ -1,24 +1,26 @@
 import LearnCore
 import SwiftUI
 
-// As peças de desenho das figuras, as mesmas em todos os cursos. Procure aqui antes de
-// desenhar: célula, tecla, nota, cartão, seletor, passo numerado e etiqueta de valor.
+// The drawing pieces of the figures, the same in every course. Look here before drawing: cell, key,
+// note, card, picker, numbered step and value chip.
 
 extension EnvironmentValues {
-    /// A cor do curso, para o destaque principal de uma figura.
+    /// The course color, for a figure's main highlight.
     @Entry package var figureAccent: Color = TokenPalette.identifier
-    /// A cor da linha da vez no código de uma figura, para o curso cuja cor se confunde com a do erro.
+    /// The color of the current line in a figure's code, for a course whose color gets confused
+    /// with the error color.
     @Entry package var figureLine: Color?
 }
 
 extension EnvironmentValues {
-    /// A nota escrita embaixo do desenho, em Markdown.
+    /// The note written below the drawing, in Markdown.
     @Entry package var figureNote: String?
 }
 
 extension View {
-    /// O que o leitor de tela diz de um desenho, que para ele é uma peça só. O texto vem em Markdown, como as
-    /// notas. Se é a própria nota da figura, o desenho fica calado: ela já é lida logo abaixo.
+    /// What the screen reader says about a drawing, which to it is a single piece. The text comes
+    /// in Markdown, like the notes. If it is the figure's own note, the drawing stays silent: the
+    /// note is already read right below.
     package func figureDescription(_ markdown: String) -> some View { modifier(FigureDescription(markdown: markdown)) }
 }
 
@@ -34,7 +36,8 @@ private struct FigureDescription: ViewModifier {
     }
 }
 
-/// O tamanho de um controle com o texto normal. O sistema só tem degraus, e cada um sobe com o texto do guia.
+/// The size of a control with normal text. The system only has fixed steps, and each one goes up
+/// with the guide's text.
 package enum ControlStep {
     case mini, small, regular
 
@@ -42,7 +45,7 @@ package enum ControlStep {
         let steps: [ControlSize] = switch self {
         case .mini: [.mini, .small, .regular]
         case .small: [.small, .regular, .large]
-        // O cabeçalho de um laboratório já é normal, e fica do tamanho das figuras quando elas o alcançam.
+        // A lab's header is already regular, and matches the size of the figures when they catch up with it.
         case .regular: [.regular, .regular, .large]
         }
         return steps[scale < 1.2 ? 0 : scale < 1.45 ? 1 : 2]
@@ -50,9 +53,9 @@ package enum ControlStep {
 }
 
 extension View {
-    /// Os controles de uma figura ou de um laboratório, no tamanho que acompanha o texto em volta. Num `Picker`
-    /// segmentado, `rebuilt` refaz o controle na troca de degrau: sem isso o AppKit muda a altura e deixa a letra
-    /// do tamanho anterior.
+    /// The controls of a figure or a lab, at the size that follows the surrounding text. On a
+    /// segmented `Picker`, `rebuilt` recreates the control on a step change: without it AppKit
+    /// changes the height and leaves the lettering at the previous size.
     package func figureControls(from step: ControlStep = .small, rebuilt: Bool = false) -> some View {
         modifier(FigureControls(step: step, rebuilt: rebuilt))
     }
@@ -66,8 +69,9 @@ private struct FigureControls: ViewModifier {
     func body(content: Content) -> some View {
         let size = step.size(scale)
         if rebuilt {
-            // Dentro de uma pilha, e não solto: num `ViewThatFits`, duas opções no mesmo degrau teriam o mesmo
-            // `id`, e o SwiftUI derruba o app com "child view IDs must be unique".
+            // Inside a stack, not on its own: in a `ViewThatFits`, two options at the same step
+            // would have the same `id`, and SwiftUI crashes the app with "child view IDs must be
+            // unique".
             ZStack { content.controlSize(size).id(size) }
         } else {
             content.controlSize(size)
@@ -76,11 +80,11 @@ private struct FigureControls: ViewModifier {
 }
 
 extension CGFloat {
-    /// Até onde as células e as fontes de uma figura acompanham o tamanho do texto.
+    /// How far a figure's cells and fonts follow the text size.
     package var figureScale: CGFloat { Swift.min(self, 1.4) }
 }
 
-/// Um caractere como ele aparece numa figura: a quebra e o espaço ficam visíveis.
+/// A character as it shows in a figure: line breaks and spaces are made visible.
 package func visibleGlyph(_ char: Character) -> String {
     switch char {
     case "\n": "↵"
@@ -91,7 +95,7 @@ package func visibleGlyph(_ char: Character) -> String {
 
 package func visibleText(_ text: String) -> String { String(text.map { visibleGlyph($0) }.joined()) }
 
-/// Uma célula de memória com um caractere, ou vazia e tracejada.
+/// A memory cell with one character, or empty and dashed.
 package struct GlyphCell: View {
     @Environment(\.textScale) private var scale
     let char: Character?
@@ -126,7 +130,7 @@ package struct GlyphCell: View {
     }
 }
 
-/// Um texto em células pequenas, lado a lado.
+/// A text in small cells, side by side.
 package struct GlyphStrip: View {
     let text: String
     var tint: (Int) -> Color? = { _ in nil }
@@ -150,7 +154,7 @@ package struct GlyphStrip: View {
     }
 }
 
-/// Uma tecla do teclado.
+/// A keyboard key.
 package struct Keycap: View {
     @Environment(\.textScale) private var scale
     let key: String
@@ -196,13 +200,13 @@ package struct FigureArrow: View {
     }
 }
 
-/// Texto de apoio dentro de uma figura.
+/// Supporting text inside a figure.
 package struct FigureNote: View {
     @Environment(\.textScale) private var scale
     let text: String
     var color = Theme.secondary
-    /// Os outros textos que podem aparecer no mesmo lugar: a nota já nasce com a altura do maior, e um
-    /// botão embaixo dela não foge do ponteiro entre um clique e outro.
+    /// The other texts that may show up in the same place: the note starts out with the height of
+    /// the tallest, and a button below it doesn't run from the pointer between clicks.
     var reserving: [String] = []
     var lines = TextAlignment.leading
 
@@ -248,7 +252,7 @@ package struct FigureTitle: View {
     }
 }
 
-/// Uma caixa dentro do cartão da figura.
+/// A box inside the figure's card.
 package struct FigureTile<Content: View>: View {
     var tint: Color?
     private let content: Content
@@ -269,8 +273,8 @@ package struct FigureTile<Content: View>: View {
     }
 }
 
-/// Caixas de mesma largura em colunas que cabem na largura, e de mesma altura em cada linha. As que
-/// sobram na última linha ficam no centro dela.
+/// Boxes of equal width in columns that fit the width, and of equal height in each row. Leftovers
+/// in the last row are centered.
 package struct TileGrid<Content: View>: View {
     @Environment(\.textScale) private var scale
     var minimum: CGFloat = 210
@@ -320,7 +324,7 @@ private struct TileLayout: Layout {
     }
 }
 
-/// A escolha de um momento ou exemplo da figura: segmentada, ou num menu quando não cabe.
+/// The choice of a moment or example in the figure: segmented, or in a menu when it doesn't fit.
 package struct FigurePicker<Value: Hashable>: View {
     @Environment(\.figureChoice) private var photographed
     let label: String
@@ -352,7 +356,7 @@ package struct FigurePicker<Value: Hashable>: View {
     }
 }
 
-/// O número de um passo, na cor do curso.
+/// A step's number, in the course color.
 package struct StageNumber: View {
     @Environment(\.textScale) private var scale
     @Environment(\.figureAccent) private var accent
@@ -371,7 +375,7 @@ package struct StageNumber: View {
     }
 }
 
-/// A linha que liga o número de um passo ao do seguinte.
+/// The line that connects a step's number to the next one.
 package struct StageLine: View {
     @Environment(\.textScale) private var scale
     @Environment(\.figureAccent) private var accent
@@ -387,7 +391,7 @@ package struct StageLine: View {
     }
 }
 
-/// Um campo e o valor dele.
+/// A field and its value.
 package struct ValueChip: View {
     @Environment(\.textScale) private var scale
     let name: String

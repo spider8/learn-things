@@ -3,8 +3,8 @@ import LearnUI
 import ParsersCore
 import SwiftUI
 
-/// FIRST e FOLLOW calculados até nada mudar: a regra da vez, a célula que acende e o caminho por onde cada
-/// terminal chegou.
+/// FIRST and FOLLOW computed until nothing changes: the current rule, the cell that lights up and
+/// the path each terminal took to get there.
 struct FirstFollowFigure: View {
     enum Example: CaseIterable { case expression, list, danglingElse }
 
@@ -49,7 +49,7 @@ struct FirstFollowFigure: View {
         .onChange(of: step) { traced = nil }
     }
 
-    /// Em que passada se está, de cada conjunto.
+    /// Which pass each set is on.
     private func passes(_ study: Study, _ current: Int) -> some View {
         let now = study.steps[current]
         return FlowLayout(spacing: 14) {
@@ -99,7 +99,7 @@ struct FirstFollowFigure: View {
         .motionSafeAnimation(.easeOut(duration: 0.25), value: traced)
     }
 
-    /// Os símbolos da regra que explicam o fato: -1 é o lado esquerdo.
+    /// The rule's symbols that explain the fact: -1 is the left-hand side.
     private func marks(_ sets: FirstFollow, _ event: FirstFollow.Event?) -> Set<Int> {
         guard let event, let r = event.reason.rule else { return [] }
         let rhs = sets.grammar.rules[r].rhs
@@ -134,7 +134,7 @@ struct FirstFollowFigure: View {
         return why(study.sets, event)
     }
 
-    /// Por que a figura não para em todas as regras: as que não acendem nada são puladas.
+    /// Why the figure doesn't stop at every rule: the ones that light nothing up are skipped.
     private func opening(_ sets: FirstFollow, _ idle: [Int]) -> String {
         let start = app.t(
             "Each pass applies the rules from top to bottom, and the figure stops at the ones that light a cell.",
@@ -174,7 +174,7 @@ struct FirstFollowFigure: View {
         }
     }
 
-    /// O caminho de um terminal, contado da célula clicada até a regra em que ele nasceu.
+    /// A terminal's path, told from the clicked cell back to the rule where it was born.
     private func trail(_ sets: FirstFollow, _ fact: FirstFollow.Fact) -> String {
         let path = sets.path(to: fact)
         func name(_ fact: FirstFollow.Fact) -> String {
@@ -187,7 +187,7 @@ struct FirstFollowFigure: View {
         let token = switch fact { case .nullable: "ε"; case .first(_, let token), .follow(_, let token): token }
         let from = path.dropFirst().map { name($0.fact) }.joined(separator: app.t(", which got it from ", ", que recebeu de "))
         guard let origin = path.last?.reason.rule.map({ "<code>\(sets.grammar.rules[$0].text)</code>" }) else {
-            // Só o fim da entrada nasce sem regra: ele vem depois do símbolo inicial.
+            // Only the end of input is born without a rule: it comes after the start symbol.
             let start = sets.grammar.start
             return from.isEmpty
                 ? app.t("<code>\(token)</code> was born right here: \(start) is the start symbol, and the end of the input comes after it.", "<code>\(token)</code> nasceu aqui mesmo: \(start) é o símbolo inicial, e o fim da entrada vem depois dele.")
@@ -198,14 +198,14 @@ struct FirstFollowFigure: View {
             : app.t("<code>\(token)</code> reached \(name(fact)) from \(from), and was born in \(origin).", "<code>\(token)</code> chegou a \(name(fact)) vindo de \(from), e nasceu em \(origin).")
     }
 
-    /// Os conjuntos de uma gramática e o passo a passo deles.
+    /// A grammar's sets and their step-by-step.
     struct Study {
         struct Step {
             let event: FirstFollow.Event?
             let follow: Bool
             let pass: Int
             var added = 0
-            /// As regras que na primeira passada não têm o que copiar. Só no passo de abertura.
+            /// The rules that have nothing to copy in the first pass. Only in the opening step.
             var idle: [Int]?
             var closes: Bool { event == nil && idle == nil }
         }
@@ -231,7 +231,7 @@ struct FirstFollowFigure: View {
     }
 }
 
-/// Lado a lado ou empilhado, com os mesmos filhos.
+/// Side by side or stacked, with the same children.
 struct AdaptiveStack<Content: View>: View {
     let horizontal: Bool
     var spacing: CGFloat = 16
@@ -243,14 +243,14 @@ struct AdaptiveStack<Content: View>: View {
     }
 }
 
-/// As produções numeradas, com a da vez acesa e os símbolos que importam nela marcados.
+/// The numbered productions, with the current one highlighted and the symbols that matter in it marked.
 struct RuleList: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     let grammar: ContextFreeGrammar
     var active: Int?
     var marks: Set<Int> = []
-    /// O número da primeira; nas tabelas LR a regra 0 é a do símbolo novo.
+    /// The number of the first one; in the LR tables rule 0 is the new symbol's.
     var first = 1
 
     var body: some View {
@@ -293,8 +293,8 @@ private struct CellAnchors: PreferenceKey {
     }
 }
 
-/// Os conjuntos como uma grade: linha por não-terminal, coluna por terminal, e na célula acesa a passada em que
-/// ela acendeu.
+/// The sets as a grid: a row per nonterminal, a column per terminal, and in the highlighted cell
+/// the pass in which it lit up.
 private struct SetTable: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -352,7 +352,7 @@ private struct SetTable: View {
     }
 }
 
-/// A seta curva da célula de onde o terminal veio à célula em que entrou.
+/// The curved arrow from the cell the terminal came from to the cell it went into.
 private struct Trail: View {
     let from: CGRect
     let to: CGRect
@@ -360,7 +360,8 @@ private struct Trail: View {
     var body: some View {
         ZStack {
             if abs(from.midX - to.midX) < 2 {
-                // Na mesma coluna a curva sai e chega pelo lado, por fora das células do meio.
+                // In the same column the curve leaves and arrives from the side, outside the cells
+                // in between.
                 let end = CGPoint(x: to.maxX + 1, y: to.midY)
                 Path { path in
                     path.move(to: CGPoint(x: from.maxX, y: from.midY))

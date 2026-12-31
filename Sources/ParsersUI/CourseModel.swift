@@ -25,16 +25,16 @@ final class CourseModel {
     private(set) var librarySource: LibrarySource
     private(set) var runner: ExerciseRunner
     let progress: ProgressStore
-    /// O diário de estudo: cada curso conta as dicas, as soluções abertas, os acertos e os erros.
+    /// The study journal: each course counts hints, opened solutions, hits, and misses.
     let study: CourseStudy
     let bench: BenchModel
-    /// A expressão do laboratório de Pratt, que as três disputas do mesmo capítulo também escolhem.
+    /// The Pratt lab's expression, which the three contests in the same chapter also pick.
     var prattExpression = "1 + 2 * 3 ^ 2 ^ 2 - 4"
     var prattOperators = OperatorTable.standard
     /// Confirmation prompt to reset progress, triggered from the app menu or sidebar footer.
     var confirmingReset = false
-    /// Os grupos de exercícios abertos na barra lateral. Trocar de curso refaz a barra, e no `@State` dela eles
-    /// voltavam fechados.
+    /// The exercise groups open in the sidebar. Switching courses rebuilds the sidebar, and in its
+    /// `@State` they came back closed.
     var openModules: Set<Int> = [0]
     private var sessions: [String: ExerciseSession] = [:]
 
@@ -91,7 +91,7 @@ final class CourseModel {
                 if old.isUnfinished, let exercise = newBook.exercise(id: id) { session(for: exercise).takeOver(from: old) }
             }
         } catch {
-            return  // Sem o conteúdo do outro idioma, o curso fica no atual, como os outros cursos.
+            return  // Without the content in the other language, the course stays in the current one, like the other courses.
         }
     }
 
@@ -102,9 +102,9 @@ final class CourseModel {
         return s
     }
 
-    /// `-test starter`, `-test solution` ou `-test <arquivo>`: o exercício aberto por `-route`
-    /// já aparece com aquele código e os testes rodando. Serve para conferir as telas de
-    /// resultado sem clicar; o progresso vai para a pasta temporária do `ProgressStore`.
+    /// `-test starter`, `-test solution` or `-test <arquivo>`: the exercise opened by `-route`
+    /// shows up with that code and the tests running. It's for checking the result screens without
+    /// clicking; progress goes to the `ProgressStore` temporary folder.
     func runAtLaunch(_ what: String, on route: Route) {
         guard case .exercise(let id) = route, let exercise = book.exercise(id: id) else { return }
         let session = session(for: exercise)
@@ -127,7 +127,7 @@ final class CourseModel {
         study.progressWasReset()
     }
 
-    /// O exercício aberto está sempre à vista na barra lateral.
+    /// The open exercise is always visible in the sidebar.
     func showModule(of route: Route) {
         if case .exercise(let id) = route, let exercise = book.exercise(id: id) { openModules.insert(exercise.module) }
     }
@@ -157,8 +157,8 @@ final class CourseModel {
         if read { study.read(Route.chapter(id).key) }
     }
 
-    /// Os capítulos e os exercícios na ordem da barra lateral, em que os exercícios vêm antes das
-    /// ferramentas e da referência.
+    /// The chapters and exercises in sidebar order, where the exercises come before the tools and
+    /// the reference.
     var path: [CourseStep] {
         func chapters(_ sections: [NavSection]) -> [CourseStep] {
             sections.flatMap(\.items).filter { if case .chapter = $0.route { true } else { false } }

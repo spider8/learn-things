@@ -4,9 +4,9 @@ import LearnUI
 import PieceUI
 import SwiftUI
 
-// Parte 3: a gramática dos comandos.
+// Part 3: the command grammar.
 
-/// Uma palavra de um comando, com o papel dela embaixo.
+/// A word of a command, with its role below.
 struct WordTile: View {
     @Environment(\.textScale) private var scale
     let word: String
@@ -34,7 +34,7 @@ struct WordTile: View {
     }
 }
 
-/// Três comandos lidos como frases.
+/// Three commands read as sentences.
 struct CommandSentenceFigure: View {
     @Environment(\.appLanguage) private var lang
 
@@ -79,7 +79,7 @@ struct CommandSentenceFigure: View {
     }
 }
 
-/// Verbos vezes substantivos: cada casa é um comando, e a escolhida diz o que ele faz.
+/// Verbs times nouns: each cell is a command, and the chosen one says what it does.
 struct VerbNounFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -101,7 +101,7 @@ struct VerbNounFigure: View {
             lang.t("what is inside the quotes", "o que está dentro das aspas"),
             lang.t("the whole paragraph", "o parágrafo inteiro"),
         ][noun]
-        // O cw numa palavra é a exceção que o capítulo "Onde um comando termina" explica.
+        // cw on a word is the exception that the "Where a command ends" chapter explains.
         if verb == 1, noun == 0 { return lang.t("change to the end of the word, like ce", "mudar até o fim da palavra, como o ce") }
         return "\(action) \(object)"
     }
@@ -165,7 +165,7 @@ struct VerbNounFigure: View {
     }
 }
 
-/// Um comando pelas quatro peças que o rodam, com o valor que cada uma entrega.
+/// A command through the four pieces that run it, with the value each one hands over.
 struct CommandPipelineFigure: View {
     @Environment(\.appLanguage) private var lang
     @State private var chosen = "dw"
@@ -175,7 +175,7 @@ struct CommandPipelineFigure: View {
         let motion: String
         var arg: String?
         let piece: String
-        /// Onde o objeto de texto começa; um movimento começa no cursor.
+        /// Where the text object starts; a motion starts at the cursor.
         var start: String?
         let to: String
         let kind: String
@@ -216,7 +216,7 @@ struct CommandPipelineFigure: View {
         .motionSafeAnimation(.easeOut(duration: 0.18), value: chosen)
     }
 
-    /// Um passo: o número na linha que desce, a peça, e o que ela devolve.
+    /// A step: the number on the line going down, the piece, and what it returns.
     private func stage(_ number: Int, _ piece: String, _ note: String, last: Bool = false, @ViewBuilder output: () -> some View) -> some View {
         HStack(alignment: .top, spacing: 12) {
             StageNumber(number: number)
@@ -241,7 +241,7 @@ struct CommandPipelineFigure: View {
     }
 }
 
-/// A forma de um comando do modo Normal: o tracejado pode faltar.
+/// The shape of a Normal mode command: the dashed part may be missing.
 struct CommandGrammarFigure: View {
     @Environment(\.appLanguage) private var lang
 
@@ -270,7 +270,7 @@ struct CommandGrammarFigure: View {
     }
 }
 
-/// O vocabulário que o leitor de comandos conhece, por papel.
+/// The vocabulary the command reader knows, by role.
 struct CommandWordsFigure: View {
     @Environment(\.appLanguage) private var lang
 

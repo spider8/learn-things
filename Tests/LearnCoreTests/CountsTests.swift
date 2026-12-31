@@ -14,7 +14,7 @@ struct CountsTests {
         #expect(AppLanguage.en.many(1500, "byte", "bytes", "byte", "bytes") == "1,500 bytes")
     }
 
-    /// O que a pessoa digita copiando o número como a tela o escreve.
+    /// What a person types when copying the number the way the screen writes it.
     @Test func aTypedNumberMayHaveTheThousandsSeparator() throws {
         #expect(["16.383", "50.000", "1.234.567,5", "50000", " -1.000 ", "1,5", "1.5", "0.500", "1e3"].map(AppLanguage.pt.typedNumber)
             == [16383, 50000, 1_234_567.5, 50000, -1000, 1.5, 1.5, 0.5, 1000])

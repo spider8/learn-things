@@ -4,7 +4,7 @@ import Testing
 @testable import DatabaseCore
 @testable import DatabaseUI
 
-/// O que as figuras das leituras da parte 2 calculam, conferido no motor.
+/// What the figures of the part 2 readings compute, checked in the engine.
 
 private typealias Figures = TreeReadingsFigures
 
@@ -40,7 +40,8 @@ private func root(_ name: String, _ engine: PocketEngine) async throws -> Int {
             continue
         }
         #expect(found.total == 1)
-        // Achada a linha, o cursor ainda dá um passo, que na ponta de uma folha lê a seguinte: a descida é o começo.
+        // With the row found, the cursor still takes one step, which at the end of a leaf reads the
+        // next one: the descent is the beginning.
         var read: [Int] = []
         for page in found.events.compactMap(\.page) where treePages.contains(page) && !read.contains(page) { read.append(page) }
         let path = Figures.path(to: rowid, from: tree.page, in: interiors)
@@ -51,7 +52,7 @@ private func root(_ name: String, _ engine: PocketEngine) async throws -> Int {
 @MainActor
 @Test func theFigureTreeKeepsItsKeysInOrder() {
     #expect(Figures.path(to: 5000, from: Figures.tableRoot, in: Figures.interiors) == [2, 4, 9])
-    // Toda folha vem depois da anterior quando o rowid cresce, e todas são alcançadas.
+    // Every leaf comes after the previous one as the rowid grows, and all of them are reached.
     let leaves = stride(from: 100, through: 10_000, by: 100).map { Figures.path(to: $0, from: Figures.tableRoot, in: Figures.interiors).last! }
     #expect(leaves == leaves.sorted())
     #expect(Set(leaves) == Set(6...13))
@@ -73,7 +74,8 @@ private func root(_ name: String, _ engine: PocketEngine) async throws -> Int {
         let engine = try await opened(["CREATE TABLE customer (id INTEGER PRIMARY KEY, name TEXT)"] + rows + ["CREATE INDEX customer_name ON customer (name)"])
         let tree = try #require(await engine.tree(try await root("customer_name", engine)))
         #expect(tree.keys == entries.map { $0.value.replacing("'", with: "\"") })
-        // O rótulo do motor só traz o nome; a ordem dos rowids de um nome repetido sai de uma busca pelo índice.
+        // The engine's label only has the name; the order of the rowids for a repeated name comes
+        // from a search through the index.
         guard case .result(let found) = await engine.exec("SELECT id FROM customer WHERE name = 'ana'", language: .en) else {
             Issue.record("SELECT")
             continue

@@ -6,7 +6,7 @@ import CodeCore
 import CodeUI
 import RustCore
 
-/// O Rascunho: um ou vários arquivos Rust, entrada padrão (`stdin`), Depuração/Release e suporte a Cargo.
+/// The Playground: one or more Rust files, standard input (`stdin`), Debug/Release, and Cargo support.
 @MainActor
 @Observable
 final class Playground: CoursePlayground {
@@ -14,8 +14,8 @@ final class Playground: CoursePlayground {
     @ObservationIgnored weak var app: CourseModel?
     @ObservationIgnored private(set) var language: AppLanguage
 
-    /// Os experimentos do painel, no idioma atual. Se o conteúdo não carrega, o painel mostra o
-    /// erro e o Rascunho começa vazio.
+    /// The experiments of the panel, in the current language. If the content fails to load, the
+    /// panel shows the error and the Playground starts empty.
     private(set) var library: Result<[PlaygroundExperiment], any Error>
     var experiments: [PlaygroundExperiment] { (try? library.get()) ?? [] }
 
@@ -27,7 +27,7 @@ final class Playground: CoursePlayground {
         }
     }
 
-    /// Código do arquivo aberto na aba ativa.
+    /// Code of the file open in the active tab.
     var code: String {
         get { workspace.activeCode }
         set {
@@ -36,7 +36,7 @@ final class Playground: CoursePlayground {
         }
     }
 
-    /// Entrada padrão enviada ao programa quando executado.
+    /// Standard input sent to the program when it runs.
     var stdin: String {
         get { workspace.stdin }
         set {
@@ -72,14 +72,14 @@ final class Playground: CoursePlayground {
 
     private(set) var outcome: RunOutcome?
     private(set) var running = false
-    /// O aluno parou a última execução; `outcome` tem o que o programa imprimiu até ali, se chegou a rodar.
+    /// The learner stopped the last run; `outcome` has what the program printed up to then, if it got to run.
     private(set) var stopped = false
     enum RunKind { case run, test, clippy, format }
     private(set) var lastRun = RunKind.run
-    /// O Clippy leu o código até o fim. Ele não roda o programa, e `outcome.ran` é falso. Uma
-    /// regra que o Clippy trata como erro continua sendo uma sugestão dele: o código compila.
+    /// Clippy read the code to the end. It doesn't run the program, and `outcome.ran` is false. A
+    /// rule that Clippy treats as an error is still a suggestion from it: the code compiles.
     var analyzed: Bool { lastRun == .clippy && outcome?.errors.allSatisfy { $0.lint != nil } == true }
-    /// Snapshot dos arquivos da última execução, para as marcas do editor valerem só enquanto não mudam.
+    /// Snapshot of the files from the last run, so the editor marks only hold while they don't change.
     private var ranFiles: [PlaygroundFile]?
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var runs = 0
@@ -99,7 +99,7 @@ final class Playground: CoursePlayground {
             .mapError { CourseResourceError(LearnResources.content(.rust, language).appendingPathComponent("playground"), $0) }
     }
 
-    /// O primeiro experimento é o projeto com que o Rascunho começa e recomeça.
+    /// The first experiment is the project the Playground starts and restarts with.
     private static func starter(_ library: Result<[PlaygroundExperiment], any Error>) -> PlaygroundWorkspace {
         (try? library.get())?.first?.workspace ?? .single("")
     }
@@ -111,8 +111,8 @@ final class Playground: CoursePlayground {
         return progress.playground.map { .single($0) } ?? starter(library)
     }
 
-    // O progresso guarda o projeto como JSON genérico: o formato no disco é o de sempre, mas
-    // só este Rascunho sabe o que tem dentro.
+    // The progress stores the project as generic JSON: the on-disk format is the usual one, but
+    // only this Playground knows what is inside.
     private static func encode(_ workspace: PlaygroundWorkspace) -> JSONValue? {
         guard let data = try? JSONEncoder().encode(workspace) else { return nil }
         return try? JSONDecoder().decode(JSONValue.self, from: data)
@@ -148,7 +148,7 @@ final class Playground: CoursePlayground {
         forgetRun()
     }
 
-    /// O projeto, sem a aba aberta: trocar de aba não é mexer no código.
+    /// The project, without the open tab: switching tabs is not touching the code.
     private var draft: String {
         let files = workspace.files.flatMap { [$0.name, $0.content] }
         return (files + [workspace.stdin, workspace.engine.rawValue, workspace.profile.rawValue]).joined(separator: "\u{0}")
@@ -169,8 +169,8 @@ final class Playground: CoursePlayground {
 
     enum Formatting { case done, unreadable, failed(String) }
 
-    /// Um arquivo que não se lê fica como está, e os erros dele vão para o painel de baixo. Devolve
-    /// `nil` se o código mudou enquanto o rustfmt rodava.
+    /// A file that can't be read is left as it is, and its errors go to the bottom panel. Returns
+    /// `nil` if the code changed while rustfmt was running.
     func formatActiveFile() async -> Formatting? {
         guard let runner, workspace.activeFile.hasSuffix(".rs") else { return nil }
         let snapshot = workspace
@@ -179,7 +179,7 @@ final class Playground: CoursePlayground {
         switch result {
         case .formatted(let formatted):
             code = formatted
-            // Os erros da tentativa anterior não falam mais deste código.
+            // The errors from the previous attempt no longer speak about this code.
             if lastRun == .format { forgetRun() }
             return .done
         case .unreadable(let errors):
@@ -207,15 +207,15 @@ final class Playground: CoursePlayground {
         task = Task {
             let result = await work(snapshot)
             guard running, id == runs else { return }
-            // O programa pode ter acabado sozinho antes de o Parar chegar a ele: aí o resultado é o dele.
+            // The program may have finished on its own before Stop reached it: then the result is its own.
             if let process = result.process, process.timedOut || process.status != 128 + SIGKILL { stopped = false }
-            // Parado antes de rodar (ainda compilando), não há erro nem saída para mostrar.
+            // Stopped before running (still compiling), there is no error or output to show.
             outcome = stopped && !result.ran ? nil : result
             running = false
         }
     }
 
-    /// Esquece a última execução; uma em andamento é cancelada, e o que ela devolver não aparece.
+    /// Forgets the last run; one in progress is cancelled, and what it returns doesn't show.
     private func forgetRun() {
         task?.cancel()
         task = nil
@@ -224,7 +224,7 @@ final class Playground: CoursePlayground {
         stopped = false
     }
 
-    /// Encerra o que está compilando ou rodando, e só isso.
+    /// Ends whatever is compiling or running, and only that.
     func stop() {
         guard running else { return }
         stopped = true
@@ -237,12 +237,12 @@ final class Playground: CoursePlayground {
         return workspace == .single(code) && (code.isEmpty || app?.isChapterExample(code) == true)
     }
 
-    /// Troca o código do Rascunho por um exemplo de arquivo único e abre a tela.
+    /// Replaces the Playground code with a single-file example and opens the screen.
     func open(_ source: String) {
         open(.single(source))
     }
 
-    /// Abre um projeto completo (experimento com vários arquivos, stdin, Cargo ou perfil) no Rascunho.
+    /// Opens a complete project (experiment with several files, stdin, Cargo, or profile) in the Playground.
     func open(_ next: PlaygroundWorkspace) {
         if !holdsOnlyAnExample { carrier.gaveUp(in: progress) }
         workspace = next
@@ -260,7 +260,8 @@ final class Playground: CoursePlayground {
         workspace.activeFile = name
     }
 
-    /// Cria um novo módulo `.rs` no Rascunho e muda para ele. Devolve `false` se o nome for inválido ou repetido.
+    /// Creates a new `.rs` module in the Playground and switches to it. Returns `false` if the name
+    /// is invalid or repeated.
     @discardableResult
     func addFile(named raw: String) -> Bool {
         guard let name = PlaygroundWorkspace.sanitizeModuleFileName(raw),
@@ -339,7 +340,7 @@ struct PlaygroundView: View {
     @State private var removing: PlaygroundFile?
     @State private var newFileName = ""
     @State private var newFileError: String?
-    /// O aviso curto ao lado das abas: "Formatado", "Exportado em…" ou o erro de um dos dois.
+    /// The short notice next to the tabs: "Formatado", "Exportado em…" or the error of one of the two.
     @State private var status: (text: String, failed: Bool)?
     @State private var statusTimer: Task<Void, Never>?
 
@@ -365,7 +366,7 @@ struct PlaygroundView: View {
         }
         .toolbar {
             ToolbarSpacer(.flexible, placement: .primaryAction)
-            // Sem largura para os dois, quem vai para o menu de sobra (») é o Testar.
+            // Without width for both, the one that goes to the overflow menu (») is Test.
             if #available(macOS 26.1, *) {
                 testAction.visibilityPriority(.low)
                 ToolbarSpacer(.fixed, placement: .primaryAction)
@@ -526,9 +527,10 @@ struct PlaygroundView: View {
         }
     }
 
-    /// Sem lugar para tudo os botões perdem o nome, que segue na dica, e só depois as abas rolam: antes disso, com
-    /// letra grande na janela mínima, a aba do arquivo aberto ficava com três letras. O + e a lista de arquivos ficam
-    /// fora do que rola.
+    /// Without room for everything the buttons lose their names, which remain in the tooltip, and
+    /// only then do the tabs scroll: before that, with large text in the minimum window, the open
+    /// file's tab was down to three letters. The + and the file list stay outside the scrolling
+    /// part.
     private var fileTabBar: some View {
         ViewThatFits(in: .horizontal) {
             fileTabRow { fileTabs.fixedSize() } tools: { fileTools.labelStyle(.titleAndIcon) }
@@ -552,7 +554,7 @@ struct PlaygroundView: View {
                 tabs()
                 addFileButton
             }
-            // O recado ocupa o que sobra: aparecer não troca o arranjo da barra.
+            // The message takes whatever is left: showing up doesn't change the layout of the toolbar.
             statusText.frame(minWidth: 0, idealWidth: 0, maxWidth: .infinity, alignment: .trailing)
             tools()
         }
@@ -594,7 +596,7 @@ struct PlaygroundView: View {
         }
     }
 
-    /// Todos os arquivos num menu, para os que a barra não mostra.
+    /// All the files in a menu, for those the bar doesn't show.
     private var allFiles: some View {
         Menu {
             Picker(app.t("Files", "Arquivos"), selection: Binding(get: { playground.workspace.activeFile }, set: { playground.selectFile($0) })) {
@@ -768,7 +770,7 @@ struct PlaygroundView: View {
         }
     }
 
-    /// Um aviso novo substitui o anterior e some sozinho; um erro fica o dobro do tempo.
+    /// A new notice replaces the previous one and disappears on its own; an error stays twice as long.
     private func show(_ text: String, failed: Bool = false) {
         status = (text, failed)
         statusTimer?.cancel()
@@ -1125,7 +1127,7 @@ private struct ChapterSampleRow: View {
     }
 }
 
-/// Quebra fichas de filtro em múltiplas linhas para que nenhum rótulo seja cortado ao meio.
+/// Wraps filter chips onto multiple lines so that no label is cut in half.
 private struct ChipFlowLayout: Layout {
     let spacing: CGFloat
 
@@ -1168,7 +1170,8 @@ private struct ChipFlowLayout: Layout {
     }
 }
 
-/// As abas que não cabem: rolam de lado, somem aos poucos na borda em que há mais, e a do arquivo aberto vem para a vista.
+/// The tabs that don't fit: they scroll sideways, fade out at the edge where there are more, and
+/// the open file's tab comes into view.
 private struct ScrollingTabs<Tabs: View>: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var hidden = Hidden()
@@ -1211,6 +1214,6 @@ extension Playground {
 }
 
 extension CourseModel {
-    /// O `rustc` encontrado, com o Cargo, o rustfmt e o Clippy ao lado dele, se houver.
+    /// The `rustc` that was found, with Cargo, rustfmt, and Clippy next to it, if present.
     var rustToolchain: RustToolchain? { toolchainState.toolchain as? RustToolchain }
 }

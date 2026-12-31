@@ -3,15 +3,15 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Seis vagas do buffer pool em círculo e o ponteiro que escolhe quem sai. A pessoa pede páginas de uma
-/// tabela grande, ou uma que já está no pool, e liga o anel para ver a diferença.
+/// Six buffer pool slots in a circle and the hand that picks who leaves. The user asks for pages of
+/// a large table, or one already in the pool, and turns on the ring to see the difference.
 struct ClockSweepFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     @Environment(\.accessibilityReduceMotion) private var still
     @State private var pool = ClockSweep()
     @State private var ring = false
-    /// Os graus do ponteiro, sem voltar para trás ao passar da última vaga.
+    /// The hand's degrees, without going back when it passes the last slot.
     @State private var turns = 0
 
     var body: some View {
@@ -49,7 +49,7 @@ struct ClockSweepFigure: View {
         }
     }
 
-    // MARK: o círculo
+    // MARK: the circle
 
     private var circle: some View {
         let s = scale.figureScale, size = CGSize(width: 330 * s, height: 296 * s), tile = CGSize(width: 112 * s, height: 54 * s)
@@ -101,7 +101,7 @@ struct ClockSweepFigure: View {
         .accessibilityAddTraits(.isButton)
     }
 
-    // MARK: textos
+    // MARK: text
 
     private var opening: String {
         lang.t("The dots are the `usage_count`, and the pencil marks a dirty page. Read a page of `big` and say who leaves. Tapping a page asks for it again.",

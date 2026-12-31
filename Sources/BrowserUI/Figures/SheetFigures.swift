@@ -3,7 +3,7 @@ import LearnUI
 import PieceUI
 import SwiftUI
 
-/// As figuras de ler uma folha: a recuperação de erros, o casamento e a especificidade.
+/// The figures about reading a sheet: error recovery, matching, and specificity.
 enum SheetFigures: String, FigureGroup {
     case cssRecovery = "css-recovery"
     case selectorMatch = "selector-match"
@@ -18,9 +18,10 @@ enum SheetFigures: String, FigureGroup {
     }
 }
 
-// MARK: - A recuperação
+// MARK: - Recovery
 
-/// Uma folha com erros de propósito. Um clique num sinal o tira, e o estrago aparece em volta.
+/// A sheet with errors on purpose. A click on a punctuation mark removes it, and the damage shows
+/// up around it.
 struct CssRecoveryFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -67,7 +68,7 @@ struct CssRecoveryFigure: View {
         .accessibilityElement(children: .combine)
     }
 
-    // MARK: a folha
+    // MARK: the sheet
 
     private func sheet(_ sketch: CssSketch) -> some View {
         VStack(alignment: .leading, spacing: 3) {
@@ -114,7 +115,7 @@ struct CssRecoveryFigure: View {
                                  : lang.t("Remove \(piece.text), line \(piece.line + 1)", "Tirar \(piece.text), linha \(piece.line + 1)"))
     }
 
-    // MARK: o que sobra
+    // MARK: what is left
 
     private func result(_ sketch: CssSketch) -> some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -182,9 +183,9 @@ private extension CssSketch.Fate {
     }
 }
 
-// MARK: - O casamento
+// MARK: - Matching
 
-/// O seletor lido da direita para a esquerda, e o cursor que sobe a árvore.
+/// The selector read from right to left, and the cursor that climbs the tree.
 struct SelectorMatchFigure: View {
     @Environment(\.appLanguage) private var lang
     @State private var example = Self.examples[0].selector
@@ -251,10 +252,11 @@ private struct MatchSteps: View {
         }
     }
 
-    // MARK: o seletor
+    // MARK: the selector
 
     private func compounds(_ check: SelectorSketch.Check?, chosen: [Int: Int], matches: Bool) -> some View {
-        // Numa coluna estreita a fila quebra: numa linha só, um seletor comprido saía do cartão com a parte que está sendo lida.
+        // In a narrow column the row wraps: on a single line, a long selector ran off the card
+        // along with the part being read.
         FlowLayout(spacing: 8, centered: true) {
             ForEach(selector.compounds.indices, id: \.self) { k in compoundView(k, check, chosen: chosen, matches: matches) }
         }
@@ -298,7 +300,7 @@ private struct MatchSteps: View {
         }
     }
 
-    // MARK: a árvore
+    // MARK: the tree
 
     private func tree(_ check: SelectorSketch.Check?, chosen: [Int: Int], matches: Bool) -> some View {
         let ended = check == nil
@@ -338,7 +340,7 @@ private struct MatchSteps: View {
 
     private func verdict(_ check: SelectorSketch.Check) -> String {
         let text = selector.compounds[check.compound].text
-        // Um nome comprido passaria da borda ao lado do elemento, e a frase do passo já o diz.
+        // A long name would run past the edge next to the element, and the step's sentence already says it.
         if text.count > 12 { return check.fits ? lang.t("fits", "serve") : lang.t("does not fit", "não serve") }
         return check.fits ? lang.t("fits \(text)", "serve para \(text)") : lang.t("does not fit \(text)", "não serve para \(text)")
     }
@@ -370,13 +372,13 @@ private struct MatchSteps: View {
     }
 }
 
-// MARK: - A especificidade
+// MARK: - Specificity
 
-/// Dois seletores comparados coluna por coluna.
+/// Two selectors compared column by column.
 struct SpecificityFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
-    /// O par pela posição, ou o que o aluno digitou.
+    /// The pair by position, or what the learner typed.
     @State private var chosen = 0
     @State private var typed: (left: String, right: String)?
 
@@ -414,7 +416,7 @@ struct SpecificityFigure: View {
         .motionSafeAnimation(.snappy(duration: 0.35), value: left + "|" + right)
     }
 
-    /// Dos dois lados, o que não deu para ler.
+    /// On both sides, what couldn't be read.
     private var refusal: String {
         [left, right].compactMap { source in SelectorSketch.refusal(of: source, lang).map { source.isEmpty ? lang.t("Type a selector on each side.", "Escreva um seletor de cada lado.") : "`\(source)`: \($0)" } }
             .joined(separator: "\n")
@@ -459,7 +461,8 @@ struct SpecificityFigure: View {
     }
 }
 
-/// As três colunas, cada uma com as duas torres. A primeira diferente acende, e as seguintes se apagam.
+/// The three columns, each with its two towers. The first one that differs is highlighted, and the
+/// ones after it dim.
 private struct Towers: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale

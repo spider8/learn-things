@@ -1,4 +1,4 @@
-/// Uma cobrança que perde a resposta no caminho e tenta de novo, com a chave de idempotência ou sem ela.
+/// A charge that loses the response on the way and tries again, with the idempotency key or without it.
 package struct RetryRun: Sendable {
     package enum Trouble: CaseIterable, Sendable { case beforeInsert, beforeCommit, afterCommit, race }
 
@@ -10,7 +10,7 @@ package struct RetryRun: Sendable {
 
     package struct Step: Hashable, Sendable {
         package let act: Act
-        /// Cobranças confirmadas no banco depois do passo.
+        /// Charges committed in the database after the step.
         package let charges: Int
     }
 

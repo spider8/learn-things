@@ -6,15 +6,15 @@ import Testing
 @testable import EditorCore
 @testable import EditorUI
 
-/// O texto do Editor de bolso com a página de verdade. Sair da tela e voltar mostrava o texto de
-/// quando o app abriu, e o `:w` seguinte gravava essa versão por cima da mais nova.
+/// The pocket editor's text with the real page. Leaving the screen and coming back showed the text
+/// from when the app opened, and the next `:w` saved that version over the newer one.
 @MainActor @Suite(.serialized, .timeLimit(.minutes(1))) struct PocketTextTests {
     private let lab: PocketLab
     private let progress: PieceProgressStore
 
     init() {
         progress = PieceProgressStore(url: FileManager.default.temporaryDirectory.appendingPathComponent("bolso-\(UUID().uuidString).json"))
-        // Um motor só daqui: a fila do compartilhado fica ocupada com os testes das peças.
+        // An engine just for this: the shared one's queue is busy with the piece tests.
         lab = PocketLab(engine: EditorEngine(sources: sources), progress: progress, language: .pt, launch: LaunchOptions(defaults: UserDefaults()))
     }
 
@@ -22,7 +22,7 @@ import Testing
         await withCheckedContinuation { c in lab.web.text { c.resume(returning: $0) } }
     }
 
-    /// Espera a página ter `expected`: ela carrega e responde fora desta fila.
+    /// Waits for the page to have `expected`: it loads and responds outside this queue.
     private func expectText(_ expected: String, _ comment: Comment, at location: SourceLocation = #_sourceLocation) async throws {
         var now: String?
         for _ in 0..<200 {
@@ -78,7 +78,7 @@ import Testing
         try await expectText("meu\n" + sample, "e o refazer")
     }
 
-    /// Trocar de buffer ou de peças começava outro editor: o `u` não desfazia mais nada.
+    /// Switching buffers or pieces started another editor: `u` no longer undid anything.
     @Test func changingTheBufferOrThePiecesKeepsTheUndo() async throws {
         await lab.loadIfNeeded()
         try await expectText(sample, "ao abrir")
@@ -102,7 +102,7 @@ import Testing
         try await expectText(sample, "o desfazer inteiro")
     }
 
-    /// Com o foco no campo escondido, as teclas de verdade continuam chegando ao editor, e não a ele.
+    /// With focus in the hidden field, real keys still reach the editor, not the field.
     @Test func aRealKeyReachesTheEditor() async throws {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: 400), styleMask: [.titled], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
@@ -123,7 +123,8 @@ import Testing
 
     private func evaluate(_ js: String) async throws -> String? { try await lab.web.view.evaluateJavaScript(js) as? String }
 
-    /// O aviso de gravado ficava na tela com o texto já diferente, e nada marcava a mudança por gravar.
+    /// The saved notice stayed on screen with the text already different, and nothing marked the
+    /// unsaved change.
     @Test func theSavedNoteLeavesWithTheFirstChange() async throws {
         await lab.loadIfNeeded()
         try await expectText(sample, "ao abrir")
@@ -137,7 +138,7 @@ import Testing
         #expect(try await evaluate("document.getElementById('where').textContent")?.contains("[+]") == true)
     }
 
-    /// Com uma tela antiga à mostra, a tecla que volta para a de agora também mudava o texto.
+    /// With an old screen showing, the key that returns to the current one also changed the text.
     @Test func theKeyThatLeavesTheTapeOnlyLeavesIt() async throws {
         await lab.loadIfNeeded()
         try await expectText(sample, "ao abrir")
@@ -151,7 +152,7 @@ import Testing
         try await expectText("me\n" + sample, "a segunda vale")
     }
 
-    /// Com o texto a 150% na janela mínima, a mensagem parava em "Aqui não h…".
+    /// With text at 150% in the minimum window, the message stopped at "Aqui não h…".
     @Test func aLongMessageIsShownWhole() async throws {
         await lab.loadIfNeeded()
         lab.web.view.frame = NSRect(x: 0, y: 0, width: 420, height: 320)
@@ -166,7 +167,7 @@ import Testing
         #expect(try await evaluate(fits) == "true||")
     }
 
-    /// O VoiceOver lê o campo escondido: o texto e o cursor dele acompanham o editor.
+    /// VoiceOver reads the hidden field: its text and cursor follow the editor.
     @Test func theHiddenFieldFollowsTheEditor() async throws {
         await lab.loadIfNeeded()
         try await expectText(sample, "ao abrir")

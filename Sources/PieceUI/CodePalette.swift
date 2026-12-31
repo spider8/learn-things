@@ -24,20 +24,20 @@ enum CodePalette {
         case .parameter, .constant: NSColor(TokenPalette.number)
         case .regex, .op: NSColor(TokenPalette.op)
         case .punctuation: NSColor(TokenPalette.punctuation)
-        // Papéis de outras linguagens: nenhum realce usado aqui os produz.
+        // Roles from other languages: no highlighter used here produces them.
         default: text
         }
     }
 
     static let text = NSColor(Theme.text)
 
-    /// TypeScript colorido para mostrar fora do editor, como a solução.
+    /// Colored TypeScript to show outside the editor, like the solution.
     static func attributed(_ code: String, size: CGFloat) -> AttributedString {
         attributed(code, language: "ts", size: size)
     }
 
-    /// Um bloco cercado, na linguagem que as crases dizem. `text` e `console` saem sem cor: são saída
-    /// de programa, mensagem ou gramática.
+    /// A fenced block, in the language the backticks name. `text` and `console` come out uncolored:
+    /// they're program output, a message or a grammar.
     static func attributed(_ code: String, language: String, size: CGFloat) -> AttributedString {
         editor.attributed(code, spans: spans(code, language: language), size: size)
     }

@@ -1,23 +1,23 @@
 import LearnCore
 
-/// Em que ordem um programa prepara os pacotes antes da `main`. As linhas são código de verdade: o
-/// teste monta os arquivos com elas e compara a ordem e os valores com o `go`.
+/// In which order a program prepares the packages before `main`. The lines are real code: the test
+/// builds the files with them and compares the order and the values with `go`.
 package struct InitSketch: Sendable {
     package enum Program: CaseIterable, Sendable {
-        /// Três pacotes, um importando o outro.
+        /// Three packages, one importing the next.
         case chain
-        /// Um pacote só, com a variável calculada declarada antes das que ela usa.
+        /// A single package, with the computed variable declared before the ones it uses.
         case dependent
-        /// Dois pacotes que se importam.
+        /// Two packages that import each other.
         case cycle
     }
 
     package struct Row: Equatable, Sendable {
         package let code: String
-        /// A variável que a linha muda, e quanto ela vale depois. A `main` só imprime.
+        /// The variable the line changes, and what it is worth afterwards. `main` only prints.
         package let variable: String?
         package let value: String
-        /// As linhas do mesmo pacote de que esta precisa.
+        /// The lines of the same package this one needs.
         var needs: [Int] = []
     }
 
@@ -77,15 +77,15 @@ package struct InitSketch: Sendable {
         }
     }
 
-    /// A ordem em que as linhas rodam, ou `nil` se os pacotes se importam em círculo.
+    /// The order in which the lines run, or `nil` if the packages import each other in a circle.
     package var order: [Place]? {
         var ready: Set<String> = [], order: [Place] = []
         while ready.count < packages.count {
-            // Quem já tem o que importa pronto é preparado inteiro, antes de qualquer outro.
+            // A package whose imports are all ready is prepared in full, before any other.
             guard let next = packages.indices.first(where: { !ready.contains(packages[$0].name) && (packages[$0].imports.map(ready.contains) ?? true) }) else { return nil }
             let rows = packages[next].rows
             var done: [Int] = []
-            // Entre as variáveis que não esperam por ninguém, a que foi declarada primeiro.
+            // Among the variables that aren't waiting for anyone, the one declared first.
             let variables = rows.indices.filter { rows[$0].code.hasPrefix("var ") }
             while done.count < variables.count {
                 guard let row = variables.first(where: { !done.contains($0) && rows[$0].needs.allSatisfy(done.contains) }) else { return nil }

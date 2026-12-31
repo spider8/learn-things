@@ -1,6 +1,6 @@
 import Foundation
 
-/// A frase do capítulo 10 e as buscas no `faq`, por configuração de busca textual.
+/// The sentence from chapter 10 and the searches in `faq`, by text search configuration.
 package struct SearchSketch: Sendable {
     package enum Configuration: String, CaseIterable, Sendable { case portuguese, simple, english, noAccent = "pt_without_accent" }
     package enum Query: String, CaseIterable, Sendable {
@@ -12,14 +12,15 @@ package struct SearchSketch: Sendable {
 
     package init(_ configuration: Configuration) { self.configuration = configuration }
 
-    /// O que sai do dicionário; `nil` para uma stop word.
+    /// What comes out of the dictionary; `nil` for a stop word.
     package func lexeme(_ word: String) -> String? {
         let low = word.lowercased()
         switch configuration {
         case .simple: return low
         case .english: return Self.english[low] ?? low
         case .portuguese: return Self.portuguese[low] ?? low
-        // O acento sai antes de o dicionário ver a palavra, e "nao" já não é a stop word "não".
+        // The accent is removed before the dictionary sees the word, and "nao" is no longer the
+        // stop word "não".
         case .noAccent: return low == "não" ? "nao" : low == "cartao" ? "carta" : Self.portuguese[low] ?? low
         }
     }
@@ -28,7 +29,7 @@ package struct SearchSketch: Sendable {
         Self.words.enumerated().compactMap { i, word in lexeme(word).map { ($0, i + 1) } }.sorted { $0.0 < $1.0 }
     }
 
-    /// Numa frase entre aspas, a distância conta também a palavra que saiu.
+    /// In a quoted phrase, the distance also counts the word that was removed.
     package func tsquery(_ query: Query) -> String {
         var text = "", gap = 0
         for word in query.words {
@@ -40,7 +41,7 @@ package struct SearchSketch: Sendable {
         return text
     }
 
-    /// As perguntas do `faq` que a busca acha, e as que um `ILIKE '%…%'` acharia.
+    /// The `faq` questions the search finds, and those an `ILIKE '%…%'` would find.
     package func found(_ query: Query) -> [Int] {
         let stems = configuration == .portuguese || configuration == .noAccent
         switch query {
@@ -69,7 +70,7 @@ package struct SearchSketch: Sendable {
     private static let english = ["pedidos": "pedido", "enviados": "enviado", "cancelados": "cancelado"]
 }
 
-/// A semelhança do `pg_trgm`: os trigramas em comum sobre todos os que aparecem.
+/// `pg_trgm` similarity: the trigrams in common over all that appear.
 package struct TrigramSketch: Sendable {
     package let left: Set<String>, right: Set<String>
 
@@ -81,7 +82,7 @@ package struct TrigramSketch: Sendable {
     package var shared: Set<String> { left.intersection(right) }
     package var similarity: Double { left.isEmpty && right.isEmpty ? 0 : Double(shared.count) / Double(left.union(right).count) }
 
-    /// Cada palavra em minúsculas, com dois espaços antes e um depois.
+    /// Each word in lowercase, with two spaces before and one after.
     package static func trigrams(_ text: String) -> Set<String> {
         text.lowercased().split { !$0.isLetter && !$0.isNumber }.reduce(into: []) { set, word in
             let padded = Array("  " + word + " ")
@@ -90,10 +91,10 @@ package struct TrigramSketch: Sendable {
     }
 }
 
-/// As reservas de 10 de março, em meias horas, e uma nova contra a restrição de exclusão.
+/// The bookings of March 10, in half hours, and a new one against the exclusion constraint.
 package struct BookingSketch: Sendable {
     package struct Period: Hashable, Sendable {
-        /// Em meias horas desde a meia-noite.
+        /// In half hours since midnight.
         package let start: Int, end: Int
         package init(_ start: Int, _ end: Int) { self.start = start; self.end = end }
     }
@@ -101,7 +102,7 @@ package struct BookingSketch: Sendable {
     package struct Free: Hashable, Sendable { package let period: Period, startsClosed: Bool, endsClosed: Bool }
 
     package let period: Period, room: Int
-    /// `[]` em vez de `[)`: o instante do fim também faz parte.
+    /// `[]` instead of `[)`: the end instant is included too.
     package let closed: Bool
 
     package init(period: Period, room: Int, closed: Bool) {
@@ -110,17 +111,17 @@ package struct BookingSketch: Sendable {
         self.closed = closed
     }
 
-    /// `&&`: os dois têm um instante em comum.
+    /// `&&`: the two have an instant in common.
     package func overlaps(_ a: Period, _ b: Period) -> Bool {
         closed ? a.start <= b.end && b.start <= a.end : a.start < b.end && b.start < a.end
     }
-    /// `-|-`: um acaba exatamente onde o outro começa, sem dividir o instante.
+    /// `-|-`: one ends exactly where the other starts, without sharing the instant.
     package func touches(_ a: Period, _ b: Period) -> Bool { !closed && (a.end == b.start || b.end == a.start) }
 
     package func conflicts(_ booking: Booking) -> Bool { booking.room == room && overlaps(booking.period, period) }
     package var conflict: [Booking] { Self.bookings.filter(conflicts) }
 
-    /// O expediente menos a união das reservas da sala.
+    /// Business hours minus the union of the room's bookings.
     package var free: [Free] {
         var spans: [Free] = [], from = Self.day.start, open = true
         for booking in Self.bookings where booking.room == room {

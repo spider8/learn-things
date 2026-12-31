@@ -23,7 +23,7 @@ struct ErrorReportTests {
         guard case .compile(let problems) = report.failure else { Issue.record("esperava compile"); return }
         #expect(problems.count == 2)
         #expect(problems[0] == .init(code: "SC1089", message: "syntax error near `fi'", line: 4, rendered: "4 │ fi\n  │ ^"))
-        // Uma linha de outro arquivo não é uma linha do código do aluno.
+        // A line from another file isn't a line of the learner's code.
         #expect(problems[1].line == nil)
         #expect(problems[1].rendered == nil)
     }
@@ -97,7 +97,7 @@ struct ErrorReportTests {
         }
     }
 
-    /// O pedido leva o enunciado, mas nunca a solução nem as dicas.
+    /// The prompt carries the statement, but never the solution or the hints.
     @Test func promptNeverCarriesTheSolutionOrHints() {
         let report = ErrorReport.compile([Diagnostic(id: 1, level: .error, message: "x")], exercise: exercise, code: "echo\n", course: .shell)
         let prompt = ExplainPrompt.prompt(for: report, in: .pt)
@@ -107,7 +107,8 @@ struct ErrorReportTests {
     }
 }
 
-/// O conselho do painel de testes sai do próprio teste: quem dá o código esperado, e quanto tempo ele manda esperar.
+/// The test panel's advice comes from the test itself: who provides the expected code, and how long
+/// it says to wait.
 struct TestAdviceTests {
     private func test(_ args: [String], status: ExitRule = 0) -> ProgramTest { ProgramTest(args: args, status: status) }
 
@@ -127,13 +128,13 @@ struct TestAdviceTests {
 
     @Test(arguments: AppLanguage.allCases)
     func aStatusOfTheScriptItselfStillAsksForAnExit(_ language: AppLanguage) {
-        // Os comandos do teste terminam com 3 e 7, mas o 1 é do script.
+        // The test's commands exit with 3 and 7, but the 1 is the script's.
         let text = TestAdvice.status(expected: 1, got: 0, test: test(["exit 3", "exit 7"], status: 1), usesGrep: false, in: language)
         #expect(text.contains("`exit 1`"))
         #expect(TestAdvice.status(expected: 0, got: 143, test: nil, usesGrep: false, in: language).contains("(15)"))
     }
 
-    /// Quando o enunciado aceita qualquer falha, o conselho não inventa um número.
+    /// When the statement accepts any failure, the advice doesn't make up a number.
     @Test(arguments: AppLanguage.allCases)
     func anyFailureNamesNoNumber(_ language: AppLanguage) throws {
         let rules = try JSONDecoder().decode([ExitRule].self, from: Data(#"[2, "nonzero", "any"]"#.utf8))

@@ -1,11 +1,11 @@
 import LearnCore
 
-/// Reanálise incremental de uma linha de chamadas, `f(1, 2); g(3); h(4 + 5);`, com um parser LR
-/// de verdade: a entrada da segunda análise são as subárvores da primeira, e cada uma só entra
-/// inteira se o texto dela, o estado do parser e o token seguinte forem os mesmos. É o teste
-/// "por estado" que Wagner e Graham descrevem (TOPLAS 1998, seção 4.1).
+/// Incremental reparsing of a line of calls, `f(1, 2); g(3); h(4 + 5);`, with a real LR parser: the
+/// input of the second parse is the subtrees of the first, and each one only goes in whole if its
+/// text, the parser state and the following token are the same. It is the "state-matching" test
+/// Wagner and Graham describe (TOPLAS 1998, section 4.1).
 public struct IncrementalReparse: Sendable {
-    /// `s'` é a regra aumentada. As que têm nome começando por `_` montam listas e não viram nó.
+    /// `s'` is the augmented rule. Those whose names start with `_` build lists and don't become nodes.
     public static let grammar: [[String]] = [
         ["S'", "program"],
         ["program", "_list"],
@@ -22,50 +22,50 @@ public struct IncrementalReparse: Sendable {
         public let start: Int
     }
 
-    /// Um nó que aparece no desenho. A pontuação e as listas ficam de fora.
+    /// A node that shows in the drawing. Punctuation and lists are left out.
     public struct Node: Sendable, Identifiable {
         public let id: Int
         public let label: String
-        /// A categoria de cor, como em `GuideTree.kind`.
+        /// The color category, as in `GuideTree.kind`.
         public let kind: String
         public let children: [Node]
 
         public var subtreeCount: Int { 1 + children.reduce(0) { $0 + $1.subtreeCount } }
         public var ids: [Int] { [id] + children.flatMap(\.ids) }
-        /// `h(4 + 5)`, para o leitor de tela e os testes.
+        /// `h(4 + 5)`, for the screen reader and the tests.
         public var outline: String { children.isEmpty ? label : "\(label)(\(children.map(\.outline).joined(separator: " ")))" }
     }
 
     public enum Answer: Sendable, Hashable {
         case yes, no
-        /// Uma folha não tem redução dentro: só o texto importa.
+        /// A leaf has no reduction inside: only the text matters.
         case notAsked
     }
 
     public struct Step: Sendable {
         public enum Kind: Sendable { case start, reuse, open, drop, scan, build, done }
         public let kind: Kind
-        /// O nó antigo em questão; nil nos passos que só criam nó.
+        /// The old node in question; nil in steps that only create a node.
         public let candidate: Int?
         public let sameText: Answer
         public let sameState: Answer
         public let sameNext: Answer
-        /// O nó novo que nasceu neste passo.
+        /// The new node born in this step.
         public let built: Int?
-        /// Os nós antigos já postos na árvore nova e os criados até aqui.
+        /// The old nodes already placed in the new tree and those created so far.
         public let reused: Set<Int>
         public let rebuilt: Set<Int>
-        /// HTML curto, com <code>.
+        /// Short HTML, with <code>.
         public let message: String
     }
 
     public let before: Node
-    /// A árvore nova; os nós reaproveitados têm o mesmo id que em `before`.
+    /// The new tree; reused nodes have the same id as in `before`.
     public let after: Node
     public let steps: [Step]
     public let oldTokens: [Token]
     public let newTokens: [Token]
-    /// Os índices de `newTokens` que a edição trouxe.
+    /// The indices of `newTokens` that the edit brought.
     public let edited: Range<Int>
 
     public var reusedCount: Int { steps.last?.reused.count ?? 0 }
@@ -79,7 +79,7 @@ public struct IncrementalReparse: Sendable {
         newTokens = read.tokens
         var first = Driver(table: table, language: language)
         let oldRoot = try first.parse(tokens: oldTokens)
-        // O que não mudou no começo e no fim; o resto é a edição.
+        // What didn't change at the start and at the end; the rest is the edit.
         let prefix = zip(oldTokens, newTokens).prefix { $0.term == $1.term && $0.text == $1.text }.count
         let suffix = zip(oldTokens.dropFirst(prefix).reversed(), newTokens.dropFirst(prefix).reversed())
             .prefix { $0.term == $1.term && $0.text == $1.text }.count
@@ -94,7 +94,7 @@ public struct IncrementalReparse: Sendable {
         steps = second.steps
     }
 
-    /// `/*` sem `*/` leva o resto do texto, e `closed` conta isso.
+    /// `/*` without `*/` takes the rest of the text, and `closed` reports that.
     private static func lex(_ source: String, _ language: AppLanguage) throws -> (tokens: [Token], closed: Bool) {
         var tokens: [Token] = [], closed = true
         let chars = Array(source)
@@ -127,25 +127,25 @@ public struct IncrementalReparse: Sendable {
     }
 }
 
-/// A edição em índices de token: o trecho antigo, o novo que entrou no lugar e quanto o resto andou.
+/// The edit in token indices: the old span, the new one that took its place and how far the rest moved.
 private struct Edit {
     let old: Range<Int>
     let new: Range<Int>
     let shift: Int
     let oldEnd: Int
 
-    /// O token antigo `index` continua no texto novo?
+    /// Is old token `index` still in the new text?
     func keeps(_ index: Int) -> Bool { !old.contains(index) }
 
-    /// O índice no texto novo de um token que ficou. O fim da entrada conta como um token.
+    /// The index in the new text of a token that stayed. The end of input counts as a token.
     func moved(_ index: Int) -> Int { index < old.lowerBound ? index : index + shift }
 
-    /// O trecho antigo foi mexido: perdeu um token, ou ganhou um no meio.
+    /// The old span was touched: it lost a token, or gained one in the middle.
     func touches(_ range: Range<Int>) -> Bool {
         old.isEmpty ? old.lowerBound > range.lowerBound && old.lowerBound < range.upperBound : old.overlaps(range)
     }
 
-    /// O token que vinha depois do trecho ainda vem depois dele.
+    /// The token that came after the span still comes after it.
     func keepsNext(after range: Range<Int>) -> Bool {
         let next = range.upperBound
         guard keeps(next) else { return false }
@@ -153,7 +153,7 @@ private struct Edit {
     }
 }
 
-/// Um nó da árvore concreta: guarda o estado em que o parser estava quando começou a lê-lo.
+/// A concrete tree node: keeps the state the parser was in when it started reading it.
 private final class Concrete {
     let id: Int
     let symbol: String
@@ -172,7 +172,7 @@ private final class Concrete {
     }
 
     var isLeaf: Bool { children.isEmpty }
-    /// Um `expr` de um número só é o próprio número no desenho.
+    /// An `expr` of a single number is the number itself in the drawing.
     var isDrawn: Bool {
         switch symbol {
         case "id", "num", "program", "statement", "call": true
@@ -183,7 +183,7 @@ private final class Concrete {
 
     var drawn: [Concrete] { children.flatMap { $0.isDrawn ? [$0] : $0.drawn } }
 
-    /// Os nós desenhados daqui para baixo, este inclusive.
+    /// The drawn nodes from here down, this one included.
     var drawnIDs: Set<Int> { Set((isDrawn ? [id] : []) + drawn.flatMap(\.drawnIDs)) }
 
     var node: IncrementalReparse.Node {
@@ -199,7 +199,7 @@ private final class Concrete {
     }
 }
 
-/// O laço LR, com e sem uma árvore antiga para aproveitar.
+/// The LR loop, with and without an old tree to reuse.
 private struct Driver {
     let table: ParserTables
     let language: AppLanguage
@@ -228,7 +228,8 @@ private struct Driver {
         return try finish()
     }
 
-    /// Um texto sem comando nenhum: a gramática pede ao menos um, e aqui o desenho fica só com a raiz.
+    /// A text with no statement at all: the grammar requires at least one, and here the drawing has
+    /// just the root.
     private mutating func empty() -> Concrete {
         let node = Concrete(id: nextID, symbol: "program", text: "", children: [], state: 0, tokens: 0..<0)
         nextID += 1
@@ -236,7 +237,7 @@ private struct Driver {
         return node
     }
 
-    // MARK: - Com a árvore antiga
+    // MARK: - With the old tree
 
     mutating func reparse(_ old: Concrete, tokens: [IncrementalReparse.Token], closed: Bool, edit: Edit) throws -> Concrete {
         recording = true
@@ -273,7 +274,7 @@ private struct Driver {
         return root
     }
 
-    /// Os tokens que a edição trouxe, lidos um a um.
+    /// The tokens the edit brought, read one by one.
     private mutating func scan(_ range: Range<Int>, of tokens: [IncrementalReparse.Token]) throws {
         for i in range {
             try reduceAll(before: tokens[i].term, shown: tokens[i].text)
@@ -285,7 +286,7 @@ private struct Driver {
         }
     }
 
-    /// Põe a subárvore inteira na pilha, se puder. Devolve false quando ela precisa ser aberta.
+    /// Puts the whole subtree on the stack, if it can. Returns false when it has to be opened up.
     private mutating func take(_ node: Concrete, edit: Edit, tokens: [IncrementalReparse.Token]) throws -> Bool {
         let touched = edit.touches(node.tokens)
         guard !node.isLeaf else {
@@ -304,7 +305,7 @@ private struct Driver {
             }
             return true
         }
-        // O primeiro token da subárvore ainda pode mandar reduzir o que está na pilha.
+        // The subtree's first token may still call for reducing what is on the stack.
         if !touched { try reduceAll(before: firstTerm(node), shown: firstText(node)) }
         let sameState = node.state == state
         let sameNext = edit.keepsNext(after: node.tokens)
@@ -314,7 +315,8 @@ private struct Driver {
             reuse(node)
         }
         guard node.isDrawn else {
-            // Uma lista ou um `expr` de um número só não aparecem: quem entra no desenho são os de dentro.
+            // A list or an `expr` of a single number doesn't show: the ones inside are what go into
+            // the drawing.
             if fits {
                 for child in node.drawn {
                     note(.reuse, candidate: child.id, text: .yes, state: .yes, next: .yes, t(
@@ -351,7 +353,7 @@ private struct Driver {
         return fits
     }
 
-    /// A mesma subárvore, com os índices de token do texto novo. O id é o que a identifica.
+    /// The same subtree, with the new text's token indices. The id is what identifies it.
     private func moved(_ node: Concrete, by edit: Edit) -> Concrete {
         let start = edit.moved(node.tokens.lowerBound)
         return Concrete(
@@ -362,7 +364,7 @@ private struct Driver {
 
     private mutating func reuse(_ node: Concrete) { reused.formUnion(node.drawnIDs) }
 
-    // MARK: - O laço LR
+    // MARK: - The LR loop
 
     private mutating func leaf(_ token: IncrementalReparse.Token, at index: Int) -> Concrete {
         defer { nextID += 1 }
@@ -407,7 +409,7 @@ private struct Driver {
         return root
     }
 
-    // MARK: - Texto
+    // MARK: - Text
 
     private func firstTerm(_ node: Concrete) -> String { node.children.first.map(firstTerm) ?? node.symbol }
     private func firstText(_ node: Concrete) -> String { node.children.first.map(firstText) ?? node.text }

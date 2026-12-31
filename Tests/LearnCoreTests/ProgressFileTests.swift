@@ -22,14 +22,14 @@ struct ProgressFileTests {
 
         file.save(State(done: ["a"]))
         file.save(State(done: ["a", "b"]))
-        // Antes do atraso nada foi gravado; `flush` grava a última versão.
+        // Before the delay nothing was written; `flush` writes the latest version.
         #expect(!FileManager.default.fileExists(atPath: file.url.path))
         file.flush()
         #expect(ProgressFile<State>(url: file.url).load() == State(done: ["a", "b"]))
     }
 
-    /// As Boas-vindas pedem a cada curso aberto que grave antes de contar; sem nada esperando,
-    /// isso não pode reescrever o arquivo.
+    /// Welcome asks every open course to save before counting; with nothing pending, that can't
+    /// rewrite the file.
     @Test func flushWithNothingPendingWritesNothing() throws {
         let root = try folder()
         defer { try? FileManager.default.removeItem(at: root) }

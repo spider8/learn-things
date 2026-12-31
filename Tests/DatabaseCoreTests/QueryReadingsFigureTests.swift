@@ -6,7 +6,7 @@ import Testing
 @testable import DatabaseCore
 @testable import DatabaseUI
 
-/// As figuras das leituras de consultas mostram o que as peças de referência fazem.
+/// The figures of the query readings show what the reference pieces do.
 
 private func evaluate<T: Decodable & Sendable>(_ script: String, as type: T.Type) async throws -> T {
     let scripts = [

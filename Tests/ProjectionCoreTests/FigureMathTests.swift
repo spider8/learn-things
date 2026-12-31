@@ -10,7 +10,7 @@ private func numbers(_ value: JSONValue) -> [Double] {
     return value.array?.flatMap(numbers) ?? []
 }
 
-/// O que a figura desenha é o que a peça de referência devolve.
+/// What the figure draws is what the reference piece returns.
 func matches(_ expression: String, _ expected: [Double], _ location: SourceLocation = #_sourceLocation) async throws {
     let actual = numbers(try await engine.evaluate(expression))
     #expect(actual.count == expected.count && zip(actual, expected).allSatisfy { abs($0 - $1) < 1e-9 },
@@ -60,7 +60,7 @@ func matches(_ expression: String, _ expected: [Double], _ location: SourceLocat
     for depth in [100, 900] { try await matches("projectOrtho([10, 5, \(depth)], 2, [320, 200])", [340, 190]) }
 }
 
-/// A câmera que gira as cenas 3D é a do aluno, com as duas projeções e o recorte de uma aresta.
+/// The camera that orbits the 3D scenes is the learner's, with both projections and the clipping of an edge.
 @Test func theOrbitCameraFollowsThePieces() async throws {
     let point = [40.0, 0, 30], eye = [94.0, 162.8, 68.4]
     for (azimuth, elevation) in [(0.0, 0.0), (45, FigureMath.isoElevation), (30, 20), (0, 90), (-135, 60)] {
@@ -83,7 +83,8 @@ func matches(_ expression: String, _ expected: [Double], _ location: SourceLocat
     try await matches("shade([0, 0, 6], [0, 8.66, 5], 0.2)", [FigureMath.shade([0, 0, 6], toLight: [0, 8.66, 5], ambient: 0.2)])
 }
 
-/// Arrastar gira como no Projetor de bolso: a volta passa de 180° para −180°, e a câmera não desce do chão.
+/// Dragging rotates as in the pocket projector: the turn goes from 180° to −180°, and the camera
+/// doesn't go below the floor.
 @Test func draggingTurnsLikeTheLab() {
     let start = OrbitView(azimuth: -170, elevation: 10)
     #expect(start.turned(by: CGSize(width: 50, height: 25)) == OrbitView(azimuth: 170, elevation: 20))
@@ -91,7 +92,8 @@ func matches(_ expression: String, _ expected: [Double], _ location: SourceLocat
     #expect(start.turned(by: CGSize(width: 0, height: 900)).elevation == 90)
 }
 
-/// O sinal do produto e a área do contorno na tela são o mesmo número, em qualquer vista. Os valores são os do texto.
+/// The sign of the product and the area of the outline on screen are the same number, in any view.
+/// The values are those in the text.
 @Test func theAreaOnScreenIsTheDotProductWithTheEye() async throws {
     let views: [(OrbitView, [Double])] = [
         (.isometric, [-3.464, 3.464, -5.774, 8.660, 5.774, -8.660]),
@@ -123,10 +125,10 @@ func matches(_ expression: String, _ expected: [Double], _ location: SourceLocat
     }
 }
 
-// MARK: Pintar, recortar pela forma e decidir por pixel
+// MARK: Painting, clipping by shape and deciding per pixel
 
-/// Quantos pontos de uma grade de uma unidade saem com a barra errada, medindo a profundidade em cada
-/// face. As figuras do pintor preveem o mesmo só com as silhuetas.
+/// How many points of a one-unit grid come out with the wrong bar, measuring the depth on each
+/// face. The painter figures predict the same from silhouettes alone.
 private func wrongPixels(_ blocks: [Block], order: [Int], _ lens: OrbitLens, reach: Int = 170) -> Int {
     struct Face { let owner: Int; let ring: [[Double]]; let at: [Double]; let normal: [Double] }
     let faces = blocks.enumerated().flatMap { owner, block in
@@ -141,8 +143,9 @@ private func wrongPixels(_ blocks: [Block], order: [Int], _ lens: OrbitLens, rea
     for x in -reach...reach {
         for y in -reach...reach {
             var nearest: (depth: Double, owner: Int)?, last: Int?
-            // O ponto do mundo que está na tela em (x; y), no plano que passa pela origem.
-            // Fora dos inteiros: nas vistas retas a borda de duas barras cai neles, e ali não há quem ganhe.
+            // The world point that is on screen at (x, y), on the plane through the origin. Off the
+            // integers: in the straight views the edge between two bars falls on them, and there
+            // neither one wins.
             let u = Double(x) + 0.37, v = Double(y) + 0.41, onScreen = FigureMath.add(FigureMath.scale(lens.basis.right, u), FigureMath.scale(lens.basis.up, -v))
             for face in faces {
                 let inside = face.ring.indices.allSatisfy { i in
@@ -164,7 +167,7 @@ private func plain(_ view: OrbitView) -> OrbitLens { OrbitLens(view, scale: 1, m
 
 private func area(_ mistakes: [Painter.Mistake]) -> Double { mistakes.reduce(0) { $0 + abs(FigureMath.signedArea($1.patch)) } }
 
-/// Vista de um lado, a silhueta da caixa é um retângulo inteiro, com qualquer das quatro voltas de 90°.
+/// Seen from one side, the box's silhouette is a whole rectangle, at any of the four 90° turns.
 @Test func theOutlineOfABoxSeenHeadOnIsAWholeRectangle() {
     let block = Block(origin: [-60, 14, -6], size: [70, 12, 12]), tilt = 20 * Double.pi / 180
     for azimuth in [-180.0, -90, 0, 90, 180] {
@@ -176,7 +179,8 @@ private func area(_ mistakes: [Painter.Mistake]) -> Double { mistakes.reduce(0) 
     #expect(abs(FigureMath.signedArea(FigureMath.overlap([[0, 0], [10, 0], [10, 10], [0, 10]], [[5, 5], [20, 5], [20, 20], [5, 20]])) - 25) < 1e-9)
 }
 
-/// No ciclo de três barras nenhuma ordem acerta, e o corte em x = 10 resolve. A área prevista é a que uma grade de pixels mede.
+/// In the three-bar cycle no order is right, and the cut at x = 10 solves it. The predicted area is
+/// the one a pixel grid measures.
 @Test func theCycleHasNoRightOrderUntilABarIsCut() {
     let lens = plain(.isometric)
     let crossings = BarCycle.orders.map { Painter.mistakes(BarCycle.bars, order: $0, lens).count }
@@ -190,7 +194,7 @@ private func area(_ mistakes: [Painter.Mistake]) -> Double { mistakes.reduce(0) 
     #expect(wrongPixels(BarCycle.cut, order: [0, 1, 2, 3], lens) == 0)
 }
 
-/// De cima e de frente uma ordem serve, e a figura não pode dizer que nenhuma serve.
+/// From above and from the front one order works, and the figure can't say that none does.
 @Test(arguments: [OrbitView.above, .front]) func aFlatViewOfTheBarsHasARightOrder(_ view: OrbitView) throws {
     let lens = plain(view), wrong = BarCycle.orders.map { Painter.mistakes(BarCycle.bars, order: $0, lens).count }
     #expect(wrong.contains(0) && wrong.contains { $0 > 0 }, "\(wrong)")
@@ -198,7 +202,8 @@ private func area(_ mistakes: [Painter.Mistake]) -> Double { mistakes.reduce(0) 
     #expect(Painter.mistakes(BarCycle.bars, order: order, lens).isEmpty)
 }
 
-/// Girando a cena, a barra cortada continua tendo ordem, e toda ordem sem erro previsto não erra pixel nenhum.
+/// Rotating the scene, the cut bar still has an order, and every order with no predicted error gets
+/// no pixel wrong.
 @Test func theCutBarHasAnOrderFromEverySide() throws {
     for azimuth in stride(from: -180.0, to: 180, by: 15) {
         for elevation in [0.0, 5, 20, 35, 60, 90] {
@@ -222,7 +227,7 @@ private func area(_ mistakes: [Painter.Mistake]) -> Double { mistakes.reduce(0) 
     }
 }
 
-/// A fração escondida da parede de dentro do L, e nenhuma na caixa.
+/// The hidden fraction of the L's inner wall, and none in the box.
 @Test func onlyTheHollowShapeHidesAFacingWall() {
     for (view, share) in [(OrbitView.isometric, 0.0), (OrbitView(azimuth: 120, elevation: 20), 0.48), (OrbitView(azimuth: 135, elevation: 20), 0.79)] {
         #expect(abs(StudyPlan.ell.hiddenShare(4, plain(view)) - share) < 0.006, "\(view): \(StudyPlan.ell.hiddenShare(4, plain(view)))")
@@ -244,7 +249,7 @@ private func area(_ mistakes: [Painter.Mistake]) -> Double { mistakes.reduce(0) 
     #expect(SightLine.places(.front) == 5)
 }
 
-/// O mesmo segundo em 30, 60 e 120 quadros.
+/// The same second at 30, 60 and 120 frames.
 @Test func onlyTheFixedStepDependsOnTheDisplay() {
     let rates = [30, 60, 120]
     #expect(rates.map { MotionRule.perFrame.position(frames: $0, rate: $0) } == [60, 120, 240])
@@ -253,11 +258,12 @@ private func area(_ mistakes: [Painter.Mistake]) -> Double { mistakes.reduce(0) 
     #expect(MotionRule.timesDelta.stored(frames: 60) == 60 && MotionRule.fromClock.stored(frames: 60) == 0)
 }
 
-// MARK: Girar
+// MARK: Rotating
 
 private func near(_ a: [Double], _ b: [Double], _ slack: Double = 1e-9) -> Bool { zip(a, b).allSatisfy { abs($0 - $1) < slack } }
 
-/// Os giros do texto. A conta é a das duas setas de `direction`, que a peça do aluno devolve.
+/// The turns in the text. The math is that of the two arrows of `direction`, which the learner's
+/// piece returns.
 @Test func turningFollowsTheTwoArrows() async throws {
     for (angle, expected) in [(30.0, [24.641, 37.321, 7]), (90, [-20, 40, 7]), (180, [-40, -20, 7]), (0, [40, 20, 7])] {
         let turned = FigureMath.turnZ([40, 20, 7], angle)
@@ -275,22 +281,24 @@ private func near(_ a: [Double], _ b: [Double], _ slack: Double = 1e-9) -> Bool 
     #expect(near(moved.place(corner, 1), [110, 0, 0]) && near(moved.place(corner, 2), [0, 110, 0]))
 }
 
-/// A câmera do curso é a que inclina e depois dá a volta, e só ela deixa o horizonte reto.
+/// The course's camera is the one that tilts and then turns around, and only it keeps the horizon level.
 @Test func onlyTheSwappedOrderTiltsTheHorizon() {
     for (azimuth, elevation, tilt) in [(45.0, FigureMath.isoElevation, 26.565), (30, 20, 10.314), (45, 20, 14.433), (80, 20, 19.720), (0, 50, 0), (60, 0, 0)] {
         let right = FigureMath.cameraBasis(azimuth, elevation), swapped = FigureMath.swappedBasis(azimuth, elevation)
         #expect(FigureMath.horizonTilt(right) < 1e-9)
         #expect(abs(FigureMath.horizonTilt(swapped) - tilt) < 1e-3, "\(azimuth), \(elevation)")
-        // Inclinar em X a câmera de frente e depois dar a volta em Z é a base da peça. O azimute cresce de Y para X.
+        // Tilting the front camera about X and then turning around Z is the piece's basis. The
+        // azimuth grows from Y toward X.
         let tilted = FigureMath.cameraBasis(0, elevation)
         #expect(near(FigureMath.turnZ(tilted.right, -azimuth), right.right) && near(FigureMath.turnZ(tilted.up, -azimuth), right.up) && near(FigureMath.turnZ(tilted.forward, -azimuth), right.forward))
         #expect(near(FigureMath.turnX(FigureMath.cameraBasis(0, 0).up, elevation), tilted.up) && near(FigureMath.turnX(FigureMath.cameraBasis(0, 0).forward, elevation), tilted.forward))
     }
 }
 
-// MARK: Um número por pixel
+// MARK: One number per pixel
 
-/// A profundidade de cada pixel é a do ponto da aresta que `projectPerspective` leva até ele, e a ordem não muda quem fica.
+/// Each pixel's depth is that of the point on the edge that `projectPerspective` takes to it, and
+/// order doesn't change who stays.
 @Test func eachPixelKeepsTheNearestDepth() async throws {
     let line = DepthLine()
     for (i, u) in DepthLine.pixels.enumerated() {
@@ -302,7 +310,8 @@ private func near(_ a: [Double], _ b: [Double], _ slack: Double = 1e-9) -> Bool 
     #expect(winners(DepthLine(reciprocal: false)) == Array(repeating: .edge, count: 2) + Array(repeating: .wall, count: 6))
     for wall in stride(from: 110.0, through: 330, by: 10) {
         #expect(winners(DepthLine(wall: wall)) == winners(DepthLine(wall: wall, wallFirst: false)))
-        // "Só 2 dos 8": em linha reta a aresta ganha sempre menos, e com a parede bem perto não ganha nenhum.
+        // "Only 2 of the 8": in a straight line the edge always wins less, and with the wall very
+        // close it wins none.
         let straight = DepthLine(wall: wall, reciprocal: false), won = winners(straight).filter { $0 == .edge }.count
         #expect(won < winners(DepthLine(wall: wall)).filter { $0 == .edge }.count)
         for lang in AppLanguage.allCases {
@@ -319,12 +328,13 @@ private func near(_ a: [Double], _ b: [Double], _ slack: Double = 1e-9) -> Bool 
     #expect(abs(StoredDepth.depth(0.5, near: 10) - 19.802) < 1e-3)
     for (near, bits, gap) in [(10.0, 24, 0.0015), (0.1, 24, 0.149), (10, 16, 0.378)] {
         #expect(abs(StoredDepth.gap(at: 500, near: near, bits: bits) - gap) < 0.02 * gap)
-        // Uma folga duas vezes maior que o degrau sempre separa as placas.
+        // A slack twice as large as the step always separates the boards.
         #expect(StoredDepth.integer(500, near: near, bits: bits) != StoredDepth.integer(500 + 2 * gap, near: near, bits: bits))
     }
 }
 
-/// "O número muda a cada 0" não existe: o menor degrau, com o plano próximo em 50, é de quatro milionésimos.
+/// "The number changes every 0" doesn't exist: the smallest step, with the near plane at 50, is
+/// four millionths.
 @Test func theSmallestStepIsNeverWrittenAsZero() throws {
     for near in [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50] {
         for depth in stride(from: 60.0, through: 900, by: 20) {
@@ -338,7 +348,7 @@ private func near(_ a: [Double], _ b: [Double], _ slack: Double = 1e-9) -> Bool 
     }
 }
 
-/// Com x = 1 e y = z = 0 as três pontas caem no mesmo lugar: puxar para a direita e para baixo é puxar X.
+/// With x = 1 and y = z = 0 the three tips land in the same place: pulling right and down is pulling X.
 @Test func theDragPicksTheArrowAmongTipsInOnePlace() {
     for (move, axis) in [(CGVector(dx: 17, dy: 10), 0), (CGVector(dx: -17, dy: -10), 0), (CGVector(dx: -17, dy: 10), 1), (CGVector(dx: 1, dy: -8), 2)] {
         #expect(IsoFigures.axis(among: [0, 1, 2], along: move) == axis, "\(move)")

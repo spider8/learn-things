@@ -3,7 +3,7 @@ import LearnCore
 
 public struct PGField: Codable, Hashable, Sendable {
     public let name: String
-    /// OID do tipo, como o `dataTypeID` das gravações do guia.
+    /// Type OID, like the `dataTypeID` of the guide's recordings.
     public let type: UInt32
 
     public init(name: String, type: UInt32) {
@@ -14,13 +14,13 @@ public struct PGField: Codable, Hashable, Sendable {
     enum CodingKeys: String, CodingKey { case name, type = "dataTypeID" }
 }
 
-/// O resultado de um comando: colunas e linhas em texto, como o psql mostra.
+/// The result of a statement: columns and rows as text, as psql shows them.
 public struct PGResult: Hashable, Sendable {
     public var fields: [PGField]
     public var rows: [[String?]]
-    /// A etiqueta do comando ("SELECT 3", "UPDATE 1", "BEGIN").
+    /// The command tag ("SELECT 3", "UPDATE 1", "BEGIN").
     public var command: String
-    /// Linhas afetadas, quando o comando informa.
+    /// Affected rows, when the statement reports them.
     public var affected: Int?
 
     public init(fields: [PGField] = [], rows: [[String?]] = [], command: String = "", affected: Int? = nil) {
@@ -33,7 +33,7 @@ public struct PGResult: Hashable, Sendable {
     public var hasRows: Bool { !fields.isEmpty }
 }
 
-/// Um erro do PostgreSQL, com SQLSTATE e a posição no comando (contando de 1, em caracteres).
+/// A PostgreSQL error, with SQLSTATE and the position in the statement (counting from 1, in characters).
 public struct PGError: Error, Hashable, Sendable, CustomStringConvertible {
     public var code: String?
     public var message: String
@@ -53,28 +53,30 @@ public struct PGError: Error, Hashable, Sendable, CustomStringConvertible {
 
     public static let canceledCode = "57014"
 
-    /// O servidor interrompeu o comando pelo prazo. O mesmo código vale para o botão Parar, e só a
-    /// mensagem os separa ("timeout" aparece nela também em português).
+    /// The server interrupted the statement because of the timeout. The same code applies to the
+    /// Stop button, and only the message tells them apart ("timeout" appears in it in Portuguese
+    /// too).
     public var timedOut: Bool { code == Self.canceledCode && message.contains("timeout") }
 
-    /// O aluno apertou Parar: não é um erro do código dele.
+    /// The learner pressed Stop: it is not an error in their code.
     public var interrupted: Bool { code == Self.canceledCode && !timedOut }
 }
 
-/// Sem isto, `localizedDescription` diz só "SQLCore.PGError erro 1".
+/// Without this, `localizedDescription` only says "SQLCore.PGError erro 1".
 extension PGError: LocalizedError {
     public var errorDescription: String? { description }
 }
 
-/// Avisos (NOTICE, WARNING) que o servidor manda durante um comando.
+/// Notices (NOTICE, WARNING) the server sends during a statement.
 final class NoticeBox: @unchecked Sendable {
     let pq: LibPQ
     var items: [String] = []
 
     init(pq: LibPQ) { self.pq = pq }
 
-    /// O aviso com os rótulos sempre em inglês, como no psql. O texto pronto da libpq misturava os
-    /// idiomas: "WARNING" vem do servidor, e "DICA" a biblioteca traduz pelo sistema.
+    /// The notice with the labels always in English, as in psql. libpq's ready-made text mixed
+    /// languages: "WARNING" comes from the server, and "DICA" the library translates according to
+    /// the system.
     func add(_ result: OpaquePointer) {
         func field(_ letter: Character) -> String? {
             pq.resultErrorField(result, Int32(letter.asciiValue!)).map { String(cString: $0) }
@@ -82,14 +84,14 @@ final class NoticeBox: @unchecked Sendable {
         var lines = ["\(field("V") ?? "NOTICE"):  \(field("M") ?? "")"]
         if let detail = field("D") { lines.append("DETAIL:  \(detail)") }
         if let hint = field("H") { lines.append("HINT:  \(hint)") }
-        // Um laço com RAISE NOTICE manda milhões; ninguém lê além dos primeiros.
+        // A loop with RAISE NOTICE sends millions; nobody reads past the first ones.
         guard items.count < 1000 else { return }
         items.append(lines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines))
     }
 }
 
-/// Uma conexão libpq. Cada conexão tem a sua fila: os comandos rodam fora da thread principal,
-/// um de cada vez, e `cancel()` pode ser chamado de qualquer lugar enquanto um comando espera.
+/// A libpq connection. Each connection has its own queue: statements run off the main thread, one
+/// at a time, and `cancel()` can be called from anywhere while a statement is waiting.
 public final class PGConnection: @unchecked Sendable {
     private let pq: LibPQ
     private let conn: OpaquePointer
@@ -102,7 +104,7 @@ public final class PGConnection: @unchecked Sendable {
         self.pq = pq
         notices = NoticeBox(pq: pq)
         let keys = ["host", "port", "dbname", "user", "application_name", "options", "client_encoding"]
-        // Um espaço separa as opções, e a barra o escapa.
+        // A space separates the options, and the backslash escapes it.
         let settings = [("TimeZone", "America/Sao_Paulo")] + options
         let line = settings.map { name, value in "-c \(name)=" + value.replacing("\\", with: "\\\\").replacing(" ", with: "\\ ") }.joined(separator: " ")
         let values = [socketDirectory, String(port), database, user, applicationName, line, "UTF8"]
@@ -126,7 +128,7 @@ public final class PGConnection: @unchecked Sendable {
         }, box)
     }
 
-    /// Um BEGIN sem o COMMIT ou o ROLLBACK dele, inclusive quando um erro já condenou a transação.
+    /// A BEGIN without its COMMIT or ROLLBACK, including when an error has already doomed the transaction.
     public var isInTransaction: Bool { [LibPQ.inTransaction, LibPQ.inFailedTransaction].contains(pq.transactionStatus(conn)) }
     public var isInFailedTransaction: Bool { pq.transactionStatus(conn) == LibPQ.inFailedTransaction }
 
@@ -135,7 +137,7 @@ public final class PGConnection: @unchecked Sendable {
         pq.finish(conn)
     }
 
-    /// Roda um comando (ou vários separados por `;`, devolvendo o último resultado).
+    /// Runs one statement (or several separated by `;`, returning the last result).
     @discardableResult
     public func exec(_ sql: String) async throws -> PGResult {
         try await execWithNotices(sql).result
@@ -149,8 +151,8 @@ public final class PGConnection: @unchecked Sendable {
         }
     }
 
-    /// Roda `body` na fila da conexão, sem nada intercalado: é como um script inteiro (BEGIN …
-    /// ROLLBACK) fica isolado de outro que alguém peça na mesma conexão.
+    /// Runs `body` on the connection's queue, with nothing interleaved: that is how a whole script
+    /// (BEGIN … ROLLBACK) stays isolated from another one someone requests on the same connection.
     public func perform<T: Sendable>(_ body: @escaping @Sendable (PGConnection) throws -> T) async throws -> T {
         try await withCheckedThrowingContinuation { continuation in
             queue.async {
@@ -159,12 +161,12 @@ public final class PGConnection: @unchecked Sendable {
         }
     }
 
-    /// Versão bloqueante, para quem já está na fila da conexão (dentro de `perform`). Com vários comandos
-    /// no texto, vale o último resultado, e o primeiro erro.
+    /// Blocking version, for whoever is already on the connection's queue (inside `perform`). With
+    /// several statements in the text, the last result counts, and the first error.
     ///
-    /// As linhas chegam em blocos, e não num `PQexec`, para um resultado sem fim parar em `maxRows` em vez
-    /// de encher a memória. O laço só termina quando a libpq diz que não há mais nada: a conexão sai daqui
-    /// sempre pronta para o próximo comando.
+    /// Rows arrive in chunks, not through a `PQexec`, so that an endless result stops at `maxRows`
+    /// instead of filling memory. The loop only ends when libpq says there is nothing more: the
+    /// connection always leaves here ready for the next statement.
     @discardableResult
     public func execNow(_ sql: String) throws -> (result: PGResult, notices: [String]) {
         notices.items.removeAll()
@@ -179,13 +181,14 @@ public final class PGConnection: @unchecked Sendable {
             defer { pq.clear(res) }
             switch pq.resultStatus(res) {
             case LibPQ.tuplesChunk, LibPQ.singleTuple, LibPQ.tuplesOK, LibPQ.commandOK, LibPQ.emptyQuery:
-                // Depois de um erro ou do corte, o que ainda chega é descartado.
+                // After an error or the cutoff, whatever still arrives is discarded.
                 guard failure == nil else { continue }
                 let piece = read(res, &bytes)
                 let status = pq.resultStatus(res)
                 if partial == nil { partial = piece } else {
                     partial!.rows += piece.rows
-                    // A libpq põe o "SELECT 6" no último bloco de linhas, e o fim, sem linhas, vem sem etiqueta.
+                    // libpq puts "SELECT 6" on the last chunk of rows, and the end, with no rows,
+                    // comes without a tag.
                     if !piece.command.isEmpty {
                         partial!.command = piece.command
                         partial!.affected = piece.affected
@@ -200,7 +203,7 @@ public final class PGConnection: @unchecked Sendable {
                     partial = nil
                 }
             case LibPQ.copyOut:
-                // O `COPY 3` que vem depois completa este resultado, como nos blocos de linhas.
+                // The `COPY 3` that comes afterwards completes this result, as with the row chunks.
                 do { partial = try copyOut(binary: pq.binaryTuples(res) == 1) } catch let e as PGError { failure = failure ?? e }
             case LibPQ.copyIn, LibPQ.copyBoth:
                 let lang = AppLanguage.current
@@ -212,7 +215,7 @@ public final class PGConnection: @unchecked Sendable {
             default:
                 failure = failure ?? error(res)
             }
-            // Sem conexão, a libpq pode repetir o mesmo estado: nada mais vai chegar.
+            // With no connection, libpq may repeat the same state: nothing else will arrive.
             if !isAlive { break }
         }
         guard isAlive else { throw Self.dropped }
@@ -220,8 +223,9 @@ public final class PGConnection: @unchecked Sendable {
         return (last, notices.items)
     }
 
-    /// As linhas de um `COPY … TO STDOUT`, como o psql as imprime: uma coluna só, uma linha por registro.
-    /// Lê até o fim mesmo quando recusa, porque a conexão só aceita outro comando depois disso.
+    /// The rows of a `COPY … TO STDOUT`, as psql prints them: a single column, one row per record.
+    /// Reads to the end even when it rejects, because the connection only accepts another statement
+    /// after that.
     private func copyOut(binary: Bool) throws -> PGResult {
         var out = PGResult(fields: [PGField(name: "stdout", type: 25)])
         var bytes = 0, cut = false
@@ -250,7 +254,8 @@ public final class PGConnection: @unchecked Sendable {
         return out
     }
 
-    /// O maior resultado que o app lê. A tela mostra algumas centenas de linhas, e a correção compara poucas mais.
+    /// The largest result the app reads. The screen shows a few hundred rows, and grading compares
+    /// a few more.
     static let maxRows = 2_000_000
     static let maxBytes = 256 << 20
 
@@ -261,15 +266,17 @@ public final class PGConnection: @unchecked Sendable {
         ))
     }
 
-    /// O texto da libpq para isto sai no idioma do sistema e, sem locale no processo, com os acentos
-    /// soltos ("conex~ao"). Quem pede a conexão ao `DatabaseService` ganha outra na execução seguinte.
+    /// libpq's text for this comes out in the system language and, with no locale in the process,
+    /// with the accents detached ("conex~ao"). Whoever asks `DatabaseService` for the connection
+    /// gets another one on the next run.
     private static var dropped: PGError {
         PGError(code: "08006", message: AppLanguage.current.t("The database connection dropped. The app opens another one on the next run: run it again.",
                                                              "A conexão com o banco caiu. O app abre outra na próxima execução: rode de novo."))
     }
 
-    /// Depois deste tempo num comando só, a conexão o interrompe. É para quem não tem o botão Interromper:
-    /// o `statement_timeout` da correção não basta, porque a resposta do aluno pode desligá-lo.
+    /// After this time on a single statement, the connection interrupts it. It is for those without
+    /// the Stop button: the grading `statement_timeout` is not enough, because the learner's answer
+    /// can turn it off.
     public var longestStatement: DispatchTimeInterval?
 
     private func startWatchdog() -> DispatchSourceTimer? {
@@ -281,7 +288,7 @@ public final class PGConnection: @unchecked Sendable {
         return timer
     }
 
-    /// Pede ao servidor para interromper o comando em andamento (vira o erro 57014).
+    /// Asks the server to interrupt the statement in progress (it becomes error 57014).
     public func cancel() {
         guard let cancelHandle else { return }
         var buffer = [CChar](repeating: 0, count: 256)

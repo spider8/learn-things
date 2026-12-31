@@ -1,7 +1,7 @@
 import AppKit
 import LearnCore
 
-/// O cursor dos modos Normal e visual: cheio quando o editor tem o foco, só o contorno quando não.
+/// The cursor of the Normal and visual modes: solid when the editor has focus, only the outline when not.
 final class BlockCaret: NSView {
     private let color: NSColor
     var glyph = "", font = NSFont.monospacedSystemFont(ofSize: 13, weight: .regular), baseline: CGFloat = 0, isFilled = true
@@ -27,10 +27,10 @@ final class BlockCaret: NSView {
     }
 }
 
-/// A faixa de baixo do editor: o modo, a busca sendo digitada, um recado, o comando pela metade.
+/// The editor's bottom bar: the mode, the search being typed, a message, the half-typed command.
 final class VimStatusBar: NSView {
-    /// Numa página com vários editores, só o que tem o foco mostra a faixa e o cursor. O espaço
-    /// dela fica reservado em todos, para nada pular quando o foco muda.
+    /// On a page with several editors, only the one with focus shows the bar and the cursor. Its
+    /// space is reserved in all of them, so nothing jumps when focus changes.
     let isQuiet: Bool
     var language: AppLanguage = .en
     private let mode = NSTextField(labelWithString: ""), message = NSTextField(labelWithString: ""), pending = NSTextField(labelWithString: "")
@@ -67,11 +67,11 @@ final class VimStatusBar: NSView {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) não é usado") }
 
-    /// O corpo da faixa, um pouco menor que o do código, como os números da margem.
+    /// The bar's font size, a bit smaller than the code's, like the margin numbers.
     private static func bodySize(_ textSize: CGFloat) -> CGFloat { max(10, textSize * 11 / 13) }
     static func height(textSize: CGFloat) -> CGFloat { ceil(bodySize(textSize) * 1.3) + 10 }
 
-    /// O corpo do código, que cresce com o ⌘+.
+    /// The code's font size, which grows with ⌘+.
     var textSize: CGFloat = 13 {
         didSet {
             let size = Self.bodySize(textSize)
@@ -105,7 +105,8 @@ final class VimStatusBar: NSView {
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        // O fundo é o do código: sem foco, o espaço reservado parece uma linha vazia do editor.
+        // The background is the code's: without focus, the reserved space looks like an empty line
+        // of the editor.
         if let background {
             background.setFill()
             bounds.fill()

@@ -1,20 +1,20 @@
 import LearnCore
 
-/// Uma derivação em andamento: a forma sentencial é a fronteira da árvore, e cada troca pendura o lado
-/// direito de uma produção embaixo do não-terminal trocado.
+/// A derivation in progress: the sentential form is the tree's frontier, and each replacement hangs
+/// a production's right-hand side under the replaced nonterminal.
 public struct Derivation: Sendable {
     public enum Order: String, CaseIterable, Sendable { case leftmost, rightmost, free }
 
     public struct Symbol: Sendable, Hashable, Identifiable {
         public let id: Int
         public let name: String
-        /// O texto do terminal depois de alinhado com a entrada: `1` em vez de `num`.
+        /// The terminal's text after being aligned with the input: `1` instead of `num`.
         public let text: String
         public let isNonterminal: Bool
     }
 
     public struct Move: Sendable, Hashable {
-        /// O nó trocado.
+        /// The replaced node.
         public let node: Int
         public let rule: Int
     }
@@ -25,7 +25,7 @@ public struct Derivation: Sendable {
     private var symbols: [Int: String] = [0: ""]
     private var children: [Int: [Int]] = [:]
     private var used: [Int: Int] = [:]
-    /// Os nós da fronteira, na ordem do texto.
+    /// The frontier nodes, in text order.
     public private(set) var frontier = [0]
 
     public init(_ grammar: ContextFreeGrammar, target: [(symbol: String, text: String)]) {
@@ -47,15 +47,16 @@ public struct Derivation: Sendable {
         moves.append(Move(node: node, rule: rule))
     }
 
-    /// A derivação com só as `count` primeiras trocas.
+    /// The derivation with only the first `count` replacements.
     public func rewound(to count: Int) -> Derivation {
         moves.prefix(count).reduce(into: Derivation(grammar, target: target)) { $0.apply($1.rule, to: $1.node) }
     }
 
-    /// Ainda dá para chegar ao texto trocando o que falta?
+    /// Can the text still be reached by replacing what is left?
     public var reachesTarget: Bool { alignment != nil }
 
-    /// A troca que a ordem pede agora: o não-terminal da ponta e a produção que ainda leva ao texto.
+    /// The replacement the order asks for now: the nonterminal at the end and the production that
+    /// still leads to the text.
     public func forcedMove(_ order: Order) -> Move? {
         let open = frontier.filter { grammar.isNonterminal(symbols[$0]!) }
         guard let node = order == .rightmost ? open.last : open.first else { return nil }
@@ -66,7 +67,7 @@ public struct Derivation: Sendable {
         }
     }
 
-    /// A derivação inteira numa ordem, uma troca por vez.
+    /// The whole derivation in one order, one replacement at a time.
     public func completed(_ order: Order) -> Derivation {
         var next = self
         while let move = next.forcedMove(order) { next.apply(move.rule, to: move.node) }
@@ -95,7 +96,7 @@ public struct Derivation: Sendable {
         return build(0)
     }
 
-    /// Onde cada símbolo da fronteira começa no texto, se ela ainda pode chegar a ele.
+    /// Where each frontier symbol starts in the text, if it can still reach it.
     private var alignment: [Int]? {
         let names = frontier.map { symbols[$0]! }
         var known: [Key: Bool] = [:]
@@ -108,7 +109,7 @@ public struct Derivation: Sendable {
             known[key] = answer
             return answer
         }
-        // Nenhuma regra é vazia: cada símbolo ocupa pelo menos um token, e a recursão à esquerda encolhe.
+        // No rule is empty: each symbol takes at least one token, and left recursion shrinks.
         func split(_ sequence: ArraySlice<String>, _ from: Int, _ to: Int) -> [Int]? {
             guard let first = sequence.first else { return from == to ? [] : nil }
             guard to - from >= sequence.count else { return nil }
@@ -124,14 +125,14 @@ public struct Derivation: Sendable {
     private struct Key: Hashable { let symbol: String; let from: Int; let to: Int }
 }
 
-/// Um texto de contas em pares (símbolo da gramática, texto).
+/// An arithmetic text as pairs (grammar symbol, text).
 public func arithmeticTokens(_ source: String) -> [(symbol: String, text: String)] {
     source.split(separator: " ").map { (Int($0) == nil ? String($0) : "num", String($0)) }
 }
 
-/// Todas as árvores que `E → E op E | num` dá a uma fila de operandos.
+/// All the trees `E → E op E | num` gives a run of operands.
 public enum Readings {
-    /// Na ordem do operador que fica na raiz, da esquerda para a direita.
+    /// In the order of the operator that ends up at the root, from left to right.
     public static func all(_ operands: [Int], _ op: String) -> [GuideTree] {
         var ids = 0
         func node(_ label: String, _ kind: String, _ children: [GuideTree] = []) -> GuideTree {
@@ -149,7 +150,7 @@ public enum Readings {
         return trees(operands.indices)
     }
 
-    /// A única da gramática em camadas: tudo agrupado à esquerda.
+    /// The only one of the layered grammar: everything grouped to the left.
     public static func layered(_ operands: [Int], _ op: String) -> GuideTree {
         var ids = 0
         func node(_ label: String, _ kind: String, _ children: [GuideTree] = []) -> GuideTree {
@@ -160,11 +161,11 @@ public enum Readings {
     }
 }
 
-/// `if (a) if (b) x; else y;` com o `else` em cada um dos dois `if`.
+/// `if (a) if (b) x; else y;` with the `else` on each of the two `if`.
 public enum DanglingElse {
     public enum Owner: String, CaseIterable, Sendable { case inner, outer }
 
-    /// O comando que roda para cada valor de `a` e `b`; `nil` quando nenhum roda.
+    /// The statement that runs for each value of `a` and `b`; `nil` when none runs.
     public static func runs(_ owner: Owner, a: Bool, b: Bool) -> String? {
         switch owner {
         case .inner: a ? (b ? "x" : "y") : nil

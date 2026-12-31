@@ -2,7 +2,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// O histórico: a sequência, o calendário dos últimos meses e o que foi estudado em cada dia.
+/// History: the streak, the calendar of the last months and what was studied on each day.
 struct HistoryPage: View {
     @Environment(Library.self) private var library
     @Environment(\.textScale) private var scale
@@ -13,8 +13,8 @@ struct HistoryPage: View {
         let days = HistoryTimeline.days(history.days, catalogs: library.catalogs, places: library.placeLists, order: Courses.ids)
         ScrollViewReader { proxy in
             ScrollView {
-                // Preguiçosa e filha direta da rolagem: um dia de meses atrás, ainda não montado,
-                // precisa ser alcançável pelo `scrollTo` do calendário.
+                // Lazy and a direct child of the scroll view: a day from months ago, not yet built,
+                // must be reachable by the calendar's `scrollTo`.
                 LazyVStack(alignment: .leading, spacing: 24) {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(lang.t("History", "Histórico"))
@@ -62,7 +62,7 @@ struct HistoryPage: View {
     }
 }
 
-/// A sequência atual, a maior e os dias estudados.
+/// The current streak, the longest one and the days studied.
 private struct StreakStats: View {
     @Environment(Library.self) private var library
     @Environment(\.textScale) private var scale
@@ -88,7 +88,7 @@ private struct StreakStats: View {
 
     private func stat(_ value: Int, _ label: String, symbol: String, tint: Color) -> some View {
         HStack(spacing: 10) {
-            // Numa janela estreita o ícone dá lugar ao nome inteiro.
+            // In a narrow window the icon gives way to the full name.
             if pane.pageWidth >= 560 * min(scale, 1.4) {
                 Image(systemName: symbol)
                     .font(.system(size: 18 * min(scale, 1.4), weight: .medium))
@@ -115,9 +115,9 @@ private struct StreakStats: View {
     }
 }
 
-/// As últimas semanas, tantas quantas cabem (de 3 meses a um ano), um quadrado por dia, mais
-/// forte quanto mais se estudou. Com o ano inteiro à mostra, os quadrados crescem com a largura.
-/// Clicar num dia com estudo rola a lista até ele.
+/// The last weeks, as many as fit (from 3 months to a year), one square per day, stronger the more
+/// was studied. With the whole year showing, the squares grow with the width. Clicking a day with
+/// study scrolls the list to it.
 private struct StudyCalendar: View {
     @Environment(Library.self) private var library
     @Environment(\.textScale) private var scale
@@ -129,11 +129,11 @@ private struct StudyCalendar: View {
     var body: some View {
         let lang = library.language
         let today = history.today
-        // Da tela, e não medida aqui: os quadrados têm tamanho fixo e, quando a janela encolhe,
-        // segurariam a medida antiga.
+        // From the screen, and not measured here: the squares have a fixed size and, when the
+        // window shrinks, would hold on to the old measurement.
         let width = pane.pageWidth - 2 * Self.padding
         let labels = 22 * min(scale, 1.4)
-        // Um quadrado e o vão até o próximo, que é 3/16 dele.
+        // A square and the gap to the next, which is 3/16 of it.
         let smallest = 16 * min(scale, 1.4)
         let count = min(max(Int((width - labels) / smallest), 13), 53)
         let step = max(smallest, min((width - labels) / CGFloat(count), 26))
@@ -231,19 +231,19 @@ private struct StudyCalendar: View {
     private func weekdayName(_ row: Int) -> String {
         var calendar = Calendar(identifier: .gregorian)
         calendar.locale = library.language.locale
-        // `shortWeekdaySymbols` começa no domingo; a linha 0 é a segunda.
+        // `shortWeekdaySymbols` starts on Sunday; row 0 is Monday.
         return calendar.veryShortWeekdaySymbols[(row + 1) % 7]
     }
 
-    /// O nome do mês na semana do dia 1. A primeira coluna leva o mês dela se ainda houver espaço
-    /// antes do próximo, para os nomes não se encostarem.
+    /// The month name in the week of day 1. The first column gets its month if there is still room
+    /// before the next one, so the names don't touch.
     private func monthLabel(_ week: [StudyDay], isFirst: Bool) -> String {
         let start = week.first { $0.day == 1 } ?? (isFirst && week[0].day <= 14 ? week[0] : nil)
         return start?.date().formatted(.dateTime.month(.abbreviated).locale(library.language.locale)) ?? ""
     }
 }
 
-/// "3 dias sem estudo", entre dois dias da lista.
+/// "3 days without studying", between two days of the list.
 private struct QuietDays: View {
     @Environment(Library.self) private var library
     @Environment(\.textScale) private var scale
@@ -261,7 +261,7 @@ private struct QuietDays: View {
     }
 }
 
-/// Um dia da lista: a data, o resumo, o que foi feito em cada curso e as revisões.
+/// A day of the list: the date, the summary, what was done in each course and the reviews.
 private struct HistoryDaySection: View {
     @Environment(Library.self) private var library
     @Environment(\.textScale) private var scale
@@ -325,7 +325,7 @@ private struct HistoryDaySection: View {
     }
 }
 
-/// A sequência em Todos os cursos, numa linha que abre o Histórico.
+/// The streak in All courses, on a row that opens History.
 struct StreakLine: View {
     @Environment(Library.self) private var library
     @Environment(\.textScale) private var scale

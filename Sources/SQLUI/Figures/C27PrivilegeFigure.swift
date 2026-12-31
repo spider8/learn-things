@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// A pergunta que passa pelas ACLs, na ordem em que o servidor as consulta.
+/// The question that goes through the ACLs, in the order the server consults them.
 struct PrivilegeFigure: View {
     @Environment(\.appLanguage) private var lang
     @State private var path = PrivilegePath(.ana, .number)

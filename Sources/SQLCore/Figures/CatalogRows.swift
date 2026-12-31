@@ -1,9 +1,10 @@
-/// As linhas de catálogo que um `CREATE TABLE` escreve, por recurso ligado. Medido no `c33-x26`, ligando um recurso por vez.
+/// The catalog rows a `CREATE TABLE` writes, per feature turned on. Measured in `c33-x26`, turning
+/// on one feature at a time.
 package struct CatalogRows: Hashable, Sendable {
     package enum Feature: CaseIterable, Sendable {
         case table, primaryKey, identity, notNull, foreignKey, check, text
 
-        /// Na ordem de `catalogs`: attribute, class, constraint, depend, index, sequence, trigger, type.
+        /// In the order of `catalogs`: attribute, class, constraint, depend, index, sequence, trigger, type.
         fileprivate var rows: [Int] {
             switch self {
             case .table: [9, 1, 0, 3, 0, 0, 0, 2]
@@ -19,15 +20,15 @@ package struct CatalogRows: Hashable, Sendable {
 
     package static let catalogs = ["pg_attribute", "pg_class", "pg_constraint", "pg_depend", "pg_index", "pg_sequence", "pg_trigger", "pg_type"]
 
-    /// Os recursos além da tabela, que sempre está.
+    /// The features besides the table, which is always there.
     package var on: Set<Feature>
 
     package init(_ on: Set<Feature>) { self.on = on }
 
-    /// Quantas linhas de cada recurso caem num catálogo.
+    /// How many rows of each feature land in a catalog.
     package func rows(in catalog: Int) -> [(feature: Feature, count: Int)] {
         Feature.allCases.filter { $0 == .table || on.contains($0) }.compactMap { feature in
-            // A chave primária e a identity pedem o mesmo NOT NULL, que só é gravado uma vez.
+            // The primary key and the identity ask for the same NOT NULL, which is only written once.
             let shared = feature == .identity && on.contains(.primaryKey) && (catalog == 2 || catalog == 3) ? 1 : 0
             let count = feature.rows[catalog] - shared
             return count > 0 ? (feature, count) : nil

@@ -2,21 +2,21 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Onde cada página, linha e chave de um `TreeFrame` fica na cena. As folhas ficam sempre embaixo: quando
-/// a árvore ganha um nível, é a raiz que sobe.
+/// Where each page, row and key of a `TreeFrame` goes in the scene. The leaves always stay at the
+/// bottom: when the tree gains a level, it is the root that goes up.
 struct TreeStaging {
-    /// A largura de uma linha dentro da folha.
+    /// The width of a row inside the leaf.
     var slot: CGFloat = 19
     var leafSlots = ToyTree.rowsPerLeaf
     var keySlots = ToyTree.keysPerInterior
-    /// Quantos níveis a cena reserva.
+    /// How many levels the scene reserves.
     var levels = 3
-    /// Quantas páginas cabem na bandeja da lista de livres; 0 a esconde.
+    /// How many pages fit in the freelist tray; 0 hides it.
     var tray = 0
     var pitch: CGFloat = 70
-    /// Numa folha estreita a ligação passaria por cima do número da página.
+    /// In a narrow leaf the link would run over the page number.
     var numbersBelow = false
-    /// Num índice a chave é a própria entrada: ela sobe com o mesmo `id`, sem deixar cópia.
+    /// In an index the key is the entry itself: it goes up with the same `id`, leaving no copy.
     var entries = false
     var leafTint = PagePalette.color(.tableLeaf)
     var interiorTint = PagePalette.color(.tableInterior)
@@ -51,7 +51,7 @@ struct TreeStaging {
         return count * slot + (count + 1) * Self.port + 2 * Self.inset
     }
 
-    /// O tamanho que serve a todos os passos.
+    /// The size that serves all the steps.
     func size(_ frames: [TreeFrame]) -> CGSize {
         let widest = frames.map { frame in span(frame.tree.leaves.map { leafWidth(frame.tree.pages[$0]!.keys.count) }) }.max() ?? 0
         let free = tray > 0 ? span(Array(repeating: Self.trayWidth, count: tray)) + 2 * Self.inset : 0
@@ -78,7 +78,8 @@ struct TreeStaging {
                 let middle = (boxes[page.children.first!]!.midX + boxes[page.children.last!]!.midX) / 2
                 return CGRect(x: middle - width / 2, y: top(level), width: width, height: box)
             }
-            // Uma página de um filho só é mais larga que ele: as vizinhas abrem espaço, sem sair da cena.
+            // A page with a single child is wider than it: the neighbors make room, without leaving
+            // the scene.
             for i in row.indices.dropFirst() { row[i].origin.x = max(row[i].minX, row[i - 1].maxX + Self.gap) }
             var edge = size.width
             for i in row.indices.reversed() {
@@ -99,7 +100,7 @@ struct TreeStaging {
                 for (i, key) in page.keys.enumerated() {
                     let source = frame.copiedFrom == key || frame.lifting == key || entries && frame.moved.contains(key)
                     scene.chips.append(.init(id: "r\(key)", text: text(key), rect: row(rect, i), tint: leafTint, look: source ? .lit : frame.fresh.contains(key) ? .fresh : .plain))
-                    // A cópia nasce em cima da linha, e no passo seguinte sobe dali.
+                    // The copy starts on top of the row, and in the next step goes up from there.
                     if frame.lifting == key, !entries { scene.chips.append(.init(id: "k\(key)", text: text(key), rect: row(rect, i), tint: interiorTint, look: .lit)) }
                 }
             } else {
@@ -107,7 +108,7 @@ struct TreeStaging {
                     let rises = frame.crowded == number && frame.cut == i
                     scene.chips.append(.init(id: entries ? "r\(key)" : "k\(key)", text: text(key), rect: keyRect(rect, i), tint: interiorTint, look: rises || frame.moved.contains(key) ? .lit : .plain))
                 }
-                // O filho i sai do vão antes da chave i; o último, do vão depois da última chave.
+                // Child i leaves from the gap before key i; the last one, from the gap after the last key.
                 let known = page.children.filter { !frame.waiting.contains($0) }
                 for (i, child) in known.enumerated() {
                     let to = boxes[child]!
@@ -121,7 +122,7 @@ struct TreeStaging {
             }
         }
 
-        // A entrada que não ficou em nenhuma das metades espera entre elas, a caminho do pai.
+        // The entry that stayed in neither half waits between them, on its way to the parent.
         if entries, let key = frame.lifting, let pair = levels.last, let left = boxes[pair[0]], let right = boxes[pair[1]] {
             let middle = CGRect(x: (left.maxX + right.minX - slot) / 2, y: left.minY - Self.chip - 17, width: slot, height: Self.chip)
             scene.chips.append(.init(id: "r\(key)", text: text(key), rect: middle, tint: interiorTint, look: .lit))
@@ -141,7 +142,7 @@ struct TreeStaging {
 
     private func port(_ box: CGRect, _ i: Int) -> CGFloat { box.minX + Self.inset + Self.port / 2 + CGFloat(i) * (slot + Self.port) }
 
-    /// O caminho por onde a chave subiu, com o que aconteceu com ela escrito ao lado.
+    /// The path the key went up by, with what happened to it written beside it.
     private func trail(_ frame: TreeFrame, _ scene: inout StageScene) {
         let from: CGPoint, to: CGRect, text: String
         if let key = frame.copiedFrom, let source = scene.chips.first(where: { $0.id == "r\(key)" }), let target = scene.chips.first(where: { $0.id == "k\(key)" }) {
@@ -150,7 +151,7 @@ struct TreeStaging {
             (from, to, text) = (CGPoint(x: target.rect.midX, y: target.rect.midY + pitch), target.rect, words.up)
         } else { return }
         scene.links.append(.init(id: "trail", from: from, to: CGPoint(x: to.midX, y: to.maxY + 2), look: .trail))
-        // Ao lado da página do pai: em cima fica o número dela, e no meio do caminho passam as ligações.
+        // Beside the parent's page: its number is on top, and the links run through the middle of the way.
         guard let parent = scene.boxes.first(where: { $0.rect.contains(CGPoint(x: to.midX, y: to.midY)) }) else { return }
         scene.labels.append(.init(id: "trail", text: text, at: CGPoint(x: parent.rect.maxX + 24, y: parent.rect.midY), tint: Theme.warn))
     }
@@ -167,7 +168,7 @@ struct TreeStaging {
         }
     }
 
-    /// A árvore lida de cima para baixo.
+    /// The tree read from top to bottom.
     static func spoken(_ tree: ToyTree, _ lang: AppLanguage, text: (Int) -> String = { "\($0)" }) -> String {
         tree.levels.map { level in
             level.map { number in

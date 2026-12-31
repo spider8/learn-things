@@ -1,4 +1,4 @@
-/// As seis operações de conjunto, pela contagem de cópias de cada valor.
+/// The six set operations, by the number of copies of each value.
 package struct BagSketch: Sendable {
     package enum Operation: String, CaseIterable, Sendable { case union = "UNION", intersect = "INTERSECT", except = "EXCEPT" }
 
@@ -14,9 +14,9 @@ package struct BagSketch: Sendable {
     package static let left = [3, 1, 0, 2]
     package static let right = [2, 0, 1, 1]
 
-    /// Quantas cópias saem, com `m` à esquerda e `n` à direita.
+    /// How many copies come out, with `m` on the left and `n` on the right.
     package func copies(_ m: Int, _ n: Int) -> Int {
-        // Sem ALL, cada lado perde as repetições antes da conta.
+        // Without ALL, each side loses its repeats before the calculation.
         let (m, n) = all ? (m, n) : (min(m, 1), min(n, 1))
         return switch operation {
         case .union: all ? m + n : max(m, n)
@@ -28,14 +28,14 @@ package struct BagSketch: Sendable {
     package var name: String { operation.rawValue + (all ? " ALL" : "") }
 }
 
-/// Cinco jeitos de escrever "está em A e não em B", sobre as mesmas listas.
+/// Five ways of writing "is in A and not in B", over the same lists.
 package enum ExcludeSketch: String, CaseIterable, Sendable {
     case except = "EXCEPT", exceptAll = "EXCEPT ALL", notExists = "NOT EXISTS", leftJoin = "LEFT JOIN … IS NULL", notIn = "NOT IN"
 
     package static let left: [Int?] = [1, 1, 2, 4, nil]
     package static let right: [Int?] = [2, nil]
 
-    /// As posições de `a` que saem no resultado.
+    /// The positions of `a` that come out in the result.
     package func kept(_ a: [Int?], _ b: [Int?]) -> [Int] {
         switch self {
         case .except:
@@ -55,14 +55,14 @@ package enum ExcludeSketch: String, CaseIterable, Sendable {
     }
 }
 
-/// O que muda de `products` para `products_v2`, e o que cada método de comparação enxerga.
+/// What changes from `products` to `products_v2`, and what each comparison method sees.
 package enum DiffSketch {
     package enum Method: CaseIterable, Sendable { case old, new, both, byID, byName }
     package enum Change: Sendable { case inserted, removed, altered }
 
     package struct Version: Sendable, Equatable {
         package let id: Int, name: String
-        /// As colunas que valem a pena mostrar, com o texto que o servidor daria.
+        /// The columns worth showing, with the text the server would give.
         package let shown: [String]
     }
     package struct Pair: Sendable {
@@ -91,7 +91,7 @@ package enum DiffSketch {
         Version(id: 36, name: "Fone com fio", shown: ["stock 50", "active true"]),
     ]
 
-    /// O `FULL JOIN` pela chave escolhida, na ordem do id.
+    /// The `FULL JOIN` by the chosen key, in id order.
     package static func pairs(byName: Bool) -> [Pair] {
         let same = { (a: Version, b: Version) in byName ? a.name == b.name : a.id == b.id }
         let left = old.map { row in Pair(old: row, new: new.first { same(row, $0) }) }

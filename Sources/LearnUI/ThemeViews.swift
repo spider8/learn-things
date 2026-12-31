@@ -2,35 +2,35 @@ import LearnCore
 import SwiftUI
 
 public extension View {
-    /// Cartão do conteúdo: véu e fio de borda, sem vidro (o vidro fica para a camada de controles).
+    /// Content card: veil and hairline border, no glass (glass is for the control layer).
     func card(radius: CGFloat = Theme.cardRadius, fill: Color = Theme.fill) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         return background(fill, in: shape).overlay(shape.strokeBorder(Theme.hairline))
     }
 
-    /// Animação que respeita "Reduzir Movimento" nos Ajustes do Sistema.
+    /// Animation that respects "Reduce Motion" in System Settings.
     func motionSafeAnimation<V: Equatable>(_ animation: Animation?, value: V) -> some View {
         modifier(MotionSafeAnimation(animation: animation, value: value))
     }
 
-    /// Pista visual discreta na borda direita de uma rolagem horizontal, enquanto há mais para lá.
+    /// Subtle visual cue on the right edge of a horizontal scroll, while there is more that way.
     func horizontalScrollCue(width: CGFloat = 18) -> some View { modifier(HorizontalScrollCue(width: width)) }
 
-    /// Esmaece a borda esquerda ou direita de uma rolagem horizontal enquanto há mais código para lá:
-    /// uma linha cortada rente à borda parecia terminar ali. Vai antes do fundo da caixa.
+    /// Fades the left or right edge of a horizontal scroll while there is more code that way: a
+    /// line cut off right at the edge looked like it ended there. Goes before the box background.
     func horizontalScrollFade() -> some View { modifier(HorizontalScrollFade()) }
 
-    /// Esmaece a borda de cima ou de baixo de uma rolagem vertical enquanto há mais texto para lá:
-    /// um enunciado cortado rente a uma linha parecia terminar ali.
+    /// Fades the top or bottom edge of a vertical scroll while there is more text that way: a
+    /// statement cut off right at a line looked like it ended there.
     func verticalScrollFade() -> some View { modifier(VerticalScrollFade()) }
 
-    /// O rótulo de um botão sem borda com pelo menos 24×24 pt de área de clique.
+    /// The label of a borderless button with a click area of at least 24×24 pt.
     func clickTarget() -> some View {
         frame(minWidth: 24, minHeight: 24).contentShape(Rectangle())
     }
 
-    /// Fecha o painel da direita quando a janela encolhe abaixo de `threshold` e o reabre quando volta
-    /// a caber: o app continua usável em Split View (metade da tela de um MacBook).
+    /// Closes the right panel when the window shrinks below `threshold` and reopens it when it fits
+    /// again: the app stays usable in Split View (half of a MacBook screen).
     func responsiveInspector(isPresented: Binding<Bool>, threshold: CGFloat = 1040) -> some View {
         modifier(ResponsiveInspector(isPresented: isPresented, threshold: threshold))
     }
@@ -62,7 +62,7 @@ private struct VerticalScrollFade: ViewModifier {
 
 private struct HorizontalScrollCue: ViewModifier {
     let width: CGFloat
-    /// Vale também para um `Color.clear` por cima de uma rolagem do AppKit, que não diz onde está.
+    /// Also applies to a `Color.clear` on top of an AppKit scroll view, which doesn't say where it is.
     @State private var hidesMore = true
 
     func body(content: Content) -> some View {
@@ -104,8 +104,8 @@ private struct HorizontalScrollFade: ViewModifier {
 private struct ResponsiveInspector: ViewModifier {
     @Binding var isPresented: Bool
     let threshold: CGFloat
-    /// O app fechou o painel por falta de espaço, e não o aluno. Gravado: vale na troca de curso e
-    /// para quem fecha o app com a janela estreita.
+    /// The app closed the panel for lack of space, not the learner. Persisted: it holds across a
+    /// course switch and for someone who quits the app with the window narrow.
     @AppStorage(SettingsKey.inspectorClosedForWidth) private var closedForWidth = false
 
     func body(content: Content) -> some View {
@@ -121,13 +121,13 @@ private struct ResponsiveInspector: ViewModifier {
                     isPresented = true
                 }
             }
-            // Quem o abre na janela estreita volta a mandar nele.
+            // Whoever opens it in a narrow window is in charge of it again.
             .onChange(of: isPresented) { if isPresented { closedForWidth = false } }
     }
 }
 
-/// O botão do painel da direita, igual em todos os cursos: `sidebar.right`, tingido de destaque
-/// enquanto o painel está aberto, como no app de referência.
+/// The right panel's button, the same in every course: `sidebar.right`, tinted with the accent
+/// while the panel is open, as in the reference app.
 public struct InspectorToggle: View {
     @Binding var isPresented: Bool
     let language: AppLanguage
@@ -160,7 +160,7 @@ private struct MotionSafeAnimation<V: Equatable>: ViewModifier {
     }
 }
 
-/// Barra de progresso que não desenha ponta colorida em 0% e tem trilho legível nos dois temas.
+/// Progress bar that draws no colored tip at 0% and has a legible track in both themes.
 public struct ZeroSafeProgressBar: View {
     let value: Double
     let total: Double
@@ -197,7 +197,7 @@ public struct ZeroSafeProgressBar: View {
     }
 }
 
-/// Rótulo em caixa alta e monoespaçado com suporte a `textScale`.
+/// All-caps monospace label with `textScale` support.
 public struct LabelText: View {
     @Environment(\.textScale) private var scale
     let text: String
@@ -222,8 +222,8 @@ public struct LabelText: View {
     }
 }
 
-/// Barra flutuante de ações: botões em vidro num só contêiner, para o vidro se fundir quando
-/// eles ficam próximos.
+/// Floating action bar: glass buttons in a single container, so the glass merges when they are
+/// close.
 public struct ActionBar<Content: View>: View {
     let spacing: CGFloat
     let content: Content
@@ -240,7 +240,7 @@ public struct ActionBar<Content: View>: View {
     }
 }
 
-/// Atalho exibido ao lado do rótulo de um botão.
+/// Shortcut shown next to a button's label.
 public struct KeyHint: View {
     let keys: String
 

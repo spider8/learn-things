@@ -13,14 +13,14 @@ enum JoinFigures: String, FigureGroup {
     }
 }
 
-/// A mesma junção por um dos três caminhos, uma linha de fora por passo, com as páginas que o passo
-/// lê. Conta toda visita a uma folha, como se não houvesse cache.
+/// The same join by one of the three paths, one outer row per step, with the pages the step reads.
+/// It counts every visit to a leaf, as if there were no cache.
 nonisolated struct JoinWalk: Sendable {
     enum Way: String, CaseIterable, Sendable { case loop, index, hash }
     enum Page: Hashable, Sendable { case customers(Int), index, orders(Int) }
     struct Order: Hashable, Sendable { let id: Int, customer: Int }
     struct Step: Sendable {
-        /// O cliente deste passo, de 1 a 4; nulo no começo e no `open()` do hash.
+        /// This step's customer, from 1 to 4; nil at the start and in the hash `open()`.
         var customer: Int?
         var reads: [Page] = []
         var found: [Order] = []
@@ -37,7 +37,7 @@ nonisolated struct JoinWalk: Sendable {
     let outside: Int
     let steps: [Step]
 
-    /// - outside: quantos clientes vêm de fora, a partir do primeiro.
+    /// - outside: how many customers come from outside, starting from the first.
     init(_ way: Way, outside: Int) {
         self.way = way
         self.outside = outside
@@ -45,7 +45,7 @@ nonisolated struct JoinWalk: Sendable {
         var steps = [Step()]
         if way == .hash { steps.append(Step(reads: everyOrder)) }
         for customer in 1...outside {
-            // Dois clientes por página: a do lado de fora só é lida no primeiro dos dois.
+            // Two customers per page: the outer one is read only on the first of the two.
             var reads = customer.isMultiple(of: 2) ? [] : [Page.customers((customer + 1) / 2)]
             let found = Self.orders.joined().filter { $0.customer == customer }
             switch way {
@@ -94,7 +94,7 @@ private struct ThreeJoinsFigure: View {
         }
     }
 
-    // MARK: As páginas
+    // MARK: The pages
 
     private func tables(_ walk: JoinWalk, _ step: Int) -> some View {
         let read = walk.read(through: step)
@@ -147,7 +147,7 @@ private struct ThreeJoinsFigure: View {
         .accessibilityValue(lang.t("read ", "lida ") + lang.many(times, "time", "times", "vez", "vezes"))
     }
 
-    /// Uma linha da página: a chave e, depois da seta, para onde ela aponta.
+    /// A line of the page: the key and, after the arrow, where it points.
     private func line(_ parts: [String], arrow: Bool = true, lit: Bool, tint: Color) -> some View {
         HStack(spacing: 5) {
             Text(parts[0])
@@ -161,7 +161,7 @@ private struct ThreeJoinsFigure: View {
             .lineLimit(1)
     }
 
-    /// O índice em `customer`: uma folha só, com as entradas em ordem de cliente.
+    /// The index on `customer`: a single leaf, with the entries in customer order.
     private func indexPage(_ walk: JoinWalk, _ step: Int, _ read: [JoinWalk.Page]) -> some View {
         card(.index, tint: Self.index, walk, step, read) {
             ForEach(1...4, id: \.self) { customer in
@@ -170,7 +170,7 @@ private struct ThreeJoinsFigure: View {
         }
     }
 
-    /// A tabela de hash nasce no `open()`; antes dela, o lugar fica guardado.
+    /// The hash table is created in `open()`; before that, its place stays reserved.
     private func hashTable(_ walk: JoinWalk, _ step: Int) -> some View {
         PageCard(lang.t("hash table", "tabela de hash"), tint: Self.memory, look: step == 0 ? .pending : step == 1 ? .lit : .idle) {
             VStack(alignment: .leading, spacing: 2) {
@@ -186,7 +186,7 @@ private struct ThreeJoinsFigure: View {
         JoinWalk.orders.joined().filter { $0.customer == customer }.map { "\($0.id)" }.joined(separator: ", ")
     }
 
-    // MARK: O que saiu e quanto custou
+    // MARK: What came out and how much it cost
 
     private func rows(_ walk: JoinWalk, _ step: Int) -> some View {
         FlowLayout(spacing: 6) {
@@ -201,7 +201,7 @@ private struct ThreeJoinsFigure: View {
         }
     }
 
-    /// Os três totais lado a lado: o do caminho escolhido cresce com os passos.
+    /// The three totals side by side: the one for the chosen path grows with the steps.
     private func totals(_ walk: JoinWalk, _ step: Int) -> some View {
         let most = JoinWalk(.loop, outside: 4).total
         return VStack(alignment: .leading, spacing: 5) {
@@ -234,7 +234,7 @@ private struct ThreeJoinsFigure: View {
         .frame(maxWidth: 420 * scale.figureScale)
     }
 
-    // MARK: Os textos
+    // MARK: The texts
 
     private func name(_ way: JoinWalk.Way) -> String {
         switch way {
@@ -244,7 +244,7 @@ private struct ThreeJoinsFigure: View {
         }
     }
 
-    /// A conta não quebra no meio da linha.
+    /// The sum doesn't break in the middle of the line.
     private func total(_ sum: String) -> String { " Total: " + sum.replacing(" ", with: "\u{A0}") + "." }
 
     private func note(_ walk: JoinWalk, _ i: Int) -> String {

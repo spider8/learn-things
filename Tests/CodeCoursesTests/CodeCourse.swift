@@ -3,38 +3,37 @@ import Testing
 import CodeCore
 import LearnCore
 
-/// Um curso de programação nos dois idiomas, e o que ele tem de seu nos testes de conteúdo.
-/// Cada verificação de paridade, de sobras e de conteúdo existe uma vez neste alvo e roda em
-/// Rust, Go e Shell; o que muda de um curso para outro é dado, declarado em `Rust.swift`,
-/// `Go.swift` e `Shell.swift`.
+/// A programming course in both languages, and what is specific to it in the content tests. Each
+/// parity, leftover and content check exists once in this target and runs for Rust, Go and Shell;
+/// what differs between courses is data, declared in `Rust.swift`, `Go.swift` and `Shell.swift`.
 struct CodeCourse: Sendable, CustomTestStringConvertible {
     let engine: any CodeLanguage
     let pt: Course
     let en: Course
 
-    /// O título curto de `.fix`, em inglês e em português.
+    /// The short title of `.fix`, in English and Portuguese.
     let fixLabel: (en: String, pt: String)
-    /// Os ids das explicações do glossário, na ordem.
+    /// The ids of the glossary explanations, in order.
     let glossary: @Sendable (AppLanguage) -> [String]
-    /// O código de erro que um texto cita (`E0382`), quando o curso cita erros por código. Um
-    /// código é o mesmo nos dois idiomas; uma mensagem citada (`erro:declared and not used: x`)
-    /// cita tipos e valores do exemplo, que mudam com o idioma.
+    /// The error code a text cites (`E0382`), when the course cites errors by code. A code is the
+    /// same in both languages; a cited message (`erro:declared and not used: x`) names types and
+    /// values from the example, which change with the language.
     let errorCode: (@Sendable (String) -> String?)?
-    /// O título que um teste ganha quando não tem um próprio, a partir do nome da função. Nil
-    /// quando um título escolhido pode ser igual a ele: no Go, `// Numbers` sobre `TestNumbers`.
+    /// The title a test gets when it has none of its own, derived from the function name. Nil when
+    /// a chosen title may be equal to it: in Go, `// Numbers` over `TestNumbers`.
     let untitled: (@Sendable (String) -> String)?
-    /// O nome inglês do arquivo do aluno, sem a extensão, como padrão de `Regex`.
+    /// The English name of the learner's file, without the extension, as a `Regex` pattern.
     let englishStem: String
-    /// Sufixos que o nome do arquivo não pode ter (no Go, os de plataforma).
+    /// Suffixes the file name can't have (in Go, the platform ones).
     let forbiddenStemSuffixes: [String]
-    /// Como o código inicial de todo exercício começa; vazio quando não importa.
+    /// How the starter code of every exercise begins; empty when it doesn't matter.
     let starterPrefixes: [String]
-    /// Os capítulos têm diagramas de memória.
+    /// The chapters have memory diagrams.
     let hasMemoryDiagrams: Bool
-    /// Nomes próprios que contêm palavras de sobra (`Command Line Tools`), tirados do texto antes
-    /// da procura.
+    /// Proper names that contain leftover words (`Command Line Tools`), removed from the text
+    /// before the search.
     let properNames: [String]
-    /// Texto que o aluno lê fora dos capítulos e exercícios (os experimentos do Rascunho do Rust).
+    /// Text the learner reads outside the chapters and exercises (the experiments in the Rust Playground).
     let extraProse: @Sendable (AppLanguage) -> [(String, String)]
 
     init(_ engine: some CodeLanguage, fixLabel: (en: String, pt: String), glossary: @escaping @Sendable (AppLanguage) -> [String],
@@ -64,17 +63,17 @@ struct CodeCourse: Sendable, CustomTestStringConvertible {
     subscript(language: AppLanguage) -> Course { language == .pt ? pt : en }
 
     var exercises: [Exercise] { pt.exercises + en.exercises }
-    /// Os exercícios com arquivo para escrever e testes para passar; os de previsão ficam de fora.
+    /// Exercises with a file to write and tests to pass; prediction ones are left out.
     var graded: [Exercise] { exercises.filter { $0.kind != .predict } }
     var predictions: [Exercise] { exercises.filter { $0.kind == .predict } }
 }
 
 extension Exercise {
-    /// `en/forno`: o mesmo id existe nos dois idiomas.
+    /// `en/forno`: the same id exists in both languages.
     var tag: String { language.rawValue + "/" + id }
 }
 
-/// Os títulos `## ` de um capítulo, fora dos blocos de código.
+/// A chapter's `## ` headings, outside code blocks.
 func headings(_ text: String) -> [Substring] {
     var inCode = false
     return text.split(separator: "\n").filter { line in
@@ -83,7 +82,7 @@ func headings(_ text: String) -> [Substring] {
     }
 }
 
-/// Comentários e textos entre aspas de um código.
+/// Comments and quoted strings in a piece of code.
 func codeProse(_ code: String, in engine: any CodeLanguage) -> String {
     let ns = code as NSString
     return engine.highlight(code).filter { $0.kind == .comment || $0.kind == .string }

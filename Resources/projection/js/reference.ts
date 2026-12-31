@@ -1,7 +1,7 @@
-/* As peças que o aluno escreve, com a referência de cada uma. Roda depois de kernel.ts e pieces.ts
-   e antes do harness e da cena, que as trocam pelas do aluno; o nome de cada uma é também o que o
-   arquivo do aluno exporta. var, e não const: o Swift e o harness leem __reference como
-   propriedade do objeto global. */
+/* The pieces the learner writes, each with its reference. Runs after kernel.ts and pieces.ts and
+   before the harness and the scene, which swap them for the learner's; each one's name is also what
+   the learner's file exports. var, not const: Swift and the harness read __reference as a property
+   of the global object. */
 
 type TestPieces = {
   toPanel: typeof toPanel;

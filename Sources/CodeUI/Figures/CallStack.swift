@@ -2,13 +2,13 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Uma chamada em andamento.
+/// A call in progress.
 package struct CallFrame: Identifiable {
     package enum State: Equatable {
         case running
-        /// O que ela espera: `fatorial(2)`.
+        /// What it is waiting for: `fatorial(2)`.
         case waiting(String)
-        /// O valor que está devolvendo a quem chamou.
+        /// The value it is returning to the caller.
         case returning(String)
         case failing(String)
     }
@@ -16,7 +16,7 @@ package struct CallFrame: Identifiable {
     package let id: String
     package let name: String
     package let slots: [(name: String, value: String)]
-    /// O que roda quando a chamada acabar, na ordem em que foi pedido: os `defer` do Go.
+    /// What runs when the call ends, in the order requested: Go's `defer`s.
     package let pending: [String]
     package let state: State
 
@@ -29,7 +29,7 @@ package struct CallFrame: Identifiable {
     }
 }
 
-/// A pilha de chamadas, com a mais nova em cima: um quadro nasce no topo e sai por ele.
+/// The call stack, with the newest on top: a frame is born at the top and leaves through it.
 package struct CallStack: View {
     @Environment(\.textScale) private var scale
     @Environment(\.appLanguage) private var lang
@@ -37,8 +37,8 @@ package struct CallStack: View {
     let frames: [CallFrame]
     let pendingTitle: String?
 
-    /// - frames: da mais velha para a mais nova.
-    /// - pendingTitle: o nome da lista de `pending`, como `defer`.
+    /// - frames: from oldest to newest.
+    /// - pendingTitle: the name of the `pending` list, such as `defer`.
     package init(_ frames: [CallFrame], pendingTitle: String? = nil) {
         self.frames = frames
         self.pendingTitle = pendingTitle

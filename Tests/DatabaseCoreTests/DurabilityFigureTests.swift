@@ -17,7 +17,7 @@ import Testing
     #expect(fast.safe.isEmpty && fast.lost == [7])
 }
 
-/// Só há ordem trocada quando uma página gravada antes ainda não chegou ao disco.
+/// The order is only swapped when a page written earlier hasn't reached the disk yet.
 @Test func aPageOnlyOvertakesTheOnesStillAbove() {
     func overtaken(_ actions: [WritePath.Action]) -> [Int] {
         var path = WritePath()
@@ -30,13 +30,13 @@ import Testing
     #expect(overtaken([.write, .write, .system, .system]) == [])
 }
 
-/// Monta o disco de cada passo com arquivos de verdade do SQLite, em toda combinação do que ainda não
-/// tinha sync, abre com o SQLite e confere os saldos que ele recupera.
+/// Builds each step's disk with real SQLite files, in every combination of what hadn't been synced
+/// yet, opens it with SQLite and checks the balances it recovers.
 @Test(arguments: CommitWalk.Mode.allCases) func everyCrashPointRecoversAsTheFigureSays(mode: CommitWalk.Mode) throws {
     try withDatabaseFolder { folder in
         let file = folder.appending(path: "a.db"), aside = URL(filePath: file.path + (mode == .journal ? "-journal" : "-wal"))
         let live = try SQLiteConnection(file)
-        // Cada conta na sua página.
+        // Each account on its own page.
         live.run("""
         PRAGMA journal_mode = \(mode == .journal ? "DELETE" : "WAL");
         CREATE TABLE ana (saldo INTEGER); CREATE TABLE bia (saldo INTEGER);
@@ -53,8 +53,8 @@ import Testing
         let new = try Data(contentsOf: file)
 
         func page(_ number: Int) -> Range<Int> { (number - 1) * size..<number * size }
-        /// O arquivo do lado com o que chegou ao disco. O SQLite deixa zeros no lugar da
-        /// assinatura e da contagem, e só as grava depois do primeiro sync.
+        /// The side file with whatever reached the disk. SQLite leaves zeros where the signature
+        /// and the count go, and only writes them after the first sync.
         func sideFile(_ arrived: [Bool]) -> Data? {
             switch mode {
             case .journal:
@@ -87,7 +87,7 @@ import Testing
             let held = step.side + step.database
             for choice in 0..<(1 << held.count) {
                 let arrived = held.indices.map { choice & (1 << $0) != 0 }
-                // O que tem sync chegou; o que não foi gravado, não; o apagar vale para o journal inteiro.
+                // What was synced arrived; what wasn't written didn't; the delete covers the whole journal.
                 guard zip(held, arrived).allSatisfy({ ($0 != .safe || $1) && ($0 != .none || !$1) }) else { continue }
                 if held.contains(.leaving), Set(arrived.prefix(step.side.count)).count > 1 { continue }
 
@@ -108,7 +108,7 @@ import Testing
     }
 }
 
-/// O laboratório corta a energia numa gravação de verdade, e o tamanho do log diz quais gravações chegaram.
+/// The lab cuts the power on a real write, and the size of the log says which writes arrived.
 @Test func powerCutFigureFollowsTheLab() async throws {
     let lab = PocketEngine(sources: sources)
     _ = await lab.open(bytes: nil, mine: [], language: .en)

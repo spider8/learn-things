@@ -25,7 +25,7 @@ final class BenchModel {
 
     func setLanguage(_ language: AppLanguage) {
         guard options.language != language else { return }
-        // Trocar a opção roda de novo e vai ao fim: o aluno segue no passo em que estava.
+        // Changing the option runs again and goes to the end: the learner stays on the step they were on.
         let place = step
         options.language = language
         step = min(place, steps.count - 1)

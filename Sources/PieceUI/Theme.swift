@@ -2,16 +2,16 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// O que o tema dos cursos de peças tem de seu; o comum está no `Theme` do LearnUI.
+/// What the piece courses' theme has of its own; the common parts are in LearnUI's `Theme`.
 extension Theme {
-    /// Tinta dos botões principais: a cor de destaque escolhida nos Ajustes do Sistema.
+    /// Tint of the primary buttons: the accent color chosen in System Settings.
     package static let accent = Color.accentColor
     package static func screenTitle(_ scale: CGFloat) -> Font {
         Theme.scaled(22, scale: scale, maxFactor: 1.45, weight: .bold)
     }
 }
 
-/// Tela ou painel sem conteúdo ainda: símbolo, uma linha de título e até três de explicação.
+/// A screen or panel with no content yet: a symbol, one line of title, and up to three of explanation.
 package struct EmptyState: View {
     @Environment(\.textScale) private var scale
     let symbol: String
@@ -25,7 +25,8 @@ package struct EmptyState: View {
     }
 
     package var body: some View {
-        // Num painel baixo ou estreito a explicação não cabe: rola, em vez de sair com reticências.
+        // In a short or narrow panel the explanation doesn't fit: it scrolls, instead of coming out
+        // with an ellipsis.
         ViewThatFits(in: .vertical) {
             content.frame(maxWidth: .infinity, maxHeight: .infinity)
             ScrollView { content.frame(maxWidth: .infinity) }.verticalScrollFade()
@@ -56,8 +57,8 @@ package struct EmptyState: View {
     }
 }
 
-/// O Markdown dos cursos de peças: o código sai colorido na linguagem do bloco, no centro de uma
-/// caixa com rolagem horizontal clara, e um bloco `figure` sai como o desenho do curso.
+/// The piece courses' Markdown: code comes out colored in the block's language, centered in a box
+/// with clear horizontal scrolling, and a `figure` block comes out as the course's drawing.
 extension MarkdownText {
     package init(text: String, size: CGFloat = 14, color: Color = Theme.prose, design: Font.Design = .default, leading: CGFloat = 0.25) {
         self.init(text: text, size: size, color: color, design: design, leading: leading) { info, body, size in
@@ -66,12 +67,12 @@ extension MarkdownText {
     }
 }
 
-/// Código só de leitura, colorido e no centro da caixa, com as linhas alinhadas entre si.
+/// Read-only code, colored and centered in the box, with the lines aligned with each other.
 package struct CodeBox: View {
     let code: String
-    /// O que segue as crases: `ts`, `sql`, `html`, `text`.
+    /// What follows the backticks: `ts`, `sql`, `html`, `text`.
     let language: String
-    /// O corpo do texto em volta, já na escala.
+    /// The font size of the surrounding text, already scaled.
     let size: CGFloat
     var padding: CGFloat = 12
 
@@ -93,7 +94,7 @@ package struct CodeBox: View {
     }
 }
 
-/// As regras de ouro de uma peça, numeradas.
+/// A piece's golden rules, numbered.
 package struct RulesBox: View {
     @Environment(\.textScale) private var scale
     @Environment(\.appLanguage) private var lang

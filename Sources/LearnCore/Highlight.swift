@@ -1,25 +1,25 @@
 import Foundation
 
-/// O papel de um trecho de código, para o editor e os blocos de código pintarem. É a soma dos
-/// papéis que os realces dos cursos reconhecem; cada curso usa os que a linguagem dele tem.
+/// The role of a span of code, for the editor and code blocks to paint. It is the union of the
+/// roles the courses' highlighters recognize; each course uses the ones its language has.
 public enum HighlightKind: Sendable, Hashable {
     case keyword, type, function, string, number, comment, punctuation, op
     /// Rust: `println!`, `'a`, `#[derive]`.
     case macro, lifetime, attribute
-    /// Go e Shell: funções embutidas e constantes (`len`, `nil`, `echo`).
+    /// Go and Shell: built-in functions and constants (`len`, `nil`, `echo`).
     case builtin, constant
-    /// Shell: o nome do comando, `$variavel` e `-opcao`.
+    /// Shell: the command name, `$variavel` and `-opcao`.
     case command, variable, option
-    /// TypeScript: expressões regulares e chaves de objeto antes de `:`.
+    /// TypeScript: regular expressions and object keys before `:`.
     case regex, key
-    /// EBNF: o nome da regra, não terminais e terminais.
+    /// EBNF: the rule name, nonterminals and terminals.
     case ruleName, nonterminal, terminal
-    /// SQL: nomes de colunas e tabelas e parâmetros (`$1`).
+    /// SQL: column and table names and parameters (`$1`).
     case identifier, parameter
 }
 
 public struct HighlightSpan: Sendable, Hashable {
-    /// Em unidades UTF-16, como o `NSTextView` conta.
+    /// In UTF-16 units, as `NSTextView` counts.
     public let range: NSRange
     public let kind: HighlightKind
 

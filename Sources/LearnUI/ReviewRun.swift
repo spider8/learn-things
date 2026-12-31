@@ -2,9 +2,9 @@ import LearnCore
 import Observation
 import SwiftUI
 
-/// Um exercício refeito na revisão do dia. O curso conta o que aconteceu (abriu uma dica, abriu
-/// a solução, passou nos testes) e a revisão decide como foi: sem ajuda acertou, com dicas foi
-/// difícil, com a solução ou desistindo errou. A primeira conclusão vale.
+/// An exercise redone in the day's review. The course reports what happened (opened a hint, opened
+/// the solution, passed the tests) and the review decides how it went: no help is correct, with
+/// hints is hard, with the solution or giving up is wrong. The first conclusion counts.
 @MainActor
 @Observable
 public final class ReviewRun {
@@ -14,7 +14,7 @@ public final class ReviewRun {
     @ObservationIgnored private let finish: (ReviewOutcome) -> Void
     @ObservationIgnored private let back: () -> Void
 
-    /// `finish` grava o resultado; `back` volta para a revisão.
+    /// `finish` saves the result; `back` returns to the review.
     public init(item: String, finish: @escaping (ReviewOutcome) -> Void, back: @escaping () -> Void) {
         self.item = item
         self.finish = finish
@@ -27,12 +27,12 @@ public final class ReviewRun {
     public func giveUp() { settle(.wrong) }
     public func returnToReview() { back() }
 
-    /// O rascunho a guardar para quem sai sem responder; com o resultado, não há mais nenhum.
+    /// The draft to save for someone who leaves without answering; with a result, there is none anymore.
     public func draft(code: String, hintsShown: Int) -> ReviewDraft? {
         outcome == nil ? ReviewDraft(code: code, hintsShown: hintsShown, usedHints: usedHints) : nil
     }
 
-    /// Continua de um rascunho: as dicas vistas antes ainda contam.
+    /// Resumes from a draft: the hints seen before still count.
     public func resume(_ draft: ReviewDraft?) {
         if draft?.usedHints == true { hintShown() }
     }
@@ -45,21 +45,22 @@ public final class ReviewRun {
 }
 
 public extension AppLanguage {
-    /// No lugar do conselho do "Ver a solução?", com o exercício aberto pela revisão.
+    /// Replaces the advice in "See the solution?", with the exercise opened by the review.
     var solutionInReview: String {
         t("In the review, seeing the solution counts as a miss: the exercise comes back tomorrow. A hint only makes it count as hard.",
           "Na revisão, ver a solução conta como erro: o exercício volta amanhã. Uma dica só faz contar como difícil.")
     }
 
-    /// O fim do diálogo de zerar um curso: o que acontece nas páginas do app.
+    /// The end of the dialog that resets a course: what happens to the app's pages.
     var resetInAppPages: String {
         t(" The course leaves Review and Weak Spots, and History keeps what you studied.",
           " O curso sai da Revisão e dos Pontos fracos, e o Histórico guarda o que você estudou.")
     }
 }
 
-/// A faixa no alto de um exercício refeito na revisão: avisa que o código salvo não muda e,
-/// depois do resultado, leva de volta à revisão. `leave` tira o curso do modo revisão.
+/// The banner at the top of an exercise redone in the review: warns that the saved code doesn't
+/// change and, after the result, leads back to the review. `leave` takes the course out of review
+/// mode.
 public struct ReviewBanner: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale

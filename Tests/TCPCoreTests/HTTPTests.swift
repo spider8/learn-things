@@ -4,7 +4,7 @@ import Testing
 import PieceCore
 import LearnCore
 
-/// A parte "HTTP do zero": o livro, os cenários da rede de bolso e o leitor de respostas do cliente.
+/// The "HTTP from scratch" part: the book, the pocket network scenarios and the client's response reader.
 
 private let resources = StackSources.resourceDirectory
 private let sources = try! StackSources.load(from: resources)
@@ -30,7 +30,7 @@ private enum HTTPTestError: Error {
     case didNotFinish(String)
 }
 
-/// Só a parte de um checkpoint da solução de referência, como o aluno a escreveria.
+/// Only one checkpoint's part of the reference solution, as the learner would write it.
 private func piece(_ id: String, _ change: (String) -> String) throws -> SourceFile {
     let checkpoint = try #require(books[.en]?.checkpoint(id: id))
     let code = change(checkpoint.solution)
@@ -111,7 +111,7 @@ func referenceServerAnswersEveryScenario(scenario: String) async throws {
     #expect(HTTPMessage.parse(http.response).statusCode == 500)
 }
 
-/// O que se digita em "Seu pedido" vai em UTF-8: o Content-Length conta bytes, não letras.
+/// What is typed in "Seu pedido" goes as UTF-8: Content-Length counts bytes, not letters.
 @Test(arguments: [("olá", 4), ("€ 🙂", 8), ("a\nb", 4)])
 func typedTextGoesOutAsUTF8(body: String, bytes: Int) async throws {
     let request = HTTPMessage.wire(typed: "POST /echo HTTP/1.1\nHost: web\nContent-Length: \(bytes)\n\n\(body)")
@@ -123,8 +123,9 @@ func typedTextGoesOutAsUTF8(body: String, bytes: Int) async throws {
     #expect(response.bodyText == body.replacingOccurrences(of: "\n", with: "\r\n"))
 }
 
-/// HEAD recebe o status e os campos que GET receberia, Content-Length inclusive, e nenhum byte de
-/// corpo (RFC 9110, 9.3.2): na página inicial, num recurso que não existe e na rota de streaming.
+/// HEAD gets the status and fields GET would get, Content-Length included, and not one body byte
+/// (RFC 9110, 9.3.2): on the home page, on a resource that doesn't exist and on the streaming
+/// route.
 @Test(arguments: AppLanguage.allCases)
 func headGetsTheFieldsOfGetWithoutTheBody(language: AppLanguage) async throws {
     for path in ["/", "/nothing-here", "/stream/5"] {
@@ -142,7 +143,7 @@ func headGetsTheFieldsOfGetWithoutTheBody(language: AppLanguage) async throws {
     }
 }
 
-/// "Minhas peças": as soluções entram como arquivos do aluno, nos dois idiomas.
+/// "My pieces": the solutions go in as the learner's files, in both languages.
 @Test(arguments: scenarios)
 func networkRunsWithEveryHTTPSolutionAsStudentFiles(scenario: String) async throws {
     for language in AppLanguage.allCases {
@@ -153,14 +154,14 @@ func networkRunsWithEveryHTTPSolutionAsStudentFiles(scenario: String) async thro
     }
 }
 
-/// A peça do aluno é a que roda, mesmo quando outra peça a chama pelo nome.
+/// The learner's piece is the one that runs, even when another piece calls it by name.
 @Test func studentPiecesReplaceTheReferenceOnesInsideTheServer() async throws {
     let writer = try piece("response") { $0.replacingOccurrences(of: "200: 'OK'", with: "200: 'Okay'") }
     let okay = try await exchange("http-get", files: [writer])
     #expect(okay.response.hasPrefix("HTTP/1.1 200 Okay\r\n"))
 
-    // HTTPConnection (a de referência) chama parseRequestLine pelo nome: uma versão frouxa
-    // aceita o pedido malformado, que então cai no 404 em vez do 400.
+    // HTTPConnection (the reference one) calls parseRequestLine by name: a lax version accepts the
+    // malformed request, which then lands on 404 instead of 400.
     let lax = try piece("requestline") {
         $0.replacingOccurrences(of: "if (!/^[A-Z]+$/.test(method))", with: "if (false)")
             .replacingOccurrences(of: "if (version !== 'HTTP/1.1')", with: "if (false)")
@@ -182,7 +183,7 @@ func networkRunsWithEveryHTTPSolutionAsStudentFiles(scenario: String) async thro
     #expect(HTTPMessage.parse(http.response).problem == .empty)
 }
 
-/// Um pedido incompleto não volta com nada, e a tela diz o que web ainda espera.
+/// An incomplete request gets nothing back, and the screen says what web is still waiting for.
 @Test(arguments: [
     ("POST /echo HTTP/1.1\nHost: web\nContent-Length: 10\n\nabc", "7 bytes"),
     ("GET / HTTP/1.1\nHost: web\n", "linha vazia"),
@@ -198,7 +199,7 @@ func unansweredRequestSaysWhatIsMissing(typed: String, missing: String) async th
     #expect(text.contains(missing), "\(text)")
 }
 
-/// O que o 400 e o 200 não dizem sozinhos: um corpo maior que o anunciado, e o limite do /stream.
+/// What the 400 and the 200 don't say on their own: a body longer than announced, and the /stream limit.
 @Test func theAnswerExplainsARefusalAndALimit() async throws {
     func remark(_ typed: String) async throws -> (HTTPMessage, String?) {
         let http = try await exchange("http-custom", request: HTTPMessage.wire(typed: typed))

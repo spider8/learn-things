@@ -4,14 +4,14 @@ import PieceUI
 import SwiftUI
 import TCPCore
 
-/// A figura do painel do checkpoint `persistent`. A do `chunked` é a da leitura, menor.
+/// The panel figure of the `persistent` checkpoint. The one for `chunked` is the reading's, smaller.
 enum HTTPCheckpointFigures: String, FigureGroup {
     case persistent = "persistent-buffer"
 
     var body: some View { PersistentFigure() }
 }
 
-/// Dois pedidos num fluxo cortado em um ponto: o buffer, o que já saiu dele e as respostas.
+/// Two requests on a stream cut at one point: the buffer, what has left it and the responses.
 private struct PersistentFigure: View {
     @Environment(\.appLanguage) private var lang
     @State private var cut = 41
@@ -30,7 +30,7 @@ private struct PersistentFigure: View {
                     }
                 }
             }
-            // No painel, o rótulo do botão não cabe ao lado da régua.
+            // In the panel, the button label doesn't fit beside the slider.
             .labelStyle(.iconOnly)
             .id(cut)
         }

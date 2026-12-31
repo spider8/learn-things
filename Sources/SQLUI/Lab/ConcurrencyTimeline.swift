@@ -3,17 +3,17 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// A linha do tempo das duas sessões, um comando por linha.
+/// The timeline of the two sessions, one command per row.
 struct ConcurrencyTimeline: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     let lab: ConcurrencyLab
-    /// O passo atual mudou de altura: o resultado, a espera ou o erro chegou.
+    /// The current step's height changed: the result, the wait or the error arrived.
     var currentGrew: () -> Void = {}
     @State private var width: CGFloat = 800
 
-    /// Lado a lado, cada sessão teria menos que uma linha de SQL: os passos ficam um embaixo do
-    /// outro, com o nome da sessão em cada um.
+    /// Side by side, each session would get less than one line of SQL: the steps go one below the
+    /// other, each with the session name.
     private var stacked: Bool { width < 600 * min(max(scale, 1), 1.35) }
 
     var body: some View {
@@ -25,7 +25,7 @@ struct ConcurrencyTimeline: View {
                     if lab.mode == .scenario { LabelText(lab.isolation.rawValue) }
                 }
                 if stacked {
-                    // Lado a lado, os nomes pareceriam títulos de duas colunas que aqui não existem.
+                    // Side by side, the names would look like titles of two columns that don't exist here.
                     VStack(alignment: .leading, spacing: 6) {
                         sessionHeader(.a)
                         sessionHeader(.b)
@@ -84,7 +84,7 @@ struct ConcurrencyTimeline: View {
 
     static func markID(_ step: Int) -> String { "concorrencia/t\(step + 1)" }
 
-    /// O alvo da rolagem: o passo, com uma folga até a borda.
+    /// The scroll target: the step, with some slack to the edge.
     private func mark(_ entry: ConcurrencyLab.Entry) -> some View {
         Color.clear
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { _ in
@@ -95,7 +95,7 @@ struct ConcurrencyTimeline: View {
             .accessibilityHidden(true)
     }
 
-    /// Na janela estreita o nome com o xid e o estado não cabem lado a lado: o estado desce.
+    /// In a narrow window the name with the xid and the state don't fit side by side: the state moves down.
     private func sessionHeader(_ side: ConcurrencyLab.Side) -> some View {
         let title = LabelText(lang.t("Session \(side.rawValue)", "Sessão \(side.rawValue)") + (lab.currentXID(side).map { " · xid \($0)" } ?? ""), color: side.tint)
         return ViewThatFits(in: .horizontal) {
@@ -131,8 +131,8 @@ struct ConcurrencyTimeline: View {
     }
 }
 
-/// As versões da linha disputada e o resumo (passo, xids, locks), ao lado da linha do tempo na
-/// janela larga e embaixo dela nas outras.
+/// The contested row's versions and the summary (step, xids, locks), beside the timeline in a wide
+/// window and below it otherwise.
 struct ConcurrencyStatePanel: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -197,7 +197,7 @@ struct ConcurrencyStatePanel: View {
     }
 }
 
-/// Um comando de uma sessão na linha do tempo, com o resultado ou a espera.
+/// One session's command on the timeline, with the result or the wait.
 private struct StepCell: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -206,8 +206,8 @@ private struct StepCell: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            // O estado fica na linha do SQL, ou na da nota quando ali não cabe: assim o passo quase
-            // não cresce ao terminar.
+            // The state sits on the SQL's line, or on the note's when it doesn't fit there: that
+            // way the step barely grows on finishing.
             ViewThatFits(in: .horizontal) {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(alignment: .top, spacing: 10) {
@@ -215,7 +215,7 @@ private struct StepCell: View {
                         Spacer(minLength: 0)
                         status
                     }
-                    // Sem largura ideal: só o SQL e o estado decidem se cabem lado a lado.
+                    // No ideal width: only the SQL and the state decide whether they fit side by side.
                     note.frame(idealWidth: 0, maxWidth: .infinity, alignment: .leading)
                 }
                 VStack(alignment: .leading, spacing: 8) {
@@ -311,7 +311,7 @@ private struct StepCell: View {
     private var unblocked: String { entry.waited ? lang.t("unblocked · ", "desbloqueada · ") : "" }
 }
 
-/// As tuplas da linha observada: cada UPDATE deixa a versão antiga e grava uma nova.
+/// The watched row's tuples: each UPDATE leaves the old version and writes a new one.
 private struct ConcurrencyVersions: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale

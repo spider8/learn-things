@@ -3,55 +3,55 @@ import LearnUI
 import PieceCore
 import SwiftUI
 
-/// O que um curso de peças dá às telas dos checkpoints e das leituras. O `CourseModel` do curso o
-/// implementa; as telas leem tudo por aqui, e o que é só do curso (a fita do Reassembler, "Ver na
-/// rede", o laboratório) entra pelos encaixes.
+/// What a piece course provides to the checkpoint and reading screens. The course's `CourseModel`
+/// implements it; the screens read everything through here, and what belongs only to the course
+/// (the Reassembler's tape, "View in network", the lab) comes in through the slots.
 @MainActor
 package protocol PieceCourse: AnyObject {
     var language: AppLanguage { get }
     var progress: PieceProgressStore { get }
-    /// O diário de estudo, que também diz qual é o curso (o escopo do Explicar, o `ErrorReport`).
+    /// The study journal, which also says which course this is (Explain's scope, the `ErrorReport`).
     var study: CourseStudy { get }
     var pieces: PieceRunner { get }
-    /// As partes, na ordem da barra lateral.
+    /// The parts, in sidebar order.
     var parts: [PiecePart] { get }
-    /// A leitura aberta agora.
+    /// The reading open right now.
     var currentReading: Reading? { get }
-    /// O checkpoint aberto agora.
+    /// The checkpoint open right now.
     var currentCheckpoint: Checkpoint? { get }
-    /// A seção da leitura aberta para onde rolar: do índice do painel, do `-anchor` ou da busca.
+    /// The section of the open reading to scroll to: from the panel's index, `-anchor` or search.
     var readingJump: String? { get set }
 
     func session(_ checkpoint: Checkpoint) -> CheckpointSession
     func openCheckpoint(_ id: String)
     func openReading(_ id: String)
 
-    /// Uma ação a mais na barra e no menu do checkpoint, depois de "Mostrar a solução".
+    /// An extra action in the checkpoint's toolbar and menu, after "Show Solution".
     func extraAction(for checkpoint: Checkpoint) -> PieceAction?
-    /// O atalho no painel de uma leitura: o laboratório da parte, ou a tela que o texto dela usa.
+    /// The shortcut in a reading's panel: the part's lab, or the screen its text uses.
     func practice(for reading: Reading) -> PieceAction?
-    /// O desenho do curso acima dos passos de um teste (o `view` do checkpoint), no passo `step`,
-    /// que é o último com uma foto até o passo escolhido.
+    /// The course's drawing above a test's steps (the checkpoint's `view`), at step `step`, which
+    /// is the last one with a snapshot up to the chosen step.
     func picture(for checkpoint: Checkpoint, run: TestResult, step: Int, scale: CGFloat) -> StepPicture?
-    /// Debaixo dos nomes que o arquivo do aluno define, no painel do checkpoint: o que o resto
-    /// dos testes usa.
+    /// Under the names the learner's file defines, in the checkpoint panel: what the rest of the
+    /// tests use.
     var referenceNote: String { get }
 }
 
-/// Uma parte do curso: as leituras e as peças que vêm depois delas.
+/// A course part: the readings and the pieces that come after them.
 package struct PiecePart {
     package var book: CheckpointBook
     package var readings: [Reading]
-    /// O nome das leituras da parte, no sobrescrito delas ("Fundamentos").
+    /// The name of the part's readings, in their eyebrow ("Fundamentos").
     package var readingsTitle: String
-    /// No fim da última leitura, a frase que chama para a primeira peça e o rótulo do cartão.
+    /// At the end of the last reading, the sentence that points to the first piece and the card's label.
     package var readingsEnd: String
     package var startLabel: String
-    /// Debaixo do resumo dos testes quando a última peça da parte passa.
+    /// Under the test summary when the part's last piece passes.
     package var finished: String
-    /// "Experimente", no painel das leituras da parte.
+    /// "Experimente", in the panel of the part's readings.
     package var lab: PieceAction?
-    /// Uma parte a mais, fora do caminho do curso: acabar a parte anterior não leva a ela.
+    /// An extra part, off the course path: finishing the previous part doesn't lead to it.
     package var isOptional: Bool
 
     package init(book: CheckpointBook, readings: [Reading], readingsTitle: String, readingsEnd: String, startLabel: String,
@@ -67,19 +67,19 @@ package struct PiecePart {
     }
 }
 
-/// O passo depois de uma peça resolvida, no resumo dos testes.
+/// The step after a solved piece, in the test summary.
 package enum PieceNextStep {
     case piece(Checkpoint)
-    /// A parte acabou, mas `count` peças dela ainda não passaram.
+    /// The part is over, but `count` of its pieces haven't passed yet.
     case missing(Checkpoint, count: Int)
-    /// A parte está completa; `next` é a seguinte, se houver.
+    /// The part is complete; `next` is the following one, if any.
     case partFinished(PiecePart, next: PiecePart?)
 }
 
-/// Um botão que o curso põe numa tela comum: rótulo, símbolo, dica e o que faz.
+/// A button the course puts on a shared screen: label, symbol, tooltip and what it does.
 package struct PieceAction {
     package var title: String
-    /// No menu, onde os itens vão em maiúsculas de título ("View in Network").
+    /// In the menu, where items use title case ("View in Network").
     package var menuTitle: String
     package var symbol: String
     package var help: String?
@@ -94,12 +94,12 @@ package struct PieceAction {
     }
 }
 
-/// O desenho que um curso põe acima dos passos de um teste. O painel o põe ao lado dos passos
-/// quando sobra largura, em cima quando sobra altura, e senão rolando junto com eles.
+/// The drawing a course puts above a test's steps. The panel puts it beside the steps when there's
+/// spare width, on top when there's spare height, and otherwise scrolling along with them.
 package struct StepPicture {
-    /// A largura que ele precisa para não rolar de lado.
+    /// The width it needs to avoid scrolling sideways.
     package var natural: CGFloat
-    /// A largura que ele usa quando o painel é largo.
+    /// The width it uses when the panel is wide.
     package var wide: CGFloat
     package var draw: (CGFloat) -> AnyView
 
@@ -117,7 +117,7 @@ extension PieceCourse {
 
     package var allCheckpoints: [Checkpoint] { parts.flatMap(\.book.checkpoints) }
 
-    /// A parte de um checkpoint: os vizinhos dele, o "n de N" e o fim da parte.
+    /// A checkpoint's part: its neighbors, the "n of N" and the end of the part.
     package func part(of checkpoint: Checkpoint) -> PiecePart? {
         parts.first { $0.book.checkpoint(id: checkpoint.id) != nil }
     }
@@ -126,12 +126,12 @@ extension PieceCourse {
         parts.first { $0.readings.contains(reading) }
     }
 
-    /// Os checkpoints da parte de um checkpoint, em ordem.
+    /// The checkpoints of a checkpoint's part, in order.
     package func book(of checkpoint: Checkpoint) -> CheckpointBook {
         part(of: checkpoint)?.book ?? CheckpointBook(checkpoints: [checkpoint])
     }
 
-    /// Leituras e peças na ordem da barra lateral, também de uma parte para a outra.
+    /// Readings and pieces in sidebar order, also from one part to the next.
     package var path: [CourseStep] {
         parts.flatMap { part in
             part.readings.map { CourseStep(key: Reading.route($0.id), title: $0.title) }
@@ -144,14 +144,14 @@ extension PieceCourse {
         if key == Reading.route(id) { openReading(id) } else { openCheckpoint(id) }
     }
 
-    /// O menu do checkpoint ou da leitura na tela; nas outras telas, nenhum.
+    /// The menu of the checkpoint or reading on screen; on other screens, none.
     package var screenMenu: MenuContent? {
         if let checkpoint = currentCheckpoint { return session(checkpoint).menu }
         return currentReading == nil ? nil : .chapter(language)
     }
 
-    /// O que fazer depois de resolver um checkpoint. A última peça da parte só a fecha quando as
-    /// outras também passaram; antes disso, o passo é a primeira que falta.
+    /// What to do after solving a checkpoint. The part's last piece only closes it when the others
+    /// have passed too; before that, the step is the first one missing.
     package func nextStep(after checkpoint: Checkpoint) -> PieceNextStep? {
         guard let index = parts.firstIndex(where: { $0.book.checkpoint(id: checkpoint.id) != nil }) else { return nil }
         let part = parts[index]
@@ -161,16 +161,16 @@ extension PieceCourse {
         return .partFinished(part, next: parts.dropFirst(index + 1).first { !$0.isOptional })
     }
 
-    /// Os capítulos da parte de um capítulo.
+    /// The chapters of a chapter's part.
     package func chapters(with reading: Reading) -> [Reading] {
         part(of: reading)?.readings ?? [reading]
     }
 
-    /// As peças do aluno no laboratório: a última versão de cada uma que passou em todos os testes.
+    /// The learner's pieces in the lab: the last version of each one that passed all tests.
     package var minePieces: [MinePiece] { progress.minePieces(allCheckpoints) }
 
-    /// `-test solution` no laboratório: as soluções de todos os checkpoints como peças do aluno,
-    /// resolvidas e em uso.
+    /// `-test solution` in the lab: all the checkpoints' solutions as the learner's pieces, solved
+    /// and in use.
     package func installSolutions() {
         for checkpoint in allCheckpoints {
             progress.update(checkpoint.id) {
@@ -181,9 +181,9 @@ extension PieceCourse {
         }
     }
 
-    /// Roda uma vez os testes das peças resolvidas num progresso de antes de `passingCode`: a que
-    /// passa agora entra no laboratório com o código de agora; a que não passa fica com a
-    /// referência até passar de novo. Devolve se alguma entrou.
+    /// Runs once the tests of pieces solved in progress from before `passingCode`: one that passes
+    /// now goes into the lab with the current code; one that doesn't keeps the reference until it
+    /// passes again. Returns whether any went in.
     @discardableResult
     package func confirmSolvedPieces() async -> Bool {
         let language = language
@@ -193,8 +193,8 @@ extension PieceCourse {
             guard saved.needsPassingCheck, let code = saved.code else { continue }
             guard case .ran(let runs) = await pieces.test(checkpoint, code: code, language: language),
                   !runs.isEmpty, runs.allSatisfy(\.passed) else { continue }
-            // Outro idioma (outro arquivo) ou outro código enquanto os testes rodavam: o que passou
-            // já não é o que está gravado.
+            // Another language (another file) or other code while the tests were running: what
+            // passed is no longer what's saved.
             guard language == self.language else { return changed }
             progress.update(checkpoint.id) {
                 guard $0.needsPassingCheck, $0.code == code else { return }

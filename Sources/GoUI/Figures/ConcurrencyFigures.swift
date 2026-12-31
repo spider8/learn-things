@@ -3,7 +3,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Dividir o trabalho e mandar parar.
+/// Splitting the work and telling it to stop.
 enum ConcurrencyFigures: String, FigureGroup {
     case workerPool = "worker-pool"
     case contextTree = "context-tree"
@@ -16,7 +16,7 @@ enum ConcurrencyFigures: String, FigureGroup {
     }
 }
 
-// MARK: Trabalhadores
+// MARK: Workers
 
 private struct WorkerPoolFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -60,7 +60,7 @@ private struct WorkerPoolFigure: View {
 
     private func letter(_ task: Int) -> String { String(UnicodeScalar(UInt8(65 + task))) }
 
-    /// A fila, na ordem em que as tarefas entram, com a largura da duração.
+    /// The queue, in the order the tasks come in, sized by duration.
     private var queue: some View {
         HStack(spacing: 8) {
             FigureNote(lang.t("queue", "fila")).fixedSize()
@@ -99,7 +99,7 @@ private struct WorkerPoolFigure: View {
     }
 }
 
-// MARK: Contextos
+// MARK: Contexts
 
 private struct ContextTreeFigure: View {
     typealias Node = ContextSketch.Node
@@ -111,7 +111,7 @@ private struct ContextTreeFigure: View {
     @State private var now = 0
     @State private var running = false
 
-    /// O centro de cada caixa, em frações da largura e em andares.
+    /// The center of each box, in fractions of the width and in floors.
     private static let places: [Node: (x: CGFloat, floor: CGFloat)] = [
         .background: (0.5, 0), .request: (0.5, 1), .database: (0.17, 2), .cache: (0.5, 2), .log: (0.83, 2), .query: (0.17, 3),
     ]
@@ -125,7 +125,7 @@ private struct ContextTreeFigure: View {
                     ForEach(Node.allCases, id: \.self) { node in
                         if let parent = ContextSketch.parent(node) {
                             let stopped = tree.reason(node, at: now) != nil
-                            // O aviso desce pela linha: ela se pinta do pai para o filho.
+                            // The signal goes down the line: it gets painted from parent to child.
                             let line = StraightArrow(from: boxEdge(center(parent, box.size, floor), size, toward: center(node, box.size, floor), gap: 1),
                                                      to: boxEdge(center(node, box.size, floor), size, toward: center(parent, box.size, floor), gap: 3), head: 6 * s)
                             line.stroke(Theme.tertiary.opacity(0.7), style: StrokeStyle(lineWidth: 1.3, lineCap: .round))
@@ -216,7 +216,7 @@ private struct ContextTreeFigure: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        // Sem `disabled`, que apagaria justamente o texto do motivo.
+        // No `disabled`, which would dim exactly the text of the reason.
         .allowsHitTesting(node != .background && reason == nil)
         .help(node == .background ? "" : lang.t("Cancel \(name(node))", "Cancelar \(name(node))"))
         .accessibilityLabel(name(node))

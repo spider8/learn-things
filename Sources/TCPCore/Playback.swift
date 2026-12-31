@@ -1,40 +1,40 @@
 import Foundation
 import LearnCore
 
-/// A simulação vista passo a passo: cada evento do registro é um passo, e os quadros no fio
-/// aparecem entre o passo em que saíram e o passo em que chegaram ou se perderam.
+/// The simulation seen step by step: each event in the log is a step, and the frames on the wire
+/// appear between the step where they left and the step where they arrived or got lost.
 public struct Playback: Hashable, Sendable {
-    /// Um quadro a caminho de um nó. Num enlace compartilhado, como a LAN, o mesmo quadro
-    /// vira um voo para cada nó que o recebe.
+    /// A frame on its way to a node. On a shared link, such as the LAN, the same frame becomes one
+    /// flight for each node that receives it.
     public struct Flight: Hashable, Sendable, Identifiable {
         public let id: Int
         public let frame: Int
         public let link: String
         public let from: String
-        /// nil quando não havia ninguém do outro lado.
+        /// nil when there was nobody on the other side.
         public let to: String?
         public let sentStep: Int
         public let endStep: Int
         public let sentAt: Int
         public let endAt: Int
-        /// Perdido no meio do enlace: o fim do voo é a metade do caminho.
+        /// Lost in the middle of the link: the flight ends halfway.
         public let lost: Bool
     }
 
     public struct Packet: Hashable, Sendable, Identifiable {
         public let flight: Flight
-        /// De 0 (saindo) a 1 (chegando). Um quadro perdido para em 0,5.
+        /// From 0 (leaving) to 1 (arriving). A lost frame stops at 0.5.
         public let progress: Double
-        /// Este é o passo em que ele se perdeu.
+        /// This is the step where it got lost.
         public let vanishing: Bool
 
         public var id: Int { flight.id }
     }
 
-    /// Quadros que a cena mostra num lugar só.
+    /// Frames the scene shows in a single place.
     public struct Cluster: Hashable, Sendable, Identifiable {
         public let packets: [Packet]
-        /// O que eles têm em comum no rótulo ("DATA"); nil num quadro sozinho.
+        /// What they have in common in the label ("DATA"); nil for a lone frame.
         public let kind: String?
 
         public var id: Int { packets[0].id }
@@ -75,7 +75,7 @@ public struct Playback: Hashable, Sendable {
         simulation.events.indices.contains(step) ? simulation.events[step].t : 0
     }
 
-    /// Os quadros no fio depois do passo, na posição que o relógio daquele passo dá.
+    /// The frames on the wire after the step, at the position that step's clock gives.
     public func packets(atStep step: Int) -> [Packet] {
         let t = Double(time(ofStep: step))
         return flights.compactMap { f in
@@ -87,8 +87,8 @@ public struct Playback: Hashable, Sendable {
         }
     }
 
-    /// Uma rajada na mesma direção não cabe na cena quadro a quadro: mais de três do mesmo tipo
-    /// viram um grupo. O resto fica como está, na mesma ordem.
+    /// A burst in the same direction doesn't fit in the scene frame by frame: more than three of
+    /// the same type become a group. The rest stays as is, in the same order.
     public func clusters(_ packets: [Packet]) -> [Cluster] {
         struct Key: Hashable {
             let from: String, to: String?, link: String, kind: String, retransmit: Bool, vanishing: Bool

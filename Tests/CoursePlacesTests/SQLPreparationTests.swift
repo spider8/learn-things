@@ -3,12 +3,12 @@ import LearnCore
 import Testing
 @testable import SQLCore
 
-/// Dois preparos do mesmo servidor ao mesmo tempo, como o app reaberto enquanto o servidor ainda
-/// termina o `CREATE DATABASE` do app anterior. Um servidor próprio, numa pasta temporária.
+/// Two setups of the same server at once, like the app reopened while the server is still finishing
+/// the previous app's `CREATE DATABASE`. A server of its own, in a temporary folder.
 @Suite(.enabled(if: PostgresServer.candidates.contains { FileManager.default.isExecutableFile(atPath: $0 + "/postgres") }))
 struct SQLPreparationTests {
     @Test func twoPreparationsWaitForEachOther() async throws {
-        // Curto: o caminho de um socket Unix tem no máximo 103 bytes.
+        // Short: a Unix socket path is at most 103 bytes.
         let root = URL(fileURLWithPath: "/tmp/lt-\(UUID().uuidString.prefix(8))")
         defer { try? FileManager.default.removeItem(at: root) }
         let server = try PostgresServer(root: root, port: 54317)

@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// A matriz dos oito modos, lida a partir de dois comandos: o que já roda e o que chega.
+/// The matrix of the eight modes, read from two commands: the one already running and the one arriving.
 struct LockConflictsFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -55,7 +55,7 @@ struct LockConflictsFigure: View {
         }
     }
 
-    // MARK: A matriz
+    // MARK: The matrix
 
     private var matrix: some View {
         let side = Self.cell * scale.figureScale
@@ -119,7 +119,7 @@ struct LockConflictsFigure: View {
         .buttonStyle(.plain)
     }
 
-    // MARK: O que dizer do par
+    // MARK: What to say about the pair
 
     private var note: String { note(arriving, running) }
 

@@ -1,4 +1,4 @@
-/// Quem fica do lado de fora enquanto uma migração roda, e por quanto tempo. Tempos medidos em 2 milhões de linhas.
+/// Who is left outside while a migration runs, and for how long. Times measured on 2 million rows.
 package struct MigrationWindow: Hashable, Sendable {
     package enum Lock: String, Sendable {
         case accessExclusive = "ACCESS EXCLUSIVE", shareRowExclusive = "SHARE ROW EXCLUSIVE", share = "SHARE", shareUpdateExclusive = "SHARE UPDATE EXCLUSIVE"
@@ -9,7 +9,7 @@ package struct MigrationWindow: Hashable, Sendable {
     package struct Phase: Hashable, Sendable {
         package let sql: String, lock: Lock
         package let milliseconds: Double
-        /// Lê ou regrava a tabela inteira, e por isso cresce com ela.
+        /// Reads or rewrites the whole table, and therefore grows with it.
         package let grows: Bool
     }
 
@@ -55,7 +55,7 @@ package struct MigrationWindow: Hashable, Sendable {
     package func time(_ phase: Phase) -> Double { phase.milliseconds * (hundredfold && phase.grows ? 100 : 1) }
     package var total: Double { phases.reduce(0) { $0 + time($1) } }
 
-    /// Numa transação só, a trava da primeira fase fica até o `COMMIT`.
+    /// In a single transaction, the lock of the first phase stays until the `COMMIT`.
     package func held(during index: Int) -> Lock { way == .oneTransaction ? phases[0].lock : phases[index].lock }
 
     package func blocked(_ stops: (Lock) -> Bool) -> Double {

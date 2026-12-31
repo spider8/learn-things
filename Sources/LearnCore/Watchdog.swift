@@ -2,14 +2,14 @@ import Foundation
 import JavaScriptCore
 import Synchronization
 
-/// Interrompe o JavaScript que passou do prazo. O prazo é tempo de CPU da thread que roda o
-/// JavaScript, não relógio de parede: com a máquina carregada, o corte chega mais tarde.
+/// Interrupts JavaScript that ran past the deadline. The deadline is CPU time of the thread running
+/// the JavaScript, not wall-clock time: on a loaded machine, the cut comes later.
 ///
-/// Usa `JSContextGroupSetExecutionTimeLimit`, que existe no JavaScriptCore do sistema mas
-/// não está no cabeçalho público; por isso é buscada com `dlsym`. O callback roda uma vez,
-/// quando o prazo acaba: se ele devolver false o JavaScriptCore não arma de novo, então o
-/// prazo é sempre o inteiro e o cancelamento é conferido entre um teste e outro. Com um `StopSignal`,
-/// o prazo é armado em fatias: no fim de cada uma o callback olha o sinal e arma a seguinte.
+/// Uses `JSContextGroupSetExecutionTimeLimit`, which exists in the system JavaScriptCore but isn't
+/// in the public header; so it is looked up with `dlsym`. The callback runs once, when the deadline
+/// ends: if it returns false JavaScriptCore doesn't arm again, so the deadline is always the whole
+/// one and cancellation is checked between one test and the next. With a `StopSignal`, the deadline
+/// is armed in slices: at the end of each the callback checks the signal and arms the next.
 public final class Watchdog {
     private typealias ShouldTerminate = @convention(c) (OpaquePointer?, UnsafeMutableRawPointer?) -> Bool
     private typealias SetLimit = @convention(c) (OpaquePointer?, Double, ShouldTerminate?, UnsafeMutableRawPointer?) -> Void
@@ -19,7 +19,7 @@ public final class Watchdog {
     private static let clearLimit: ClearLimit? = symbol("JSContextGroupClearExecutionTimeLimit")
 
     private static func symbol<T>(_ name: String) -> T? {
-        // RTLD_DEFAULT: o JavaScriptCore já está carregado no processo.
+        // RTLD_DEFAULT: JavaScriptCore is already loaded in the process.
         guard let sym = dlsym(UnsafeMutableRawPointer(bitPattern: -2), name) else { return nil }
         return unsafeBitCast(sym, to: T.self)
     }
@@ -27,15 +27,15 @@ public final class Watchdog {
     public static var isAvailable: Bool { setLimit != nil }
 
     private let group: OpaquePointer?
-    /// O prazo acabou.
+    /// The deadline is over.
     public private(set) var fired = false
-    /// O sinal pediu para parar antes disso.
+    /// The signal asked to stop before that.
     public private(set) var stopped = false
     private var signal: StopSignal?
-    /// O que falta do prazo depois da fatia que está correndo.
+    /// What is left of the deadline after the running slice.
     private var remaining: TimeInterval = 0
 
-    /// Uma fatia de CPU: o tempo que o botão Parar pode levar para ser atendido.
+    /// A CPU slice: the time the Stop button may take to be served.
     private static let slice: TimeInterval = 0.1
 
     public init(context: JSContext) {
@@ -78,7 +78,7 @@ public final class Watchdog {
     }
 }
 
-/// O pedido para parar um JavaScript que está rodando noutra thread. Um por execução.
+/// The request to stop JavaScript that is running on another thread. One per run.
 public final class StopSignal: Sendable {
     private let requested = Mutex(false)
 

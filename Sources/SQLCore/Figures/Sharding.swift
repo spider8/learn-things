@@ -1,10 +1,11 @@
-/// O anel de `c17-x34`: cada servidor ocupa alguns pontos do círculo de hashes, e uma chave é do primeiro ponto à frente.
+/// The ring of `c17-x34`: each server takes a few points on the circle of hashes, and a key belongs
+/// to the first point ahead.
 public struct HashRing: Sendable {
     public struct Point: Hashable, Sendable { public let hash: Int32, server: Int }
 
     public let points: [Point]
 
-    /// - spots: quantos pontos cada servidor ocupa.
+    /// - spots: how many points each server takes.
     public init(servers: Int, spots: Int) {
         points = (0..<servers).flatMap { server in (1...spots).map { Point(hash: PostgresHash.text("\(server)#\($0)"), server: server) } }.sorted { $0.hash < $1.hash }
     }
@@ -18,16 +19,16 @@ public struct HashRing: Sendable {
         return points[low == points.count ? 0 : low].server
     }
 
-    /// A posição no círculo, de 0 a 1.
+    /// The position on the circle, from 0 to 1.
     public static func position(_ hash: Int32) -> Double { (Double(hash) + 2_147_483_648) / 4_294_967_296 }
 }
 
-/// O que acontece com 5.000 chaves quando entra o quinto servidor.
+/// What happens to 5,000 keys when the fifth server joins.
 public struct Rebalance: Equatable, Sendable {
     public enum Routing: Hashable, Sendable { case modulo, ring(Int) }
 
     public static let keys = 5_000
-    /// A fração das chaves que mudam de dono, e a de cada servidor antes e depois.
+    /// The fraction of keys that change owner, and that of each server before and after.
     public let moved: Double
     public let before: [Double]
     public let after: [Double]
@@ -40,7 +41,7 @@ public struct Rebalance: Equatable, Sendable {
         after = shares(five, 5)
     }
 
-    /// O dono de cada chave de 1 até `upTo`.
+    /// The owner of each key from 1 to `upTo`.
     public static func owners(_ routing: Routing, servers: Int, upTo: Int = keys) -> [Int] {
         switch routing {
         case .modulo: return (1...upTo).map { PostgresHash.shard($0, of: servers) }
@@ -51,16 +52,16 @@ public struct Rebalance: Equatable, Sendable {
     }
 }
 
-/// Quantas linhas cada um dos quatro servidores da seção 7 recebe, com cada roteamento e cada carga.
+/// How many rows each of the four servers of section 7 receives, with each routing and each load.
 public struct ShardLoad: Sendable {
     public enum Routing: String, CaseIterable, Sendable { case hash, range }
 
     public enum Workload: String, CaseIterable, Sendable {
-        /// 100 mil chaves com uma linha cada.
+        /// 100 thousand keys with one row each.
         case equal
-        /// 10 mil clientes: um em cada cem é grande, e o 7 é gigante.
+        /// 10 thousand customers: one in every hundred is large, and number 7 is giant.
         case giant
-        /// Só as linhas novas: os ids crescem com o tempo, 274 por dia, e aqui está dezembro.
+        /// Only the new rows: ids grow with time, 274 per day, and this is December.
         case newest
 
         public var keys: Int { self == .giant ? 10_000 : 100_000 }
@@ -76,7 +77,7 @@ public struct ShardLoad: Sendable {
 
     public static let giant = 7
     public let loads: [Int]
-    /// O servidor do cliente gigante, quando há um.
+    /// The giant customer's server, when there is one.
     public let giantServer: Int?
 
     public init(_ routing: Routing, _ workload: Workload) {
@@ -90,14 +91,14 @@ public struct ShardLoad: Sendable {
     public static let giantRows = Workload.giant.rows(giant)
 }
 
-/// A retenção de `c17-x21`: apagar as linhas de janeiro contra soltar a partição de janeiro.
+/// The retention of `c17-x21`: deleting January's rows versus dropping January's partition.
 public enum MonthRetention {
-    /// O WAL do `DELETE` de `c17-x21`, em bytes por linha: um registro por linha, sempre do mesmo tamanho.
+    /// The WAL of the `DELETE` of `c17-x21`, in bytes per row: one record per row, always the same size.
     public static let walPerRow = 56.17
-    /// O maior WAL medido no `DETACH` com `DROP`: só mexe no catálogo, e a primeira escrita de cada página dele depois de
-    /// um checkpoint grava a página inteira.
+    /// The largest WAL measured for `DETACH` with `DROP`: it only touches the catalog, and the
+    /// first write to each of its pages after a checkpoint writes the whole page.
     public static let dropWAL = 131_072
-    /// As páginas de `events_flat` e as de janeiro, que vêm primeiro.
+    /// The pages of `events_flat` and those of January, which come first.
     public static let pages = 768, januaryPages = 64
 
     public static func deleteWAL(rows: Int) -> Int { Int((Double(rows) * walPerRow).rounded()) }

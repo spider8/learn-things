@@ -23,7 +23,7 @@ func checkpointsLoadInOrder(language: AppLanguage) {
     }
 }
 
-/// Cada peça que o aluno escreve existe na referência: é ela que entra nos testes no lugar dele.
+/// Every piece the learner writes exists in the reference: that is what goes into the tests in its place.
 @Test func everyPieceIsExportedByTheReference() async throws {
     let exported = Set(try #require(await engine.pieces.perform { try? engine.pieces.exportedNames() }))
     for checkpoint in allCheckpoints(.en) {
@@ -45,8 +45,8 @@ func solutionPassesEveryTestInBothLanguages(id: String) async throws {
     }
 }
 
-/// Um retângulo sem área não muda um pixel: uma pintura que o pula está certa, e a que o emite
-/// também. O de uma borda que falta continua reprovado, em `wrong-answers.json`.
+/// A rectangle with no area changes no pixel: a paint that skips it is correct, and so is one that
+/// emits it. A missing border's rectangle still fails, in `wrong-answers.json`.
 @Test(arguments: AppLanguage.allCases)
 func paintMaySkipWhatDrawsNothing(language: AppLanguage) async throws {
     let paint = try #require(checkpoint("paint", language))
@@ -57,7 +57,7 @@ func paintMaySkipWhatDrawsNothing(language: AppLanguage) async throws {
     for run in runs { #expect(run.passed, "\(run.name): \(String(describing: run.firstFailure))") }
 }
 
-/// A árvore de um passo que passou chega em linhas, com o recuo, e não como uma lista entre aspas.
+/// The tree from a step that passed arrives as lines, indented, and not as a quoted list.
 @Test func aRightTreeIsReadInLines() async throws {
     let tree = try #require(checkpoint("tree", .pt))
     let runs = try #require(await results(tree, tree.solution, language: .pt))
@@ -66,8 +66,8 @@ func paintMaySkipWhatDrawsNothing(language: AppLanguage) async throws {
     #expect(lines.allSatisfy { $0.contains { $0.hasPrefix(" ") } })
 }
 
-/// O código inicial carrega e falha numa conferência, com esperado e obtido, e não numa exceção
-/// nem por tempo.
+/// The starter code loads and fails on a check, with expected and actual values, not with an
+/// exception or a timeout.
 @Test(arguments: allIDs)
 func starterFailsOnAnExpectationInBothLanguages(id: String) async throws {
     for language in AppLanguage.allCases {
@@ -103,7 +103,7 @@ private let wrongAnswers: [WrongAnswer] = {
     }
 }
 
-/// Cada erro plausível é pego por algum teste, nos dois idiomas.
+/// Each plausible mistake is caught by some test, in both languages.
 @Test(arguments: wrongAnswers)
 func wrongAnswerFailsSomeTest(_ wrong: WrongAnswer) async throws {
     for language in AppLanguage.allCases {

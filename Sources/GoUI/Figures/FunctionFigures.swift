@@ -4,7 +4,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Uma chamada em cima da outra, o que fica para o fim de cada uma, e o que sobrevive a ela.
+/// One call on top of another, what is left for the end of each, and what outlives it.
 enum FunctionFigures: String, FigureGroup {
     case stack = "call-stack"
     case deferred = "defer-stack"
@@ -19,7 +19,7 @@ enum FunctionFigures: String, FigureGroup {
     }
 }
 
-// MARK: - Fatorial
+// MARK: - Factorial
 
 private struct CallStackFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -105,9 +105,9 @@ private struct DeferOrder: View {
     private struct Step {
         let line: Int
         let level: Int
-        /// Quantos adiados estão na pilha.
+        /// How many deferred calls are on the stack.
         let pending: Int
-        /// O adiado que acabou de rodar.
+        /// The deferred call that just ran.
         var ran: Int?
         let note: String
     }
@@ -141,7 +141,7 @@ private struct DeferOrder: View {
         sketch.labels.append(.init(id: "level", text: "level", at: CGPoint(x: 0, y: 14), anchor: .leading, tint: GoInk.function, size: 13, strong: true, mono: true))
         sketch.cells.append(.init(id: "value", text: "\(step.level)", rect: CGRect(x: 54, y: 0, width: 34, height: 28), look: step.pending == 2 && step.ran == 2 || [1, 3, 5].contains(step.line) && step.ran == nil ? .lit : .plain))
         sketch.labels.append(.init(id: "pile", text: lang.t("deferred", "adiados"), at: CGPoint(x: 0, y: 46), size: 11.5, strong: true))
-        // A pilha cresce para cima, sobre a linha do chão.
+        // The stack grows upward, on top of the floor line.
         sketch.wires.append(.init(id: "floor", from: CGPoint(x: 0, y: 170), to: CGPoint(x: 208, y: 170), tint: GoInk.spare, tip: false))
         let calls = ["Println(\"A:\", 1)", "Println(\"B:\", 2)", "func() { … }()"]
         for (i, call) in calls.enumerated() where i < step.pending || i == step.ran {
@@ -161,12 +161,12 @@ private struct DeferResult: View {
 
     private struct Step {
         let line: Int
-        /// `r` e o resultado de cada uma; nulo enquanto não existem.
+        /// `r` and each one's result; nil while they don't exist.
         var named: Int?
         var local: Int?
         var result: Int?
         var pending = [false, false]
-        /// O que mudou: a célula acesa.
+        /// What changed: the highlighted cell.
         var lit = ""
         let note: String
     }
@@ -210,7 +210,7 @@ private struct DeferResult: View {
         let result = lang.t("result", "resultado")
         column(0, "Named", slots: [("named", result, step.named, 1)], live: step.local == nil || step.line == 13)
         column(1, "Unnamed", slots: [("local", "r", step.local, 0), ("result", result, step.result, 1)], live: step.local != nil)
-        // O nome do resultado da primeira.
+        // The name of the first one's result.
         sketch.labels.append(.init(id: "r", text: "r =", at: CGPoint(x: 10, y: 118), anchor: .leading, tint: Theme.text, size: 12, mono: true))
         return sketch
     }

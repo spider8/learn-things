@@ -29,7 +29,7 @@ struct ExplainPromptTests {
         ])
         let prompt = ExplainPrompt.prompt(for: report(failure: failure), in: .pt)
         #expect(prompt.contains("## Exercício: Emprestar"))
-        // O enunciado vai sem a marcação do Markdown.
+        // The statement goes without the Markdown markup.
         #expect(prompt.contains("Conserte o empréstimo. Veja o capítulo."))
         #expect(!prompt.contains("**"))
         #expect(!prompt.contains("https://"))
@@ -77,7 +77,7 @@ struct ExplainPromptTests {
         #expect(prompt.contains("…\n"))
         #expect(prompt.count <= ExplainPrompt.totalLimit + 200)
 
-        // Sem linha, o começo do arquivo.
+        // With no line, the start of the file.
         let start = ExplainPrompt.numbered(code, focus: nil, budget: 10_000)
         #expect(start.hasPrefix("  1 │ linha 1\n"))
         #expect(start.hasSuffix("…"))
@@ -101,7 +101,7 @@ struct ExplainPromptTests {
         #expect(shown == "1 │ a\n2 │ b")
     }
 
-    /// A solução e as dicas não fazem parte do `ErrorReport`: nada nele leva a resposta.
+    /// The solution and hints aren't part of `ErrorReport`: nothing in it carries the answer.
     @Test func reportHasNoSolutionOrHints() {
         let labels = Mirror(reflecting: report(failure: .compile([]))).children.compactMap(\.label)
         #expect(labels == ["course", "exercise", "statement", "fileName", "code", "failure"])
@@ -145,7 +145,7 @@ struct ExplainAvailabilityTests {
         #expect(ScriptedExplanationModel(launch: "error")?.script == .failure(.failed))
     }
 
-    /// Só o modelo do aparelho: o do Private Cloud Compute manda o pedido para fora do Mac.
+    /// Only the on-device model: the Private Cloud Compute one sends the request off the Mac.
     @Test func nothingUsesTheCloudModel() throws {
         let sources = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .appending(path: "Sources")
@@ -185,7 +185,7 @@ struct ErrorExplainerTests {
     }
 
     @Test func stopKeepsTheTextSoFar() async {
-        // Longa de propósito: com a máquina cheia, a resposta curta terminava antes do Parar.
+        // Long on purpose: with the machine busy, a short answer finished before Stop.
         let answer = Array(repeating: "word", count: 4000).joined(separator: " ")
         let explainer = ErrorExplainer(model: ScriptedExplanationModel(script: .answer(en: answer, pt: answer), delay: .milliseconds(5)))
         explainer.explain(report, key: "k/1", language: .en)
@@ -239,7 +239,7 @@ struct ErrorExplainerTests {
         explainer.explain(report, key: "rust/e1#2/test0", language: .pt)
         explainer.close(scope: "rust/e1#1")
         #expect(explainer.key != nil)
-        // `#2` não fecha a `#20`.
+        // `#2` doesn't close `#20`.
         explainer.explain(report, key: "rust/e1#20/test0", language: .pt)
         explainer.close(scope: "rust/e1#2")
         #expect(explainer.key != nil)

@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Uma fita de WAL lida por dois servidores, e de quem é o disco que enche quando um deles para.
+/// A WAL tape read by two servers, and whose disk fills up when one of them stops.
 struct WalTapeFigure: View {
     @Environment(\.appLanguage) private var lang
     @State private var trouble = WalTape.Trouble.network
@@ -140,7 +140,7 @@ private struct DiskGauge: View {
     }
 }
 
-/// A fita no meio; em cima, o trecho que o primário ainda guarda, e embaixo, o que a réplica guarda.
+/// The tape in the middle; above, the stretch the primary still keeps, and below, what the replica keeps.
 private struct TapeStage: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -151,7 +151,7 @@ private struct TapeStage: View {
     static let primary = TokenPalette.identifier, replica = TokenPalette.type
     private var k: CGFloat { scale.figureScale }
     private var height: CGFloat { 142 * k }
-    /// A fita vai até onde a história chegaria, para a régua não mudar entre os passos.
+    /// The tape goes as far as the story would reach, so the ruler doesn't change between steps.
     private var length: Int { WalTape.rate * (tape.hours + 3) }
 
     var body: some View {
@@ -168,7 +168,7 @@ private struct TapeStage: View {
 
     @ViewBuilder private func drawing(_ width: CGFloat, _ unit: CGFloat) -> some View {
         let tapeRow = CGRect(x: 0, y: 26 * k, width: width, height: 22 * k)
-        // A fita inteira, com um risco a cada hora de escrita.
+        // The whole tape, with a tick for each hour of writes.
         RoundedRectangle(cornerRadius: 3, style: .continuous).strokeBorder(Theme.hairline).framed(tapeRow)
         Rectangle().fill(Theme.fill).framed(CGRect(x: 0, y: tapeRow.minY, width: unit * CGFloat(frame.insert), height: tapeRow.height))
         ForEach(1..<length / WalTape.rate, id: \.self) { i in
@@ -177,7 +177,7 @@ private struct TapeStage: View {
         kept(lang.t("on the primary", "no primário"), from: frame.keptFrom, to: frame.insert, Self.primary, y: 2 * k, unit, full: frame.primaryDisk >= WalTape.disk)
         kept(lang.t("on the replica", "na réplica"), from: frame.replayed, to: frame.received, Self.replica, y: 52 * k, unit, full: frame.replicaDisk >= WalTape.disk)
         if frame.received < frame.keptFrom, frame.event != .normal {
-            // O pedaço que ninguém mais tem.
+            // The piece nobody else has.
             let gap = CGRect(x: unit * CGFloat(frame.received), y: tapeRow.minY, width: unit * CGFloat(frame.keptFrom - frame.received), height: tapeRow.height)
             Rectangle().fill(Theme.fail.opacity(0.22)).overlay { Rectangle().strokeBorder(Theme.fail.opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: [3, 3])) }
                 .overlay {
@@ -214,7 +214,7 @@ private struct TapeStage: View {
             .framed(place)
     }
 
-    /// Um marcador da fita: um risco que desce até a linha com o nome dele.
+    /// A tape marker: a tick that goes down to the line with its name.
     private func pin(_ name: String, _ at: Int, _ tint: Color, row: Int, _ unit: CGFloat, _ width: CGFloat, broken: Bool = false) -> some View {
         let x = unit * CGFloat(at), y = (80 + CGFloat(row) * 15) * k, right = x < width * 0.45
         return ZStack(alignment: .topLeading) {

@@ -2,11 +2,11 @@ import AppKit
 import LearnCore
 import SwiftUI
 
-/// O que o editor sabe de uma linguagem: como pintar o código e como editá-lo.
+/// What the editor knows about a language: how to paint the code and how to edit it.
 public struct EditorLanguage: Sendable {
     public let editing: EditingStyle
     public let highlight: @Sendable (String) -> [HighlightSpan]
-    /// O autocomplete; nil nas linguagens que não têm.
+    /// Autocomplete; nil in languages that don't have it.
     public let complete: Completer?
 
     public init(editing: EditingStyle, complete: Completer? = nil, highlight: @escaping @Sendable (String) -> [HighlightSpan]) {
@@ -16,8 +16,8 @@ public struct EditorLanguage: Sendable {
     }
 }
 
-/// Uma marca numa linha do editor: um erro de compilação ou de sintaxe, a linha que lançou a
-/// exceção ou o pânico, um aviso.
+/// A mark on an editor line: a compile or syntax error, the line that threw the exception or
+/// panicked, a warning.
 public struct LineMark: Equatable, Sendable {
     public enum Severity: Sendable { case error, warning }
 
@@ -32,7 +32,7 @@ public struct LineMark: Equatable, Sendable {
     }
 }
 
-/// Pedido para levar o cursor até uma linha. Cada pedido é novo, mesmo para a mesma linha.
+/// Request to take the cursor to a line. Each request is new, even for the same line.
 public struct LineReveal: Equatable, Sendable {
     public let line: Int
     private let id = UUID()
@@ -40,30 +40,30 @@ public struct LineReveal: Equatable, Sendable {
     public init(line: Int) { self.line = line }
 }
 
-/// Editor de código dos cursos: realce e recuo da linguagem, números de linha com as marcas,
-/// ⌘/ comenta e ⌘↩ chama `onRun`. O corpo é `fontSize` vezes a escala de Visualizar ▸
-/// Aumentar o texto.
+/// The courses' code editor: the language's highlighting and indent, line numbers with the marks,
+/// ⌘/ comments and ⌘↩ calls `onRun`. The font size is `fontSize` times the View ▸ Make Text Bigger
+/// scale.
 public struct CodeEditor: NSViewRepresentable {
     @Binding var text: String
     let language: EditorLanguage
     let palette: EditorPalette
     var marks: [LineMark]
-    /// Linha a destacar, por exemplo o comando selecionado no resultado ou a chamada no trace.
+    /// Line to highlight, for example the command selected in the result or the call in the trace.
     var focusLine: Int?
     var revealLine: LineReveal?
-    /// O arquivo à mostra, quando o mesmo editor passa por vários: trocar de arquivo não entra
-    /// no desfazer, e cada um guarda o seu.
+    /// The file on display, when the same editor goes through several: switching files doesn't go
+    /// into undo, and each keeps its own.
     var document: AnyHashable?
-    /// Margem com números de linha; editores pequenos dentro do texto podem dispensar.
+    /// Margin with line numbers; small editors inside the text can do without.
     var lineNumbers: Bool
     var fontSize: CGFloat
-    /// Falso para mostrar um programa que só se lê, como nos exercícios de previsão.
+    /// False to show a read-only program, as in the prediction exercises.
     var editable: Bool
-    /// Quebra linhas longas na largura visível para evitar cortes em janelas estreitas.
+    /// Wraps long lines at the visible width to avoid clipping in narrow windows.
     var wrapsLines: Bool
-    /// Um de vários editores na mesma página: a faixa do modo vim só aparece no que tem o foco.
+    /// One of several editors on the same page: the vim mode strip only shows on the one with focus.
     var sharesPage: Bool
-    /// O que o VoiceOver diz do editor além do tipo: o nome do arquivo, a sessão.
+    /// What VoiceOver says about the editor besides the type: the file name, the session.
     var name: String?
     var onRun: (() -> Void)?
     @AppStorage(SettingsKey.vimMode) private var vimMode = false
@@ -89,7 +89,7 @@ public struct CodeEditor: NSViewRepresentable {
         self.onRun = onRun
     }
 
-    /// Quanto a faixa do modo vim ocupa embaixo do código, para quem calcula a altura do editor.
+    /// How much the vim mode strip takes below the code, for whoever computes the editor height.
     public static func vimBarHeight(fontSize: CGFloat) -> CGFloat { VimStatusBar.height(textSize: fontSize) }
 
     private func accessibilityLabel(_ language: AppLanguage) -> String {
@@ -108,8 +108,8 @@ public struct CodeEditor: NSViewRepresentable {
         scroll.hasHorizontalScroller = !wrapsLines
         scroll.autohidesScrollers = true
 
-        // TextKit 1 montado à mão: a margem e as marcas de linha usam o NSLayoutManager, e pedir
-        // o layoutManager a um editor TextKit 2 o rebaixaria no meio do caminho.
+        // TextKit 1 assembled by hand: the margin and the line marks use NSLayoutManager, and
+        // asking a TextKit 2 editor for its layoutManager would downgrade it midway.
         let storage = CodeStorage.make()
         let layout = NSLayoutManager()
         storage.addLayoutManager(layout)
@@ -163,9 +163,9 @@ public struct CodeEditor: NSViewRepresentable {
             statusBar.trailingAnchor.constraint(equalTo: host.trailingAnchor),
             statusBar.bottomAnchor.constraint(equalTo: host.bottomAnchor),
         ]
-        // A margem fica ao lado da rolagem, e não como NSRulerView: no macOS 26 a régua vertical
-        // ganha uma borda rígida que o sistema estica até o topo da janela, um fio por cima de
-        // tudo. De quebra, o texto rolado para o lado não passa por baixo dos números.
+        // The margin sits beside the scroll view, not as an NSRulerView: on macOS 26 the vertical
+        // ruler gets a hard edge the system stretches to the top of the window, a line over
+        // everything. As a bonus, text scrolled sideways doesn't pass under the numbers.
         if lineNumbers {
             let gutter = LineNumberGutter(textView: editor, palette: palette)
             gutter.translatesAutoresizingMaskIntoConstraints = false
@@ -193,7 +193,7 @@ public struct CodeEditor: NSViewRepresentable {
         c.pointSize = fontSize * context.environment.textScale
         editor.string = text
         c.applyFont()
-        // O arquivo abre no começo, e não com o cursor no fim do texto.
+        // The file opens at the start, not with the cursor at the end of the text.
         editor.setSelectedRange(NSRange(location: 0, length: 0))
         c.setVim(vimMode && editable)
         return host
@@ -248,13 +248,13 @@ public struct CodeEditor: NSViewRepresentable {
         var appliedMarks: [LineMark] = []
         var appliedFocus: Int?
         var revealed: LineReveal?
-        /// A largura, em letras, com que os recuos foram postos.
+        /// The width, in characters, the indents were set with.
         private var wrapped = 0
 
-        /// O desfazer deste editor. Sem ele valeria o da janela, um só para todos: numa página com
-        /// vários cartões, o ⌘Z de um desfazia o que foi digitado em outro.
+        /// This editor's undo. Without it the window's would apply, a single one for all: on a page
+        /// with several cards, ⌘Z in one undid what was typed in another.
         private var undoManager = UndoManager()
-        /// O desfazer dos outros arquivos que passaram por aqui, com o texto em que cada um ficou.
+        /// The undo of the other files that went through here, with the text each one was left with.
         private var parked: [AnyHashable?: (undo: UndoManager, text: String)] = [:]
 
         init(_ parent: CodeEditor) { self.parent = parent }
@@ -274,8 +274,8 @@ public struct CodeEditor: NSViewRepresentable {
             tv.vim = on ? VimController(tv, statusBar: statusBar, gutter: gutter, palette: parent.palette) : nil
         }
 
-        /// Texto novo vindo de fora, como uma edição e não `tv.string = …`: assim "Recomeçar" e
-        /// "Carregar no editor" entram no desfazer e ⌘Z devolve o código de antes.
+        /// New text coming from outside, as an edit and not `tv.string = …`: that way "Start over"
+        /// and "Load into Editor" go into undo and ⌘Z brings back the previous code.
         func replace(with text: String) {
             guard let tv = textView else { return }
             tv.vim?.leaveInsert()
@@ -292,8 +292,8 @@ public struct CodeEditor: NSViewRepresentable {
             tv.setSelectedRange(NSRange(location: min(caret, (text as NSString).length), length: 0))
         }
 
-        /// Outro arquivo no mesmo editor, com o desfazer dele. Se o texto mudou enquanto o arquivo
-        /// estava fora, os passos guardados não servem mais.
+        /// Another file in the same editor, with its undo. If the text changed while the file was
+        /// out, the saved steps are no longer good.
         func load(_ text: String, as next: AnyHashable?) {
             guard let tv = textView else { return }
             tv.completion.close()
@@ -309,7 +309,7 @@ public struct CodeEditor: NSViewRepresentable {
             tv.vim?.reset()
         }
 
-        /// Troca o corpo do editor e da margem, por exemplo depois de ⌘+.
+        /// Changes the editor's and the margin's font size, for example after ⌘+.
         func applyFont() {
             guard let tv = textView else { return }
             let font = EditorPalette.font(pointSize)
@@ -321,14 +321,14 @@ public struct CodeEditor: NSViewRepresentable {
             tv.vim?.refresh()
         }
 
-        /// Quantas letras cabem numa linha da tela. Antes do primeiro layout o editor ainda não tem largura.
+        /// How many characters fit on a screen line. Before the first layout the editor has no width yet.
         private func wrapColumns(_ font: NSFont) -> Int {
             guard let container = textView?.textContainer else { return 0 }
             let room = container.size.width - 2 * container.lineFragmentPadding
             return max(Int(room / (" " as NSString).size(withAttributes: [.font: font]).width), 0)
         }
 
-        /// O recuo depende da largura, e a coluna mudou.
+        /// The indent depends on the width, and the column changed.
         func widthChanged() {
             guard parent.wrapsLines, let storage = textView?.textStorage, wrapColumns(EditorPalette.font(pointSize)) != wrapped else { return }
             storage.beginEditing()
@@ -336,8 +336,9 @@ public struct CodeEditor: NSViewRepresentable {
             storage.endEditing()
         }
 
-        /// A continuação de uma linha longa fica dois espaços à direita do recuo dela. Numa coluna estreita o recuo de
-        /// todas as linhas encolhe, ou, onde ele também alinha, a continuação para num terço da largura.
+        /// A long line's continuation sits two spaces to the right of its indent. In a narrow
+        /// column every line's indent shrinks, or, where it also aligns, the continuation stops at
+        /// a third of the width.
         private func indentContinuations(of storage: NSTextStorage, font: NSFont) {
             let text = storage.string as NSString, all = NSRange(location: 0, length: text.length)
             let column = (" " as NSString).size(withAttributes: [.font: font]).width
@@ -395,13 +396,13 @@ public struct CodeEditor: NSViewRepresentable {
             paintLines()
         }
 
-        /// Fundo nas linhas marcadas, como atributo temporário: não entra no desfazer.
+        /// Background on the marked lines, as a temporary attribute: it doesn't go into undo.
         func paintLines() {
             guard let tv = textView, let lm = tv.layoutManager else { return }
             let palette = parent.palette
             let ns = tv.string as NSString
             lm.removeTemporaryAttribute(.backgroundColor, forCharacterRange: NSRange(location: 0, length: ns.length))
-            // Erro por cima de aviso quando os dois caem na mesma linha.
+            // Error over warning when both fall on the same line.
             var byLine: [Int: LineMark.Severity] = [:]
             for mark in parent.marks where byLine[mark.line] != .error { byLine[mark.line] = mark.severity }
             for (line, severity) in byLine {

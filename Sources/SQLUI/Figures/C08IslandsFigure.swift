@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// As duas técnicas do capítulo: a diferença que fica constante, e a bandeira somada.
+/// The chapter's two techniques: the difference that stays constant, and the summed flag.
 struct IslandsFigure: View {
     @Environment(\.appLanguage) private var lang
     @State private var flags = false
@@ -18,7 +18,7 @@ struct IslandsFigure: View {
     }
 }
 
-/// O calendário de janeiro. Cada dia anda para a esquerda o tanto do seu número, e os seguidos caem juntos.
+/// The January calendar. Each day moves left by its number, and consecutive ones land together.
 private struct DifferenceView: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -88,7 +88,7 @@ private struct DifferenceView: View {
     }
 }
 
-/// Os pedidos de um cliente e o limite que separa as sessões.
+/// A customer's orders and the threshold that separates sessions.
 private struct SessionsView: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale

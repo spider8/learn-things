@@ -3,7 +3,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// O texto por dentro: bytes e runas, o verbo que o formata e o custo de juntá-lo.
+/// Inside text: bytes and runes, the verb that formats it and the cost of concatenating it.
 enum TextFigures: String, FigureGroup {
     case verb = "verb-anatomy"
     case utf8 = "utf8-bytes"
@@ -18,7 +18,7 @@ enum TextFigures: String, FigureGroup {
     }
 }
 
-// MARK: - Letras, runas e bytes
+// MARK: - Letters, runes and bytes
 
 private struct UTF8BytesFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -130,7 +130,7 @@ private struct UTF8BytesFigure: View {
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
-    /// Os bytes da runa em binário: o que é marca e o que é número.
+    /// The rune's bytes in binary: what is marker and what is number.
     private func opened(_ rune: RuneSketch) -> some View {
         let tint = GoInk.rune(rune.bytes.count)
         return VStack(spacing: 8) {
@@ -168,7 +168,7 @@ private struct UTF8BytesFigure: View {
     }
 }
 
-// MARK: - As peças do verbo
+// MARK: - The parts of the verb
 
 private struct VerbAnatomyFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -288,7 +288,7 @@ private struct VerbAnatomyFigure: View {
     }
 }
 
-// MARK: - O custo de juntar
+// MARK: - The cost of concatenating
 
 private struct ConcatCostFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -321,7 +321,7 @@ private struct ConcatCostFigure: View {
 
     @ViewBuilder private func lanes(_ cost: ConcatCost) -> some View {
         lane("s += \"a\"", copied: cost.concatenated, detail: lang.t("one copy per round", "uma cópia por volta"), tint: Theme.warn) { size in
-            // Cada volta copia tudo que já existe: uma rampa.
+            // Each iteration copies everything that already exists: a ramp.
             Path { path in
                 let end = CGFloat(cost.rounds) / 1000
                 path.move(to: CGPoint(x: 0, y: size.height))

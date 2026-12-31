@@ -1,6 +1,6 @@
-/// A LSM-tree de brinquedo do capítulo 23, com as mesmas regras das funções `lsm_*` do setup.
+/// The toy LSM-tree of chapter 23, with the same rules as the `lsm_*` functions of the setup.
 package struct ToyLSM: Hashable, Sendable {
-    /// Uma versão de uma chave; sem valor, é a lápide de quem foi apagado.
+    /// A version of a key; with no value, it is the tombstone of a deleted one.
     package struct Entry: Hashable, Sendable {
         package let key: Int
         package let value: String?
@@ -13,20 +13,20 @@ package struct ToyLSM: Hashable, Sendable {
         package let entries: [Entry]
         package var name: String { "sstable_\(id)" }
         package var range: ClosedRange<Int> { entries.first!.key ... entries.last!.key }
-        /// O bloom de 64 bits do setup: três posições por chave, tiradas de um hash só.
+        /// The setup's 64-bit bloom: three positions per key, taken from a single hash.
         package var bloom: UInt64 { entries.reduce(0) { bits, entry in ToyLSM.bits(entry.key).reduce(bits) { $0 | 1 << UInt64($1) } } }
         package func mayHave(_ key: Int) -> Bool { ToyLSM.bits(key).allSatisfy { bloom >> UInt64($0) & 1 == 1 } }
     }
 
     package private(set) var memtable: [Entry] = []
     package private(set) var wal: [Entry] = []
-    /// Na ordem em que uma leitura as consulta: nível a nível, da mais nova para a mais velha.
+    /// In the order a read consults them: level by level, from newest to oldest.
     package private(set) var tables: [Table] = []
     package private(set) var userWrites = 0
     package private(set) var tableWrites = 0
     private var next = 1
 
-    /// O estado em que o setup do capítulo deixa a árvore.
+    /// The state the chapter's setup leaves the tree in.
     package init() {
         for key in 1...12 { put(key, "v1") }
         flush()
@@ -47,7 +47,7 @@ package struct ToyLSM: Hashable, Sendable {
         return [0, 6, 12].map { Int(hash >> Int32($0) & 63) }
     }
 
-    // MARK: Escrever
+    // MARK: Write
 
     package mutating func put(_ key: Int, _ value: String) { write(key, value) }
     package mutating func delete(_ key: Int) { write(key, nil) }
@@ -67,10 +67,11 @@ package struct ToyLSM: Hashable, Sendable {
         (memtable, wal) = ([], [])
     }
 
-    /// Junta tudo em L1. Não há nada mais velho embaixo, e as lápides podem sumir.
+    /// Merges everything into L1. There is nothing older below, and the tombstones can disappear.
     package mutating func compact() { merge(Set(tables.map(\.id)), level: 1) }
 
-    /// O erro de propósito: junta só as SSTables dadas e joga as lápides fora, com uma mais velha ainda embaixo.
+    /// The mistake on purpose: merges only the given SSTables and throws away the tombstones, with
+    /// an older one still below.
     package mutating func compactTooEarly(_ ids: Set<Int>) { merge(ids, level: 0) }
 
     private mutating func merge(_ ids: Set<Int>, level: Int) {
@@ -86,18 +87,18 @@ package struct ToyLSM: Hashable, Sendable {
         tableWrites += entries.count
     }
 
-    /// A versão mais nova de cada chave, em ordem de chave, com as lápides.
+    /// The newest version of each key, in key order, with the tombstones.
     package static func newest(_ tables: [Table]) -> [Entry] {
         Dictionary(grouping: tables.flatMap(\.entries), by: \.key).values.map { $0.max { $0.seq < $1.seq }! }.sorted { $0.key < $1.key }
     }
 
-    // MARK: Ler
+    // MARK: Read
 
     package enum Visit: Hashable, Sendable {
         case memtable(Entry?)
         case outOfRange(Table)
         case bloom(Table)
-        /// O bloom disse "talvez", e a SSTable foi aberta à toa.
+        /// The bloom said "maybe", and the SSTable was opened for nothing.
         case falsePositive(Table)
         case found(Table, Entry)
 
@@ -109,7 +110,7 @@ package struct ToyLSM: Hashable, Sendable {
         }
     }
 
-    /// O caminho de uma leitura. A primeira versão encontrada encerra a busca.
+    /// The path of a read. The first version found ends the search.
     package func read(_ key: Int) -> [Visit] {
         let inMemory = memtable.first { $0.key == key }
         var visits = [Visit.memtable(inMemory)]
@@ -124,7 +125,7 @@ package struct ToyLSM: Hashable, Sendable {
         return visits
     }
 
-    // MARK: O placar
+    // MARK: The scoreboard
 
     package var versions: Int { memtable.count + tables.reduce(0) { $0 + $1.entries.count } }
     package var alive: Int {

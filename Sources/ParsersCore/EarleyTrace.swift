@@ -1,16 +1,16 @@
 import LearnCore
 
-/// O Earley do capítulo rodando um item por vez. Cada passo diz qual item foi tratado e qual
-/// entrou por causa dele, e o "completar" tem um passo só para a volta à origem, que é a parte
-/// que se perde quando os conjuntos aparecem prontos. O teste compara os conjuntos com os de
-/// `Engine.earley`.
+/// The chapter's Earley running one item at a time. Each step says which item was handled and which
+/// one entered because of it, and "completer" has a step just for going back to the origin, which
+/// is the part that gets lost when the sets show up ready-made. The test compares the sets with
+/// those of `Engine.earley`.
 public struct EarleyTrace: Sendable {
     public enum Grammar: String, CaseIterable, Sendable, Identifiable {
-        /// `S → S "+" S | n`: cada soma pode agrupar de mais de um jeito.
+        /// `S → S "+" S | n`: each sum can group in more than one way.
         case ambiguous
-        /// `S → S "+" n | n`: só à esquerda.
+        /// `S → S "+" n | n`: only to the left.
         case unambiguous
-        /// `S → A B A`, com `A` e `B` que podem ser vazios.
+        /// `S → A B A`, with `A` and `B` that may be empty.
         case nullable
 
         public var id: String { rawValue }
@@ -39,7 +39,7 @@ public struct EarleyTrace: Sendable {
         }
 
         public func isNonterminal(_ symbol: String) -> Bool { rules.contains { $0.lhs == symbol } }
-        /// Só as regras vazias diretas: nestas gramáticas nenhum anulável depende de outro.
+        /// Only the direct empty rules: in these grammars no nullable depends on another.
         func isNullable(_ symbol: String) -> Bool { rules.contains { $0.lhs == symbol && $0.rhs.isEmpty } }
     }
 
@@ -53,7 +53,7 @@ public struct EarleyTrace: Sendable {
         var advanced: Item { Item(rule: rule, dot: dot + 1, origin: origin) }
     }
 
-    /// Um item num conjunto: o conjunto e a ordem em que ele entrou.
+    /// An item in a set: the set and the order in which it entered.
     public struct Place: Hashable, Sendable {
         public let set: Int
         public let index: Int
@@ -65,33 +65,33 @@ public struct EarleyTrace: Sendable {
         public let item: Item
         public let place: Place
         public let reason: Reason
-        /// O passo em que entrou.
+        /// The step in which it entered.
         public let step: Int
-        /// De quantos jeitos o item se formou, com o passo de cada um e os dois itens que o deram:
-        /// o que terminou e o que esperava por ele.
+        /// In how many ways the item was formed, with each one's step and the two items that gave
+        /// it: the one that finished and the one waiting for it.
         public fileprivate(set) var ways: [Way]
         public var id: Place { place }
     }
 
     public struct Way: Sendable, Hashable {
         public let step: Int
-        /// O item que o laço estava tratando; nil no começo.
+        /// The item the loop was handling; nil at the start.
         public let cause: Place?
-        /// Quem esperava, no conjunto de origem. Só no "completar".
+        /// Who was waiting, in the origin set. Only in "completer".
         public let waiting: Place?
     }
 
     public struct Step: Sendable {
         public enum Kind: Sendable { case start, predict, scan, lookBack, complete, accept, reject }
         public let kind: Kind
-        /// O item que o laço está tratando.
+        /// The item the loop is handling.
         public let current: Place?
-        /// O item que entrou, ou que ganhou mais uma forma; nil quando a derivação já estava contada.
+        /// The item that entered, or that gained one more way; nil when the derivation was already counted.
         public let added: Place?
-        /// No `lookBack`: o conjunto de origem e quem espera lá.
+        /// In `lookBack`: the origin set and who is waiting there.
         public let origin: Int?
         public let waiting: [Place]
-        /// HTML curto, com <code>.
+        /// Short HTML, with <code>.
         public let message: String
     }
 
@@ -101,13 +101,13 @@ public struct EarleyTrace: Sendable {
     public private(set) var steps: [Step] = []
     public private(set) var accepted = false
 
-    /// O que o desenho mostra lado a lado. O CYK do mesmo capítulo usa o mesmo teto.
+    /// What the drawing shows side by side. The same chapter's CYK uses the same cap.
     public static let limit = TypingLimit.tokens(7) { words(in: $0).count }
 
     public static func words(in source: String) -> [String] { source.filter { !$0.isWhitespace }.map(String.init) }
 
-    /// - advancesNullable: o conserto de Aycock e Horspool: prever um não-terminal anulável também
-    ///   avança quem o esperava.
+    /// - advancesNullable: Aycock and Horspool's fix: predicting a nullable nonterminal also
+    ///   advances whoever was waiting for it.
     public init(grammar: Grammar, source: String, advancesNullable: Bool = false, language: AppLanguage) {
         self.grammar = grammar
         words = Self.words(in: source)
@@ -115,7 +115,7 @@ public struct EarleyTrace: Sendable {
         run(advancesNullable: advancesNullable, language)
     }
 
-    /// Os itens de um conjunto que já existem num passo.
+    /// The items of a set that already exist at a step.
     public func entries(in set: Int, through step: Int) -> [Entry] { sets[set].filter { $0.step <= step } }
 
     public func entry(_ place: Place) -> Entry { sets[place.set][place.index] }
@@ -124,7 +124,7 @@ public struct EarleyTrace: Sendable {
         entry.place.set == words.count && entry.item.rule.lhs == "S" && entry.item.isComplete && entry.item.origin == 0
     }
 
-    // MARK: - O algoritmo
+    // MARK: - The algorithm
 
     private mutating func run(advancesNullable: Bool, _ language: AppLanguage) {
         func t(_ en: String, _ pt: String) -> String { language.t(en, pt) }
@@ -136,7 +136,7 @@ public struct EarleyTrace: Sendable {
             ))
         }
         for k in sets.indices {
-            // Quem passou por um vazio ao prever e ainda não teve esse vazio completado.
+            // Those that went past an empty when predicting and haven't had that empty completed yet.
             var skipped: Set<Place> = []
             var i = 0
             while i < sets[k].count {
@@ -176,7 +176,8 @@ public struct EarleyTrace: Sendable {
                         : t("\(show(item)) is \(stretch). Who was waiting for \(article(lhs)) \(code(lhs)) in set \(item.origin)?", "\(show(item)) é \(stretch). Quem esperava um \(code(lhs)) no conjunto \(item.origin)?")))
                     for place in waiting {
                         let parent = entry(place).item
-                        // O vazio que se completa agora é o que a previsão já tinha pulado: a mesma derivação.
+                        // The empty being completed now is the one prediction had already skipped:
+                        // the same derivation.
                         if skipped.remove(place) != nil {
                             steps.append(Step(kind: .complete, current: current, added: nil, origin: item.origin, waiting: [place], message: t(
                                 "\(show(parent)) was waiting, but it already moved past \(code(lhs)) when it was predicted. It's the same derivation: nothing changes.",
@@ -229,13 +230,13 @@ public struct EarleyTrace: Sendable {
     }
 
     private func code(_ text: String) -> String { TraceText.code(text) }
-    /// O artigo inglês diante do nome de uma letra: "an S", "a B".
+    /// The English article before a letter's name: "an S", "a B".
     private func article(_ symbol: String) -> String { "AEFHILMNORSX".contains(symbol.prefix(1)) ? "an" : "a" }
     private func show(_ item: Item) -> String { TraceText.code(item.description) }
 }
 
 extension EarleyTrace.Item: CustomStringConvertible {
-    /// `S → S + • S`, sem a origem, que cada desenho mostra a seu modo.
+    /// `S → S + • S`, without the origin, which each drawing shows in its own way.
     public var description: String {
         var parts = rule.rhs
         parts.insert("•", at: dot)

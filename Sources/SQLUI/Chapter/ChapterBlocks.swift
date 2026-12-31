@@ -4,7 +4,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Uma lista de blocos do guia (texto, tabelas, figuras, exemplos…), na ordem em que vêm.
+/// A list of guide blocks (text, tables, figures, examples…), in the order they come.
 struct BlockList: View {
     let blocks: [GuideBlock]
     let chapter: Chapter
@@ -20,15 +20,15 @@ struct BlockList: View {
     }
 }
 
-/// Um bloco do guia. No capítulo cada bloco é uma linha da pilha preguiçosa; a `BlockList`
-/// empilha os blocos aninhados (avisos, explicações de exercícios).
+/// A guide block. In the chapter each block is a row of the lazy stack; `BlockList` stacks the
+/// nested blocks (callouts, exercise explanations).
 struct BlockView: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     let block: GuideBlock
     let chapter: Chapter
     var textSize: CGFloat = Theme.readingSize
-    /// Posição da figura no capítulo, para o rótulo "Figura 3".
+    /// The figure's position in the chapter, for the "Figura 3" label.
     var figureNumber: Int?
 
     var body: some View {
@@ -81,8 +81,8 @@ struct BlockView: View {
         "sql", "psql", "plpgsql", "postgresql", "mysql", "sqlite", "oracle", "duckdb", "clickhouse", "cockroachdb",
     ]
 
-    /// "sql (padrão)", "postgresql (produção)", "mysql 8": o primeiro termo diz se o trecho é SQL.
-    /// "postgresql.conf" e "pg_hba.conf" não são.
+    /// "sql (standard)", "postgresql (production)", "mysql 8": the first term says whether the
+    /// snippet is SQL. "postgresql.conf" and "pg_hba.conf" aren't.
     private static func highlighting(_ lang: String) -> String {
         let head = lang.lowercased().split { $0 == " " || $0 == "(" }.first.map(String.init) ?? ""
         return sqlDialects.contains(head) ? "sql" : "text"
@@ -90,7 +90,7 @@ struct BlockView: View {
 }
 
 extension GuideBlock {
-    /// Blocos que saem da coluna de leitura e ocupam a largura da página.
+    /// Blocks that leave the reading column and take up the page width.
     var isWide: Bool {
         switch self {
         case .code, .table, .figure, .drawing, .example, .exercise, .quiz, .lab: true
@@ -99,7 +99,7 @@ extension GuideBlock {
     }
 }
 
-/// HTML já lido, para o capítulo não refazer o parse a cada redesenho.
+/// Already parsed HTML, so the chapter doesn't parse again on each redraw.
 @MainActor
 enum BlockCache {
     private static var rich: [String: [RichBlock]] = [:]
@@ -124,7 +124,7 @@ private struct DefinitionList: View {
 
     var body: some View {
         let size = max((textSize - 1) * scale, Theme.minimumSize)
-        // `cost=startup..total` não quebra e passa um pouco dos 150.
+        // `cost=startup..total` doesn't wrap and goes a little past 150.
         let width = max(150 * scale, items.map { RichText.longestWord(BlockCache.rich($0.term), size: size) }.max() ?? 0)
         Grid(alignment: .topLeading, horizontalSpacing: 20, verticalSpacing: 12) {
             ForEach(Array(items.enumerated()), id: \.offset) { i, item in
@@ -142,8 +142,8 @@ private struct DefinitionList: View {
     }
 }
 
-/// Tabela do guia. O texto das células quebra nas palavras, e ela só rola de lado quando nem a
-/// maior palavra de cada coluna cabe.
+/// Guide table. Cell text wraps at words, and the table only scrolls sideways when not even the
+/// longest word of each column fits.
 struct GuideTableView: View {
     @Environment(\.textScale) private var scale
     @Environment(\.appLanguage) private var lang
@@ -152,13 +152,13 @@ struct GuideTableView: View {
 
     private enum Fit { case roomy, tight, scrolls }
 
-    /// Cabeçalho vazio na primeira coluna: ela traz o nome de cada linha.
+    /// Empty header in the first column: it carries the name of each row.
     private var rowHeaders: Bool { table.head.first?.isEmpty == true }
 
     var body: some View {
         let words = columnWords.reduce(0, +)
         let columns = CGFloat(table.head.count)
-        // Uma tabela de muitas colunas aperta o respiro antes de esconder a última.
+        // A table with many columns tightens the padding before hiding the last one.
         let inset: CGFloat = fit == .roomy ? 10 : 5
         Card(padding: 6) {
             VStack(alignment: .leading, spacing: 0) {
@@ -188,7 +188,7 @@ struct GuideTableView: View {
         }
     }
 
-    /// A maior palavra de cada coluna, abaixo da qual a `FlexTable` rola.
+    /// The longest word of each column, below which `FlexTable` scrolls.
     private var columnWords: [CGFloat] {
         table.head.indices.map { column in
             table.rows.reduce(headerWord(table.head[column])) { widest, row in
@@ -241,16 +241,16 @@ struct GuideTableView: View {
 }
 
 private extension RichText {
-    /// A maior palavra do texto, em pontos. Uma palavra pode juntar trechos: `pg_tables` em código
-    /// e a vírgula depois dele quebram juntos.
+    /// The longest word in the text, in points. A word can join runs: `pg_tables` in code and the
+    /// comma after it wrap together.
     static func longestWord(_ blocks: [RichBlock], size: CGFloat) -> CGFloat {
         func serif(_ weight: NSFont.Weight) -> NSFont {
             let system = NSFont.systemFont(ofSize: size, weight: weight)
             return system.fontDescriptor.withDesign(.serif).flatMap { NSFont(descriptor: $0, size: size) } ?? system
         }
         let regular = serif(.regular), bold = serif(.semibold)
-        let small = NSFont.systemFont(ofSize: size * 0.7) // expoente ou índice
-        // A do `.codeSpan`, o código no meio do texto.
+        let small = NSFont.systemFont(ofSize: size * 0.7) // superscript or subscript
+        // The one for `.codeSpan`, code in the middle of text.
         let mono = NSFont.monospacedSystemFont(ofSize: size * 0.84, weight: .regular)
         var longest: CGFloat = 0
 
@@ -259,7 +259,7 @@ private extension RichText {
             for run in runs {
                 let (text, font): (String, NSFont) = switch run {
                 case .text(let s, let isBold, _): (s, isBold ? bold : regular)
-                // Como no `RichTextView`: um código curto não quebra nos espaços.
+                // As in `RichTextView`: a short code span doesn't wrap at spaces.
                 case .code(let s): (s.count <= 18 ? s.replacingOccurrences(of: " ", with: "_") : s, mono)
                 case .link(let s, _): (s, regular)
                 case .script(_, let inner): (RichText.plain(inner), small)
@@ -284,7 +284,7 @@ private extension RichText {
     }
 }
 
-/// Os quadros "Armadilha", "Mergulho", "No PostgreSQL" e "Observação".
+/// The "Pitfall", "Deep dive", "In PostgreSQL" and "Note" boxes.
 private struct CalloutView: View {
     @Environment(\.textScale) private var scale
     let kind: String

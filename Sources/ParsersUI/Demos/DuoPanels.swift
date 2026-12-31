@@ -2,9 +2,9 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Dois painéis separados por um traço, como `.duo` do guia: lado a lado, ou um embaixo do outro
-/// quando o diagrama tem menos de `stackBelow` pontos. `split` é a fração da largura que fica com
-/// o da esquerda.
+/// Two panels separated by a rule, like the guide's `.duo`: side by side, or one below the other
+/// when the diagram is under `stackBelow` points. `split` is the fraction of the width the left one
+/// gets.
 struct DuoPanels<Leading: View, Trailing: View>: View {
     @Environment(\.demoRoom) private var room
     var split: CGFloat = 0.5
@@ -28,8 +28,8 @@ struct DuoPanels<Leading: View, Trailing: View>: View {
     }
 }
 
-/// Duas colunas com a altura da mais alta, ou empilhadas. É um layout só para os dois casos: a
-/// janela muda de tamanho e o diagrama não perde o passo em que está.
+/// Two columns with the height of the taller one, or stacked. It's a single layout for both cases:
+/// the window resizes and the diagram doesn't lose the step it's on.
 struct Columns: Layout {
     enum Split {
         case fraction(CGFloat), leading(CGFloat), trailing(CGFloat)
@@ -38,7 +38,7 @@ struct Columns: Layout {
     var split = Split.fraction(0.5)
     var spacing: CGFloat = 14
     var stacked = false
-    /// Empilhada, a segunda coluna vem em cima.
+    /// When stacked, the second column goes on top.
     var trailingFirst = false
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
@@ -75,7 +75,7 @@ struct Columns: Layout {
     }
 }
 
-/// Um traço pontilhado ao longo do lado maior do espaço que recebe.
+/// A dotted rule along the longer side of the space it gets.
 struct DashedRule: View {
     var color = Theme.hairline
 

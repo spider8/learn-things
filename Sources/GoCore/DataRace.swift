@@ -1,24 +1,26 @@
 import CodeCore
 import LearnCore
 
-/// O relatório do detector de corridas (`-race`): os dois acessos à mesma variável e, pelo código do
-/// aluno, qual deles está sem trava.
+/// The race detector's (`-race`) report: the two accesses to the same variable and, in the
+/// learner's code, which of them is unlocked.
 struct DataRace: Equatable {
     struct Access: Hashable {
         let function: String
         let line: Int
         let writes: Bool
         let locked: Bool
-        /// O acesso está na função anônima que uma goroutine criada em `function` roda, e não em `function`.
+        /// The access is in the anonymous function run by a goroutine created in `function`, and
+        /// not in `function`.
         var inGoroutine = false
     }
 
-    /// Os acessos que caem no arquivo do aluno, na ordem do relatório e sem repetir.
+    /// The accesses that fall in the learner's file, in the report's order and without repeats.
     let accesses: [Access]
-    /// Os dois lados têm uma linha do aluno. Num mapa, a pilha de um deles às vezes só tem o runtime.
+    /// Both sides have a line of the learner's. In a map, the stack of one of them sometimes only
+    /// has the runtime.
     private let complete: Bool
 
-    /// Os mesmos acessos com as linhas de um exemplo de capítulo, onde o app mudou algumas de lugar.
+    /// The same accesses with the lines of a chapter example, where the app moved some of them.
     func renumbered(_ line: (Int) -> Int?) -> DataRace {
         DataRace(accesses: accesses.map { Access(function: $0.function, line: line($0.line) ?? $0.line, writes: $0.writes, locked: $0.locked, inGoroutine: $0.inGoroutine) },
                  complete: complete)
@@ -29,8 +31,8 @@ struct DataRace: Equatable {
         self.complete = complete
     }
 
-    /// O relatório que mais ajuda, porque uma execução traz vários: um com os dois lados e um deles sem
-    /// trava, se houver. Nil quando a saída não tem relatório nenhum.
+    /// The most helpful report, because a run brings several: one with both sides and one of them
+    /// unlocked, if there is one. Nil when the output has no report at all.
     init?(in output: String, file: String, source: String) {
         let locks = LockMap(source)
         let races = output.components(separatedBy: "WARNING: DATA RACE").dropFirst().map {
@@ -57,7 +59,7 @@ struct DataRace: Equatable {
             }
             guard let top = frames.first else { continue }
             sides += 1
-            // A trava pode ter sido pega por quem chamou.
+            // The lock may have been taken by the caller.
             let locked = frames.contains { locks.covers(line: $0.line, writing: writes) }
             let access = Access(function: top.function, line: top.line, writes: writes, locked: locked,
                                 inGoroutine: Self.startsAnonymousGoroutine(stack, file: file))
@@ -67,14 +69,14 @@ struct DataRace: Equatable {
         complete = sides == 2
     }
 
-    /// A linha a marcar: a do acesso sem trava. O relatório começa pelo acesso mais recente, que
-    /// muitas vezes é o que está certo. Se só o travado tem linha, não marca nenhuma.
+    /// The line to mark: that of the unlocked access. The report starts with the most recent
+    /// access, which is often the correct one. If only the locked one has a line, it marks none.
     var culprit: Access? { accesses.first { !$0.locked } ?? (complete ? accesses.first : nil) }
 
     func message(in language: AppLanguage) -> String {
         let summary = language.t("Data race: two goroutines touched the same variable at the same time, and at least one was writing.",
                                  "Corrida de dados: duas goroutines mexeram na mesma variável ao mesmo tempo, e pelo menos uma escrevia.")
-        // Com os dois acessos travados, o problema é outro (duas travas diferentes): só os lugares.
+        // With both accesses locked, the problem is another one (two different locks): only the places.
         let tellsLocks = accesses.contains { !$0.locked }
         let places = accesses.enumerated().map { i, access in
             let again = accesses[..<i].contains { $0.inGoroutine && $0.function == access.function }
@@ -89,11 +91,12 @@ struct DataRace: Equatable {
         return ([summary] + places).joined(separator: "\n")
     }
 
-    /// O acesso está numa função anônima (`main.main.func1`) e a goroutine começou nela: abaixo na pilha
-    /// só há o embrulho do `go` (`gowrap1`). Uma anônima chamada por outra função continua com o nome de quem a contém.
+    /// The access is in an anonymous function (`main.main.func1`) and the goroutine started in it:
+    /// below it on the stack there is only the `go` wrapper (`gowrap1`). An anonymous one called by
+    /// another function still carries the name of the one containing it.
     private static func startsAnonymousGoroutine(_ stack: [String], file: String) -> Bool {
         guard let header = stack.first, !header.contains("main goroutine") else { return false }
-        // As funções têm dois espaços na frente; os arquivos, seis.
+        // The functions have two spaces in front; the files, six.
         let names = stack.dropFirst().filter { $0.hasPrefix("  ") && !$0.hasPrefix("   ") }
         let places = stack.dropFirst().filter { $0.hasPrefix("   ") }
         guard names.count == places.count,
@@ -103,7 +106,7 @@ struct DataRace: Equatable {
             && start.dropFirst().allSatisfy { $0.contains(/\.gowrap\d+\(\)$/) || $0.contains(" sync.") }
     }
 
-    /// `exercise.(*Counter).Value()` e `exercise.Add.func1()` viram `Value` e `Add`.
+    /// `exercise.(*Counter).Value()` and `exercise.Add.func1()` become `Value` and `Add`.
     static func functionName(_ frame: String) -> String {
         let path = frame.trimmingPrefix { $0.isWhitespace }.replacing(/\[\.\.\.\]|\(\)$/, with: "")
         let parts = path.split(separator: ".").filter { $0.wholeMatch(of: /(?:func|gowrap)?\d+/) == nil }
@@ -111,8 +114,8 @@ struct DataRace: Equatable {
     }
 }
 
-/// Em que linhas do código uma trava está presa, lido pelos blocos: `Lock` prende até o `Unlock` ou
-/// até o bloco fechar, e um `defer` com `Unlock` só solta no fim da função.
+/// On which lines of the code a lock is held, read by blocks: `Lock` holds until `Unlock` or until
+/// the block closes, and a `defer` with `Unlock` only releases at the end of the function.
 private struct LockMap {
     private enum Hold { case none, read, write }
     private var holds: [Hold] = []
@@ -120,7 +123,7 @@ private struct LockMap {
     init(_ source: String) {
         var blocks: [Hold] = [.none]
         for line in GoLanguage().withoutCommentsAndStrings(source).components(separatedBy: "\n") {
-            // Numa linha que trava e usa ao mesmo tempo, vale a trava.
+            // On a line that locks and uses at the same time, the lock counts.
             var held = blocks.last ?? .none
             for token in line.matches(of: /defer\s+[\w.]+\.R?Unlock\(\)|\.(?:RLock|Lock|RUnlock|Unlock)\(\)|[{}]/) {
                 switch token.output {

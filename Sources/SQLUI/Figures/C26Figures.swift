@@ -1,7 +1,7 @@
 import LearnUI
 import SwiftUI
 
-/// Capítulo 26: views e materialized views.
+/// Chapter 26: views and materialized views.
 enum C26Figures: String, FigureGroup {
     case pushdown = "view-pushdown"
     case leak = "barrier-leak"

@@ -4,7 +4,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// O endereço de uma variável: seguir, devolver e guardar numa interface.
+/// A variable's address: following it, returning it and storing it in an interface.
 enum PointerFigures: String, FigureGroup {
     case pointerSteps = "pointer-steps"
     case escapeAnalysis = "escape-analysis"
@@ -19,13 +19,13 @@ enum PointerFigures: String, FigureGroup {
     }
 }
 
-// MARK: Seguir a seta
+// MARK: Follow the arrow
 
 private struct PointerStepsFigure: View {
     private struct Step {
         let line: Int
         let x: Int
-        /// Quantos ponteiros já existem.
+        /// How many pointers already exist.
         let pointers: Int
         var follows = false
         var changed: Set<String> = []
@@ -74,7 +74,7 @@ private struct PointerStepsFigure: View {
     }
 }
 
-/// As três variáveis, uma embaixo da outra, com o endereço ao lado e as setas pela direita.
+/// The three variables, stacked, with the address beside each and the arrows on the right.
 private struct PointerCells: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -140,7 +140,7 @@ private struct PointerCells: View {
     }
 }
 
-/// Uma seta que sai pela direita, dá a volta e chega pela direita.
+/// An arrow that leaves from the right, loops around and arrives from the right.
 private struct LoopArrow: Shape {
     let from: CGPoint
     let to: CGPoint
@@ -159,7 +159,7 @@ private struct LoopArrow: Shape {
     }
 }
 
-// MARK: Pilha ou heap
+// MARK: Stack or heap
 
 private struct EscapeAnalysisFigure: View {
     private enum Version: CaseIterable { case copy, address, ghost, local }
@@ -225,7 +225,7 @@ private struct EscapeAnalysisFigure: View {
     }
 }
 
-// MARK: Quem tem o método
+// MARK: Who has the method
 
 private struct MethodSetFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -247,7 +247,7 @@ private struct MethodSetFigure: View {
         .animation(still ? nil : .smooth(duration: 0.35), value: [pointerReceiver, storesPointer])
     }
 
-    /// As quatro combinações: o receptor nas linhas, o que se guarda nas colunas.
+    /// The four combinations: the receiver on the rows, what is stored on the columns.
     private var grid: some View {
         Grid(horizontalSpacing: 6, verticalSpacing: 6) {
             GridRow {
@@ -291,7 +291,7 @@ private struct MethodSetFigure: View {
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
-    /// A interface por dentro: o tipo guardado e o valor, que é uma cópia ou uma seta.
+    /// Inside the interface: the stored type and the value, which is a copy or an arrow.
     private func interfaceBox(refused: Bool) -> some View {
         let s = scale.figureScale, tint = refused ? Theme.fail : TokenPalette.type
         return VStack(alignment: .leading, spacing: 6) {

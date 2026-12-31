@@ -1,8 +1,8 @@
 import Foundation
 
-/// Uma expressão regular pequena: texto, `.`, listas entre colchetes, `^`, `$` e repetições, sem grupos nem alternativas. Conta a
-/// busca passo a passo, com a repetição que pega tudo e devolve. O teste compara o que ela acha com o `grep -oE` e
-/// com o `sed`.
+/// A small regular expression: text, `.`, bracket lists, `^`, `$` and repetitions, without groups
+/// or alternation. It tells the search step by step, with the repetition that takes everything and
+/// gives back. The test compares what it finds with `grep -oE` and with `sed`.
 nonisolated struct RegexSketch: Sendable, Equatable {
     enum Problem: Sendable, Equatable { case empty, group, nothingToRepeat, openBracket, unknownEscape, badCount }
 
@@ -14,7 +14,7 @@ nonisolated struct RegexSketch: Sendable, Equatable {
     }
 
     struct Piece: Sendable, Equatable {
-        /// Como foi escrita na expressão.
+        /// As written in the expression.
         var source: String
         var atom: Atom
         var min = 1
@@ -23,19 +23,19 @@ nonisolated struct RegexSketch: Sendable, Equatable {
     }
 
     let source: String
-    /// Maiúscula e minúscula são a mesma letra, como no `grep -i`.
+    /// Uppercase and lowercase are the same letter, as in `grep -i`.
     var foldsCase = false
     private(set) var pieces: [Piece] = []
     private(set) var problem: Problem?
 
-    /// - extended: `+`, `?` e `{ }` repetem, como no `grep -E` e no `awk`. Na básica eles são texto.
+    /// - extended: `+`, `?` and `{ }` repeat, as in `grep -E` and `awk`. In basic syntax they are text.
     init(_ source: String, extended: Bool = true) {
         self.source = source
         var reader = Reader(Array(source), extended: extended)
         (pieces, problem) = reader.read()
     }
 
-    // MARK: Leitura da expressão
+    // MARK: Reading the expression
 
     private struct Reader {
         let chars: [Character]
@@ -56,7 +56,7 @@ nonisolated struct RegexSketch: Sendable, Equatable {
                 var piece = Piece(source: "", atom: atom)
                 if !repetition(&piece, isFirst: pieces.isEmpty) { return ([], problem) }
                 piece.source = String(chars[from..<at])
-                // Letras soltas em seguida são uma peça só.
+                // Loose letters in a row are a single piece.
                 if case .text(let new) = piece.atom, !piece.repeats, let last = pieces.last, case .text(let old) = last.atom, !last.repeats {
                     pieces[pieces.count - 1] = Piece(source: last.source + piece.source, atom: .text(old + new))
                 } else {
@@ -87,7 +87,8 @@ nonisolated struct RegexSketch: Sendable, Equatable {
             case "*": return fail(.nothingToRepeat)
             case "+", "?", "{": return extended ? fail(.nothingToRepeat) : .text([char])
             case "(", ")", "|": return extended ? fail(.group) : .text([char])
-            // Na estendida, a âncora no meio continua âncora, e só casa se o que está em volta aceitar nada.
+            // In extended syntax, an anchor in the middle is still an anchor, and only matches if
+            // what surrounds it accepts nothing.
             case "^": return extended ? .lineStart : .text([char])
             case "$": return extended ? .lineEnd : .text([char])
             default: return .text([char])
@@ -125,7 +126,7 @@ nonisolated struct RegexSketch: Sendable, Equatable {
             return fail(.openBracket)
         }
 
-        /// Lê `*`, `+`, `?` ou `{n,m}` depois do átomo.
+        /// Reads `*`, `+`, `?` or `{n,m}` after the atom.
         private mutating func repetition(_ piece: inout Piece, isFirst: Bool) -> Bool {
             guard at < chars.count else { return true }
             switch chars[at] {
@@ -143,7 +144,7 @@ nonisolated struct RegexSketch: Sendable, Equatable {
             default: return true
             }
             at += 1
-            // `^*`, `a**` e parecidos variam de um programa para outro.
+            // `^*`, `a**` and the like vary from one program to another.
             if piece.atom == .lineStart || piece.atom == .lineEnd || (at < chars.count && (chars[at] == "*" || (extended && "+?{".contains(chars[at])))) {
                 problem = .nothingToRepeat
                 return false
@@ -153,7 +154,7 @@ nonisolated struct RegexSketch: Sendable, Equatable {
 
     }
 
-    /// As classes de `[[:alpha:]]`.
+    /// The `[[:alpha:]]` classes.
     static let classes: [String: @Sendable (Character) -> Bool] = [
         "alpha": { $0.isLetter }, "digit": { $0.isASCII && $0.isNumber }, "alnum": { $0.isLetter || ($0.isASCII && $0.isNumber) },
         "upper": { $0.isUppercase }, "lower": { $0.isLowercase }, "space": { $0.isWhitespace },
@@ -161,9 +162,9 @@ nonisolated struct RegexSketch: Sendable, Equatable {
         "punct": { $0.isASCII && ($0.isPunctuation || $0.isSymbol) },
     ]
 
-    // MARK: O casamento
+    // MARK: Matching
 
-    /// Quantas vezes seguidas a peça cabe a partir de `at`, até o máximo dela.
+    /// How many times in a row the piece fits from `at`, up to its maximum.
     private func run(_ piece: Piece, _ line: [Character], _ at: Int) -> Int {
         var times = 0
         while times < piece.max, let size = size(piece.atom, line, at + times * unit(piece.atom)) {
@@ -199,22 +200,22 @@ nonisolated struct RegexSketch: Sendable, Equatable {
 
     struct Step: Sendable, Equatable {
         enum Kind: Sendable, Equatable {
-            /// A busca foi de `from` até onde a primeira peça cabe.
+            /// The search went from `from` to where the first piece fits.
             case seek(from: Int)
-            /// A peça pegou `times` repetições.
+            /// The piece took `times` repetitions.
             case take(times: Int)
-            /// A peça não cabe aqui.
+            /// The piece doesn't fit here.
             case short
-            /// A peça devolveu uma repetição; `fits` diz se a seguinte agora cabe.
+            /// The piece gave back one repetition; `fits` says whether the next one now fits.
             case giveBack(fits: Bool)
-            /// Ninguém tem o que devolver: este começo não serve.
+            /// Nobody has anything to give back: this starting point doesn't work.
             case giveUp
             case match
             case done
         }
 
         var kind: Kind
-        /// O trecho de cada peça até aqui.
+        /// Each piece's span so far.
         var spans: [Range<Int>]
         var piece: Int?
         var at: Int
@@ -223,10 +224,10 @@ nonisolated struct RegexSketch: Sendable, Equatable {
 
     static let stepLimit = 90
 
-    /// Os trechos achados, da esquerda para a direita, com os vazios.
+    /// The spans found, left to right, including empty ones.
     func matches(_ line: String) -> [Range<Int>] { walk(line, limit: .max).last?.found ?? [] }
 
-    /// A busca toda. Nula, se passa do limite de passos da figura.
+    /// The whole search. Nil if it exceeds the figure's step limit.
     func steps(_ line: String) -> [Step]? {
         let all = walk(line, limit: Self.stepLimit)
         return all.count > Self.stepLimit ? nil : all
@@ -270,7 +271,7 @@ nonisolated struct RegexSketch: Sendable, Equatable {
                 }
             }
             if matched, spans.count == pieces.count {
-                // Um casamento vazio encostado no anterior não conta.
+                // An empty match touching the previous one doesn't count.
                 if at > start || found.last?.upperBound != start { found.append(start..<at) }
                 add(.match, spans, nil, at)
                 start = Swift.max(at, start + 1)
@@ -283,7 +284,7 @@ nonisolated struct RegexSketch: Sendable, Equatable {
     }
 }
 
-/// Um padrão de nomes de arquivo, lido como a expressão regular que diz o mesmo: presa nas duas pontas.
+/// A file name pattern, read as the regular expression that says the same: anchored at both ends.
 nonisolated struct GlobTranslation: Sendable, Equatable {
     let regex: String
     private let source: String
@@ -295,7 +296,7 @@ nonisolated struct GlobTranslation: Sendable, Equatable {
             switch char {
             case "*": out += ".*"
             case "?": out += "."
-            // A lista só fecha num `]` que não seja o primeiro dela: `[!]` é texto.
+            // The list only closes on a `]` that isn't its first one: `[!]` is text.
             case "[" where chars.dropFirst(chars.first == "!" || chars.first == "^" ? 2 : 1).contains("]"):
                 out += "["
                 if chars.first == "!" || chars.first == "^" { chars.removeFirst(); out += "^" }
@@ -313,6 +314,7 @@ nonisolated struct GlobTranslation: Sendable, Equatable {
     }
 
     func matches(_ name: String) -> Bool { RegexSketch(regex).matches(name).contains { $0.count == name.count } }
-    /// O intervalo do glob segue a ordem do idioma, e o da expressão regular, o código: aí as duas não dizem o mesmo.
+    /// A glob range follows the language's collation order, and a regular expression's follows the
+    /// character code: then the two don't say the same.
     func isFaithful(_ names: [String]) -> Bool { !names.contains(where: GlobPattern(source).dependsOnOrder) }
 }

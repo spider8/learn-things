@@ -1,11 +1,12 @@
 import LearnCore
 
-/// O fatorial que se chama, quadro por quadro: a pilha sobe até o caso base e desce multiplicando.
+/// The factorial that calls itself, frame by frame: the stack goes up to the base case and comes
+/// down multiplying.
 package struct FactorialWalk: Sendable {
     package struct Step: Sendable, Equatable {
-        /// Os `n` vivos, do mais velho para o mais novo.
+        /// The live `n`s, from oldest to newest.
         package let depth: [Int]
-        /// O que a chamada do topo devolve; nulo enquanto a pilha sobe.
+        /// What the top call returns; nil while the stack goes up.
         package let result: Int?
         package let finished: Bool
     }
@@ -43,7 +44,7 @@ package struct FactorialWalk: Sendable {
     }
 }
 
-/// Os dois programas da figura dos `defer`.
+/// The two programs of the `defer` figure.
 package enum DeferPrograms {
     package static func order(_ lang: AppLanguage) -> CheckedProgram {
         let end = lang.t("end of body", "fim do corpo")
@@ -78,7 +79,7 @@ package enum DeferPrograms {
         """, output: "42 21")
 }
 
-/// O contador do capítulo: o `n` que continua vivo.
+/// The chapter's counter: the `n` that stays alive.
 package enum ClosureProgram {
     package static let counter = CheckedProgram("""
         func Counter() func() int {

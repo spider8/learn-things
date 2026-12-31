@@ -1,14 +1,15 @@
-/// Uma página de heap como o servidor a mantém: line pointers, versões com `xmin` e `xmax`, HOT, o que o `VACUUM`
-/// tira e a folha de cada índice. Os números saem das mesmas regras do servidor, e `HeapPageTests` os confere nele.
+/// A heap page as the server maintains it: line pointers, versions with `xmin` and `xmax`, HOT,
+/// what `VACUUM` removes, and the leaf of each index. The numbers come from the same rules as the
+/// server, and `HeapPageTests` checks them in it.
 public struct HeapPage: Equatable, Sendable {
-    /// Uma versão de uma linha. `id` é a ordem em que ela nasceu, e não muda quando os bytes mudam de lugar.
+    /// A version of a row. `id` is the order in which it came to be, and doesn't change when the bytes move.
     public struct Version: Equatable, Identifiable, Sendable {
         public let id: Int
         public let row: Int
         public let value: String
         public let xmin: Int
         public var xmax = 0
-        /// `t_ctid`: o line pointer da versão seguinte, ou o dela mesma.
+        /// `t_ctid`: the line pointer of the next version, or its own.
         public var next: Int
         public var offset: Int
         public var heapOnly = false
@@ -28,9 +29,9 @@ public struct HeapPage: Equatable, Sendable {
         public var id: String { "\(key)-\(pointer)" }
     }
 
-    /// `pointers[0]` é o line pointer 1.
+    /// `pointers[0]` is line pointer 1.
     public private(set) var pointers: [Pointer] = []
-    /// A folha da chave primária e, se existir, a do índice na coluna `v`.
+    /// The leaf of the primary key and, if it exists, that of the index on column `v`.
     public private(set) var primary: [Entry] = []
     public private(set) var byValue: [Entry]?
     public private(set) var upper = Self.size
@@ -51,10 +52,10 @@ public struct HeapPage: Equatable, Sendable {
         }
     }
 
-    /// O que uma consulta que começa agora encontra, com todas as transações confirmadas.
+    /// What a query starting now finds, with all transactions committed.
     public var visible: [Version] { versions.map(\.version).filter { $0.xmax == 0 }.sorted { $0.row < $1.row } }
 
-    /// A linha a que um line pointer leva, direto ou pelo redirecionamento.
+    /// The row a line pointer leads to, directly or through the redirect.
     public func row(at pointer: Int) -> Int? {
         switch pointers[pointer - 1] {
         case .normal(let version): version.row
@@ -63,7 +64,7 @@ public struct HeapPage: Equatable, Sendable {
         }
     }
 
-    /// O cabeçalho de 24 bytes, um `int` e um texto curto (um byte de tamanho mais as letras), arredondados para 8.
+    /// The 24-byte header, an `int`, and a short text (one length byte plus the letters), rounded up to 8.
     static func length(_ value: String) -> Int { (24 + 4 + 1 + value.utf8.count + 7) / 8 * 8 }
 
     public mutating func insert(_ row: Int, _ value: String, xid: Int) {
@@ -73,7 +74,7 @@ public struct HeapPage: Equatable, Sendable {
 
     public mutating func update(_ row: Int, _ value: String, xid: Int) {
         guard let (old, before) = versions.first(where: { $0.version.row == row && $0.version.xmax == 0 }) else { return }
-        // HOT: nenhuma coluna indexada mudou, e a versão nova cabe na mesma página (aqui, sempre cabe).
+        // HOT: no indexed column changed, and the new version fits on the same page (here, it always fits).
         let hot = byValue == nil
         let new = place(row, value, xid: xid, heapOnly: hot)
         var version = before
@@ -91,8 +92,9 @@ public struct HeapPage: Equatable, Sendable {
         pointers[pointer - 1] = .normal(version)
     }
 
-    /// Ninguém mais enxerga as versões com `xmax`: elas saem, os índices perdem as entradas delas e o que sobra
-    /// desce para o fim da página. A raiz de uma cadeia HOT vira um redirecionamento, porque o índice aponta para ela.
+    /// Nobody sees the versions with `xmax` anymore: they leave, the indexes lose their entries,
+    /// and what remains moves down to the end of the page. The root of a HOT chain becomes a
+    /// redirect, because the index points to it.
     public mutating func vacuum() {
         var gone: Set<Int> = []
         for (pointer, version) in versions where version.xmax != 0 {
@@ -139,7 +141,7 @@ public struct HeapPage: Equatable, Sendable {
     }
 }
 
-/// A vida da página 0 de `hist` nas figuras do capítulo 19, um comando por passo. Os xids começam em 10.
+/// The life of page 0 of `hist` in the figures of chapter 19, one statement per step. The xids start at 10.
 public struct HeapPageStory: Sendable {
     public struct Step: Sendable {
         public let sql: String

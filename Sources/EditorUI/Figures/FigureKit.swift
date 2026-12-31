@@ -4,8 +4,8 @@ import LearnUI
 import PieceUI
 import SwiftUI
 
-// As peças de desenho que as figuras dos capítulos dividem. Uma cor quer dizer a mesma coisa em
-// todas: a contagem, o verbo, o substantivo, o texto original e o acrescentado.
+// The drawing pieces the chapter figures share. A color means the same thing in all of them: the
+// count, the verb, the noun, the original text and the added one.
 
 enum FigureInk {
     static let count = TokenPalette.number
@@ -17,7 +17,7 @@ enum FigureInk {
     static let added = TokenPalette.string
 }
 
-/// As teclas de um comando, uma por tecla, com `<Esc>` inteiro.
+/// The keys of a command, one per keycap, with `<Esc>` whole.
 struct Keycaps: View {
     let keys: String
     var tint: Color? = FigureInk.verb
@@ -38,7 +38,7 @@ struct Keycaps: View {
     }
 }
 
-/// Um editor em miniatura: as linhas, o cursor na forma do modo, e um trecho marcado.
+/// A miniature editor: the lines, the cursor in the mode's shape, and a marked range.
 struct EditorSnippet: View {
     @Environment(\.textScale) private var scale
     let lines: [String]
@@ -46,7 +46,7 @@ struct EditorSnippet: View {
     var inserting = false
     var marked: TextSpan?
     var markTint = FigureInk.verb
-    /// Quantas linhas a caixa reserva, para o antes e o depois terem a mesma altura.
+    /// How many lines the box reserves, so before and after have the same height.
     var rows = 0
 
     var body: some View {
@@ -74,7 +74,7 @@ struct EditorSnippet: View {
                 let taken = !whole && col < chars.count && marked?.contains(row: row, col: col) == true
                 Text(col < chars.count ? String(chars[col]) : " ")
                     .foregroundStyle(here && !inserting ? Color.white : Theme.text)
-                    // Largura inteira: numa fração de ponto, o trecho marcado mostra as emendas.
+                    // Whole width: at a fraction of a point, the marked range shows the seams.
                     .frame(width: (8.8 * s).rounded(), height: 20 * s)
                     .background {
                         if here, !inserting {
@@ -93,11 +93,11 @@ struct EditorSnippet: View {
     }
 }
 
-/// O antes e o depois de um comando, com uma seta entre os dois.
+/// The before and after of a command, with an arrow between the two.
 struct BeforeAfter: View {
     let example: EditExample
     var marksTaken = true
-    /// Só as primeiras linhas, quando as outras não mudam.
+    /// Only the first lines, when the others don't change.
     var lines = Int.max
 
     var body: some View {
@@ -111,7 +111,7 @@ struct BeforeAfter: View {
     }
 }
 
-/// O conteúdo do registrador, com o que ele lembra além do texto.
+/// The register's content, with what it remembers besides the text.
 struct RegisterChip: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale

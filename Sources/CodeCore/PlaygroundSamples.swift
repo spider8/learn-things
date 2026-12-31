@@ -2,11 +2,11 @@ import Foundation
 import LearnCore
 import os
 
-/// Um exemplo curto para começar, no painel do Rascunho de arquivo único (Go e Shell).
+/// A short example to start from, in the panel of the single-file Playground (Go and Shell).
 public struct PlaygroundSample: Sendable, Equatable {
     public let title: String
     public let code: String
-    /// A entrada e os argumentos que o exemplo pede; vazios na maioria.
+    /// The input and arguments the example asks for; empty in most.
     public var input = ""
     public var arguments = ""
 
@@ -18,10 +18,10 @@ public struct PlaygroundSample: Sendable, Equatable {
     }
 }
 
-/// Os exemplos do Rascunho de um curso, em `Resources/<curso>/<idioma>/playground`: um arquivo
-/// por exemplo e o `index.json` com o arquivo, o título e, quando o exemplo pede, a entrada e os
-/// argumentos, na ordem do painel. O primeiro é também o código com que o Rascunho abre. Lidos
-/// uma vez, na criação: o painel pede a lista a cada vez que se desenha.
+/// A course's Playground examples, in `Resources/<curso>/<idioma>/playground`: one file per example
+/// and the `index.json` with the file, the title, and, when the example asks for them, the input
+/// and the arguments, in the panel's order. The first one is also the code the Playground opens
+/// with. Read once, on creation: the panel asks for the list every time it draws.
 public struct PlaygroundSamples: Sendable {
     private let english: [PlaygroundSample]
     private let portuguese: [PlaygroundSample]
@@ -39,8 +39,8 @@ public struct PlaygroundSamples: Sendable {
         all(in: language).first?.code ?? ""
     }
 
-    /// Um arquivo que falta deixa o exemplo de fora, e um índice que falta deixa a lista vazia:
-    /// o Rascunho abre do mesmo jeito, só que sem o exemplo.
+    /// A missing file leaves the example out, and a missing index leaves the list empty: the
+    /// Playground opens just the same, only without the example.
     public static func load(_ course: CourseID, _ language: AppLanguage, from content: URL? = nil) -> [PlaygroundSample] {
         let folder = (content ?? LearnResources.content(course, language)).appendingPathComponent("playground")
         let entries: [Entry]

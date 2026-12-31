@@ -5,34 +5,35 @@ import PieceCore
 
 public enum PocketOutcome: Sendable, Hashable {
     case result(CommandResult)
-    /// O comando passou do prazo, provável laço infinito numa peça do aluno. O banco volta ao
-    /// estado de antes do comando.
+    /// The command went past the time limit, likely an infinite loop in a learner's piece. The
+    /// database goes back to its state before the command.
     case timeout
-    /// A pessoa mandou parar. O banco também volta ao estado de antes.
+    /// The person asked to stop. The database also goes back to its previous state.
     case stopped
-    /// O motor falhou fora do comando: defeito do app, ou uma peça do aluno que nem carrega.
+    /// The engine failed outside the command: a bug in the app, or a learner's piece that doesn't even load.
     case failed(String)
 }
 
 public enum PocketOpening: Sendable, Hashable {
     case opened
-    /// Uma peça do aluno não compila ou lança exceção ao carregar; o banco segue com a referência.
+    /// A learner's piece doesn't compile or throws on load; the database goes on with the reference.
     case compileFailed(CompileError)
     case failed(String)
 }
 
-/// O banco do laboratório Banco de bolso: um contexto do JavaScriptCore que vive entre um comando
-/// e outro, com as peças de referência ou as do aluno. Divide a fila e o sucrase com os testes dos
-/// checkpoints, e só é tocado dentro dela.
+/// The database of the Pocket database lab: a JavaScriptCore context that lives from one command to
+/// the next, with the reference pieces or the learner's. It shares the queue and sucrase with the
+/// checkpoint tests, and is only touched inside it.
 public final class PocketEngine: @unchecked Sendable {
-    /// O prazo de um comando num banco vazio; `extraTime` o estica com o tamanho do trabalho.
+    /// The time limit of a command on an empty database; `extraTime` stretches it with the size of the work.
     private let timeLimit: TimeInterval
-    /// Quantas páginas o pager guarda na memória.
+    /// How many pages the pager keeps in memory.
     public static let cachePages = 16
 
     public let pieces: PieceRunner
-    /// O motor sem o laboratório, na ordem em que carrega: o núcleo, as peças, o SQL pronto, os
-    /// comandos e o log dividido entre processos, e por fim a lista das peças que o aluno troca.
+    /// The engine without the lab, in load order: the core, the pieces, the ready-made SQL, the
+    /// commands and the log shared between processes, and finally the list of the pieces the
+    /// learner replaces.
     private let engineScripts: [PieceScript]
     private let lab: PieceScript
     var context: JSContext?
@@ -57,8 +58,8 @@ public final class PocketEngine: @unchecked Sendable {
         pieces = PieceRunner(sucrase: sources.sucrase, references: engineScripts, harness: sources.harness)
     }
 
-    /// Abre um banco novo sobre `bytes` (ou um arquivo vazio) e o `-wal` dele, se houver, com as
-    /// peças do aluno em `mine` no lugar das de referência.
+    /// Opens a new database over `bytes` (or an empty file) and its `-wal`, if any, with the
+    /// learner's pieces in `mine` in place of the reference ones.
     public func open(bytes: Data?, wal: Data? = nil, mine: [MinePiece], language: AppLanguage) async -> PocketOpening {
         await pieces.perform { self.load(bytes: bytes, wal: wal, mine: mine, language: language) }
     }
@@ -85,7 +86,8 @@ public final class PocketEngine: @unchecked Sendable {
         ctx.setObject(words, forKeyedSubscript: "__words" as NSString)
 
         if let refused = install(mine, into: ctx, watchdog: watchdog, language: language) {
-            // Uma peça que não carrega não leva o laboratório junto: ele segue com a referência.
+            // A piece that doesn't load doesn't take the lab down with it: the lab goes on with the
+            // reference.
             let reference = load(bytes: bytes, wal: wal, mine: [], language: language)
             return reference == .opened ? .compileFailed(refused) : reference
         }
@@ -104,9 +106,9 @@ public final class PocketEngine: @unchecked Sendable {
         return .opened
     }
 
-    /// Carrega os arquivos do aluno e troca, pelo nome, as peças de referência pelas dele. Um
-    /// `class` do topo de um script é uma variável do escopo global, e a atribuição de outro
-    /// script a alcança: é assim que `Page` passa a ser a do aluno também dentro de `insertRow`.
+    /// Loads the learner's files and swaps, by name, the reference pieces for theirs. A top-level
+    /// `class` in a script is a global scope variable, and an assignment from another script
+    /// reaches it: that is how `Page` becomes the learner's inside `insertRow` too.
     private func install(_ mine: [MinePiece], into ctx: JSContext, watchdog: Watchdog, language: AppLanguage) -> CompileError? {
         guard !mine.isEmpty else { return nil }
         let names: [String]
@@ -135,8 +137,8 @@ public final class PocketEngine: @unchecked Sendable {
         return nil
     }
 
-    /// Roda um comando pela conexão `connection` ("A" ou "B"; a B só existe no modo WAL).
-    /// O `stop` interrompe o comando no meio, ou antes de ele chegar à fila.
+    /// Runs a command on connection `connection` ("A" or "B"; B only exists in WAL mode). `stop`
+    /// interrupts the command midway, or before it reaches the queue.
     public func exec(_ sql: String, connection: String = "A", language: AppLanguage, stop: StopSignal? = nil) async -> PocketOutcome {
         await pieces.perform { self.run(sql, connection: connection, language: language, stop: stop) }
     }
@@ -167,9 +169,9 @@ public final class PocketEngine: @unchecked Sendable {
         return .result(result)
     }
 
-    /// Um `.fill` de 100 mil linhas ou um ALTER que regrava essa tabela passa dos 20 segundos num Mac
-    /// lento sem laço nenhum. O prazo cresce com as linhas pedidas, a 1 ms cada, e, nos comandos que
-    /// podem regravar uma tabela inteira, com as páginas do arquivo, a 250 ms cada.
+    /// A `.fill` of 100 thousand rows or an ALTER that rewrites that table goes past 20 seconds on
+    /// a slow Mac with no loop at all. The time limit grows with the rows requested, at 1 ms each,
+    /// and, for commands that can rewrite a whole table, with the file's pages, at 250 ms each.
     static func extraTime(for sql: String, pages: Int) -> TimeInterval {
         if let fill = sql.firstMatch(of: /^\s*\.fill\s+\S+\s+(\d[\d.,]*)/) { return min(Double(fill.1.filter(\.isNumber)) ?? 0, 100_000) / 1000 }
         guard sql.firstMatch(of: /^\s*(alter|create|update|delete)\b/.ignoresCase()) != nil else { return 0 }
@@ -181,20 +183,20 @@ public final class PocketEngine: @unchecked Sendable {
     public func tree(_ root: Int) async -> TreeNode? { await decode("tree", [root]) }
     public func wal() async -> WalOverview? { await decode("wal") }
 
-    // MARK: Queda de energia
+    // MARK: Power failure
 
-    /// Roda o roteiro anotando cada operação de disco, com as peças em uso.
+    /// Runs the script, recording every disk operation, with the pieces in use.
     public func crashRecord(_ scenario: CrashScenario, mode: JournalMode, language: AppLanguage) async -> CrashRecording? {
         await decode("crashRecord", [scenario.rawValue, mode.rawValue, language.rawValue])
     }
 
-    /// A energia acaba depois de `point` operações do roteiro gravado.
+    /// The power goes out after `point` operations of the recorded script.
     public func crashCut(_ point: Int, lose: Bool, torn: Bool, language: AppLanguage) async -> CrashVerdict? {
         await decode("crashCut", [point, lose, torn, language.rawValue])
     }
 
-    /// Todo ponto de corte com cada escolha do disco, um ponto por vez: `progress` recebe a conta
-    /// até ali.
+    /// Every cut point with each of the disk's choices, one point at a time: `progress` receives
+    /// the tally so far.
     public func crashAll(language: AppLanguage, progress: @MainActor @Sendable (CrashSummary) -> Void = { _ in }) async -> CrashSummary? {
         guard var sum: CrashSummary = await decode("crashAll", [0, language.rawValue]) else { return nil }
         await progress(sum)
@@ -206,7 +208,7 @@ public final class PocketEngine: @unchecked Sendable {
         return sum
     }
 
-    /// Os dois arquivos do último corte, para conferir com o SQLite.
+    /// The two files of the last cut, to check with SQLite.
     public func crashFiles() async -> (db: Data, wal: Data?)? {
         await pieces.perform {
             guard let ctx = self.context, let db = self.call("crashBytes", in: ctx).flatMap({ Self.data(of: $0, in: ctx) }) else { return nil }
@@ -215,22 +217,22 @@ public final class PocketEngine: @unchecked Sendable {
         }
     }
 
-    // MARK: Desafios
+    // MARK: Challenges
 
     public func challenge(_ id: ChallengeID, language: AppLanguage) async -> ChallengeResult? {
         await decode("challenge", [id.rawValue, language.rawValue], timeLimit: 120)
     }
 
-    /// Quantas linhas cada tabela tem, contadas pelas peças em uso.
+    /// How many rows each table has, counted by the pieces in use.
     public func counts() async -> [String: Int] { await decode("counts") ?? [:] }
 
-    /// O arquivo inteiro, para gravar ou conferir com o SQLite.
+    /// The whole file, to save or check with SQLite.
     public func bytes() async -> Data? { await data("bytes") }
 
-    /// O `-wal`, quando o banco está no modo WAL e o arquivo tem alguma coisa.
+    /// The `-wal`, when the database is in WAL mode and the file has something in it.
     public func walBytes() async -> Data? { await data("walBytes") }
 
-    /// O banco e o `-wal` do mesmo momento.
+    /// The database and the `-wal` from the same moment.
     public func file() async -> PocketFile? {
         guard let database = await bytes() else { return nil }
         return PocketFile(database: database, wal: await walBytes())
@@ -243,8 +245,8 @@ public final class PocketEngine: @unchecked Sendable {
         }
     }
 
-    /// Chama uma função do laboratório e decodifica o JSON que ela devolve. Com as peças do aluno,
-    /// uma delas pode não terminar: o prazo vale aqui também.
+    /// Calls a lab function and decodes the JSON it returns. With the learner's pieces, one of them
+    /// may not finish: the time limit applies here too.
     private func decode<T: Decodable & Sendable>(_ name: String, _ args: [any Sendable] = [], timeLimit: TimeInterval? = nil) async -> T? {
         await pieces.perform {
             guard let ctx = self.context, let watchdog = self.watchdog else { return nil }
@@ -264,7 +266,7 @@ public final class PocketEngine: @unchecked Sendable {
         ctx.objectForKeyedSubscript("__lab").objectForKeyedSubscript(name).call(withArguments: args)
     }
 
-    // MARK: Bytes entre o Swift e o JavaScript
+    // MARK: Bytes between Swift and JavaScript
 
     private func typedArray(_ data: Data?, in ctx: JSContext) -> JSValue {
         guard let data, !data.isEmpty else { return JSValue(nullIn: ctx) }

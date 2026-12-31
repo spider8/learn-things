@@ -16,7 +16,7 @@ enum LossFigures: String, FigureGroup {
     }
 }
 
-/// Os envios de um SYN sem resposta: cada espera é o dobro da anterior.
+/// The sends of an unanswered SYN: each wait is double the previous one.
 struct BackoffStep: Equatable {
     let time: Int
     let rto: Int
@@ -29,9 +29,9 @@ struct BackoffStep: Equatable {
         }
     }
 
-    /// O último ainda não saiu quando o cenário acaba.
+    /// The last one hasn't left yet when the scenario ends.
     static let routing = schedule(from: 50, rto: 1000, count: 4)
-    /// Segundos do primeiro envio até desistir, na nona vez em que o temporizador vence.
+    /// Seconds from the first send to giving up, the ninth time the timer expires.
     static let givesUp = 511
 }
 
@@ -123,7 +123,7 @@ private struct LossRecoveryFigure: View {
     }
 }
 
-/// O tempo até o último ack com cada estratégia, na mesma escala.
+/// The time until the last ack with each strategy, on the same scale.
 private struct Totals: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -158,7 +158,7 @@ private struct Totals: View {
 
 // MARK: rto-backoff
 
-/// O tempo para baixo, em escala: a distância entre dois envios é o RTO, e dobra.
+/// Time going down, to scale: the distance between two sends is the RTO, and it doubles.
 private struct BackoffFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -206,7 +206,7 @@ private struct BackoffFigure: View {
         .frame(height: (46 * CGFloat(rto) / 1000 - 24) * scale.figureScale)
     }
 
-    /// Fora de escala, e por isso pontilhado.
+    /// Off scale, and therefore dotted.
     private var ending: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {

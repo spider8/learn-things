@@ -3,7 +3,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Uma linha de texto que vira um registro, ou para na primeira regra que quebra.
+/// A line of text that becomes a record, or stops at the first rule it breaks.
 enum ReviewFigures: String, FigureGroup {
     case line = "line-to-record"
 
@@ -14,7 +14,7 @@ enum ReviewFigures: String, FigureGroup {
     }
 }
 
-/// O que a função `ler` do capítulo faz com uma linha, uma verificação de cada vez.
+/// What the chapter's `ler` function does with a line, one check at a time.
 nonisolated struct LineReading: Sendable {
     enum Station: Int, CaseIterable, Sendable { case split, trim, empty, parse }
     enum Outcome: Equatable, Sendable { case pass(name: String, number: String), done(name: String, value: Int), fail(String) }
@@ -53,7 +53,7 @@ nonisolated struct LineReading: Sendable {
         self.stops = stops
     }
 
-    /// Como o `{:?}` do Rust escreve a resposta.
+    /// How Rust's `{:?}` writes the answer.
     var answer: String {
         switch stops.last!.outcome {
         case .done(let name, let value): "Ok((\"\(name)\", \(value)))"

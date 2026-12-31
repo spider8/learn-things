@@ -1,12 +1,12 @@
 import Foundation
 
-/// O que deu errado num exercício, do jeito que o modelo do Mac recebe para explicar: o curso, o
-/// enunciado, o código do aluno e a falha. Cada curso converte o resultado dele neste formato.
-/// A solução e as dicas nunca entram (docs/explain-my-error.md).
+/// What went wrong in an exercise, the way the Mac's model receives it to explain: the course, the
+/// statement, the learner's code and the failure. Each course converts its result to this format.
+/// The solution and the hints never go in (docs/explain-my-error.md).
 public struct ErrorReport: Sendable, Hashable {
     public var course: CourseID
     public var exercise: String
-    /// O enunciado em Markdown; o pedido o leva sem a marcação.
+    /// The statement in Markdown; the request carries it without the markup.
     public var statement: String
     public var fileName: String?
     public var code: String
@@ -22,17 +22,17 @@ public struct ErrorReport: Sendable, Hashable {
     }
 
     public enum Failure: Sendable, Hashable {
-        /// Não compilou, ou a sintaxe foi recusada: os erros, na ordem em que a ferramenta os deu.
+        /// It didn't compile, or the syntax was rejected: the errors, in the order the tool gave them.
         case compile([Problem])
         case test(FailedTest)
     }
 
-    /// Um erro do compilador, da leitura da sintaxe ou do banco.
+    /// An error from the compiler, the syntax reading or the database.
     public struct Problem: Sendable, Hashable {
         public var code: String?
         public var message: String
         public var line: Int?
-        /// O trecho como o terminal mostraria, com a marca na coluna.
+        /// The snippet as the terminal would show it, with the mark at the column.
         public var rendered: String?
 
         public init(code: String? = nil, message: String, line: Int? = nil, rendered: String? = nil) {
@@ -45,11 +45,11 @@ public struct ErrorReport: Sendable, Hashable {
 
     public struct FailedTest: Sendable, Hashable {
         public var name: String
-        /// O que o teste chama: `fn dobro`, `$ bash conta.sh -v`.
+        /// What the test calls: `fn dobro`, `$ bash conta.sh -v`.
         public var call: String?
-        /// O que o painel mostra do teste, já com o rótulo no idioma do app.
+        /// What the panel shows about the test, already labeled in the app's language.
         public var facts: [Fact]
-        /// A linha do código do aluno onde quebrou, quando se sabe.
+        /// The line of the learner's code where it broke, when known.
         public var line: Int?
         public var timedOut: Bool
 
@@ -72,7 +72,7 @@ public struct ErrorReport: Sendable, Hashable {
         }
     }
 
-    /// A linha em volta da qual o código é mostrado quando é longo demais.
+    /// The line around which the code is shown when it is too long.
     var focusLine: Int? {
         switch failure {
         case .compile(let problems): problems.lazy.compactMap(\.line).first
@@ -81,11 +81,11 @@ public struct ErrorReport: Sendable, Hashable {
     }
 }
 
-/// As instruções e o pedido mandados ao modelo do Mac. Funções puras, para os testes alcançarem
-/// sem o modelo.
+/// The instructions and the request sent to the Mac's model. Pure functions, so tests can reach
+/// them without the model.
 public enum ExplainPrompt {
-    /// O modelo do Mac tem 4.096 tokens de contexto, entrada e saída juntas. Estes limites deixam
-    /// o pedido em cerca de 6.000 caracteres (uns 2.000 tokens).
+    /// The Mac's model has 4,096 tokens of context, input and output combined. These limits keep
+    /// the request at about 6,000 characters (some 2,000 tokens).
     static let totalLimit = 6_000
     static let statementLimit = 800
     static let fullCodeLines = 120
@@ -95,7 +95,7 @@ public enum ExplainPrompt {
     static let renderedLimit = 1_500
     static let factLimit = 600
 
-    /// O nome da linguagem em que o aluno escreveu, como o modelo a conhece.
+    /// The name of the language the learner wrote in, as the model knows it.
     static func languageName(_ course: CourseID, in lang: AppLanguage) -> String {
         switch course {
         case .rust: "Rust"
@@ -166,9 +166,9 @@ public enum ExplainPrompt {
         return head + "\n" + codeTitle + fence(numbered(report.code, focus: report.focusLine, budget: budget)) + "\n" + tail
     }
 
-    /// O código com número de linha. Inteiro até `fullCodeLines` linhas e `budget` caracteres;
-    /// além disso, uma janela em volta da linha do erro (ou o começo, sem linha), com `…` nos
-    /// cortes, encolhendo até caber.
+    /// The code with line numbers. Whole up to `fullCodeLines` lines and `budget` characters;
+    /// beyond that, a window around the error line (or the start, without a line), with `…` at the
+    /// cuts, shrinking until it fits.
     static func numbered(_ code: String, focus: Int?, budget: Int) -> String {
         var lines = code.components(separatedBy: "\n")
         if lines.count > 1, lines.last == "" { lines.removeLast() }
@@ -199,7 +199,7 @@ public enum ExplainPrompt {
         }
     }
 
-    /// Como cada linguagem diz que recusou o código antes de qualquer teste.
+    /// How each language says it rejected the code before any test.
     static func compileHeading(_ course: CourseID, in lang: AppLanguage) -> String {
         switch course {
         case .sql: lang.t("PostgreSQL raised an error running the code", "O PostgreSQL deu erro ao rodar o código")
@@ -208,11 +208,11 @@ public enum ExplainPrompt {
         }
     }
 
-    /// O texto do Markdown (ou do HTML dos guias) sem a marcação que não ajuda o modelo: tags,
-    /// títulos, negrito, links e imagens. As crases ficam: dizem o que é código.
+    /// The text of the Markdown (or of the guides' HTML) without the markup that doesn't help the
+    /// model: tags, headings, bold, links and images. Backticks stay: they say what is code.
     static func plain(_ markdown: String) -> String {
         var text = markdown
-        // Antes das outras tags: sem isso `10<sup>18</sup>` vira 1018.
+        // Before the other tags: without this `10<sup>18</sup>` turns into 1018.
         for (tag, script) in [("sup", RichScript.sup), ("sub", .sub)] {
             while let match = text.range(of: "<\(tag)>[^<]*</\(tag)>", options: [.regularExpression, .caseInsensitive]) {
                 let inner = text[match].dropFirst(tag.count + 2).dropLast(tag.count + 3)
@@ -222,7 +222,7 @@ public enum ExplainPrompt {
         }
         text = text.replacingOccurrences(of: #"<code>([^<]*)</code>"#, with: "`$1`", options: .regularExpression)
         text = text.replacingOccurrences(of: #"</?(p|br|li|ul|ol|div|pre|h[1-6])\b[^>]*>"#, with: "\n", options: [.regularExpression, .caseInsensitive])
-        // Só as tags de HTML: `Vec<String>` num enunciado de Rust é código, e fica.
+        // Only HTML tags: `Vec<String>` in a Rust statement is code, and stays.
         text = text.replacingOccurrences(of: #"</?(code|em|strong|b|i|a|span|kbd|sup|sub|small|blockquote|table|thead|tbody|tr|td|th)\b[^>]*>"#,
                                          with: "", options: [.regularExpression, .caseInsensitive])
         for (entity, char) in [("&lt;", "<"), ("&gt;", ">"), ("&quot;", "\""), ("&#39;", "'"), ("&nbsp;", " "), ("&amp;", "&")] {
@@ -245,16 +245,16 @@ public enum ExplainPrompt {
     }
 }
 
-/// Se o modelo do Mac pode explicar agora.
+/// Whether the Mac's model can explain now.
 public enum ExplainAvailability: Sendable, Equatable {
     case available
-    /// Este Mac nunca vai ter o modelo (Mac Intel, máquina virtual): o botão nem aparece.
+    /// This Mac is never going to have the model (Intel Mac, virtual machine): the button doesn't even show.
     case ineligible
     case unavailable(ExplainProblem)
 }
 
-/// Por que não veio uma explicação. Guardado como dado, e o texto é escolhido ao desenhar: trocar
-/// o idioma com o cartão aberto troca a mensagem.
+/// Why no explanation came. Kept as data, and the text is chosen when drawing: switching language
+/// with the card open switches the message.
 public enum ExplainProblem: Sendable, Hashable, CaseIterable {
     case appleIntelligenceOff
     case notReady
@@ -297,6 +297,6 @@ public enum ExplainProblem: Sendable, Hashable, CaseIterable {
         }
     }
 
-    /// Ligar o Apple Intelligence é com os Ajustes do Sistema.
+    /// Turning on Apple Intelligence is done in System Settings.
     public var opensSettings: Bool { self == .appleIntelligenceOff }
 }

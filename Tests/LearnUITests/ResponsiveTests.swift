@@ -19,7 +19,7 @@ import Testing
 
     @Test func neverBelowTheLongestWord() {
         #expect(FlexColumns.widths(minimums: [100, 200], naturals: [300, 300], available: 150) == [100, 200])
-        // A primeira caberia inteira na metade dela, mas a segunda precisa de 350 para a maior palavra.
+        // The first would fit whole in its half, but the second needs 350 for its longest word.
         let widths = FlexColumns.widths(minimums: [40, 350], naturals: [180, 800], available: 400)
         #expect(widths[0] >= 40 && widths[1] >= 350)
         #expect(abs(widths.reduce(0, +) - 400) < 0.01)
@@ -49,7 +49,7 @@ import Testing
     @Test func stopsShrinkingWhereTextIsStillReadable() {
         #expect(DiagramFit.zoom(natural: natural, in: CGSize(width: 540, height: 0)) == 0.9)
         #expect(DiagramFit.zoom(natural: natural, in: CGSize(width: 200, height: 0)) == 0.85)
-        // Faltando poucos pontos, o desenho encolhe em vez de rolar.
+        // When short by a few points, the drawing shrinks instead of scrolling.
         #expect(DiagramFit.zoom(natural: CGSize(width: 424, height: 232), in: CGSize(width: 350, height: 0), readable: 10 / 12, upTo: 1) == CGFloat(350) / 424)
     }
 }
@@ -77,7 +77,7 @@ import Testing
         #expect(CodeFit.fontSize(full: 11, textWidth: 500, available: 100) == 10)
     }
 
-    /// Na largura do meio, o texto no corpo escolhido cabe mesmo.
+    /// At the middle width, the text at the chosen size does fit.
     @Test func theShrunkCodeFits() {
         let code = "TCP [50000 → 80, seq, ack, janela, flags | 24 bytes]   segmento"
         func width(_ size: CGFloat) -> CGFloat {
@@ -91,7 +91,7 @@ import Testing
 }
 
 @Suite struct TableCellTests {
-    /// "RECOVER" em serifada é mais larga que na monoespaçada, e quebrava no meio.
+    /// "RECOVER" in serif is wider than in monospaced, and it broke in the middle.
     @Test func theMinimumHoldsTheWordInTheFontOfTheCell() throws {
         for size in [14.96, 22.44] as [CGFloat] {
             let bold = NSFont.systemFont(ofSize: size, weight: .bold)

@@ -6,8 +6,8 @@ import PieceUI
 import SwiftUI
 import WebKit
 
-/// Navegador de bolso: o site de bolso desenhado pelo motor do curso, à esquerda, e pelo WebKit, à
-/// direita, na mesma largura. O painel da direita mostra o que o motor fez por dentro.
+/// Pocket browser: the pocket site drawn by the course's engine, on the left, and by WebKit, on the
+/// right, at the same width. The panel on the right shows what the engine did inside.
 struct PocketView: View {
     @Environment(PocketLab.self) private var lab
     @Environment(\.appLanguage) private var lang
@@ -26,7 +26,8 @@ struct PocketView: View {
             Notices()
             Group {
                 if let page = lab.page {
-                    // Uma vista nova a cada montagem: se a de antes ficou presa numa peça, ela vai embora junto.
+                    // A new view on each build: if the previous one got stuck in a piece, it goes
+                    // away with it.
                     BrowserWebView(lab: lab, html: page.html).id(lab.generation)
                 } else if lab.failure == nil {
                     ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -67,8 +68,8 @@ private struct PiecesPicker: View {
     }
 }
 
-/// Voltar, avançar, recarregar e o endereço. A página faz a navegação com as peças: o campo só
-/// manda o que foi digitado.
+/// Back, forward, reload, and the address. The page navigates with the pieces: the field only sends
+/// what was typed.
 private struct AddressBar: View {
     @Environment(PocketLab.self) private var lab
     @Environment(\.appLanguage) private var lang
@@ -103,7 +104,8 @@ private struct AddressBar: View {
             Button { lab.home() } label: { Image(systemName: "house") }
                 .help(lang.t("The Pocket Web's front page", "A capa da Web de bolso"))
                 .accessibilityLabel(lang.t("Home", "Início"))
-            // Sem diferença nenhuma o botão não tem o que ligar, e apagado ainda parecia ligado.
+            // With no difference at all the button has nothing to turn on, and even dimmed it still
+            // looked on.
             let none = lab.state?.diffs?.isEmpty ?? true
             Toggle(isOn: none ? .constant(false) : $lab.showsDifferences) {
                 Label(lang.t("Show differences", "Mostrar diferenças"), systemImage: "square.dashed")
@@ -117,8 +119,8 @@ private struct AddressBar: View {
     }
 }
 
-/// O que o laboratório precisa dizer antes da página: uma peça do aluno que não carregou, uma que
-/// lançou exceção, a página que falhou.
+/// What the lab needs to say before the page: a learner's piece that didn't load, one that threw an
+/// exception, the page that failed.
 private struct Notices: View {
     @Environment(PocketLab.self) private var lab
     @Environment(\.appLanguage) private var lang
@@ -160,8 +162,8 @@ private struct Notices: View {
     }
 }
 
-/// A página do laboratório num `WKWebView`. Ela fala com o app por
-/// `webkit.messageHandlers.browser`, e o app com ela por `evaluateJavaScript`.
+/// The lab's page in a `WKWebView`. It talks to the app through `webkit.messageHandlers.browser`,
+/// and the app talks to it through `evaluateJavaScript`.
 private struct BrowserWebView: NSViewRepresentable {
     let lab: PocketLab
     let html: String
@@ -198,14 +200,15 @@ private struct BrowserWebView: NSViewRepresentable {
             self.lab = lab
         }
 
-        /// A vista seguinte nasce antes de esta sair e troca o `send`: quem sai não o apaga.
+        /// The next view is born before this one leaves and replaces `send`: the one leaving
+        /// doesn't clear it.
         func attach(_ view: WKWebView) {
             self.view = view
             lab.send = { [weak self] js in self?.view?.evaluateJavaScript(js, completionHandler: nil) }
         }
 
-        /// A página não sai de si mesma: os links do site andam pelas peças, dentro dela. O iframe
-        /// do WebKit carrega o seu `srcdoc`, e mais nada.
+        /// The page doesn't leave itself: the site's links go through the pieces, inside it. The
+        /// WebKit iframe loads its `srcdoc`, and nothing else.
         func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
             action.navigationType == .other ? .allow : .cancel
         }
@@ -215,7 +218,7 @@ private struct BrowserWebView: NSViewRepresentable {
         }
     }
 
-    /// O `WKUserContentController` segura o handler com força; o proxy evita o ciclo com a vista.
+    /// `WKUserContentController` holds the handler strongly; the proxy avoids the cycle with the view.
     private final class MessageProxy: NSObject, WKScriptMessageHandler {
         weak var target: Coordinator?
 

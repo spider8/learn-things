@@ -3,65 +3,65 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// O que o tema do Parsers tem de seu; o comum está no `Theme` do LearnUI.
+/// What the Parsers theme has of its own; the common parts are in LearnUI's `Theme`.
 extension Theme {
-    /// O azul do calc.gram no topo da barra lateral e do ícone do app.
+    /// The calc.gram blue at the top of the sidebar and of the app icon.
     static let brand = CourseID.parsers.color
     static let accent = Color.accentColor
     static let fillHover = selection
-    /// Traço de diagramas: arestas de árvore, grades de tabela, contorno de ficha apagada.
+    /// Diagram stroke: tree edges, table grids, the outline of a dimmed card.
     static let edge = Color.adaptive(dark: 0x445068, light: 0xA3ABBB, darkHC: 0x8590A8, lightHC: 0x5B6478)
-    /// Linhas e setas das figuras do guia.
+    /// Lines and arrows of the guide's figures.
     static let figureLine = Color.adaptive(dark: 0xC3CAD8, light: 0x3C4350, darkHC: 0xFFFFFF, lightHC: 0x000000)
-    /// Fundo opaco dos nós de árvore e das caixas de diagrama, por baixo do tom da categoria.
+    /// Opaque background of tree nodes and diagram boxes, under the category tint.
     static let node = Color.adaptive(dark: 0x141A26, light: 0xFFFFFF)
-    /// Texto sobre um preenchimento na cor de `link`.
+    /// Text over a fill in the `link` color.
     static let onLink = Color.adaptive(dark: 0x0A0E16, light: 0xFFFFFF)
-    /// Painel afundado dentro de um cartão: campo de entrada, bloco de código, subpainel.
+    /// A sunken panel inside a card: input field, code block, subpanel.
     static let inset = Color(nsColor: .well(dark: 0.22, light: 0.04))
-    /// Fundo das linhas marcadas no editor: a do erro e a da chamada escolhida no rastro.
+    /// Background of the marked lines in the editor: the error's and the one of the call chosen in the trace.
     static let failWash = Color(nsColor: .adaptive(dark: NSColor(hex: 0xFF847D, alpha: 0.18), light: NSColor(hex: 0xC4302B, alpha: 0.12)))
     static let linkWash = Color(nsColor: .adaptive(dark: NSColor(hex: 0x7DB2FF, alpha: 0.2), light: NSColor(hex: 0x0058C7, alpha: 0.12)))
 
-    /// Blocos dentro do texto ou de um cartão: código, editor, avisos, subpainéis.
+    /// Blocks inside text or a card: code, editor, notices, subpanels.
     static let insetRadius = innerRadius
 
-    /// Corpo do texto corrido dos capítulos, em serifa.
+    /// The chapters' body text, in serif.
     static let bodySize: CGFloat = 17
-    /// Entrelinha extra e espaço entre parágrafos, em frações do corpo: a 17 pt dão linhas a
-    /// cada 28 pt e parágrafos separados por pouco menos de uma linha.
+    /// Extra line spacing and space between paragraphs, in fractions of the body size: at 17 pt
+    /// they give lines every 28 pt and paragraphs separated by a little less than a line.
     static let leading: CGFloat = 0.42
     static let paragraphGap: CGFloat = 1.1
-    /// O texto dos guias: `<b>` em seminegrito e o marcador da lista na fonte herdada.
+    /// The guides' text style: `<b>` in semibold and the list marker in the inherited font.
     static let richText = RichTextStyle(paragraphGap: paragraphGap, leading: leading, itemGap: leading, bold: .semibold, sizedBullet: false)
-    /// Título das telas de trabalho (exercício, gramática, bancada).
+    /// Title of the work screens (exercise, grammar, bench).
     static let screenTitle = Font.system(size: 22, weight: .bold)
     static func screenTitle(_ scale: CGFloat) -> Font { scaled(22, scale: scale, maxFactor: 1.5, weight: .bold) }
-    /// A margem de cada lado de uma página de leitura: menor quando falta largura para o conteúdo.
+    /// The margin on each side of a reading page: smaller when there isn't enough width for the content.
     static func pageMargin(_ scale: CGFloat, _ pane: Pane) -> CGFloat { scale >= 1.5 || pane.size.width < 640 ? 24 : 44 }
-    /// Saída de código: testes, console, o rastro do Experimentar.
+    /// Code output: tests, console, the Try it trace.
     static func mono(_ scale: CGFloat = 1) -> Font { .system(size: max(12 * scale, minimumSize), design: .monospaced) }
 }
 
 extension TokenPalette {
-    /// Os não terminais das gramáticas, na cor dos tipos.
+    /// The grammars' nonterminals, in the color of types.
     static let nonterminal = type
 }
 
 extension View {
-    /// Bloco afundado dentro de um cartão ou do texto.
+    /// A sunken block inside a card or text.
     func inset(radius: CGFloat = Theme.insetRadius) -> some View {
         background(Theme.inset, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
     }
 
-    /// Aviso tingido (erro, dica, destaque): preenchimento leve na cor, no raio dos blocos.
+    /// A tinted notice (error, hint, highlight): a light fill of the color, with the blocks' radius.
     func tinted(_ color: Color, radius: CGFloat = Theme.insetRadius) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         return background(color.opacity(0.1), in: shape).overlay(shape.strokeBorder(color.opacity(0.35)))
     }
 }
 
-/// A linha pequena acima do título da página, na cor da seção.
+/// The small line above the page title, in the section's color.
 struct Eyebrow: View {
     @Environment(\.textScale) private var scale
     let text: String
@@ -81,7 +81,7 @@ struct Eyebrow: View {
     }
 }
 
-/// Estado vazio no padrão do sistema: símbolo, título, uma frase curta.
+/// Empty state in the system style: symbol, title, a short sentence.
 struct EmptyState: View {
     @Environment(\.textScale) private var scale
     let symbol: String

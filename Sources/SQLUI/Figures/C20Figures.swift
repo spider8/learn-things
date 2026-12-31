@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Capítulo 20: locks.
+/// Chapter 20: locks.
 enum C20Figures: String, FigureGroup {
     case conflicts = "lock-conflicts"
     case rowWait = "row-lock-wait"
@@ -22,8 +22,8 @@ enum C20Figures: String, FigureGroup {
     }
 }
 
-/// Uma migração chega a uma tabela em uso, e a aplicação continua chegando. O aluno troca o comando, quem
-/// já estava lá e o `lock_timeout`, e vê quem para.
+/// A migration arrives at a table in use, and the application keeps arriving. The learner changes
+/// the command, who was already there and `lock_timeout`, and sees who stops.
 private struct LockQueueFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale

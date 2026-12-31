@@ -3,7 +3,8 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Dois jeitos de gravar na mesma linha do tempo, e o que o disco tem se a luz cai no instante escolhido.
+/// Two ways of saving on the same timeline, and what the disk has if the power goes out at the
+/// chosen instant.
 struct SafeSaveFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -28,7 +29,7 @@ struct SafeSaveFigure: View {
         .motionSafeAnimation(.easeOut(duration: 0.18), value: synced)
     }
 
-    // MARK: A linha do tempo
+    // MARK: The timeline
 
     private var timeline: some View {
         let s = scale.figureScale, bar = 30 * s, bolt = 24 * s
@@ -67,7 +68,7 @@ struct SafeSaveFigure: View {
         way == .over ? lang.t("Write over the file", "Escrever por cima") : lang.t("A file beside it, then a rename", "Arquivo ao lado e troca de nome")
     }
 
-    /// As chamadas ao sistema de cada jeito, uma por trecho da linha do tempo. A vazia é espera.
+    /// Each way's system calls, one per stretch of the timeline. An empty one is waiting.
     private func calls(_ way: SaveSketch.Way) -> [(name: String, tint: Color)] {
         switch way {
         case .over: [("open", FigureInk.verb), ("write", FigureInk.added), (synced ? "fsync" : "", synced ? FigureInk.object : .clear), ("", .clear)]
@@ -97,7 +98,7 @@ struct SafeSaveFigure: View {
             .overlay(shape.strokeBorder(name.isEmpty ? Theme.hairline : tint.opacity(0.5)))
     }
 
-    // MARK: O disco ao religar
+    // MARK: The disk after powering back on
 
     private func disk(_ save: SaveSketch) -> some View {
         let verdict = verdict(save)

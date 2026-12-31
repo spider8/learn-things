@@ -1,10 +1,10 @@
 import Foundation
 import os
 
-/// Onde estão o conteúdo dos cursos e o progresso do aluno.
+/// Where the course content and the learner's progress are.
 public enum LearnResources {
-    /// `Contents/Resources` no app montado; a pasta `Resources` do repositório nos testes e no
-    /// `swift run`. Dentro dela, uma pasta por curso.
+    /// `Contents/Resources` in the built app; the repository's `Resources` folder in tests and in
+    /// `swift run`. Inside it, one folder per course.
     public static var root: URL {
         if let bundled = Bundle.main.resourceURL,
            FileManager.default.fileExists(atPath: bundled.appendingPathComponent(CourseID.tcp.rawValue).path) {
@@ -17,18 +17,18 @@ public enum LearnResources {
         root.appendingPathComponent(course.rawValue)
     }
 
-    /// O sucrase, que tira os tipos do TypeScript antes de rodar no JavaScriptCore. TCP e Parsers
-    /// usam o mesmo, em `Resources/shared/js`.
+    /// sucrase, which strips TypeScript types before running in JavaScriptCore. TCP and Parsers use
+    /// the same one, in `Resources/shared/js`.
     public static var sucrase: URL {
         root.appendingPathComponent("shared/js/sucrase.js")
     }
 
-    /// O que a própria linguagem traz (textos, listas, mapas), para o autocomplete.
+    /// What the language itself brings (strings, lists, maps), for autocomplete.
     static func typeScriptBuiltins(_ language: AppLanguage) -> URL {
         root.appendingPathComponent("shared/ts/builtins.\(language.rawValue).d.ts")
     }
 
-    /// O conteúdo de um curso num idioma: `Resources/<curso>/<en|pt>`.
+    /// A course's content in a language: `Resources/<curso>/<en|pt>`.
     public static func content(_ course: CourseID, _ language: AppLanguage) -> URL {
         directory(for: course).appendingPathComponent(language.rawValue)
     }
@@ -37,7 +37,7 @@ public enum LearnResources {
         URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent() // LearnCore
             .deletingLastPathComponent() // Sources
-            .deletingLastPathComponent() // raiz
+            .deletingLastPathComponent() // root
             .appendingPathComponent("Resources")
     }
 
@@ -46,42 +46,42 @@ public enum LearnResources {
         applicationSupport.appendingPathComponent("LearnThings").appendingPathComponent(course.rawValue)
     }
 
-    /// `$TMPDIR/LearnThings/<nome>`: pastas de trabalho dos exercícios e arquivos que só duram
-    /// uma execução. O sistema limpa a pasta temporária sozinho.
+    /// `$TMPDIR/LearnThings/<nome>`: exercise working folders and files that only last one run. The
+    /// system cleans the temporary folder on its own.
     public static func temporary(_ name: String) -> URL {
         FileManager.default.temporaryDirectory.appendingPathComponent("LearnThings").appendingPathComponent(name)
     }
 
-    /// Com `-test`, o progresso vai para um arquivo temporário: a conferência não mexe no do aluno.
+    /// With `-test`, progress goes to a temporary file: the check doesn't touch the learner's.
     public static func testProgressURL(for course: CourseID) -> URL {
         temporary("\(course.rawValue)-progress-\(UUID().uuidString).json")
     }
 
-    /// Nos testes, uma pasta temporária: um que esquecia de pedir a dele gravava no progresso do aluno.
+    /// In tests, a temporary folder: one that forgot to ask for its own wrote into the learner's progress.
     static let applicationSupport = isTesting
         ? temporary("tests-\(ProcessInfo.processInfo.processIdentifier)")
         : FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
 
-    /// Os dois programas em que o `swift test` roda: o do Swift Testing e o do XCTest.
+    /// The two programs `swift test` runs in: Swift Testing's and XCTest's.
     private static let isTesting = ["swiftpm-testing-helper", "xctest"].contains(ProcessInfo.processInfo.processName)
 
-    /// Enquanto um curso não tem progresso aqui, copia o que houver na pasta antiga dele. Copia,
-    /// e não move: a pasta antiga fica como estava. Só arquivos `.json` do topo da pasta: bancos
-    /// e registros (o `pgdata` do SQL) ficam onde estão. Basta um `.json` no destino para não
-    /// copiar mais nada; outras coisas na pasta (o servidor do SQL) não contam.
+    /// While a course has no progress here, copies whatever is in its old folder. It copies, and
+    /// doesn't move: the old folder stays as it was. Only `.json` files at the top of the folder:
+    /// databases and logs (SQL's `pgdata`) stay where they are. One `.json` at the destination is
+    /// enough to copy nothing else; other things in the folder (the SQL server) don't count.
     @discardableResult
     public static func importLegacyProgress(for course: CourseID, from legacyRoot: URL? = nil, to target: URL? = nil) -> [String] {
         let fm = FileManager.default
-        // Sem pasta antiga, nada a importar. Nunca a raiz de Application Support: os .json soltos
-        // de outros programas viriam junto.
+        // No old folder, nothing to import. Never the root of Application Support: other programs'
+        // loose .json files would come along.
         guard let folder = course.legacySupportFolder else { return [] }
         let source = (legacyRoot ?? applicationSupport).appendingPathComponent(folder)
         let destination = target ?? supportDirectory(for: course)
         let present = (try? fm.contentsOfDirectory(atPath: destination.path)) ?? []
-        // Sem a pasta antiga não há o que importar, e isso é o normal.
+        // Without the old folder there is nothing to import, and that is normal.
         guard !present.contains(where: { $0.hasSuffix(".json") }), fm.fileExists(atPath: source.path) else { return [] }
-        // Uma falha aqui não impede o curso de abrir, que começa do zero; fica no registro do
-        // sistema para se saber por que o progresso antigo não veio.
+        // A failure here doesn't stop the course from opening, which starts from zero; it goes to
+        // the system log to tell why the old progress didn't come.
         let files: [String]
         do {
             files = try fm.contentsOfDirectory(atPath: source.path).filter { $0.hasSuffix(".json") }.sorted()

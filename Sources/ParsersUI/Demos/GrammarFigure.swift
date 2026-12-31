@@ -3,8 +3,9 @@ import LearnUI
 import ParsersCore
 import SwiftUI
 
-/// As figuras dos capítulos de lexer, gramáticas e tabelas, pelo id que o guia dá a cada uma. Os dados saem de
-/// `ParsersCore/Grammars`, conferidos em `GrammarTableTests`, `GrammarFigureTests` e `TokenizerFigureTests`.
+/// The figures of the lexer, grammar and table chapters, by the id the guide gives each one. The
+/// data comes from `ParsersCore/Grammars`, checked in `GrammarTableTests`, `GrammarFigureTests` and
+/// `TokenizerFigureTests`.
 enum GrammarFigure: String, CaseIterable {
     case pipeline = "pipeline-data"
     case subsets = "subset-construction"
@@ -28,7 +29,7 @@ enum GrammarFigure: String, CaseIterable {
     case automaton = "lr0-automaton-builder"
     case merge = "lr-lookahead-merge"
 
-    /// A largura em que o desenho cabe folgado na escala 1 (`DemoFit`).
+    /// The width at which the drawing fits comfortably at scale 1 (`DemoFit`).
     var design: CGFloat { self == .danglingElse || self == .subsetGrowth ? 720 : 860 }
 
     func name(for language: AppLanguage) -> String {
@@ -84,7 +85,7 @@ enum GrammarFigure: String, CaseIterable {
     }
 }
 
-/// O que um passo diz.
+/// What a step says.
 struct StepText {
     let html: String
     var kind = StepKind.other
@@ -95,8 +96,8 @@ struct StepText {
     }
 }
 
-/// Um passo a passo do curso: os botões e a mensagem em cima, o desenho embaixo, no centro. Trocar o exemplo pede
-/// um `.id(exemplo)`, que recomeça do primeiro passo.
+/// A course step-by-step: the buttons and message on top, the drawing below, centered. Switching
+/// the example calls for an `.id(exemplo)`, which restarts from the first step.
 struct DemoSteps<Drawing: View>: View {
     @Environment(\.accessibilityReduceMotion) private var still
     @Environment(\.figureStep) private var photographed
@@ -124,7 +125,7 @@ struct DemoSteps<Drawing: View>: View {
     }
 }
 
-/// Um símbolo de gramática solto numa figura: a cor diz se é terminal ou não.
+/// A standalone grammar symbol in a figure: the color says whether it's a terminal or not.
 struct SymbolChip: View {
     @Environment(\.textScale) private var scale
     let text: String
@@ -147,11 +148,11 @@ struct SymbolChip: View {
 }
 
 extension ContextFreeGrammar {
-    /// A categoria de cor de um símbolo desta gramática.
+    /// The color category of a symbol in this grammar.
     func kind(_ symbol: String) -> String { isNonterminal(symbol) ? "nt" : SymbolKind.of(symbol) }
 }
 
-/// A escolha entre exemplos ou modos de uma figura, segmentada quando cabe.
+/// The choice between a figure's examples or modes, segmented when it fits.
 struct FigureChoice<Value: Hashable>: View {
     @Environment(\.textScale) private var scale
     let label: String

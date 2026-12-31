@@ -1,6 +1,6 @@
-/* As peças de referência do navegador de bolso. Cada trecho entre dois marcadores "Checkpoint N" é
-   a solução de um checkpoint, e o app mostra só aquele trecho. Os comentários dentro dos trechos
-   vão em pares en/pt: o app deixa só o do idioma do aluno. */
+/* The pocket browser's reference pieces. Each snippet between two "Checkpoint N" markers is the
+   solution of a checkpoint, and the app shows only that snippet. The comments inside the snippets
+   come in en/pt pairs: the app keeps only the one in the learner's language. */
 
 /* ---------- Checkpoint 1 ---------- */
 

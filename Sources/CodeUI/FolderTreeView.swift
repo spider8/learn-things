@@ -2,8 +2,8 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// A árvore de pastas de um bloco ```` ```pastas ````: as hastes de cada pasta ao que está nela, e as
-/// notas numa coluna ao lado, ou debaixo do nome quando a coluna partiria uma palavra.
+/// The folder tree of a ```` ```pastas ```` block: the rails from each folder to what is in it, and
+/// the notes in a column beside, or under the name when the column would split a word.
 struct FolderTreeView: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.searchHighlight) private var highlight
@@ -11,12 +11,13 @@ struct FolderTreeView: View {
     let size: CGFloat
     @State private var width: CGFloat = 0
 
-    /// Os nomes não quebram: acima de 1,6 vez, uma árvore de três níveis passaria da coluna da menor janela.
+    /// The names don't wrap: above 1.6 times, a three-level tree would go past the column of the
+    /// smallest window.
     private var mono: CGFloat { min(max(size * 0.8, Theme.minimumSize), 22) }
     private var step: CGFloat { mono * 1.9 }
     private var small: CGFloat { max(size * 0.76, Theme.minimumSize) }
 
-    /// A largura em que o nome mais comprido e a palavra mais longa das notas cabem lado a lado.
+    /// The width at which the longest name and the longest word of the notes fit side by side.
     private var needed: CGFloat {
         let code = NSFont.monospacedSystemFont(ofSize: mono, weight: .semibold), prose = NSFont.systemFont(ofSize: small)
         func measure(_ text: some StringProtocol, _ font: NSFont) -> CGFloat { (String(text) as NSString).size(withAttributes: [.font: font]).width }
@@ -72,7 +73,7 @@ struct FolderTreeView: View {
             Image(systemName: entry.isFolder ? "folder.fill" : "doc.text")
                 .font(.system(size: mono))
                 .foregroundStyle(entry.isFolder ? TokenPalette.identifier : Theme.secondary)
-                // Os dois símbolos têm larguras diferentes; a haste chega ao centro deste espaço.
+                // The two symbols have different widths; the rail reaches the center of this space.
                 .frame(width: mono * 1.5)
             Text(AttributedString(entry.name).highlighting(highlight))
                 .font(.system(size: mono, weight: entry.isFolder ? .semibold : .regular, design: .monospaced))
@@ -83,7 +84,7 @@ struct FolderTreeView: View {
         .padding(.vertical, 4)
     }
 
-    /// "main.go, em loja, package main": o VoiceOver não vê o recuo.
+    /// "main.go, em loja, package main": VoiceOver doesn't see the indent.
     private func spoken(_ index: Int) -> String {
         let entry = tree.entries[index]
         let parent = tree.entries[..<index].last { $0.depth < entry.depth }
@@ -93,11 +94,11 @@ struct FolderTreeView: View {
     }
 }
 
-/// Um nível de haste numa linha, debaixo do centro do ícone da pasta.
+/// One rail level on a row, under the center of the folder icon.
 private struct Rail: Shape {
     let elbow: Bool
     let goesOn: Bool
-    /// A altura do ícone na linha, quando a nota desce para debaixo do nome.
+    /// The icon's height on the row, when the note moves below the name.
     var middle: CGFloat?
 
     func path(in rect: CGRect) -> Path {

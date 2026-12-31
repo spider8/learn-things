@@ -3,7 +3,8 @@ import Testing
 @testable import SQLCore
 
 extension DatabaseTests {
-    /// As figuras do capítulo 17: o que cada `WHERE` faz com as partições, e as funções de hash refeitas em Swift.
+    /// The figures of chapter 17: what each `WHERE` does with the partitions, and the hash
+    /// functions redone in Swift.
     @Test func thePartitionsAreTheServers() async throws {
         let c = try Self.grader(fresh: false)
         let found = try await c.exec("SELECT count(*), pg_relation_size(tableoid) / 8192 FROM c17.events GROUP BY tableoid ORDER BY tableoid::regclass::text").rows

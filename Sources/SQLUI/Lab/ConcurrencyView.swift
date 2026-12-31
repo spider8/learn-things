@@ -4,13 +4,14 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// O laboratório de concorrência: duas sessões ao vivo no banco store, lado a lado numa linha do
-/// tempo, com as versões físicas da linha disputada.
+/// The concurrency lab: two live sessions on the store database, side by side on a timeline, with
+/// the contested row's physical versions.
 struct ConcurrencyView: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// O roteiro traz o passo atual à vista até alguém rolar com a mão; o próximo Passo ou Reproduzir volta a seguir.
+    /// The script brings the current step into view until someone scrolls by hand; the next Step or
+    /// Play resumes following.
     @State private var follows = true
 
     var body: some View {
@@ -31,7 +32,8 @@ struct ConcurrencyView: View {
                     }
                     .disabled(!app.db.isReady)
                 }
-                // Embaixo dos editores: em cima, empurrava o COMMIT na hora em que o aluno ia apertá-lo.
+                // Below the editors: above them, it pushed COMMIT away just as the learner was
+                // about to press it.
                 ConcurrencyBanner(lab: lab)
                 LabColumns(leading: 0.66, splitsAt: 1180) {
                     ConcurrencyTimeline(lab: lab) { show(lab, pageScroll) }
@@ -55,7 +57,7 @@ struct ConcurrencyView: View {
             if !lab.playing { follows = true }
             show(lab, pageScroll)
         }
-        // Outro roteiro, outro nível ou o mesmo do começo: a leitura começa pelo título.
+        // Another script, another level or the same one from the start: reading begins at the title.
         .onChange(of: lab.restarts) {
             follows = true
             pageScroll.open(Self.pageID)
@@ -83,7 +85,7 @@ struct ConcurrencyView: View {
 
     private static let pageID = "concorrencia"
 
-    /// No modo livre os editores ficam em cima, e é lá que o aluno está.
+    /// In free mode the editors are at the top, and that's where the learner is.
     private func show(_ lab: ConcurrencyLab, _ pageScroll: PageScroll) {
         guard follows, lab.mode == .scenario, lab.cursor > 0 else { return }
         pageScroll.reveal(ConcurrencyTimeline.markID(lab.cursor - 1))
@@ -105,7 +107,7 @@ struct ConcurrencyView: View {
                 .labelsHidden()
                 .fixedSize()
             }
-            // Os dois seletores lado a lado não cabem na largura mínima da janela.
+            // The two pickers don't fit side by side at the window's minimum width.
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 12) { pickers(lab) }
                 VStack(alignment: .leading, spacing: 8) { pickers(lab) }
@@ -138,7 +140,7 @@ struct ConcurrencyView: View {
     }
 }
 
-/// Passo, Reproduzir e Recomeçar, na barra inferior da tela.
+/// Step, Play and Restart, in the screen's bottom bar.
 struct ConcurrencyControls: View {
     @Environment(\.appLanguage) private var lang
     let lab: ConcurrencyLab
@@ -178,7 +180,7 @@ struct ConcurrencyControls: View {
     }
 }
 
-/// O aviso de quem está bloqueado, como no protótipo, ou de um problema com as conexões.
+/// The notice about who is blocked, as in the prototype, or about a problem with the connections.
 private struct ConcurrencyBanner: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -228,7 +230,7 @@ private struct ConcurrencyBanner: View {
     }
 }
 
-/// "Ver pg_locks": abre os locks das duas sessões num popover, lidos na hora.
+/// "View pg_locks": opens both sessions' locks in a popover, read on the spot.
 struct ConcurrencyLocksButton: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -296,7 +298,7 @@ private struct TrailingIconLabel: LabelStyle {
     }
 }
 
-/// Um editor por sessão no modo livre, com BEGIN/COMMIT/ROLLBACK à mão.
+/// One editor per session in free mode, with BEGIN/COMMIT/ROLLBACK by hand.
 private struct FreeSessionCard: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -350,7 +352,7 @@ private struct FreeSessionCard: View {
     }
 }
 
-/// Em que pé a sessão está.
+/// Where the session stands.
 struct SessionStatePill: View {
     @Environment(\.appLanguage) private var lang
     let lab: ConcurrencyLab
@@ -382,7 +384,7 @@ extension ConcurrencyLab.Side {
 }
 
 extension ConcurrencyLab.Isolation {
-    /// Rótulo legível na interface (o SQL continua usando `rawValue`).
+    /// Readable label in the interface (the SQL keeps using `rawValue`).
     var displayName: String {
         switch self {
         case .readCommitted: "Read committed"
@@ -392,7 +394,7 @@ extension ConcurrencyLab.Isolation {
     }
 }
 
-/// O painel da direita: roteiro, isolamento com o que esperar de cada nível e a explicação.
+/// The right-hand panel: script, isolation with what to expect from each level, and the explanation.
 struct ConcurrencyInspector: View {
     @Environment(CourseModel.self) private var app
     @Environment(Navigator.self) private var nav

@@ -1,18 +1,19 @@
-/// A tabela `events` do capítulo 14, sem o servidor: em que página cada linha caiu e o que ela guarda. As figuras de
-/// índice contam páginas com ela. `EventosTableTests` confere cada linha contra o `ctid` do servidor.
-public struct EventosTable: Sendable {
-    public static let shared = EventosTable()
+/// The `events` table from chapter 14, without the server: which page each row landed on and what
+/// it holds. The index figures count pages with it. `IndexFigureTests` checks each row against the
+/// server's `ctid`.
+public struct EventsTable: Sendable {
+    public static let shared = EventsTable()
 
     public static let rows = 200_000
     public static let users = 20_000
-    /// A primeira linha de cada página.
+    /// The first row of each page.
     public let firsts: [Int]
     private let pages: [Int32]
 
     public var pageCount: Int { firsts.count }
 
     private init() {
-        // O espaço de uma página depois do cabeçalho; cada linha gasta também 4 bytes de ponteiro.
+        // The space of a page after the header; each row also spends 4 bytes on a pointer.
         let space = 8192 - 24
         var firsts = [1], pages = [Int32](repeating: 0, count: Self.rows + 1), used = 0
         for id in 1...Self.rows {
@@ -29,7 +30,7 @@ public struct EventosTable: Sendable {
     }
 
     public func page(_ id: Int) -> Int { Int(pages[id]) }
-    /// A posição da linha na página dela, a partir de 1.
+    /// The position of the row in its page, starting at 1.
     public func position(_ id: Int) -> Int { id - firsts[page(id)] + 1 }
     public func rows(in page: Int) -> ClosedRange<Int> { firsts[page]...(page + 1 < firsts.count ? firsts[page + 1] - 1 : Self.rows) }
 
@@ -46,10 +47,11 @@ public struct EventosTable: Sendable {
 
     public static func user(_ id: Int) -> Int { id * 7919 % users + 1 }
 
-    /// Os minutos desde 1º de janeiro de 2025: um evento a cada dois.
+    /// The minutes since January 1, 2025: one event every two.
     public static func minutes(_ id: Int) -> Int { id * 2 }
 
-    /// Os bytes da linha no arquivo: cabeçalho e dois `int`, os textos, a data alinhada em 8, o valor das compras e o booleano.
+    /// The bytes of the row in the file: header and two `int`, the texts, the date aligned to 8,
+    /// the purchase value, and the boolean.
     private static func size(_ id: Int) -> Int {
         func aligned(_ n: Int) -> Int { (n + 7) / 8 * 8 }
         let text = 32 + 1 + kind(id).rawValue.count + (id % 10 == 0 ? 0 : 3)

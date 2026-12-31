@@ -1,27 +1,28 @@
-/// A mesma tabela de cinco linhas num heap com dois índices (PostgreSQL) e dentro da B+tree da chave (InnoDB).
-/// O lado do PostgreSQL é conferido no servidor; o do InnoDB segue o manual do MySQL 8.4 ("Clustered and Secondary Indexes").
+/// The same five-row table in a heap with two indexes (PostgreSQL) and inside the key's B+tree
+/// (InnoDB). The PostgreSQL side is checked in the server; the InnoDB one follows the MySQL 8.4
+/// manual ("Clustered and Secondary Indexes").
 package struct RowPlacement: Sendable {
     package enum Engine: CaseIterable, Sendable { case heap, clustered }
     package enum Task: CaseIterable, Sendable { case key, email, range, update }
     package enum Place: Hashable, Sendable { case email, key, heap }
 
     package struct Row: Hashable, Sendable { package let id: Int, name: String }
-    /// O endereço no heap: página e posição.
+    /// The address in the heap: page and position.
     package struct Slot: Hashable, Sendable, CustomStringConvertible {
         package let page: Int, item: Int
         package init(page: Int, item: Int) { self.page = page; self.item = item }
         package var description: String { "(\(page),\(item))" }
     }
 
-    /// Uma parada: a estrutura, e o que se lê ou grava nela, na ordem.
+    /// A stop: the structure, and what is read or written in it, in order.
     package struct Hop: Hashable, Sendable {
         package let place: Place, ids: [Int]
-        /// Quem procura desce a árvore; quem segue a leitura na folha não desce de novo.
+        /// A lookup goes down the tree; one that continues reading in the leaf doesn't go down again.
         package var descents = 0
         package var writes = false
     }
 
-    /// Na ordem em que chegaram; cabem três por página.
+    /// In the order they arrived; three fit per page.
     package static let rows = [Row(id: 3, name: "ana"), .init(id: 1, name: "bia"), .init(id: 5, name: "caio"), .init(id: 2, name: "davi"), .init(id: 4, name: "eva")]
     package static let perPage = 3, asked = 1, range = 1...3
 
@@ -29,7 +30,7 @@ package struct RowPlacement: Sendable {
         let i = rows.firstIndex { $0.id == id }!
         return Slot(page: i / perPage, item: i % perPage + 1)
     }
-    /// Para onde a linha pedida vai quando muda: a página dela está cheia.
+    /// Where the requested row goes when it changes: its page is full.
     package static let moved = Slot(page: 1, item: 3)
 
     package let engine: Engine, task: Task
@@ -52,7 +53,7 @@ package struct RowPlacement: Sendable {
     }
 
     package func descents(through step: Int) -> Int { hops.prefix(step + 1).reduce(0) { $0 + $1.descents } }
-    /// Idas ao heap, contando cada volta à mesma página.
+    /// Trips to the heap, counting each return to the same page.
     package func visits(through step: Int) -> Int { hops.prefix(step + 1).count { $0.place == .heap } }
     package func newEntries(through step: Int) -> Int { engine == .clustered ? 0 : hops.prefix(step + 1).count { $0.writes && $0.place != .heap } }
     package func moved(at step: Int) -> Bool { engine == .heap && task == .update && step >= 0 }

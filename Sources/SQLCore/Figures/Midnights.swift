@@ -1,15 +1,16 @@
 import Foundation
 
-/// Dois instantes, um fuso, e as quatro respostas para "quantos dias entre eles". As do PostgreSQL são conferidas no
-/// servidor; `DATEDIFF` e `TIMESTAMPDIFF` seguem a documentação do SQL Server e do MySQL.
+/// Two instants, a time zone, and the four answers to "how many days between them". PostgreSQL's
+/// are checked in the server; `DATEDIFF` and `TIMESTAMPDIFF` follow the SQL Server and MySQL
+/// documentation.
 package struct Midnights: Sendable {
     package enum Zone: String, CaseIterable, Sendable {
         case saoPaulo = "America/Sao_Paulo", utc = "UTC", tokyo = "Asia/Tokyo"
-        /// Minutos à frente do UTC. Nenhum dos três muda de hora em novembro de 2025.
+        /// Minutes ahead of UTC. None of the three changes its clocks in November 2025.
         package var offset: Int { switch self { case .saoPaulo: -180; case .utc: 0; case .tokyo: 540 } }
     }
 
-    /// Minutos desde 2025-11-08 00:00 UTC. O pedido 215 foi feito às 21:55 de Brasília.
+    /// Minutes since 2025-11-08 00:00 UTC. Order 215 was placed at 21:55 Brasília time.
     package static let order = 24 * 60 + 55
     package static let span = 130
 
@@ -22,12 +23,12 @@ package struct Midnights: Sendable {
 
     private static func day(_ minute: Int) -> Int { Int((Double(minute) / 1440).rounded(.down)) }
     package var end: Int { start + minutes }
-    /// As meias-noites do fuso, em minutos da mesma régua.
+    /// The midnights of the time zone, in minutes on the same scale.
     package func midnights(in window: Range<Int>) -> [Int] { window.filter { ($0 + zone.offset) % 1440 == 0 } }
     package var crossed: Int { Self.day(end + zone.offset) - Self.day(start + zone.offset) }
     package var whole: Int { minutes / 1440 }
 
-    /// A hora de parede: dia de novembro, hora e minuto.
+    /// The wall-clock time: day of November, hour, and minute.
     package func wall(_ minute: Int) -> (day: Int, clock: String) {
         let local = minute + zone.offset, day = Self.day(local), rest = local - day * 1440
         return (8 + day, String(format: "%02d:%02d", rest / 60, rest % 60))

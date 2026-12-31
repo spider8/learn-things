@@ -5,7 +5,7 @@ import PieceCore
 import PieceUI
 import SwiftUI
 
-/// Visão geral: as peças em camadas, quais já são suas, e por onde seguir.
+/// Overview: the pieces in layers, which ones are already yours, and where to go next.
 struct OverviewView: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -120,9 +120,10 @@ struct OverviewView: View {
     }
 }
 
-/// As peças em camadas, como uma depende da outra: o que fica mais perto do SQLite (tipos, esquema e
-/// -shm) em cima da consulta, a consulta em cima da árvore, a árvore em cima do arquivo, e o log
-/// entre o pager e o disco.
+/// The pieces in layers, showing how one depends on another: what is closest to SQLite (types,
+/// schema and
+/// -shm) on top of the query, the query on top of the tree, the tree on top of the file, and the
+///  log between the pager and the disk.
 private struct LayerMap: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -163,7 +164,7 @@ private struct LayerMap: View {
     }
 }
 
-/// O inspector da Visão geral: a peça escolhida no mapa.
+/// The Overview's inspector: the piece chosen on the map.
 struct OverviewInspector: View {
     @Environment(CourseModel.self) private var app
 
@@ -172,7 +173,7 @@ struct OverviewInspector: View {
         PieceInspector(app, piece: piece, lab: piece.map(lab))
     }
 
-    /// O laboratório em que a peça aparece: o log na queda de energia, o -shm nos dois processos.
+    /// The lab where the piece shows up: the log in the power failure, the -shm in the two processes.
     private func lab(_ piece: Checkpoint) -> PieceAction {
         let (title, symbol, route): (String, String, Route) = if piece.part == DatabasePart.crash.rawValue {
             (app.t("Open Power Failure", "Abrir a Queda de energia"), "bolt.slash", .crash)

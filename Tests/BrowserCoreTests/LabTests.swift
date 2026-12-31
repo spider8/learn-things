@@ -7,9 +7,9 @@ import Testing
 @testable import BrowserUI
 @testable import PieceUI
 
-/// O Navegador de bolso: a página monta com a referência e com as peças do aluno, o site de bolso
-/// tem as mesmas páginas nos dois idiomas, todo link dele leva a uma página que existe, e o
-/// estado que a página manda chega ao painel.
+/// The pocket browser: the page builds with the reference and with the learner's pieces, the pocket
+/// site has the same pages in both languages, every link in it leads to a page that exists, and the
+/// state the page sends reaches the panel.
 
 @Test(arguments: AppLanguage.allCases)
 func pocketPageBuildsWithTheReference(language: AppLanguage) async throws {
@@ -20,7 +20,7 @@ func pocketPageBuildsWithTheReference(language: AppLanguage) async throws {
     #expect(page.html.contains("var __pieces = __reference;"))
     #expect(page.html.contains("__page.start("))
     #expect(!page.html.contains("/*SCRIPT*/") && !page.html.contains("/*STYLE*/"))
-    // Nenhum </script> do site ou das peças fecha o script da página antes da hora.
+    // No </script> from the site or the pieces closes the page's script too early.
     #expect(page.html.components(separatedBy: "</script>").count == 2)
 }
 
@@ -45,8 +45,8 @@ func pocketPageBuildsWithTheReference(language: AppLanguage) async throws {
     #expect(en.keys.contains("index.html") && en.keys.contains("not-found.html") && en.keys.contains("offline.html"))
 }
 
-/// Cada link de cada página, lido pelo tokenizador e resolvido pelo parseURL de referência, cai
-/// numa página do site, no mesmo idioma.
+/// Every link on every page, read by the tokenizer and resolved by the reference parseURL, lands on
+/// a page of the site, in the same language.
 @Test(arguments: AppLanguage.allCases)
 func everySiteLinkLeadsToAPage(language: AppLanguage) async throws {
     let site = try BrowserSources.site(from: resources, language: language)
@@ -104,12 +104,12 @@ func everySiteLinkLeadsToAPage(language: AppLanguage) async throws {
     #expect(state.selected?.computed.first == ["display", "block"])
 }
 
-/// As árvores que o painel desenha, lidas como ele as lê: a página de verdade percorre o que o motor
-/// montou, e o resultado passa pelo mesmo decodificador.
+/// The trees the panel draws, read the way it reads them: the real page walks what the engine
+/// built, and the result goes through the same decoder.
 private struct Trees: Decodable {
     let dom: [PageState.DOMRow]
     let boxes: [PageState.BoxRow]
-    /// As linhas do último `b` da página nas duas árvores.
+    /// The rows of the page's last `b` in both trees.
     let domRow: Int?
     let boxRow: Int?
 }
@@ -118,7 +118,7 @@ private func trees(_ html: String, spoil: String = "") async throws -> Trees {
     let page = String(decoding: try JSONEncoder().encode(html), as: UTF8.self)
     let output = await engine.pieces.perform { () -> String? in
         guard let ctx = JSContext(virtualMachine: JSVirtualMachine()) else { return nil }
-        // A página procura os elementos dela ao carregar; aqui nenhum é usado.
+        // The page looks up its elements on load; none of them is used here.
         ctx.evaluateScript("var nothing = new Proxy(function () {}, { get: () => nothing, apply: () => nothing, set: () => true }), document = nothing, window = nothing;")
         for (name, source) in [("fonts", sources.fonts), ("kernel", sources.kernel), ("pieces", sources.pieces), ("reference", sources.reference)] {
             guard let js = try? engine.pieces.compiled(PieceScript(name: name, source: source)) else { return nil }
@@ -144,21 +144,21 @@ private func trees(_ html: String, spoil: String = "") async throws -> Trees {
     return try JSONDecoder().decode(Trees.self, from: Data(json.utf8))
 }
 
-/// O elemento escolhido na página tem a linha dele nas duas árvores, contando textos e comentários.
+/// The element chosen on the page has its row in both trees, counting text and comment nodes.
 @Test func theChosenElementHasItsRowInBothTrees() async throws {
     let trees = try await BrowserCoreTests.trees("<p><b>um</b> <!--c--><b id=x>dois</b> três</p>")
     let dom = try #require(trees.domRow), box = try #require(trees.boxRow)
     #expect(trees.dom[dom].text == "b" && trees.dom[dom].attrs.first?.name == "id")
     #expect(trees.boxes[box].label == "b#x")
-    // O clique numa linha escolhe o elemento dela; num texto, o que o contém.
+    // A click on a row chooses its element; on a text row, the one that contains it.
     #expect(trees.dom[dom].path == "1.0.1" && trees.boxes[box].path == "1.0.1")
     #expect(trees.dom[0].path == "" && trees.dom[dom + 1].path == "1.0.1" && trees.boxes[box + 1].path == "1.0.1")
-    // Um elemento sem caixa aparece só na árvore do DOM.
+    // An element with no box appears only in the DOM tree.
     let hidden = try await BrowserCoreTests.trees("<p>a<b style=\"display: none\">x</b></p>")
     #expect(hidden.domRow != nil && hidden.boxRow == nil)
 }
 
-/// O fim da última parte só diz que o site é das peças do aluno quando as doze são dele.
+/// The end of the last part only says the site is made of the learner's pieces when all twelve are theirs.
 @MainActor
 @Test func theLastPartCountsWhatIsStillTheReference() throws {
     let suite = NSTemporaryDirectory() + "BrowserLab-\(UUID().uuidString)"
@@ -191,7 +191,8 @@ private func trees(_ html: String, spoil: String = "") async throws -> Trees {
     #expect(boxes.allSatisfy { ($0.frame != nil) == ["block", "anonymous"].contains($0.kind) })
 }
 
-/// Uma peça do aluno pode deixar um NaN ou um campo sem valor: a árvore ainda chega, com o defeito à vista.
+/// A learner's piece may leave a NaN or a field with no value: the tree still arrives, with the
+/// defect in plain view.
 @Test func aBrokenPieceStillShowsItsTrees() async throws {
     let trees = try await BrowserCoreTests.trees("<p id=a>x</p>", spoil: """
         root.x = NaN; root.height = undefined;
@@ -204,12 +205,12 @@ private func trees(_ html: String, spoil: String = "") async throws -> Trees {
     #expect(dom[4].text == "\"undefined\"")
 }
 
-/// As hastes: em cada nível, se a linha segue para baixo até um irmão que ainda vem.
+/// The rails: at each level, whether the line continues down to a sibling still to come.
 @Test func railsJoinSiblings() {
-    // html > (head, body > (p > texto, p))
+    // html > (head, body > (p > text, p))
     #expect(TreeRail.rails([0, 1, 1, 2, 3, 2]).map(\.goesOn) == [[], [true], [false], [false, true], [false, true, false], [false, false]])
     #expect(TreeRail.rails([]).isEmpty)
-    // O teto não perde linhas: os níveis além dele ficam no último recuo.
+    // The cap loses no rows: levels beyond it stay at the last indent.
     #expect(TreeRail.rails(Array(0..<500)).map(\.goesOn.count).max() == TreeRail.deepest)
 }
 
@@ -225,8 +226,8 @@ private func trees(_ html: String, spoil: String = "") async throws -> Trees {
     #expect(state.diffs?.first?.webkitValue == "center")
 }
 
-/// A lista do painel fala o idioma do app, mas o texto do juiz é só em inglês: um começo que a
-/// tela não conhece sairia cru.
+/// The panel's list speaks the app's language, but the judge's text is English only: an opening the
+/// screen doesn't recognize would come out raw.
 @Test func differencesSpeakTheAppLanguage() {
     func diff(_ subject: String) -> PageState.Difference {
         .init(text: "", subject: subject, mineValue: "true", webkitValue: "null")
@@ -259,8 +260,9 @@ private func trees(_ html: String, spoil: String = "") async throws -> Trees {
     #expect(!note(0, 0).contains("inglês"))
 }
 
-/// `-test mistake` tira uma linha da solução da cascata. Se a linha mudar, o laboratório abriria
-/// sem diferença nenhuma, e a captura que mostra a sobreposição sairia igual à das soluções.
+/// `-test mistake` removes one line from the cascade solution. If that line changes, the lab would
+/// open with no differences at all, and the screenshot that shows the overlay would look the same
+/// as the one with the solutions.
 @Test(arguments: AppLanguage.allCases)
 func launchMistakeBreaksTheCascade(language: AppLanguage) throws {
     let mistake = CourseModel.launchMistake
@@ -270,7 +272,7 @@ func launchMistakeBreaksTheCascade(language: AppLanguage) throws {
     #expect(site[String(mistake.address.split(separator: "/").last!)] != nil)
 }
 
-/// O rodapé dos capítulos cita a primeira peça no meio da frase: a sigla continua em maiúsculas.
+/// The chapter footer cites the first piece mid-sentence: the acronym stays uppercase.
 @MainActor
 @Test func theEndOfTheChaptersKeepsAcronyms() throws {
     let suite = NSTemporaryDirectory() + "BrowserLab-\(UUID().uuidString)"

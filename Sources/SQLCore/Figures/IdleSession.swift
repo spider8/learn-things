@@ -1,4 +1,4 @@
-/// O que uma sessão parada segura depois de cada comando. Conferido em `pg_stat_activity` e `pg_locks`.
+/// What an idle session holds after each statement. Checked in `pg_stat_activity` and `pg_locks`.
 public struct IdleSession: Equatable, Sendable {
     public enum Command: String, CaseIterable, Sendable {
         case begin = "BEGIN", select = "SELECT", update = "UPDATE", fail = "SELECT 1 / 0"
@@ -10,7 +10,7 @@ public struct IdleSession: Equatable, Sendable {
     public enum State: Character, Sendable {
         case idle = "I", inTransaction = "T", aborted = "E"
 
-        /// Como aparece em `pg_stat_activity`.
+        /// How it appears in `pg_stat_activity`.
         public var name: String {
             switch self {
             case .idle: "idle"
@@ -20,7 +20,7 @@ public struct IdleSession: Equatable, Sendable {
         }
     }
 
-    /// O que voltou do último comando.
+    /// What came back from the last statement.
     public enum Answer: Equatable, Sendable {
         case none, begun, alone(Command), ran(Command), failed(whole: Bool), refused, saved, restored, ended, undone
     }
@@ -32,20 +32,20 @@ public struct IdleSession: Equatable, Sendable {
     public let level: Level
     public private(set) var log: [Command] = []
     public private(set) var answer = Answer.none
-    /// O primeiro é a transação; cada `SAVEPOINT` põe mais um.
+    /// The first one is the transaction; each `SAVEPOINT` adds one more.
     private var frames: [Frame] = []
     private var aborted = false, hasXid = false
-    /// O snapshot que fica entre os comandos; em `READ COMMITTED`, nunca fica.
+    /// The snapshot that stays between statements; in `READ COMMITTED`, it never does.
     public private(set) var snapshot = false
 
     public init(level: Level = .readCommitted) { self.level = level }
 
     public var state: State { frames.isEmpty ? .idle : aborted ? .aborted : .inTransaction }
 
-    /// Os modos em `products`, do mais fraco ao mais forte.
+    /// The modes on `products`, from the weakest to the strongest.
     public var locks: [String] { frames.reduce(into: Set<String>()) { $0.formUnion($1.locks) }.sorted() }
 
-    /// Um da transação e um de cada subtransação que escreveu.
+    /// One for the transaction and one for each subtransaction that wrote.
     public var xids: Int { hasXid ? 1 + frames.dropFirst().count { $0.wrote } : 0 }
 
     public var holdsHorizon: Bool { hasXid || snapshot }
@@ -97,7 +97,8 @@ public struct IdleSession: Equatable, Sendable {
         case .fail:
             aborted = true
             frames[top] = Frame()
-            // Sem savepoint, o que falhou foi a transação inteira: ela solta tudo antes mesmo do `ROLLBACK`.
+            // With no savepoint, what failed was the whole transaction: it releases everything even
+            // before the `ROLLBACK`.
             if top == 0 { finish() }
             return .failed(whole: top == 0)
         default:

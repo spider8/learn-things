@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Capítulo 14: em que ordem as páginas da tabela são visitadas, e as faixas que um BRIN descarta.
+/// Chapter 14: in what order the table pages are visited, and the ranges a BRIN discards.
 enum C14BitmapFigures: String, FigureGroup {
     case bitmapScan = "bitmap-scan"
     case brinRanges = "brin-ranges"
@@ -16,7 +16,7 @@ enum C14BitmapFigures: String, FigureGroup {
     }
 }
 
-// MARK: As visitas à tabela
+// MARK: The visits to the table
 
 private enum HeapPath: String, CaseIterable {
     case index, bitmap, small, and, seq
@@ -101,10 +101,10 @@ private struct HeapStage: View {
     let step: Int
 
     private nonisolated static let columns = 61
-    private static let pages = EventosTable.shared.pageCount
+    private static let pages = EventsTable.shared.pageCount
     private static let first = [HeapVisits.pages(ofUser: 1), HeapVisits.pages(ofUser: 2)]
 
-    /// A página mostrada de perto: a primeira visita do Index Scan, ou a primeira que sobra no `BitmapAnd`.
+    /// The page shown up close: the Index Scan's first visit, or the first one left in `BitmapAnd`.
     private var close: Int { path == .and ? HeapVisits.both.firstIndex { $0 > 0 }! : Self.first[0][0] }
 
     var body: some View {
@@ -125,7 +125,7 @@ private struct HeapStage: View {
         }
     }
 
-    /// Até que página a leitura em ordem já foi.
+    /// How far the in-order read has gone, by page.
     private var swept: Int {
         switch path {
         case .index: 0
@@ -154,9 +154,9 @@ private struct HeapStage: View {
     private var thrown: Int {
         switch path {
         case .small:
-            // O total é o medido; no meio do caminho, a parte das páginas já lidas.
-            step == 3 ? HeapVisits.recheck : HeapVisits.vague.filter { $0 < swept }.reduce(0) { $0 + EventosTable.shared.rows(in: $1).count - HeapVisits.marked[$1] }
-        case .seq: swept == 0 ? 0 : EventosTable.shared.rows(in: swept - 1).upperBound - kept
+            // The total is the measured one; midway, the share of the pages already read.
+            step == 3 ? HeapVisits.recheck : HeapVisits.vague.filter { $0 < swept }.reduce(0) { $0 + EventsTable.shared.rows(in: $1).count - HeapVisits.marked[$1] }
+        case .seq: swept == 0 ? 0 : EventsTable.shared.rows(in: swept - 1).upperBound - kept
         default: 0
         }
     }
@@ -168,7 +168,7 @@ private struct HeapStage: View {
             for page in 0..<Self.pages {
                 let (tint, marked) = paint(page)
                 context.fill(Path(roundedRect: box(page), cornerRadius: 1), with: .color(tint))
-                // Marcada no bitmap e ainda não lida: só o contorno.
+                // Marked in the bitmap and not yet read: only the outline.
                 if marked { context.stroke(Path(box(page).insetBy(dx: 0.5, dy: 0.5)), with: .color(AccessInk.bitmapScan), lineWidth: 1) }
             }
             guard path == .index, step == 1 || step == 2 else { return }
@@ -206,17 +206,17 @@ private struct HeapStage: View {
         }
     }
 
-    /// Uma página de perto, com o que se sabe das linhas dela.
+    /// A page up close, with what is known about its rows.
     private var sheet: some View {
-        let ids = EventosTable.shared.rows(in: close)
+        let ids = EventsTable.shared.rows(in: close)
         func positions(_ fits: (Int) -> Bool) -> Set<Int> { Set(ids.filter(fits).map { $0 - ids.lowerBound + 1 }) }
         let vague = path == .small && step > 0
         let lit: Set<Int> = switch path {
-        case .index: step == 0 ? [] : step == 3 ? positions { HeapVisits.users.contains(EventosTable.user($0)) } : positions { EventosTable.user($0) == 1 }
-        case .bitmap: step == 0 ? [] : positions { HeapVisits.users.contains(EventosTable.user($0)) }
-        case .small: step < 2 ? [] : positions { HeapVisits.users.contains(EventosTable.user($0)) }
-        case .and: [[], positions { EventosTable.kind($0) == .erro }, positions { EventosTable.user($0) < 2000 }, positions { EventosTable.kind($0) == .erro && EventosTable.user($0) < 2000 }][step]
-        case .seq: step == 0 ? [] : positions { HeapVisits.users.contains(EventosTable.user($0)) }
+        case .index: step == 0 ? [] : step == 3 ? positions { HeapVisits.users.contains(EventsTable.user($0)) } : positions { EventsTable.user($0) == 1 }
+        case .bitmap: step == 0 ? [] : positions { HeapVisits.users.contains(EventsTable.user($0)) }
+        case .small: step < 2 ? [] : positions { HeapVisits.users.contains(EventsTable.user($0)) }
+        case .and: [[], positions { EventsTable.kind($0) == .erro }, positions { EventsTable.user($0) < 2000 }, positions { EventsTable.kind($0) == .erro && EventsTable.user($0) < 2000 }][step]
+        case .seq: step == 0 ? [] : positions { HeapVisits.users.contains(EventsTable.user($0)) }
         }
         let caption = switch path {
         case .index: [lang.t("not visited yet", "ainda não visitada"), lang.t("one row, and it leaves", "uma linha, e vai embora"), lang.t("one row, and it leaves", "uma linha, e vai embora"), lang.t("20 visits, one per row", "20 visitas, uma por linha")][step]
@@ -237,14 +237,15 @@ private struct HeapStage: View {
     }
 }
 
-// MARK: As faixas do BRIN
+// MARK: The BRIN ranges
 
 private struct BrinFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     @Environment(\.figureStep) private var photographed
     @State private var column = BrinSummary.Column.created
-    /// O primeiro dia da semana pedida, a partir de 1º de janeiro, e o primeiro dos 500 usuários pedidos.
+    /// The first day of the requested week, counting from January 1, and the first of the 500
+    /// requested users.
     @State private var day = 59.0
     @State private var user = 4000.0
 
@@ -254,8 +255,8 @@ private struct BrinFigure: View {
     private var firstDay: Int { Int((photographed.map { [59, 90, 200][$0 % 3] } ?? day).rounded()) }
     private var firstUser: Int { Int((user / 500).rounded()) * 500 + 1 }
     private var asked: Range<Int> { column == .created ? firstDay * Self.minutesPerDay..<(firstDay + 7) * Self.minutesPerDay : firstUser..<firstUser + 500 }
-    /// Os valores que cabem na largura do desenho.
-    private var domain: ClosedRange<Double> { column == .created ? 0...Double(EventosTable.rows * 2) : 0...Double(EventosTable.users) }
+    /// The values that fit in the drawing's width.
+    private var domain: ClosedRange<Double> { column == .created ? 0...Double(EventsTable.rows * 2) : 0...Double(EventsTable.users) }
 
     var body: some View {
         let summary = Self.summaries[column]!, reading = summary.reading(asked)
@@ -289,7 +290,8 @@ private struct BrinFigure: View {
                      "Toda faixa vai dos primeiros usuários aos últimos. O resumo é verdadeiro e não diz nada: nenhuma faixa pode ser descartada, e o planner ignora este índice.")
     }
 
-    /// Uma linha por faixa do arquivo, de cima para baixo; na horizontal, do menor ao maior valor que ela tem.
+    /// One line per range of the file, from top to bottom; horizontally, from the smallest to the
+    /// largest value it holds.
     private func ranges(_ summary: BrinSummary, _ reading: BrinSummary.Reading) -> some View {
         let read = reading.blocks.count == summary.blocks.count ? AccessInk.wasted : AccessInk.kept
         let s = scale.figureScale, row = 17 * s, font = Theme.scaled(10.5, scale: scale, maxFactor: 1.4)
@@ -324,7 +326,7 @@ private struct BrinFigure: View {
                 Spacer()
                 Text(lang.t("what the query asks for", "o que a consulta pede")).foregroundStyle(AccessInk.now)
                 Spacer()
-                Text(column == .created ? lang.shortDay(277) : lang.number(EventosTable.users))
+                Text(column == .created ? lang.shortDay(277) : lang.number(EventsTable.users))
             }
             .font(font).foregroundStyle(Theme.secondary)
             .padding(.leading, 66 * s)

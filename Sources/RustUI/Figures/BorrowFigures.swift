@@ -3,7 +3,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// As figuras de "Referências e empréstimos".
+/// The figures of "References and borrowing".
 enum BorrowFigures: String, FigureGroup {
     case push = "push-moves-the-buffer"
     case lives = "borrow-lifelines"
@@ -16,10 +16,10 @@ enum BorrowFigures: String, FigureGroup {
     }
 }
 
-// MARK: - O push que muda o bloco de lugar
+// MARK: - The push that moves the block
 
-/// O programa do E0502 e o que aconteceria se ele compilasse. O teste confere o erro no rustc e, numa cópia
-/// sem a referência, as capacidades e se o bloco mudou.
+/// The E0502 program and what would happen if it compiled. The test checks the error in rustc and,
+/// in a copy without the reference, the capacities and whether the block moved.
 nonisolated enum PushSteps {
     static func program(roomy: Bool) -> String {
         return (roomy ? "let mut grades = Vec::with_capacity(4);\ngrades.extend([7, 9, 4]);\n" : "let mut grades = vec![7, 9, 4];\n") + """
@@ -85,9 +85,9 @@ private struct PushFigure: View {
     }
 }
 
-// MARK: - A vida de um empréstimo
+// MARK: - The life of a borrow
 
-/// Quatro programas quase iguais e a vida de cada referência. O teste compila os quatro.
+/// Four almost identical programs and the lifetime of each reference. The test compiles all four.
 nonisolated enum BorrowLife: CaseIterable {
     case after, before, both, loop
 
@@ -102,7 +102,7 @@ nonisolated enum BorrowLife: CaseIterable {
         }
     }
 
-    /// A linha do `push`, onde o empréstimo exclusivo nasce e acaba.
+    /// The line of the `push`, where the exclusive borrow begins and ends.
     var push: Int {
         switch self {
         case .after: 3
@@ -110,7 +110,7 @@ nonisolated enum BorrowLife: CaseIterable {
         }
     }
 
-    /// Da criação ao último uso.
+    /// From creation to last use.
     var borrow: ClosedRange<Int> {
         switch self {
         case .after: 2...4

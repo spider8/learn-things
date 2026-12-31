@@ -1,7 +1,7 @@
 import Testing
 @testable import CodeCore
 
-/// Um bloco sem fechar é percebido depois do fim do código do aluno, numa linha que ele não tem.
+/// An unclosed block is noticed past the end of the learner's code, on a line they don't have.
 struct LinesTheStudentHas {
     @Test func rustErrorInTheAddedTestLine() {
         let code = "fn main( {\n    let x =\n}\n"
@@ -31,7 +31,7 @@ struct LinesTheStudentHas {
             """)
     }
 
-    /// O erro está numa linha do aluno, mas o desenho segue até a que o app acrescentou.
+    /// The error is on one of the learner's lines, but the underline runs on to the line the app added.
     @Test func aCommentThatNeverEnds() {
         let rendered = """
             error[E0758]: unterminated block comment

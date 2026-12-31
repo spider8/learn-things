@@ -1,7 +1,7 @@
 import Foundation
 
-/// A moldura de uma função de janela, calculada como o manual a define: as linhas já em ordem, a
-/// unidade do deslocamento, os dois limites e o que o `EXCLUDE` tira depois.
+/// The frame of a window function, computed as the manual defines it: the rows already in order,
+/// the unit of the offset, the two bounds, and what `EXCLUDE` removes afterwards.
 package struct FrameSketch: Equatable, Sendable {
     package enum Unit: String, CaseIterable, Sendable { case rows = "ROWS", range = "RANGE", groups = "GROUPS" }
 
@@ -15,7 +15,7 @@ package struct FrameSketch: Equatable, Sendable {
 
     package enum Function: String, CaseIterable, Sendable { case sum, avg, firstValue = "first_value", lastValue = "last_value" }
 
-    /// O valor do `ORDER BY` de cada linha, crescente, e o que a função soma. Inteiros: dias e centavos.
+    /// The `ORDER BY` value of each row, ascending, and what the function adds up. Integers: days and cents.
     package let keys: [Int]
     package let values: [Int]
     package var unit: Unit
@@ -32,7 +32,7 @@ package struct FrameSketch: Equatable, Sendable {
         self.exclude = exclude
     }
 
-    /// O grupo de empate de cada linha, a partir de 0.
+    /// The peer group of each row, starting at 0.
     package var groups: [Int] {
         var group = -1
         return keys.indices.map { i in
@@ -41,7 +41,7 @@ package struct FrameSketch: Equatable, Sendable {
         }
     }
 
-    /// Os dois limites da moldura na régua da unidade: posição da linha, valor ou grupo. Nulo é sem limite.
+    /// The two bounds of the frame on the unit's scale: row position, value, or group. Nil is unbounded.
     package func limits(of row: Int) -> (from: Int?, to: Int?) {
         let here = position(row)
         func place(_ bound: Bound) -> Int? {
@@ -55,7 +55,7 @@ package struct FrameSketch: Equatable, Sendable {
         return (place(start), place(end))
     }
 
-    /// Onde a linha está na régua da unidade.
+    /// Where the row is on the unit's scale.
     package func position(_ row: Int) -> Int {
         switch unit {
         case .rows: row
@@ -64,13 +64,13 @@ package struct FrameSketch: Equatable, Sendable {
         }
     }
 
-    /// As linhas dentro dos limites, antes do `EXCLUDE`.
+    /// The rows within the bounds, before `EXCLUDE`.
     package func bounded(_ row: Int) -> [Int] {
         let (from, to) = limits(of: row)
         return keys.indices.filter { position($0) >= from ?? .min && position($0) <= to ?? .max }
     }
 
-    /// As linhas que a função enxerga.
+    /// The rows the function sees.
     package func frame(of row: Int) -> [Int] {
         bounded(row).filter { other in
             switch exclude {
@@ -82,7 +82,7 @@ package struct FrameSketch: Equatable, Sendable {
         }
     }
 
-    /// O resultado para a linha; nulo é `NULL`, de uma moldura vazia.
+    /// The result for the row; nil is `NULL`, from an empty frame.
     package func result(_ function: Function, of row: Int) -> Double? {
         let seen = frame(of: row).map { Double(values[$0]) }
         return switch function {
@@ -93,7 +93,7 @@ package struct FrameSketch: Equatable, Sendable {
         }
     }
 
-    /// A moldura em SQL. - offset: como escrever um deslocamento (`1`, `interval '6 days'`).
+    /// The frame in SQL. - offset: how to write an offset (`1`, `interval '6 days'`).
     package func clause(offset: (Int) -> String = { "\($0)" }) -> String {
         func text(_ bound: Bound) -> String {
             switch bound {
@@ -107,12 +107,12 @@ package struct FrameSketch: Equatable, Sendable {
         return "\(unit.rawValue) BETWEEN \(text(start)) AND \(text(end))" + (exclude == .noOthers ? "" : " EXCLUDE \(exclude.rawValue)")
     }
 
-    // MARK: Os dois exemplos do capítulo 8
+    // MARK: The two examples of chapter 8
 
-    /// `x` do exemplo c08-x13.
+    /// `x` of example c08-x13.
     package static let ties = [1, 2, 2, 3, 5]
 
-    /// As vendas de 4 a 19 de janeiro em `c08.daily_sales`: o dia do mês e a receita em centavos.
+    /// The sales from January 4 to 19 in `c08.daily_sales`: the day of the month and the revenue in cents.
     package static let sales: [(day: Int, cents: Int)] = [
         (4, 359_174), (5, 18_706), (7, 637_054), (10, 52_876), (12, 118_128), (13, 14_900), (17, 84_506), (18, 905_808), (19, 365_208),
     ]

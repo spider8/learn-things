@@ -1,16 +1,16 @@
 import AppKit
 
-/// O que do caminho cabe na barra de ferramentas. O título fica inteiro o quanto der: sai primeiro o
-/// contador ("8 de 10"), depois as seções, e só então ele encurta.
+/// What of the path fits in the toolbar. The title stays whole as long as possible: the counter
+/// goes first ("8 of 10"), then the sections, and only then does it shorten.
 public enum PathFit: Equatable, Sendable {
     case whole, withoutCounter, titleOnly
 
-    /// `limit` é a largura que o caminho pode ter, com a margem dele.
+    /// `limit` is the width the path may take, margin included.
     public init(sections: [String], title: String, counter: String?, limit: CGFloat) {
         let body = NSFont.preferredFont(forTextStyle: .body)
         let small = NSFont.preferredFont(forTextStyle: .subheadline)
-        // Depois de cada seção vêm dois espaços de 6 pt e a seta; a margem é de 6 pt de cada lado, e
-        // sobram uns pontos para o arredondamento.
+        // After each section come two 6 pt spaces and the arrow; the margin is 6 pt on each side,
+        // with a few points to spare for rounding.
         let path = sections.reduce(Self.width(title, .systemFont(ofSize: body.pointSize, weight: .semibold)) + 16) {
             $0 + Self.width($1, body) + 20
         }

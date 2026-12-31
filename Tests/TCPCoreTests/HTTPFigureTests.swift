@@ -6,7 +6,7 @@ import Testing
 @testable import TCPCore
 @testable import TCPUI
 
-/// Os exemplos das figuras de HTTP contra as peças de referência e a rede de bolso.
+/// The examples in the HTTP figures against the reference pieces and the pocket network.
 
 private let sources = try! StackSources.load(from: StackSources.resourceDirectory)
 private let runner = NetworkRunner(sources: sources)
@@ -18,7 +18,7 @@ private func served(_ scenario: String, _ language: AppLanguage) async throws ->
     return HTTPMessage.parse(try #require(sim.flows.first?.http).response)
 }
 
-/// Os dois pedidos da figura da gramática passam no parser de referência, com as partes que ela mostra.
+/// The two requests in the grammar figure pass the reference parser, with the parts it shows.
 @Test(arguments: [GrammarSample.request, .withBody])
 func grammarFigureShowsValidRequests(sample: GrammarSample) async throws {
     struct Parsed: Decodable, Equatable { let done: Bool, start: String, fields: [String], body: String }

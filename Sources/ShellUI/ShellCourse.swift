@@ -6,8 +6,8 @@ import LearnUI
 import ShellCore
 import SwiftUI
 
-/// O curso de Shell dentro do Learn Things: as telas comuns do CodeUI, os textos do bash, o
-/// ShellCheck no painel e um Rascunho com entrada padrão, argumentos e os arquivos de exemplo.
+/// The Shell course inside Learn Things: CodeUI's common screens, the bash texts, ShellCheck in the
+/// panel and a Playground with standard input, arguments and the example files.
 public enum ShellCourse {
     public static let entry = CodeCourse.entry(.shell) { .shell }
 }
@@ -16,7 +16,7 @@ extension CourseSpec {
     @MainActor static var shell: CourseSpec {
         var spec = CourseSpec(
             language: ShellLanguage(), name: "Shell", tool: "bash",
-            // O bash vem com o macOS: a falta dele só aparece com `-toolchain missing`.
+            // Bash comes with macOS: its absence only shows with `-toolchain missing`.
             install: Install(explanation: { _ in
                 Words("bash comes with macOS, at that path, and there is no separate installer. Without it, the chapters can still be read, but examples and exercises don't run. If the file is really gone, reinstalling macOS brings it back.",
                       "O bash vem com o macOS, nesse caminho, e não tem instalador à parte. Sem ele, dá para ler os capítulos, mas os exemplos e os exercícios não rodam. Se o arquivo sumiu mesmo, reinstalar o macOS o traz de volta.")
@@ -52,7 +52,7 @@ extension CourseSpec {
         spec.searching = Words("Looking at bash…", "Olhando o bash…")
         spec.toolchainExtra = { toolchain in AnyView(ShellCheckStatus(toolchain: toolchain as? ShellToolchain)) }
         spec.pretend = { found, launch in
-            // `-shellcheck missing`: o Rascunho como fica sem o ShellCheck.
+            // `-shellcheck missing`: the Playground as it looks without ShellCheck.
             guard let shell = found as? ShellToolchain, launch.shellcheck == "missing" else { return nil }
             return .found(shell.withoutShellCheck)
         }
@@ -133,7 +133,7 @@ extension PlaygroundSpec {
     }
 }
 
-/// O ShellCheck, se houver, abaixo do bash no painel da Visão geral.
+/// ShellCheck, if present, below bash in the Overview panel.
 private struct ShellCheckStatus: View {
     let toolchain: ShellToolchain?
     @Environment(\.appLanguage) private var lang

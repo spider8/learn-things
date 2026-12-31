@@ -1,7 +1,7 @@
 import Foundation
 
-/// O caminho das figuras de congestionamento: um enlace que leva `capacity` segmentos por ida e volta e um
-/// roteador que guarda mais `queue` antes de descartar.
+/// The path of the congestion figures: a link that carries `capacity` segments per round trip and a
+/// router that holds `queue` more before dropping.
 package struct Bottleneck: Hashable, Sendable {
     package var capacity: Int
     package var queue: Int
@@ -12,15 +12,15 @@ package struct Bottleneck: Hashable, Sendable {
     }
 
     package struct Load: Hashable, Sendable {
-        /// Segmentos entregues por ida e volta do caminho vazio.
+        /// Segments delivered per round trip of the empty path.
         package let delivered: Int
         package let waiting: Int
         package let dropped: Int
-        /// A ida e volta, em múltiplos da do caminho vazio.
+        /// The round trip, in multiples of the empty path's.
         package let roundTrip: Double
     }
 
-    /// O que acontece com `window` segmentos no ar.
+    /// What happens with `window` segments in flight.
     package func load(_ window: Int) -> Load {
         let waiting = min(max(window - capacity, 0), queue)
         return Load(delivered: min(window, capacity), waiting: waiting, dropped: max(window - capacity - queue, 0),
@@ -28,8 +28,8 @@ package struct Bottleneck: Hashable, Sendable {
     }
 }
 
-/// A janela de congestionamento do Reno (RFC 5681), uma ida e volta de cada vez, em segmentos. Idealizada:
-/// começa em 1, e a única perda é a da fila que estoura ou a que o aluno provoca.
+/// Reno's congestion window (RFC 5681), one round trip at a time, in segments. Idealized: it starts
+/// at 1, and the only loss is that of the overflowing queue or the one the learner causes.
 package struct RenoTrace: Hashable, Sendable {
     package enum Event: Hashable, Sendable { case loss, timeout }
     package enum Phase: Hashable, Sendable { case slowStart, avoidance }
@@ -38,20 +38,21 @@ package struct RenoTrace: Hashable, Sendable {
         package let window: Int
         package let threshold: Int?
         package let phase: Phase
-        /// O que aconteceu nesta ida e volta; muda a janela da seguinte.
+        /// What happened in this round trip; changes the next one's window.
         package let event: Event?
         package let load: Bottleneck.Load
-        /// A janela da ida e volta seguinte.
+        /// The next round trip's window.
         package let next: Int
     }
 
-    /// Com menos que isto no ar, não sobram três segmentos para repetir o ack, e a perda só aparece no timeout.
+    /// With fewer than this in flight, there aren't three segments left to repeat the ack, and the
+    /// loss only shows up on timeout.
     package static let fewestForDuplicates = 4
 
     package let path: Bottleneck
     package let rounds: [Round]
 
-    /// - forced: o que o aluno provoca, por ida e volta.
+    /// - forced: what the learner causes, by round trip.
     package init(path: Bottleneck, rounds count: Int, forced: [Int: Event] = [:]) {
         self.path = path
         var window = 1, threshold: Int?
@@ -75,12 +76,12 @@ package struct RenoTrace: Hashable, Sendable {
     }
 }
 
-/// Dois fluxos no mesmo enlace: os dois somam o mesmo a cada ida e volta, e uma perda corta os dois.
+/// Two flows on the same link: both add the same amount each round trip, and a loss cuts both.
 package struct SharedLink: Hashable, Sendable {
     package struct Point: Hashable, Sendable {
         package var x: Double
         package var y: Double
-        /// O último corte acabou aqui.
+        /// The last cut ended here.
         package var halved = false
 
         package init(x: Double, y: Double, halved: Bool = false) {
@@ -94,7 +95,7 @@ package struct SharedLink: Hashable, Sendable {
 
     package let points: [Point]
 
-    /// - decrease: por quanto a perda multiplica; 1 com `subtract` troca o corte por uma subtração.
+    /// - decrease: what a loss multiplies by; 1 with `subtract` replaces the cut with a subtraction.
     package init(from start: Point, capacity: Double, rounds: Int, decrease: Double = 0.5, subtract: Double = 0) {
         var points = [start], now = start
         while points.count < rounds {

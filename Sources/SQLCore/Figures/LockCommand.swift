@@ -1,4 +1,4 @@
-/// Os comandos que o aluno cruza na matriz de conflitos, com o modo que cada um pede na tabela.
+/// The statements the learner crosses in the conflict matrix, with the mode each one requests on the table.
 public enum LockCommand: String, CaseIterable, Sendable {
     case select, selectForUpdate, update
     case vacuum, analyze, createIndexConcurrently, validate
@@ -35,6 +35,6 @@ public enum LockCommand: String, CaseIterable, Sendable {
         }
     }
 
-    /// O primeiro comando de um modo, para quem toca numa célula.
+    /// The first statement of a mode, for when someone taps or clicks a cell.
     public init(_ mode: TableLock) { self = Self.allCases.first { $0.mode == mode } ?? .select }
 }

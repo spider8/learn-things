@@ -2,12 +2,12 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-// O que as figuras dos primeiros capítulos dividem: as cores por papel, o quadro em que cada peça diz o
-// seu lugar, a memória em linhas de 8 bytes, os controles e a resposta do rustc.
+// What the figures of the first chapters share: the colors by role, the board where each piece
+// states its place, memory in rows of 8 bytes, the controls, and rustc's answer.
 
-/// Uma cor por papel, a mesma em todas estas figuras.
+/// One color per role, the same in all these figures.
 enum RustInk {
-    /// A etiqueta que diz qual variante um enum é.
+    /// The tag that says which variant an enum is.
     static let tag = TokenPalette.keyword
     static let data = TokenPalette.identifier
     static let second = TokenPalette.type
@@ -15,7 +15,7 @@ enum RustInk {
     static let number = TokenPalette.number
 }
 
-/// Um pedaço de código ou de memória numa figura.
+/// A piece of code or memory in a figure.
 struct CodeLabel: View {
     @Environment(\.textScale) private var scale
     let text: String
@@ -38,7 +38,7 @@ struct CodeLabel: View {
     }
 }
 
-/// Um nome curto em fonte comum: o papel de uma peça, uma medida.
+/// A short name in a regular font: the role of a piece, a measurement.
 struct SmallLabel: View {
     @Environment(\.textScale) private var scale
     let text: String
@@ -59,9 +59,9 @@ struct SmallLabel: View {
     }
 }
 
-// MARK: - Lugar e movimento
+// MARK: - Place and motion
 
-/// Desenha com a largura que a figura tem.
+/// Draws with the width the figure has.
 struct WithWidth<Content: View>: View {
     @State private var width: CGFloat = 0
     @ViewBuilder let content: (CGFloat) -> Content
@@ -83,7 +83,8 @@ private struct Pin: LayoutValueKey {
     static let defaultValue = Value()
 }
 
-/// Uma área de tamanho fixo em que cada peça diz o lugar dela com `pin`. Mudar o lugar anima a peça até lá.
+/// A fixed-size area where each piece states its place with `pin`. Changing the place animates the
+/// piece there.
 struct PinBoard: Layout {
     let size: CGSize
 
@@ -100,7 +101,7 @@ struct PinBoard: Layout {
 }
 
 extension View {
-    /// - anchor: o ponto da peça que cai em `x`, `y`.
+    /// - anchor: the point of the piece that lands on `x`, `y`.
     func pin(_ x: CGFloat, _ y: CGFloat, _ anchor: UnitPoint = .topLeading) -> some View {
         layoutValue(key: Pin.self, value: .init(point: CGPoint(x: x, y: y), anchor: anchor))
     }
@@ -109,12 +110,12 @@ extension View {
         frame(width: max(rect.width, 0), height: max(rect.height, 0)).pin(rect.minX, rect.minY)
     }
 
-    /// Anima a mudança, a menos que o aluno tenha pedido menos movimento.
+    /// Animates the change, unless the learner has asked for reduced motion.
     func moves(_ value: some Equatable, _ animation: Animation = .smooth(duration: 0.45)) -> some View {
         modifier(Moves(value: value, animation: animation))
     }
 
-    /// A caixa de uma peça, tingida pelo papel dela.
+    /// The box of a piece, tinted by its role.
     func inkBox(_ tint: Color, lit: Bool = true, dashed: Bool = false) -> some View {
         let shape = RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous)
         return background(tint.opacity(lit ? 0.16 : 0.05), in: shape)
@@ -130,11 +131,11 @@ private struct Moves<Value: Equatable>: ViewModifier {
     func body(content: Content) -> some View { content.animation(still ? nil : animation, value: value) }
 }
 
-/// Uma seta reta ou em curva, que anda quando uma ponta muda de lugar e se desenha aos poucos com `trim`.
+/// A straight or curved arrow that moves when an end changes place and draws itself gradually with `trim`.
 struct PointerArrow: Shape {
     var from: CGPoint
     var to: CGPoint
-    /// Quanto a curva sai na horizontal antes de virar; zero é uma reta.
+    /// How far the curve goes out horizontally before turning; zero is a straight line.
     var bend: CGFloat = 0
     var head: CGFloat = 6
 
@@ -164,7 +165,7 @@ struct PointerArrow: Shape {
     }
 }
 
-/// Riscos em diagonal: bytes que ninguém usa, ou o que ficou de fora.
+/// Diagonal hatching: bytes nobody uses, or what was left out.
 struct Hatching: Shape {
     var gap: CGFloat = 5.5
 
@@ -181,9 +182,9 @@ struct Hatching: Shape {
     }
 }
 
-// MARK: - Controles e respostas
+// MARK: - Controls and answers
 
-/// Um controle com o nome na frente e o valor atrás.
+/// A control with the name in front and the value behind.
 struct Knob: View {
     @Environment(\.textScale) private var scale
     let label: String
@@ -212,7 +213,7 @@ struct Knob: View {
     }
 }
 
-/// Um controle de liga e desliga, com o rótulo em Markdown.
+/// An on/off control, with its label in Markdown.
 struct FigureSwitch: View {
     @Environment(\.textScale) private var scale
     let label: String
@@ -232,7 +233,7 @@ struct FigureSwitch: View {
     }
 }
 
-/// O que uma cor quer dizer, em palavras.
+/// What a color means, in words.
 struct ColorKey: View {
     @Environment(\.textScale) private var scale
     let name: String
@@ -261,14 +262,14 @@ struct ColorKey: View {
     }
 }
 
-/// O que o rustc responde: compila, avisa ou recusa, com a primeira linha da mensagem de verdade. A caixa
-/// já nasce com a altura da maior resposta.
+/// What rustc answers: it compiles, warns, or rejects, with the first line of the real message. The
+/// box starts out with the height of the largest answer.
 struct RustcSays: View {
     enum Outcome: Hashable {
         case compiles(String)
         case warns(String)
         case fails(String)
-        /// Compila e para rodando.
+        /// Compiles and stops while running.
         case panics(String)
     }
 
@@ -318,17 +319,17 @@ struct RustcSays: View {
     }
 }
 
-// MARK: - A memória em palavras
+// MARK: - Memory in words
 
-/// Um trecho de bytes: um campo, uma etiqueta, ou o que sobra.
+/// A stretch of bytes: a field, a tag, or what is left over.
 struct ByteBlock: Identifiable, Equatable {
     let id: String
     let offset: Int
     let count: Int
     let name: String
-    /// Sem cor, é espaço que ninguém usa.
+    /// With no color, it is space nobody uses.
     let tint: Color?
-    /// O que cada byte guarda, quando a figura mostra.
+    /// What each byte holds, when the figure shows it.
     let bytes: [String]
 
     init(_ name: String, at offset: Int, count: Int, tint: Color?, bytes: [String] = [], id: String? = nil) {
@@ -341,15 +342,15 @@ struct ByteBlock: Identifiable, Equatable {
     }
 }
 
-/// A memória de um valor em linhas de 8 bytes, com a posição de cada byte. Um bloco que muda de lugar anda
-/// até o novo. Cada bloco cabe numa linha ou ocupa linhas inteiras.
+/// A value's memory in rows of 8 bytes, with the position of each byte. A block that changes place
+/// moves to the new one. Each block fits in one row or takes up whole rows.
 struct WordGrid: View {
     @Environment(\.textScale) private var scale
     let size: Int
     let blocks: [ByteBlock]
-    /// As linhas que o desenho reserva, para nada descer quando o valor muda de tamanho.
+    /// The rows the drawing reserves, so that nothing moves down when the value changes size.
     let rows: Int
-    /// A altura de uma linha.
+    /// The height of one row.
     let height: CGFloat
 
     init(size: Int, blocks: [ByteBlock], rows: Int? = nil, height: CGFloat = 46) {

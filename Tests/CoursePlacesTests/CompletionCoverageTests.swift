@@ -12,12 +12,12 @@ import Testing
 @testable import ProjectionUI
 @testable import TCPUI
 
-/// O material é o próprio gabarito: nas soluções dos cursos, o que vem depois de cada ponto tem de
-/// estar na lista que o editor abriria ali. Fica de fora o que nem o TypeScript saberia: um `any`, a
-/// chave livre de um `Record`.
+/// The material is the solutions themselves: in the courses' solutions, whatever follows each dot
+/// has to be in the list the editor would open there. What not even TypeScript would know is left
+/// out: an `any`, the free key of a `Record`.
 @MainActor
 struct CompletionCoverageTests {
-    /// Os pontos de um programa: onde o nome começa e qual é.
+    /// A program's dots: where the name starts and what it is.
     private nonisolated static func accesses(_ code: String) -> [(Int, String)] {
         let masked = NSMutableString(string: code)
         for span in TypeScriptHighlighter.highlight(code) where [.string, .comment, .regex, .number].contains(span.kind) {
@@ -35,7 +35,7 @@ struct CompletionCoverageTests {
             let (id, code, completer) = programs[i]
             for (start, name) in accesses(code) where !name.hasPrefix("__") {
                 tally.withLock { $0.total += 1 }
-                // O aluno acabou de digitar o ponto: o resto do nome ainda não existe.
+                // The learner just typed the dot: the rest of the name doesn't exist yet.
                 let typed = (code as NSString).replacingCharacters(in: NSRange(location: start, length: (name as NSString).length), with: "")
                 if completer.complete(typed, at: start, requested: false)?.items.contains(where: { $0.name == name }) == true { continue }
                 let line = (code as NSString).substring(with: (code as NSString).lineRange(for: NSRange(location: start, length: 0)))

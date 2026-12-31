@@ -1,6 +1,6 @@
-/* As peças de referência da parte 5, mais perto do SQLite. Cada trecho entre dois marcadores
-   "Checkpoint N" é a solução de um checkpoint, como em pieces.ts. Rodam depois de sql.ts, que tem
-   os tipos e chama estas peças pelo nome. */
+/* The reference pieces of part 5, closer to SQLite. Each snippet between two "Checkpoint N" markers
+   is the solution of a checkpoint, as in pieces.ts. They run after sql.ts, which has the types and
+   calls these pieces by name. */
 
 /* ---------- Checkpoint 17 ---------- */
 

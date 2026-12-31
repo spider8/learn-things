@@ -1,7 +1,7 @@
 import LearnUI
 import PieceUI
 
-/// As figuras do curso, um grupo por arquivo desta pasta.
+/// The course's figures, one group per file in this folder.
 enum TCPFigures {
     static let all = CourseFigures(course: .tcp, groups: [
         BitsFigures.self,

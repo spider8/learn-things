@@ -1,4 +1,4 @@
-/// Duas goroutines com um `total++` cada, aberto nos três passos dele. O aluno escolhe quem anda.
+/// Two goroutines with one `total++` each, opened up into its three steps. The learner picks which one moves.
 package struct IncrementSketch: Equatable, Sendable {
     package enum Stage: Int, CaseIterable, Sendable { case read, add, write, done }
 
@@ -6,7 +6,7 @@ package struct IncrementSketch: Equatable, Sendable {
     package let locked: Bool
     package private(set) var total = start
     package private(set) var stages = [Stage.read, .read]
-    /// O valor que cada uma leva na mão; nulo antes de ler e depois de gravar.
+    /// The value each one carries in hand; nil before reading and after writing.
     package private(set) var hands: [Int?] = [nil, nil]
     package private(set) var order: [Int] = []
 
@@ -14,14 +14,14 @@ package struct IncrementSketch: Equatable, Sendable {
 
     package var isOver: Bool { stages.allSatisfy { $0 == .done } }
 
-    /// Com a trava, quem ainda não leu espera a outra gravar.
+    /// With the lock, the one that hasn't read yet waits for the other to write.
     package func waits(_ side: Int) -> Bool {
         locked && stages[side] == .read && [.add, .write].contains(stages[1 - side])
     }
 
     package func canMove(_ side: Int) -> Bool { stages[side] != .done && !waits(side) }
 
-    /// A outra gravou depois da leitura desta: o valor na mão não é mais o da memória.
+    /// The other one wrote after this one's read: the value in hand is no longer the one in memory.
     package func isStale(_ side: Int) -> Bool {
         guard hands[side] != nil else { return false }
         return stages[1 - side] == .done && order.lastIndex(of: 1 - side)! > order.firstIndex(of: side)!
@@ -38,7 +38,7 @@ package struct IncrementSketch: Equatable, Sendable {
         order.append(side)
     }
 
-    /// Todas as ordens possíveis, e o total em que cada uma dá.
+    /// All the possible orders, and the total each one gives.
     package static func outcomes(locked: Bool) -> [[Int]: Int] {
         var all: [[Int]: Int] = [:]
         func walk(_ sketch: IncrementSketch) {
@@ -54,22 +54,22 @@ package struct IncrementSketch: Equatable, Sendable {
     }
 }
 
-/// Um trecho na linha do tempo de uma goroutine: esperando ou dentro.
+/// A stretch on a goroutine's timeline: waiting or inside.
 package struct TimeSpan: Equatable, Sendable {
     package let start: Int
     package let end: Int
     package let waiting: Bool
 }
 
-/// Cinco goroutines que chegam a uma trava, uma a cada unidade de tempo, e o que cada uma espera.
+/// Five goroutines that arrive at a lock, one per unit of time, and how long each one waits.
 package struct LockQueueSketch: Equatable, Sendable {
     package enum Lock: CaseIterable, Sendable { case mutex, readWrite }
 
-    /// As que só leem; a terceira escreve.
+    /// The others only read; the third one writes.
     package static let writer = 2
     package static let count = 5
 
-    /// O que a legenda conta: ninguém se encontrou, uma por vez, ou leitoras juntas até a escritora chegar.
+    /// What the caption tells: nobody met, one at a time, or readers together until the writer arrives.
     package enum Story: Sendable { case nobodyMeets, oneAtATime, readersTogether }
 
     package let rows: [[TimeSpan]]
@@ -77,15 +77,15 @@ package struct LockQueueSketch: Equatable, Sendable {
     package let waited: Int
     package let story: Story
 
-    /// - inside: quanto cada uma fica com a trava.
+    /// - inside: how long each one holds the lock.
     package init(_ lock: Lock, inside: Int) {
         var rows: [[TimeSpan]] = []
-        // Quando a última leva de leitores sai, e quando o último escritor sai.
+        // When the last batch of readers leaves, and when the last writer leaves.
         var readersEnd = 0, writerEnd = 0
         for arrival in 0..<Self.count {
             let writes = lock == .mutex || arrival == Self.writer
-            // O escritor espera todos; o leitor, só o escritor que chegou antes dele, mesmo que ele ainda
-            // esteja na fila.
+            // The writer waits for everyone; the reader, only for the writer that arrived before
+            // it, even if that writer is still in the queue.
             let start = writes ? max(arrival, readersEnd, writerEnd) : max(arrival, writerEnd)
             let end = start + inside
             if writes { writerEnd = end } else { readersEnd = max(readersEnd, end) }
@@ -98,7 +98,7 @@ package struct LockQueueSketch: Equatable, Sendable {
     }
 }
 
-/// Tarefas numa fila e trabalhadores que pegam a próxima assim que acabam a de antes.
+/// Tasks in a queue and workers that take the next one as soon as they finish the previous one.
 package struct WorkerSketch: Equatable, Sendable {
     package struct Job: Equatable, Sendable {
         package let task: Int
@@ -106,12 +106,12 @@ package struct WorkerSketch: Equatable, Sendable {
         package let end: Int
     }
 
-    /// Seis tarefas parecidas, em dezenas de milissegundos.
+    /// Six similar tasks, in tens of milliseconds.
     package static let similar = [4, 2, 3, 1, 2, 4]
-    /// As mesmas 160 ms de trabalho, quase todas numa tarefa só.
+    /// The same 160 ms of work, almost all in a single task.
     package static let lopsided = [1, 1, 1, 1, 1, 11]
 
-    /// Uma linha por trabalhador.
+    /// One row per worker.
     package let rows: [[Job]]
     package var end: Int { rows.compactMap { $0.last?.end }.max() ?? 0 }
 

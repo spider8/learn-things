@@ -1,25 +1,26 @@
 import LearnUI
 import SwiftUI
 
-/// Uma cena de páginas em medidas próprias, que a vista encolhe ou aumenta até caber. Página, linha e
-/// chave têm um `id` que atravessa os passos de uma figura: o que muda de lugar é a mesma forma andando.
+/// A scene of pages in its own units, which the view shrinks or enlarges until it fits. Page, row
+/// and key have an `id` that carries across the steps of a figure: what changes place is the same
+/// shape moving.
 struct StageScene {
     struct Box: Identifiable {
-        /// - crowded: passou do que cabe. - empty: não guarda nada. - lit: a busca está nela.
+        /// - crowded: went over what fits. - empty: holds nothing. - lit: the lookup is in it.
         enum Look { case plain, crowded, empty, lit, dim }
         let id: String
         var rect: CGRect
         var tint: Color
         var look = Look.plain
-        /// O número da página, em cima dela ou embaixo.
+        /// The page number, above or below it.
         var title = ""
         var titleBelow = false
-        /// As vagas que sobram, tracejadas.
+        /// The leftover slots, dashed.
         var vacancies: [CGRect] = []
     }
 
     struct Chip: Identifiable {
-        /// - fresh: acabou de chegar. - lit: é dela que o passo fala. - dim: fora do caminho.
+        /// - fresh: has just arrived. - lit: the one the step is talking about. - dim: off the path.
         enum Look { case plain, fresh, lit, dim }
         let id: String
         var text: String
@@ -29,7 +30,7 @@ struct StageScene {
     }
 
     struct Link: Identifiable {
-        /// - trail: por onde uma chave andou. - cut: onde a página se parte.
+        /// - trail: where a key has moved along. - cut: where the page splits.
         enum Look { case child, lit, trail, cut }
         let id: String
         var from: CGPoint
@@ -53,9 +54,9 @@ struct StageScene {
 struct StageView: View {
     @Environment(\.textScale) private var scale
     let scene: StageScene
-    /// O tamanho da cena, o mesmo em todos os passos: a figura não pula de altura.
+    /// The size of the scene, the same in every step: the figure doesn't jump in height.
     let size: CGSize
-    /// Até quanto a cena cresce num cartão largo.
+    /// How much the scene grows on a wide card.
     var growth: CGFloat = 1.3
     let spoken: String
 
@@ -141,12 +142,12 @@ struct StageView: View {
     }
 }
 
-/// Uma linha entre dois pontos da cena; as pontas andam junto com o que elas ligam.
+/// A line between two points of the scene; the ends move along with what they link.
 private struct StageLine: Shape {
     var from: CGPoint
     var to: CGPoint
     let zoom: CGFloat
-    /// Sai e chega na vertical, como a ligação de um pai a um filho.
+    /// Leaves and arrives vertically, like the link from a parent to a child.
     let bent: Bool
 
     var animatableData: AnimatablePair<CGPoint.AnimatableData, CGPoint.AnimatableData> {

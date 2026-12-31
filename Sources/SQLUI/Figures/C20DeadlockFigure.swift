@@ -3,8 +3,8 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Duas transferências que se cruzam: o ciclo se fecha como um anel, e a régua mostra por que a vítima é
-/// quem completa primeiro um segundo de espera depois disso.
+/// Two transfers that cross: the cycle closes like a ring, and the ruler shows why the victim is
+/// whoever first completes a second of waiting after that.
 struct DeadlockCycleFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -94,8 +94,9 @@ struct DeadlockCycleFigure: View {
     }
 }
 
-/// O anel: as duas sessões nos lados, as contas em cima e embaixo. Um traço cheio liga a conta à dona, e um
-/// tracejado sai de quem espera. Quando os quatro se fecham, o anel fica vermelho.
+/// The ring: the two sessions on the sides, the accounts on top and below. A solid line links the
+/// account to its owner, and a dashed one leaves whoever is waiting. When all four close, the ring
+/// turns red.
 private struct WaitRing: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -156,7 +157,7 @@ private struct WaitRing: View {
     }
 }
 
-/// Um lado do anel: reto, com a esquina arredondada e a ponta no fim.
+/// One side of the ring: straight, with a rounded corner and the arrowhead at the end.
 private struct RingEdge: Shape {
     let from: CGPoint
     let to: CGPoint
@@ -176,7 +177,7 @@ private struct RingEdge: Shape {
     }
 }
 
-/// As esperas numa régua de segundos, com a lupa na hora em que o detector de cada sessão roda.
+/// The waits on a ruler of seconds, with a magnifier at the moment each session's detector runs.
 private struct WaitRuler: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale

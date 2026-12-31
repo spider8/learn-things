@@ -3,7 +3,7 @@ import LearnUI
 import PieceUI
 import SwiftUI
 
-/// O globo e a rota do sinal: as duas leituras do fim do curso.
+/// The globe and the signal's route: the two readings at the end of the course.
 enum GlobeFigures: String, FigureGroup {
     case mapPlace = "map-place"
     case spherePlace = "sphere-place"
@@ -27,7 +27,7 @@ private enum PlaceInk {
     static let b = AxisPalette.z
 }
 
-/// Um lugar pronto para visitar, em graus.
+/// A ready-made place to visit, in degrees.
 private struct Place: Hashable {
     let longitude: Double
     let latitude: Double
@@ -91,7 +91,8 @@ private struct MapPlaceFigure: View {
     }
 }
 
-/// De lado, a latitude dá a altura e o raio do paralelo; de cima, a longitude gira nesse raio.
+/// From the side, latitude gives the height and the radius of the parallel; from above, longitude
+/// rotates on that radius.
 private struct SpherePlaceFigure: View {
     @Environment(\.appLanguage) private var lang
     @State private var place = Place.a
@@ -137,7 +138,7 @@ private struct SpherePlaceFigure: View {
     }
 }
 
-/// A e B no equador: o mesmo pixel, e o terceiro número que os separa.
+/// A and B on the equator: the same pixel, and the third number that tells them apart.
 private struct TwoPlacesFigure: View {
     @Environment(\.appLanguage) private var lang
     @State private var center = 0.0
@@ -166,19 +167,19 @@ private struct TwoPlacesFigure: View {
         let radius = 72.0, above = CGPoint(x: 104, y: 112), front = CGPoint(x: 320, y: 112)
         pen.text(lang.t("from above the pole", "de cima do polo"), CGPoint(x: above.x, y: 8))
         pen.circle(above, radius: radius, Theme.tertiary)
-        // Quem olha fica embaixo: a metade de baixo é a da frente, e a direita dele é a do papel.
+        // The viewer is at the bottom: the lower half is the front one, and their right is the page's.
         pen.fill((0...36).map { i in
             let step = FigureMath.direction(Double(i) * 5)
             return CGPoint(x: above.x + step[0] * radius, y: above.y + step[1] * radius)
         }, Theme.link.opacity(0.16))
         pen.line([CGPoint(x: above.x - radius, y: above.y), CGPoint(x: above.x + radius, y: above.y)], Theme.tertiary, width: 1, dash: [4, 4])
-        // O olho fica além dos nomes A e B, que dão a volta no globo a 15 da borda.
+        // The eye sits beyond the names A and B, which go around the globe 15 from the edge.
         pen.arrow(CGPoint(x: above.x, y: above.y + radius + 45), CGPoint(x: above.x, y: above.y + radius + 26), Theme.link)
         pen.text(lang.t("eye", "olho"), CGPoint(x: above.x + 8, y: above.y + radius + 38), Theme.link, anchor: .leading, strong: true)
         pen.text(lang.t("on the screen", "na tela"), CGPoint(x: front.x, y: 8))
         pen.circle(front, radius: radius, Theme.tertiary, fill: Theme.link.opacity(0.16))
         pen.line([CGPoint(x: front.x - radius, y: front.y), CGPoint(x: front.x + radius, y: front.y)], Theme.tertiary, width: 1)
-        // O de trás primeiro e maior: no mesmo pixel, os dois ainda se veem.
+        // The back one first and larger: in the same pixel, both still show.
         for i in places.indices.sorted(by: { seen[$0].cosc < seen[$1].cosc }) {
             let place = places[i], hidden = seen[i].cosc < 0
             let real = CGPoint(x: above.x + seen[i].right * radius, y: above.y + seen[i].cosc * radius)

@@ -1,20 +1,21 @@
 import Foundation
 
-/// O texto que a concatenação monta com o termo buscado, e o que o parser entende dele (capítulo 13).
+/// The text that concatenation builds with the search term, and what the parser understands from it
+/// (chapter 13).
 public struct InjectedQuery: Sendable {
     public indirect enum Node: Equatable, Sendable {
-        /// Um operador com os operandos. `added`: veio do termo, não do programa.
+        /// An operator with its operands. `added`: it came from the term, not from the program.
         case operation(String, [Node], added: Bool)
         case leaf(String, added: Bool)
     }
 
     public enum Reading: Equatable, Sendable {
-        /// - extra: os comandos depois do primeiro `;`.
+        /// - extra: the statements after the first `;`.
         case parsed(Node, extra: [String])
-        /// Outra consulta colada com `UNION`, `INTERSECT` ou `EXCEPT`: a operação e o texto dela.
+        /// Another query glued on with `UNION`, `INTERSECT` or `EXCEPT`: the operation and its text.
         case combined(Node, with: String, query: String, extra: [String])
         case syntaxError(near: String)
-        /// SQL que a figura não sabe ler a partir daqui: pode ser válido ou não.
+        /// SQL the figure can't read from here on: it may or may not be valid.
         case unread(from: String)
     }
 
@@ -25,7 +26,7 @@ public struct InjectedQuery: Sendable {
     public init(_ term: String) {
         self.term = term
         var parser = Parser(Self.before + term + Self.after, user: Self.before.count..<(Self.before.count + term.count))
-        // Comentário em bloco, `$`, aspas duplas e barra mudam onde uma string termina.
+        // Block comments, `$`, double quotes, and backslashes change where a string ends.
         if let odd = ["/*", "$", "\"", "\\"].first(where: term.contains) {
             reading = .unread(from: odd)
             return
@@ -38,21 +39,21 @@ public struct InjectedQuery: Sendable {
 
     public var sql: String { Self.before + term + Self.after }
 
-    /// O comando que o programa queria: `name` comparado com um valor, e mais nada.
+    /// The statement the program wanted: `name` compared with a value, and nothing else.
     public var isComparison: Bool {
         guard case .parsed(.operation("=", let operands, added: false), extra: []) = reading, case .leaf = operands[1] else { return false }
         return true
     }
 
-    /// O valor que o comando colado procura, quando não é o texto inteiro que a pessoa digitou:
-    /// a aspa fechou a string antes, ou duas aspas viraram uma.
+    /// The value the glued statement searches for, when it is not the whole text the person typed:
+    /// the quote closed the string early, or two quotes became one.
     public var searchedInstead: String? {
         guard isComparison, case .parsed(.operation(_, let operands, _), _) = reading, case .leaf(let value, _) = operands[1] else { return nil }
         return value == "'\(term)'" && !term.contains("'") ? nil : value
     }
 
     private class Unexpected: Error, @unchecked Sendable { let near: String; init(near: String) { self.near = near } }
-    /// O que sobra depende de uma parte da gramática que não está aqui.
+    /// What is left depends on a part of the grammar that isn't here.
     private final class Beyond: Unexpected, @unchecked Sendable {}
 
     private struct Token {
@@ -62,7 +63,8 @@ public struct InjectedQuery: Sendable {
         let range: Range<Int>
     }
 
-    /// Só a parte da gramática que cabe num `WHERE` curto: `OR`, `AND`, `NOT`, comparações e parênteses.
+    /// Only the part of the grammar that fits in a short `WHERE`: `OR`, `AND`, `NOT`, comparisons,
+    /// and parentheses.
     private struct Parser {
         private let text: [Character]
         private let user: Range<Int>
@@ -72,7 +74,7 @@ public struct InjectedQuery: Sendable {
         init(_ sql: String, user: Range<Int>) {
             text = Array(sql)
             self.user = user
-            // O começo é do programa, e já se sabe o que diz.
+            // The beginning is the program's, and what it says is already known.
             at = "SELECT * FROM customers WHERE ".count
             ahead = next()
         }
@@ -121,7 +123,7 @@ public struct InjectedQuery: Sendable {
 
         private func isWord(_ word: String) -> Bool { ahead?.kind == .word && ahead?.text.uppercased() == word }
 
-        /// Uma aspa que nunca fecha é erro de sintaxe em qualquer gramática.
+        /// A quote that never closes is a syntax error in any grammar.
         func openString() -> String? {
             var rest = self
             rest.at = "SELECT * FROM customers WHERE ".count
@@ -135,12 +137,13 @@ public struct InjectedQuery: Sendable {
             "EXPLAIN", "PREPARE", "EXECUTE", "DEALLOCATE", "DECLARE", "FETCH", "MOVE", "CLOSE", "LISTEN", "NOTIFY", "UNLISTEN", "COMMENT", "REINDEX", "CLUSTER", "REFRESH",
             "CHECKPOINT", "DISCARD", "REASSIGN", "SECURITY", "IMPORT", "LOAD",
         ]
-        /// O que pode vir depois de um valor num `WHERE`, além do que a figura lê.
+        /// What can come after a value in a `WHERE`, beyond what the figure reads.
         private static let continuations: Set<String> = [
             "ORDER", "GROUP", "HAVING", "LIMIT", "OFFSET", "FETCH", "FOR", "WINDOW", "LIKE", "ILIKE", "SIMILAR", "IN", "BETWEEN", "IS", "ISNULL", "NOTNULL", "NOT", "COLLATE", "AT", "OPERATOR", "OVERLAPS",
         ]
 
-        /// O que sobrou não cabe aqui. Uma palavra ou um valor solto é erro em qualquer SQL; o resto pode não ser.
+        /// What is left over doesn't fit here. A stray word or value is an error in any SQL; the
+        /// rest may not be.
         private func stuck(_ token: Token) -> Unexpected {
             let could = token.kind == .symbol ? ![")", ",", ";"].contains(token.text) : token.kind == .word && Self.continuations.contains(token.text.uppercased())
             return could ? Beyond(near: token.text) : Unexpected(near: token.text)
@@ -154,7 +157,7 @@ public struct InjectedQuery: Sendable {
             guard let first = ahead else { throw Unexpected(near: "") }
             guard isWord("SELECT") || isWord("VALUES") || isWord("TABLE") else { throw first.text == "(" ? Beyond(near: first.text) : Unexpected(near: first.text) }
             let query = try upToSemicolon(from: first)
-            // Sozinho, o verbo não é uma consulta que a figura saiba completar.
+            // On its own, the verb is not a query the figure knows how to complete.
             guard query.contains(where: \.isWhitespace) else { throw Beyond(near: first.text) }
             return .combined(tree, with: operation, query: query, extra: try others())
         }
@@ -165,7 +168,7 @@ public struct InjectedQuery: Sendable {
             return String(text[first.range.lowerBound..<end])
         }
 
-        /// Os comandos depois do primeiro `;`.
+        /// The statements after the first `;`.
         private mutating func others() throws -> [String] {
             var extra: [String] = []
             while let token = ahead {
@@ -211,7 +214,7 @@ public struct InjectedQuery: Sendable {
             switch token.kind {
             case .value: return .leaf(token.text, added: added(token))
             case .word where !["OR", "AND", "NOT", "SELECT", "UNION", "WHERE", "FROM"].contains(token.text.uppercased()):
-                // Uma função, um EXISTS (…), um CASE ou um date '…'.
+                // A function, an EXISTS (…), a CASE, or a date '…'.
                 if ahead?.text == "(" || ahead?.kind == .value || token.text.uppercased() == "CASE" { throw Beyond(near: token.text) }
                 return .leaf(token.text, added: added(token))
             case .symbol where token.text == "(":

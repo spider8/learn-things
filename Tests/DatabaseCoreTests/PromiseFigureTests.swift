@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import DatabaseUI
 
-/// O arquivo inteiro é um JSON, e o que sobra dele depois da queda não é.
+/// The whole file is a JSON, and what is left of it after the crash isn't.
 @Test func theCutFileIsNotJSON() throws {
     let whole = try JSONSerialization.jsonObject(with: Data(AccountsFile.whole.utf8)) as? [String: Int]
     #expect(whole == ["ana": 100, "bia": 50, "leo": 70])

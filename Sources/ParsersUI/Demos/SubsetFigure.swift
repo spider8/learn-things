@@ -3,8 +3,8 @@ import LearnUI
 import ParsersCore
 import SwiftUI
 
-/// O autômato de `if|[a-z]+` com vários estados acesos ao mesmo tempo, e o determinístico em que cada conjunto é um
-/// estado só: nascendo passo a passo, ou lendo a palavra do aluno.
+/// The automaton of `if|[a-z]+` with several states lit at once, and the deterministic one where
+/// each set is a single state: being born step by step, or reading the learner's word.
 struct SubsetFigure: View {
     enum Mode { case build, read }
 
@@ -48,7 +48,7 @@ struct SubsetFigure: View {
         }
     }
 
-    // MARK: Ler uma palavra
+    // MARK: Read a word
 
     private static let limit = TypingLimit.characters(8, letters: .upTo("z"))
 
@@ -91,7 +91,7 @@ struct SubsetFigure: View {
             : app.t("The word is over: <strong>\(rule)</strong>.", "A palavra acabou: <strong>\(rule)</strong>."))
     }
 
-    // MARK: Construir
+    // MARK: Build
 
     static func name(_ states: Set<Int>) -> String { "{" + states.sorted().map { $0 == 3 ? "L" : "\($0)" }.joined(separator: ", ") + "}" }
 
@@ -114,7 +114,7 @@ struct SubsetFigure: View {
         return texts
     }
 
-    // MARK: As duas máquinas
+    // MARK: The two machines
 
     private func machines(
         _ built: SubsetConstruction, known: [SubsetConstruction.Step], from: Set<Int>, to: Set<Int>, letter: String?, states: (Int?, Int?)
@@ -155,7 +155,7 @@ struct SubsetFigure: View {
     private func sets(_ built: SubsetConstruction, known: [SubsetConstruction.Step], from: Int?, to: Int?) -> some View {
         let spots = [CGPoint(x: 62, y: 92), CGPoint(x: 160, y: 34), CGPoint(x: 172, y: 154), CGPoint(x: 268, y: 34)]
         let shown = Set(known.map(\.to)).union([0])
-        // As arestas de mesmo destino são uma só, com as letras juntas no rótulo.
+        // Edges with the same destination are a single one, with the letters joined in the label.
         let pairs = Dictionary(grouping: built.steps) { [$0.from, $0.to] }
         return FitDiagram(natural: CGSize(width: 312, height: 206), readable: 1, upTo: scale * 1.25) { zoom in
             AutomatonGraph(
@@ -176,7 +176,7 @@ struct SubsetFigure: View {
     }
 }
 
-/// Um estado da máquina determinística: os estados da outra que ele representa, juntos numa caixa.
+/// A state of the deterministic machine: the states of the other one that it stands for, together in a box.
 private struct SetBox: View {
     let states: [Int]
     let rule: String?
@@ -207,7 +207,7 @@ private struct SetBox: View {
     }
 }
 
-/// "A letra a k casas do fim é `a`": k + 1 estados de um lado, 2ᵏ do outro.
+/// "The letter k slots from the end is `a`": k + 1 states on one side, 2ᵏ on the other.
 struct SubsetGrowthFigure: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -256,7 +256,7 @@ struct SubsetGrowthFigure: View {
 
     private static let limit = TypingLimit.characters(12, letters: .upTo("b"))
 
-    /// As últimas k letras que um conjunto lembra: o estado i está nele quando a i-ésima a contar do fim é `a`.
+    /// The last k letters a set remembers: state i is in it when the i-th from the end is `a`.
     private func memory(_ states: Set<Int>) -> String { (1...k).reversed().map { states.contains($0) ? "a" : "b" }.joined() }
 
     private func chain(_ source: NondeterministicAutomaton, lit: Set<Int>) -> some View {

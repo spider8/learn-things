@@ -1,4 +1,4 @@
-/// A dimensão de clientes do capítulo 32, com o cliente 4 e os pedidos dele. Os dias contam desde 1º de janeiro de 2025.
+/// The customer dimension of chapter 32, with customer 4 and their orders. Days count from January 1, 2025.
 package struct CustomerVersions: Hashable, Sendable {
     package struct Order: Hashable, Sendable {
         package let id: Int, day: Int, cents: Int
@@ -11,9 +11,9 @@ package struct CustomerVersions: Hashable, Sendable {
         (93, 165, 71_839), (54, 178, 176_530), (75, 227, 87_350), (36, 240, 235_102),
     ].map { Order(id: $0.0, day: $0.1, cents: $0.2) }
 
-    /// 15 de maio, na base; as outras são as emendas que o aluno pode escolher.
+    /// May 15, in the database; the others are the seams the learner can choose.
     package static let moves = [59, 100, 134, 158, 200]
-    /// Os dias de sobra ou de falta nos defeitos.
+    /// The days of excess or shortfall in the defects.
     package static let slip = 30
 
     package var kind = Kind.versioned
@@ -22,7 +22,7 @@ package struct CustomerVersions: Hashable, Sendable {
 
     package init() {}
 
-    /// Até que dia vale a versão de MG, e a partir de qual vale a de SP.
+    /// Until which day the MG version applies, and from which day the SP one does.
     package var firstEnds: Int { defect == .overlap ? move - 1 + Self.slip : move - 1 }
     package var secondStarts: Int { defect == .gap ? move + Self.slip : move }
 

@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Capítulo 12: os dois tempos de um fato, e as vigências que não podem se sobrepor.
+/// Chapter 12: a fact's two times, and the validity periods that can't overlap.
 enum C12TimeFigures: String, FigureGroup {
     case bitemporalPlane = "bitemporal-plane"
     case priceTimeline = "price-timeline"
@@ -17,7 +17,7 @@ enum C12TimeFigures: String, FigureGroup {
 }
 
 extension AppLanguage {
-    /// Um dia de 2025 na forma curta do idioma, contado desde 1º de janeiro.
+    /// A day of 2025 in the language's short form, counted from January 1.
     func shortDay(_ day: Int) -> String {
         var style = Date.FormatStyle(locale: locale, timeZone: .gmt)
         style = self == .pt ? style.day(.twoDigits).month(.twoDigits) : style.day().month(.abbreviated)
@@ -29,7 +29,7 @@ extension AppLanguage {
     }
 }
 
-// MARK: Bitemporalidade
+// MARK: Bitemporality
 
 private struct BitemporalFigure: View {
     private enum Moment: Hashable { case before, after, single }
@@ -39,10 +39,10 @@ private struct BitemporalFigure: View {
     @Environment(\.textScale) private var scale
     @Environment(\.figureStep) private var photographed
     @State private var chosen = Moment.before
-    /// O ponto perguntado: o dia em que o salário valia e o dia em que se olha.
+    /// The queried point: the day the salary was in effect and the day you're looking from.
     @State private var point = CGPoint(x: 45, y: 50.5)
 
-    /// O último dia do desenho: na vertical, é hoje.
+    /// The last day of the drawing: on the vertical axis, it's today.
     private static let days = 120.0
 
     private var moment: Moment { photographed.map { [Moment.before, .after, .after, .single][$0 % 4] } ?? chosen }
@@ -123,7 +123,7 @@ private struct BitemporalFigure: View {
         }
     }
 
-    // MARK: O plano
+    // MARK: The plane
 
     private func plane(_ found: SalaryVersion?) -> some View {
         let s = scale.figureScale, font = Theme.scaled(11, scale: scale, maxFactor: 1.4), months = [0, 31, 59, 90]
@@ -156,7 +156,7 @@ private struct BitemporalFigure: View {
     }
 
     private func canvas(_ size: CGSize, _ found: SalaryVersion?) -> some View {
-        // O que não tem fim passa da borda, e o corte some com o lado aberto.
+        // What has no end goes past the edge, and the clipping takes the open side away.
         func x(_ day: Double) -> CGFloat { size.width * min(max(day, -5), Self.days + 5) / Self.days }
         func y(_ day: Double) -> CGFloat { size.height * (1 - min(max(day, -5), Self.days + 5) / Self.days) }
         let at = CGPoint(x: x(asked.x), y: y(asked.y))
@@ -189,7 +189,7 @@ private struct BitemporalFigure: View {
     }
 }
 
-// MARK: Vigências
+// MARK: Validity periods
 
 private struct PriceTimelineFigure: View {
     private enum Request: Hashable, CaseIterable { case day, price, shelf }
@@ -199,7 +199,7 @@ private struct PriceTimelineFigure: View {
     @Environment(\.figureStep) private var photographed
     @State private var chosen = Request.day
     @State private var product = 0
-    /// Onde o pedido começa, em dias desde 1º de janeiro.
+    /// Where the request starts, in days since January 1.
     @State private var starts: [Request: Double] = [.day: 134, .price: 120, .shelf: 59]
 
     private static let axis = -31.0...365.0
@@ -255,7 +255,8 @@ private struct PriceTimelineFigure: View {
         case .day:
             price.map { "**\(money($0.cents))**, " + lang.t("from the row in force ", "da linha que vale ") + lang.span($0.span) } ?? lang.t("no row: this day has no price", "nenhuma linha: este dia não tem preço")
         case .price:
-            // As vigências são vizinhas: o que cada uma tem do pedido se emenda com o que tem a seguinte.
+            // The validity periods are neighbors: what each one has of the request joins up with
+            // what the next one has.
             conflicts.first.map { "`23P01`: " + lang.t("two prices would be in force ", "dois preços valeriam ") + lang.span(DaySpan($0.start, conflicts.last!.end)) } ?? lang.t("it goes in: no price is in force in this period", "entra: nenhum preço vale neste período")
         case .shelf:
             hole.map { "`23503`: " + lang.t("no price from \(lang.shortDay(Int($0.start))) to \(lang.shortDay(Int($0.end!)))", "sem preço de \(lang.shortDay(Int($0.start))) a \(lang.shortDay(Int($0.end!)))") } ?? lang.t("it goes in: the prices cover the whole period", "entra: as vigências cobrem o período inteiro")
@@ -277,7 +278,8 @@ private struct PriceTimelineFigure: View {
         }
     }
 
-    /// A linha do tempo: em cima as vigências guardadas, embaixo o pedido, e em vermelho onde eles não combinam.
+    /// The timeline: the stored validity periods on top, the request below, and in red where they
+    /// don't agree.
     private func strips(_ history: PriceHistory, _ price: PriceHistory.Price?, good: Bool, bad: [DaySpan]) -> some View {
         let s = scale.figureScale, font = Theme.scaled(11, scale: scale, maxFactor: 1.4), bar = 24 * s, title = 18 * s
         return GeometryReader { proxy in

@@ -2,7 +2,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// O texto virando linhas: medir, quebrar e empilhar.
+/// Text turning into lines: measure, break and stack.
 enum LineFigures: String, FigureGroup {
     case advances = "advances-and-kerning"
     case greedy = "greedy-lines"
@@ -19,14 +19,14 @@ enum LineFigures: String, FigureGroup {
     }
 }
 
-// MARK: - Avanço e kerning
+// MARK: - Advance and kerning
 
-/// Duas letras da Times nas unidades da fonte, 2048 por quadrado. O teste as compara com `fonts.ts`.
+/// Two Times letters in font units, 2048 per square. The test compares them with `fonts.ts`.
 struct LetterPair: Hashable {
     let text: String
     let advances: [Int]
     let kerning: Int
-    /// O avanço do desenho único que troca as duas letras.
+    /// The advance of the single glyph that replaces the two letters.
     var ligature: Int?
 
     static let upem = 2048
@@ -36,7 +36,7 @@ struct LetterPair: Hashable {
         LetterPair(text: "oo", advances: [1024, 1024], kerning: 0),
     ]
 
-    /// O que muda a soma dos avanços neste par: o kerning ou a ligadura.
+    /// What changes the sum of the advances in this pair: kerning or the ligature.
     func units(adjusted: Bool) -> Int { adjusted ? ligature ?? advances[0] + kerning + advances[1] : advances[0] + advances[1] }
 
     static func pixels(_ units: Int, _ size: Double) -> Double { Double(units) * size / Double(upem) }
@@ -66,7 +66,7 @@ private struct AdvancesFigure: View {
         }
     }
 
-    /// `em` é o lado do quadrado da fonte no desenho.
+    /// `em` is the side of the font square in the drawing.
     private func drawing(em: CGFloat) -> some View {
         let unit = em / CGFloat(LetterPair.upem)
         let base = em * 0.86, wide = 1.5 * em
@@ -85,7 +85,7 @@ private struct AdvancesFigure: View {
             }
             .opacity(joined ? 0 : 1)
             PageText(text: "\u{FB01}", size: em, color: Theme.text).opacity(joined ? 1 : 0).pinned(left, base, baseline: true)
-            // A caneta: anda um avanço, volta o kerning, anda o outro.
+            // The pen: moves one advance, goes back by the kerning, moves the other.
             PenMove(length: joined ? total : first).stroke(LineInk.advance, style: PenMove.style).pinned(CGRect(x: left, y: row - 12, width: 1, height: 12))
             PageLabel(joined ? "\(pair.ligature ?? 0)" : "\(pair.advances[0])", color: LineInk.advance, size: 11.5, strong: true)
                 .pinned(left + (joined ? total : first) / 2, row + 4, .top)
@@ -132,7 +132,7 @@ enum LineInk {
     static let leading = TokenPalette.number
 }
 
-/// Uma seta deitada a partir da borda esquerda; negativa, aponta para trás.
+/// A horizontal arrow starting at the left edge; negative, it points backwards.
 private struct PenMove: Shape {
     var length: CGFloat
     var animatableData: CGFloat { get { length } set { length = newValue } }

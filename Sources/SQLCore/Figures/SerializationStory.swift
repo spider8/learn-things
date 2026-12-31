@@ -1,22 +1,23 @@
-/// Duas transações em `SERIALIZABLE`, o que cada uma marcou ao ler e as setas do leitor para o escritor.
+/// Two transactions in `SERIALIZABLE`, what each one marked while reading, and the arrows from
+/// reader to writer.
 public struct SerializationStory: Sendable {
     public enum Case: String, CaseIterable, Sendable {
-        /// Alice e Bob saem do mesmo plantão.
+        /// Alice and Bob leave the same on-call shift.
         case bothLeave
-        /// A só consulta a escala; B sai.
+        /// A only queries the schedule; B leaves.
         case onlyOne
-        /// Cada um sai de um turno, o 1 e o 400.
+        /// Each one leaves a shift, 1 and 400.
         case otherShifts
     }
 
-    /// Algo que se marca ao ler ou se escreve.
+    /// Something that is marked when read, or that is written.
     public enum Item: Sendable, Hashable {
         case row(String)
-        /// A tabela inteira, o que um Seq Scan marca.
+        /// The whole table, what a Seq Scan marks.
         case relation
         case leaf(Int)
 
-        /// Uma escrita na linha bate numa marca da linha ou da tabela.
+        /// A write to the row hits a mark on the row or on the table.
         func covers(_ written: Item) -> Bool { self == written || self == .relation }
     }
 
@@ -40,7 +41,7 @@ public struct SerializationStory: Sendable {
         public var writes: [String: [Item]] = [:]
         public var edges: Set<Edge> = []
         public var committed: Set<String> = []
-        /// Marcada para cair: tem uma seta entrando e uma saindo, e a outra ponta confirmou.
+        /// Marked to fail: it has one arrow coming in and one going out, and the other end committed.
         public var doomed: Set<String> = []
         public var failed: Set<String> = []
     }
@@ -48,7 +49,7 @@ public struct SerializationStory: Sendable {
     public let steps: [Step]
     public let moments: [Moment]
 
-    /// - indexed: um índice em `turno`; só muda o terceiro caso.
+    /// - indexed: an index on `turno`; it only changes the third case.
     public init(_ story: Case, indexed: Bool) {
         let shifts = story == .otherShifts
         func read(_ session: String) -> (Step, [Item]) {

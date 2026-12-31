@@ -3,8 +3,9 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// "A mesma expressão, duas leituras": o que a repetição leva de um texto, numa regex com retrocesso
-/// e numa PEG. A barra embaixo das letras é o que a repetição segura; o marcador, a letra que falta.
+/// "The same expression, two readings": what the repetition takes from a text, in a backtracking
+/// regex and in a PEG. The bar under the letters is what the repetition holds; the marker, the
+/// missing letter.
 struct GreedyStarDemo: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -70,7 +71,7 @@ struct GreedyStarDemo: View {
         }
     }
 
-    // MARK: - Uma leitura
+    // MARK: - One reading
 
     private func lane(_ title: String, code: String, steps: [GreedyStar.Step], at index: Int) -> some View {
         let state = steps[min(index, steps.count - 1)]
@@ -139,7 +140,7 @@ struct GreedyStarDemo: View {
         }
     }
 
-    // MARK: - A mensagem
+    // MARK: - The message
 
     private func message(_ regex: [GreedyStar.Step], _ peg: [GreedyStar.Step], _ index: Int) -> String {
         let left = regex[min(index, regex.count - 1)], right = peg[min(index, peg.count - 1)]

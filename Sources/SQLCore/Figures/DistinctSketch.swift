@@ -1,4 +1,4 @@
-/// A estimativa por k menores valores (KMV) do `c32-x27`, com o mesmo hash do servidor.
+/// The k minimum values (KMV) estimate of `c32-x27`, with the same hash as the server.
 package enum DistinctSketch {
     package static let sessions = 1...20_000
     package static let januaryFebruary = 1...4_997

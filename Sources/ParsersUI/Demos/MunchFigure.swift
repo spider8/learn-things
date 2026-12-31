@@ -3,8 +3,8 @@ import LearnUI
 import ParsersCore
 import SwiftUI
 
-/// O lexer andando no autômato de onze estados: a cabeça de leitura vai o mais longe que der, e a marca guarda o
-/// último ponto em que parar era seguro.
+/// The lexer walking the eleven-state automaton: the read head goes as far as it can, and the mark
+/// keeps the last point where stopping was safe.
 struct MunchFigure: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -45,7 +45,7 @@ struct MunchFigure: View {
         }
     }
 
-    /// Coluna e altura de cada estado; a coluna abre com a largura.
+    /// Each state's column and height; the column spacing widens with the width.
     private static let spots: [MunchLexer.State: (column: CGFloat, y: CGFloat)] = [
         .start: (0, 178), .integer: (1, 58), .point: (2, 58), .fraction: (3, 58), .name: (1, 120), .less: (1, 180), .lessEqual: (2, 180),
         .assign: (1, 240), .equal: (2, 240), .bang: (1, 300), .notEqual: (2, 300),
@@ -101,7 +101,7 @@ struct MunchFigure: View {
     }
 }
 
-/// A entrada em casas, com a cabeça de leitura em cima e a marca do último final embaixo.
+/// The input in slots, with the read head above and the mark of the last final below.
 private struct MunchTape: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale

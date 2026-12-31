@@ -8,13 +8,14 @@ import Testing
 @testable import SQLCore
 @testable import SQLUI
 
-/// A volta ao curso de SQL. Cada uma recomeçava do "Iniciando o PostgreSQL", com o servidor pronto: por 1,2 s o Testar
-/// ficava apagado e o ⌘↩ era recusado. Um servidor próprio, numa pasta temporária.
+/// Returning to the SQL course. Each return started over from "Starting PostgreSQL", with the
+/// server ready: for 1.2 s Test was dimmed and ⌘↩ was refused. A server of its own, in a temporary
+/// folder.
 @MainActor
 @Suite(.enabled(if: PostgresServer.candidates.contains { FileManager.default.isExecutableFile(atPath: $0 + "/postgres") }))
 struct SQLReturnTests {
     @Test(.timeLimit(.minutes(2))) func theServerIsStillReadyOnTheWayBack() async throws {
-        // Curto: o caminho de um socket Unix tem no máximo 103 bytes.
+        // Short: a Unix socket path is at most 103 bytes.
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("lt-\(UUID().uuidString.prefix(8))")
         defer { try? FileManager.default.removeItem(at: root) }
         let server = try PostgresServer(root: root, port: 54315)
@@ -51,7 +52,7 @@ struct SQLReturnTests {
         #expect(try await db.run(QueryTicket(), in: .editor) { try $0.execNow("SELECT count(*) FROM t").result.rows } == [["0"]])
         #expect(try await db.grade { try $0.execNow("SELECT count(*) FROM t").result.rows } == [["0"]])
 
-        // O servidor voltou sozinho, mas as sessões de antes não.
+        // The server came back on its own, but the earlier sessions didn't.
         try await leave()
         server.stop()
         try server.start()

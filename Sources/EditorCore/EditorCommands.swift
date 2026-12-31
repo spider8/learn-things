@@ -1,6 +1,6 @@
 import LearnCore
 
-/// Os comandos que o editor do curso entende, na ordem em que o painel de comandos os mostra.
+/// The commands the course's editor understands, in the order the commands panel shows them.
 public enum EditorCommands {
     public struct Group: Sendable, Identifiable {
         public let title: String
@@ -9,7 +9,7 @@ public enum EditorCommands {
     }
 
     public struct Command: Sendable, Hashable, Identifiable {
-        /// Separadas por espaço, na notação do curso; `{c}` é um caractere qualquer, e `{mov}`, um movimento.
+        /// Separated by spaces, in the course's notation; `{c}` is any character, and `{mov}`, a motion.
         public let keys: String
         public let does: String
         public var id: String { keys }

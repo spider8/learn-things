@@ -3,7 +3,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// O canal por dentro: as casas, quem para, o fechamento e o `select`.
+/// Inside the channel: the slots, who blocks, closing and `select`.
 enum ChannelFigures: String, FigureGroup {
     case channelBuffer = "channel-buffer"
     case channelClose = "channel-close"
@@ -18,9 +18,9 @@ enum ChannelFigures: String, FigureGroup {
     }
 }
 
-// MARK: O cano
+// MARK: The pipe
 
-/// As casas de um canal, com uma marca na próxima a sair. Sem casas, só o cano por onde o valor passa.
+/// A channel's slots, with a mark on the next one out. With no slots, just the pipe the value goes through.
 private struct ChannelPipe: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -58,7 +58,7 @@ private struct ChannelPipe: View {
                         }
                         .frame(width: 42 * s, height: 42 * s)
                         .overlay(alignment: .bottom) {
-                            // A fila é circular: a próxima a sair nem sempre é a primeira casa.
+                            // The queue is circular: the next one out isn't always the first slot.
                             if sketch.count > 0, index == sketch.receiveIndex {
                                 Image(systemName: "arrowtriangle.up.fill")
                                     .font(Theme.scaled(10, scale: scale, maxFactor: 1.4))
@@ -90,7 +90,7 @@ private struct ChannelPipe: View {
     }
 }
 
-/// Quem envia, o canal e quem recebe: lado a lado, ou um embaixo do outro na coluna estreita.
+/// The sender, the channel and the receiver: side by side, or stacked in the narrow column.
 private struct ChannelBench<Left: View, Right: View>: View {
     @Environment(\.textScale) private var scale
     let sketch: ChannelSketch
@@ -119,7 +119,7 @@ private struct ChannelBench<Left: View, Right: View>: View {
     }
 }
 
-/// O botão de uma linha de código.
+/// The button for a line of code.
 private struct CodeButton: View {
     @Environment(\.textScale) private var scale
     let code: String
@@ -132,7 +132,7 @@ private struct CodeButton: View {
     }
 }
 
-// MARK: Enviar e receber
+// MARK: Send and receive
 
 private struct ChannelBufferFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -256,7 +256,7 @@ private struct ChannelBufferFigure: View {
     }
 }
 
-// MARK: Fechar
+// MARK: Close
 
 private struct ChannelCloseFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -325,7 +325,7 @@ private struct ChannelCloseFigure: View {
                 .frame(maxWidth: 560)
         }
         .task(id: looping) {
-            // O laço recebe sozinho até o canal fechar e esvaziar; aberto e vazio, ele espera.
+            // The loop receives on its own until the channel is closed and drained; open and empty, it waits.
             while looping, !Task.isCancelled {
                 guard sketch.canReceive else { try? await Task.sleep(for: .milliseconds(150)); continue }
                 if sketch.isClosed, sketch.count == 0 {
@@ -522,7 +522,7 @@ private struct SelectReadyFigure: View {
             if !parked { outcome = nil }
             return
         }
-        // Quem estava parada acorda com o canal que ficou pronto.
+        // The one that was blocked wakes up with the channel that became ready.
         outcome = .channel(index)
         counts[index] += 1
     }

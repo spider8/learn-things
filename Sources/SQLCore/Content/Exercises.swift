@@ -1,7 +1,7 @@
 import Foundation
 import LearnCore
 
-/// Os exercícios do Playground de SQL, com testes automáticos.
+/// The exercises of the SQL Playground, with automatic tests.
 public struct ExerciseBook: Decodable, Sendable {
     public let modules: [String]
     public let exercises: [Exercise]
@@ -10,7 +10,7 @@ public struct ExerciseBook: Decodable, Sendable {
         try JSONDecoder().decode(ExerciseBook.self, from: Data(contentsOf: directory.appendingPathComponent("exercises.json")))
     }
 
-    /// Os exercícios na ordem, só com o id e o título, sem decodificar o resto do arquivo.
+    /// The exercises in order, with only the id and title, without decoding the rest of the file.
     public static func items(from directory: URL) throws -> [CourseItem] {
         try JSONDecoder().decode(Items.self, from: Data(contentsOf: directory.appendingPathComponent("exercises.json"))).exercises
     }
@@ -29,7 +29,7 @@ public struct Exercise: Decodable, Sendable, Hashable, Identifiable {
         public let message: String
     }
 
-    /// Mensagem extra que aparece quando algo típico dá errado: `on` é "fail", "timeout" ou
+    /// Extra message that appears when something typical goes wrong: `on` is "fail", "timeout" or
     /// "code:SQLSTATE".
     public struct Trap: Decodable, Sendable, Hashable {
         public let on: String
@@ -41,7 +41,7 @@ public struct Exercise: Decodable, Sendable, Hashable, Identifiable {
     public let module: Int
     public let title: String
     public let concept: String
-    /// Seções do guia que explicam o assunto (ids como "c04-3").
+    /// Guide sections that explain the subject (ids like "c04-3").
     public let manual: [String]
     public let summary: String
     public let cols: [String]?
@@ -58,9 +58,9 @@ public struct Exercise: Decodable, Sendable, Hashable, Identifiable {
     public let tests: [ExerciseTest]
 }
 
-/// Um teste. `check`: rows (última consulta x solução), state (consulta de verificação depois do
-/// código), probe (um comando que deve passar ou falhar com um SQLSTATE), plan (nós do EXPLAIN),
-/// stmts (quantos comandos).
+/// A test. `check`: rows (last query vs. solution), state (verification query after the code),
+/// probe (a command that must pass or fail with a SQLSTATE), plan (EXPLAIN nodes), stmts (how many
+/// commands).
 public struct ExerciseTest: Decodable, Sendable, Hashable {
     public enum Check: String, Decodable, Sendable { case rows, state, probe, plan, stmts }
 
@@ -81,7 +81,7 @@ public struct ExerciseTest: Decodable, Sendable, Hashable {
     public let max: Int?
 }
 
-/// As gravações dos laboratórios de concorrência do guia.
+/// The recordings of the guide's concurrency labs.
 public struct LabRecording: Decodable, Sendable, Hashable, Identifiable {
     public struct Observe: Decodable, Sendable, Hashable {
         public let command: String?
@@ -90,7 +90,7 @@ public struct LabRecording: Decodable, Sendable, Hashable, Identifiable {
     }
 
     public struct Step: Decodable, Sendable, Hashable {
-        /// Sessão: "A", "B" ou "C".
+        /// Session: "A", "B" or "C".
         public let s: String
         public let sql: String
         public let note: String
@@ -130,7 +130,7 @@ public struct LabRecording: Decodable, Sendable, Hashable, Identifiable {
     }
 }
 
-/// O banco "loja": o que roda para criá-lo, e o esquema para consulta.
+/// The "loja" database: what runs to create it, and the schema for reference.
 public struct DatabaseInfo: Decodable, Sendable {
     public struct Column: Decodable, Sendable, Hashable {
         public let name: String
@@ -158,10 +158,10 @@ public struct DatabaseInfo: Decodable, Sendable {
         try JSONDecoder().decode(DatabaseInfo.self, from: Data(contentsOf: directory.appendingPathComponent("database.json")))
     }
 
-    /// As tabelas de verdade da loja (public), sem as de capítulos e exercícios.
+    /// The store's real tables (public), without those of chapters and exercises.
     public var storeTables: [Table] { schema.filter { $0.schema == "public" } }
 
-    /// Muda quando o conteúdo do banco muda: o app recria o modelo.
+    /// Changes when the database content changes: the app recreates the template.
     public var fingerprint: String {
         var h: UInt64 = 1469598103934665603
         for byte in (bootstrap + seed + setups.keys.sorted().map { $0 + (setups[$0] ?? "") }.joined()).utf8 {

@@ -16,15 +16,17 @@ enum CostFigures: String, FigureGroup {
     }
 }
 
-/// As páginas que cada acesso lê de uma tabela de um milhão de linhas, pela conta do capítulo.
+/// The pages each access reads from a table of a million rows, by the chapter's math.
 nonisolated struct AccessCost: Sendable {
     static let rows = 1_000_000.0
-    /// Entradas por folha de um índice num inteiro.
+    /// Entries per leaf of an index on an integer.
     static let entriesPerLeaf = 375.0
-    /// Linhas por página, e as páginas que a tabela ocupa. A de 41 foi medida, com as internas.
+    /// Rows per page, and the pages the table takes up. The one with 41 was measured, interior
+    /// pages included.
     static let tables: [(rowsPerPage: Int, pages: Double)] = [(10, 100_000), (41, 24_444), (200, 5_000)]
-    /// O que o `sqlite3` leu pelo índice na tabela de 41 linhas por página: a fração das linhas, em %, e
-    /// as páginas. O teste `accessCostFollowsSQLite` mede de novo numa tabela menor.
+    /// What `sqlite3` read through the index on the table with 41 rows per page: the fraction of
+    /// rows, in %, and the pages. The `accessCostFollowsSQLite` test measures it again on a smaller
+    /// table.
     static let measured: [(percent: Double, pages: Double)] = [
         (0.1, 1_050), (0.5, 4_878), (1, 9_564), (2, 19_182), (3, 28_754), (5, 48_007), (10, 96_126), (50, 479_387),
     ]
@@ -32,18 +34,18 @@ nonisolated struct AccessCost: Sendable {
     let rowsPerPage: Int
     var scan: Double { Self.tables.first { $0.rowsPerPage == rowsPerPage }!.pages }
 
-    /// Dois níveis de descida e as folhas com as entradas.
+    /// Two levels of descent and the leaves with the entries.
     static func covering(wanted: Double) -> Double { 2 + (wanted / entriesPerLeaf).rounded(.up) }
-    /// E mais uma página da tabela por linha.
+    /// Plus one table page per row.
     static func index(wanted: Double) -> Double { covering(wanted: wanted) + wanted }
     static func covering(_ percent: Double) -> Double { covering(wanted: rows * percent / 100) }
     static func index(_ percent: Double) -> Double { index(wanted: rows * percent / 100) }
 
-    /// A fração como a tela a escreve: inteira a partir de 10%, com uma casa antes disso. O leitor de tela
-    /// recebe este número, e não os 50,11872336272722 do deslizante.
+    /// The fraction as the screen writes it: whole from 10% up, with one decimal place below that.
+    /// The screen reader gets this number, not the slider's 50.11872336272722.
     static func shown(_ percent: Double) -> Double { percent < 10 ? (percent * 10).rounded() / 10 : percent.rounded() }
 
-    /// A fração, em %, em que o índice passa a ler mais que a varredura.
+    /// The fraction, in %, at which the index starts reading more than the scan.
     var turning: Double { (scan - 2) / (Self.rows * (1 + 1 / Self.entriesPerLeaf)) * 100 }
 }
 
@@ -51,7 +53,7 @@ private struct AccessCostFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     @Environment(\.figureStep) private var photographed
-    /// O logaritmo da fração, em %: a régua anda por igual no eixo.
+    /// The logarithm of the fraction, in %: the ruler moves evenly along the axis.
     @State private var position = 0.0
     @State private var rowsPerPage = 41
 
@@ -175,20 +177,20 @@ private struct AccessCostFigure: View {
     }
 }
 
-/// Quantas linhas cada estatística espera de `active = 1` e de `active = 0`, e o acesso que sai daí.
+/// How many rows each statistic expects from `active = 1` and from `active = 0`, and the access that follows.
 nonisolated struct ActiveEstimate: Sendable {
     enum Knowledge: CaseIterable, Sendable { case nothing, average, common }
 
     static let rows = 200_000
     static let real = [198_000, 2_000]
-    /// As páginas que cada acesso leu no `sqlite3`: pelo índice, para cada valor, e varrendo.
+    /// The pages each access read in `sqlite3`: through the index, for each value, and scanning.
     static let indexPages = [5_210, 2_022]
     static let scanPages = 4_777
 
     let knowledge: Knowledge
 
-    /// Sem estatísticas, o SQLite supõe 10 linhas por valor. A do PostgreSQL saiu de um `EXPLAIN` da
-    /// versão 18, que estima por amostra: por isso não é a conta exata.
+    /// Without statistics, SQLite assumes 10 rows per value. PostgreSQL's came from an `EXPLAIN` in
+    /// version 18, which estimates by sampling: that's why it isn't the exact count.
     var expected: [Int] {
         switch knowledge {
         case .nothing: [10, 10]
@@ -197,7 +199,7 @@ nonisolated struct ActiveEstimate: Sendable {
         }
     }
 
-    /// Se o plano usa o índice em cada valor.
+    /// Whether the plan uses the index for each value.
     var usesIndex: [Bool] { knowledge == .common ? [false, true] : [true, true] }
 }
 
@@ -303,7 +305,7 @@ private struct EstimateActiveFigure: View {
     }
 }
 
-/// Um traço vertical, para poder ser tracejado.
+/// A vertical stroke, so it can be dashed.
 private struct Line: Shape {
     func path(in rect: CGRect) -> Path {
         Path { path in

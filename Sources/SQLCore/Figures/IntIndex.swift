@@ -1,24 +1,24 @@
-/// Um índice B-tree sobre um `int` sem repetição, dividido como o `nbtree` divide: quantas chaves cabem numa
-/// folha, onde ela se parte e que número de bloco nasce. Guarda as folhas e o pai delas, o que basta até
-/// uns 400 × 366 inteiros.
+/// A B-tree index over an `int` without repeats, split the way `nbtree` splits it: how many keys
+/// fit in a leaf, where it splits, and which block number is born. It keeps the leaves and their
+/// parent, which is enough up to about 400 × 366 integers.
 package struct IntIndex: Equatable, Sendable {
     package struct Leaf: Equatable, Sendable, Identifiable {
-        /// O número do bloco.
+        /// The block number.
         package let id: Int
         package fileprivate(set) var keys: [Int]
-        /// A *high key*: a primeira chave que já mora na vizinha. A folha mais à direita não tem.
+        /// The *high key*: the first key that already lives in the neighbor. The rightmost leaf has none.
         package fileprivate(set) var high: Int?
-        /// O que ocupa lugar na página: as chaves e a *high key*.
+        /// What takes up room in the page: the keys and the *high key*.
         package var items: Int { keys.count + (high == nil ? 0 : 1) }
     }
 
-    /// 8.192 bytes menos os cabeçalhos dão 8.152; cada entrada gasta 16 e mais 4 do ponteiro dela.
+    /// 8,192 bytes minus the headers gives 8,152; each entry spends 16 plus 4 for its pointer.
     package static let capacity = 407
 
     package private(set) var leaves = [Leaf(id: 1, keys: [])]
-    /// O bloco do pai. Com uma folha só não há pai: ela é a raiz.
+    /// The parent's block. With a single leaf there is no parent: it is the root.
     package private(set) var root: Int?
-    /// A folha que nasceu na última divisão.
+    /// The leaf born in the last split.
     package private(set) var newest: Int?
 
     package init() {}
@@ -27,7 +27,7 @@ package struct IntIndex: Equatable, Sendable {
 
     package var levels: Int { root == nil ? 1 : 2 }
     package var count: Int { leaves.reduce(0) { $0 + $1.keys.count } }
-    /// Quanto das folhas está ocupado, de 0 a 1.
+    /// How much of the leaves is occupied, from 0 to 1.
     package var fill: Double { Double(leaves.reduce(0) { $0 + $1.items }) / Double(leaves.count * Self.capacity) }
 
     package mutating func insert(_ key: Int) {
@@ -38,7 +38,7 @@ package struct IntIndex: Equatable, Sendable {
             leaves[at].keys = keys
             return
         }
-        // Na raiz que é folha, a vizinha recebe o bloco seguinte, e o pai, o que vem depois dela.
+        // When the root is a leaf, the neighbor gets the next block, and the parent, the one after it.
         let block = (leaves.map(\.id) + [root ?? 0]).max()! + 1
         if root == nil { root = block + 1 }
         let cut = Self.cut(keys.count, rightmost: leaves[at].high == nil)
@@ -49,12 +49,12 @@ package struct IntIndex: Equatable, Sendable {
         newest = block
     }
 
-    /// Quantas chaves ficam à esquerda. A folha mais à direita se enche até 90% (o `fillfactor`); as outras
-    /// se partem onde as duas metades sobram com o espaço mais parecido.
+    /// How many keys stay on the left. The rightmost leaf fills up to 90% (the `fillfactor`); the
+    /// others split where the two halves are left with the most similar space.
     package static func cut(_ count: Int, rightmost: Bool) -> Int {
         let page = 8152.0, entry = 20.0
         func imbalance(_ left: Int) -> Double {
-            // A esquerda guarda também a high key nova, com 8 bytes de folga para o endereço da linha.
+            // The left one also keeps the new high key, with 8 bytes of slack for the row address.
             let leftFree = page - entry * Double(left + 1) - 8
             let rightFree = page - entry * Double(count - left) - (rightmost ? 0 : entry)
             guard leftFree >= 0, rightFree >= 0 else { return .infinity }
@@ -65,7 +65,7 @@ package struct IntIndex: Equatable, Sendable {
 }
 
 private extension Array where Element == Int {
-    /// A posição da primeira chave que atende, com o array em ordem.
+    /// The position of the first key that satisfies it, with the array in order.
     func partition(_ past: (Int) -> Bool) -> Int {
         var low = 0, high = count
         while low < high {
@@ -76,14 +76,14 @@ private extension Array where Element == Int {
     }
 }
 
-/// O primeiro split da tabela `sp` do capítulo: 2.000 chaves pares, e depois os ímpares a partir do 3.
+/// The first split of the chapter's `sp` table: 2,000 even keys, and then the odd ones starting at 3.
 package struct SplitStory: Sendable {
     package let before: IntIndex
     package let full: IntIndex
     package let after: IntIndex
-    /// A chave que não coube.
+    /// The key that didn't fit.
     package let extra: Int
-    /// A primeira chave que muda de folha: vira a *high key* da esquerda e a separadora no pai.
+    /// The first key that changes leaf: it becomes the left one's *high key* and the separator in the parent.
     package let separator: Int
 
     package init() {
@@ -97,14 +97,14 @@ package struct SplitStory: Sendable {
     }
 }
 
-/// O mesmo conjunto de chaves chegando em duas ordens.
+/// The same set of keys arriving in two orders.
 package struct IndexGrowth: Sendable {
     package enum Order: CaseIterable, Sendable { case ascending, shuffled }
 
     package struct Moment: Sendable {
         package let count: Int
         package let index: IntIndex
-        /// A folha que nasceu na última divisão, da esquerda para a direita.
+        /// The leaf born in the last split, from left to right.
         package let newest: Int?
     }
 
@@ -117,7 +117,8 @@ package struct IndexGrowth: Sendable {
     private init(_ order: Order) {
         var index = IntIndex(), arrived = 0
         moments = Self.stops.map { stop in
-            // Cada parada é uma tabela enchida do zero: a ordem embaralhada depende de quantas chaves são.
+            // Each stop is a table filled from scratch: the shuffled order depends on how many keys
+            // there are.
             if order == .shuffled { (index, arrived) = (IntIndex(), 0) }
             let keys = order == .ascending ? Array(arrived + 1...stop) : (1...stop).sorted { PostgresHash.int4($0) < PostgresHash.int4($1) }
             for key in keys { index.insert(key) }

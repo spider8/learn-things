@@ -4,27 +4,27 @@ import SQLCore
 import LearnUI
 import SwiftUI
 
-/// O editor de um cartão do capítulo (exemplo ou exercício). Mostra o código inteiro, contando as
-/// linhas que quebram na largura que tem. O código como veio no guia aparece sempre inteiro; só o que
-/// o aluno acrescenta rola por dentro, quando passa de boa parte da altura da tela.
+/// The editor of a chapter card (example or exercise). It shows all the code, counting the lines
+/// that wrap at the width it has. The code as it came in the guide always shows in full; only what
+/// the learner adds scrolls inside, once it goes past a good part of the screen's height.
 struct CardEditor: View {
     @Environment(\.textScale) private var scale
     @Environment(\.pane) private var pane
     @AppStorage(SettingsKey.vimMode) private var vimMode = false
     @Binding var text: String
-    /// O código como veio no guia: é ele que pede largura, para o cartão não mudar enquanto se digita.
+    /// The code as it came in the guide: it's what asks for width, so the card doesn't change while you type.
     let original: String
     var language = EditorLanguage.sql
     var marks: [LineMark] = []
     var revealLine: LineReveal?
     var fontSize: CGFloat = 13
     var minimumLines = 3
-    /// Linhas vazias no fim, para continuar a escrever.
+    /// Empty lines at the end, to keep writing.
     var spareLines = 0
     let onRun: () -> Void
     @State private var width: CGFloat = 0
 
-    /// A margem de números, o respiro do texto e a folga da barra de rolagem.
+    /// The number margin, the text padding and the scrollbar's slack.
     private static let chrome: CGFloat = 72
 
     var body: some View {

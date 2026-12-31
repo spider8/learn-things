@@ -3,9 +3,9 @@ import Observation
 import os
 import SwiftUI
 
-/// Um curso que não abriu porque o conteúdo dele no app falta ou não lê. A janela mostra o
-/// erro e o resto do app segue: antes, o app inteiro caía, e caía de novo a cada abertura,
-/// porque reabre no último curso.
+/// A course that didn't open because its content in the app is missing or unreadable. The window
+/// shows the error and the rest of the app carries on: before, the whole app crashed, and crashed
+/// again on every launch, because it reopens in the last course.
 @MainActor
 @Observable
 public final class UnavailableCourseHost: CourseHost {
@@ -13,7 +13,7 @@ public final class UnavailableCourseHost: CourseHost {
     private(set) var language: AppLanguage
     let error: String
 
-    /// O curso que `make` abre, ou este aviso no lugar dele se `make` falhar.
+    /// The course `make` opens, or this notice in its place if `make` fails.
     public static func open(_ course: CourseID, language: AppLanguage, _ make: () throws -> CourseHost) -> CourseHost {
         do {
             return try make()
@@ -51,7 +51,7 @@ public final class UnavailableCourseHost: CourseHost {
     public var screenMenu: MenuContent? { nil }
 }
 
-/// O conteúdo de um curso que não carregou, e de onde ele vinha.
+/// A course's content that didn't load, and where it came from.
 public struct CourseResourceError: Error, CustomStringConvertible {
     public let location: URL
     public let underlying: any Error

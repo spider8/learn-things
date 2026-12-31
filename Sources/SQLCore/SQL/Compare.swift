@@ -1,17 +1,17 @@
 import Foundation
 import LearnCore
 
-/// O veredito de comparar o resultado do usuário com o esperado.
+/// The verdict of comparing the user's result with the expected one.
 public struct RowComparison: Hashable, Sendable {
     public enum Kind: String, Sendable { case ok, none, cols, names, content, order }
 
     public var kind: Kind = .ok
     public var reason = ""
-    /// Linhas do usuário que sobram e linhas esperadas que faltam (índices).
+    /// The user's extra rows and the missing expected rows (indexes).
     public var extra: [Int] = []
     public var missing: [Int] = []
     public var firstBadRow: Int?
-    /// Para cada linha que sobra e quase bate com uma esperada: as colunas que diferem.
+    /// For each extra row that almost matches an expected one: the columns that differ.
     public var userCells: [Int: [Int]] = [:]
     public var expectedCells: [Int: [Int]] = [:]
 
@@ -19,11 +19,12 @@ public struct RowComparison: Hashable, Sendable {
 }
 
 public enum ResultCompare {
-    /// De quem é o resultado comparado: da consulta do aluno, ou da consulta de verificação que o
-    /// corretor roda depois do script dele. O aluno não a escreveu, e a mensagem diz de onde vem a coluna.
+    /// Whose result is being compared: the learner's query, or the verification query the grader
+    /// runs after their script. The learner didn't write it, and the message says where the column
+    /// comes from.
     public enum Source: Sendable { case answer, verification }
 
-    /// Forma canônica de um valor: números por valor (10 dígitos), booleanos t/f, NULL à parte.
+    /// Canonical form of a value: numbers by value (10 digits), booleans t/f, NULL on its own.
     public static func canon(_ v: String?) -> String {
         guard let v else { return "\u{0}NULL" }
         if v.range(of: #"^-?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$"#, options: .regularExpression) != nil, let d = Double(v), d.isFinite {
@@ -34,7 +35,7 @@ public enum ResultCompare {
         return "s:" + v
     }
 
-    /// Como Number(num.toPrecision(10)) em JS, impresso sem zeros à toa.
+    /// Like Number(num.toPrecision(10)) in JS, printed without needless zeros.
     private static func format(_ d: Double) -> String {
         let rounded = Double(String(format: "%.9e", d)) ?? d
         if rounded == rounded.rounded(), abs(rounded) < 1e15 { return String(Int64(rounded)) }
@@ -99,9 +100,9 @@ public enum ResultCompare {
                     : language.t("Your result has \(rows); expected \(language.number(ek.count)).",
                                  "Seu resultado tem \(rows); \(wanted)."))
             }
-            // Cada linha entra numa frase só: a que difere em uma ou duas colunas não é contada também
-            // como a que falta e a que sobra.
-            // Quando a lista de colunas é o resultado inteiro, dizê-la não aponta nada.
+            // Each row goes into a single sentence: one that differs in one or two columns isn't
+            // also counted as the missing one and the extra one.
+            // When the list of columns is the whole result, naming it points to nothing.
             let near = (1...2).contains(pairs.columns.count) && pairs.columns.count < en.count ? pairs.count : 0
             let capped = near > 0 && max(out.extra.count, out.missing.count) > pairLimit
             if near > 0 {
@@ -112,7 +113,7 @@ public enum ResultCompare {
                     + " " + language.noun(pairs.columns.count, "only in column", "only in columns", "só na coluna", "só nas colunas") + " \(columns).")
             }
             let missing = out.missing.count - near, extra = out.extra.count - near
-            // Acima do teto nem todas foram comparadas, e as que restam podem ser do mesmo tipo.
+            // Above the cap not all were compared, and the remaining ones may be of the same kind.
             if !capped, missing == extra, missing > 0 {
                 parts.append(near > 0
                     ? language.many(missing, "other row has different values.", "other rows have different values.",
@@ -150,11 +151,11 @@ public enum ResultCompare {
 
     private static func sameRows(_ a: PGResult, _ b: PGResult) -> Bool { a.rows.map(key).sorted() == b.rows.map(key).sorted() }
 
-    /// Quantas linhas de cada lado entram na busca de pares, que compara todas com todas.
+    /// How many rows from each side go into the pair search, which compares all with all.
     static let pairLimit = 500
 
-    /// Casa cada linha que sobra com a esperada mais parecida (pelo menos metade das células
-    /// iguais) e anota quais células diferem.
+    /// Matches each extra row with the most similar expected one (at least half the cells equal)
+    /// and records which cells differ.
     static func pairRows(user: PGResult, expected: PGResult, extra: [Int], missing: [Int]) -> (user: [Int: [Int]], expected: [Int: [Int]], count: Int, columns: [Int]) {
         let nc = expected.fields.count
         guard nc >= 2, !extra.isEmpty, !missing.isEmpty else { return ([:], [:], 0, []) }

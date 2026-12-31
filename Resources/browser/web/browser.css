@@ -1,8 +1,8 @@
-/* O Navegador de bolso. Em volta das páginas, as cores seguem o modo claro ou escuro do sistema. */
+/* The pocket Browser. Around the pages, the colors follow the system's light or dark mode. */
 :root { color-scheme: light dark; --bg: #f2f2f0; --gap: 16px; --line: rgba(0, 0, 0, 0.14); --label: rgba(60, 60, 67, 0.75); }
 @media (prefers-color-scheme: dark) { :root { --bg: #1c1c1e; --line: rgba(255, 255, 255, 0.16); --label: rgba(235, 235, 245, 0.7); } }
 html, body { margin: 0; background: var(--bg); font: 12px -apple-system, system-ui, sans-serif; }
-/* A barra de rolagem tem o lugar dela desde o começo: aparecendo depois do layout, cortava a página. */
+/* The scrollbar has its place from the start: appearing after layout, it cut off the page. */
 html { overflow-y: scroll; }
 #panes { display: flex; gap: var(--gap); padding: 0 var(--gap) var(--gap); align-items: flex-start; }
 .pane { flex: 1 1 0; min-width: 0; }
@@ -13,8 +13,8 @@ html { overflow-y: scroll; }
 .pane header span { white-space: nowrap; }
 #verdict { font-weight: 500; }
 .swap { display: none; }
-/* Onde os dois lados ficariam estreitos demais, um de cada vez, na largura toda. O outro só fica
-   invisível: a comparação mede o iframe, que não tem medidas com display: none. */
+/* Where the two sides would be too narrow, one at a time, at full width. The other is only
+   invisible: the comparison measures the iframe, which has no measurements with display: none. */
 @media (max-width: 520px) {
   .swap { display: inline-block; font: inherit; }
   #panes[data-side="mine"] .pane:last-child, #panes[data-side="webkit"] .pane:first-child {
@@ -24,12 +24,12 @@ html { overflow-y: scroll; }
 #verdict.same { color: #248a3d; }
 #verdict.differ { color: #c93400; }
 @media (prefers-color-scheme: dark) { #verdict.same { color: #30d158; } #verdict.differ { color: #ff9f0a; } }
-/* O papel da página é branco nos dois lados, como num navegador. */
+/* The page paper is white on both sides, as in a browser. */
 .sheet { position: relative; background: white; outline: 1px solid var(--line); overflow: hidden; }
 canvas, iframe { display: block; border: 0; }
 .mark { position: absolute; pointer-events: none; outline: 2px solid #0a84ff; background: rgba(10, 132, 255, 0.12); }
-/* As diferenças do WebKit, em laranja sobre o papel branco: um contorno fino em cada região, mais
-   forte na escolhida, e tracejado onde o outro lado pôs a mesma coisa. */
+/* The WebKit differences, in orange over the white paper: a thin outline around each region,
+   stronger on the chosen one, and dashed where the other side put the same thing. */
 .diffs { position: absolute; inset: 0; pointer-events: none; }
 .diff { position: absolute; outline: 1.5px solid rgba(230, 92, 0, 0.75); background: rgba(255, 149, 0, 0.08); border-radius: 2px; }
 .diff.focused { outline: 2px solid #e65c00; background: rgba(255, 149, 0, 0.2); }

@@ -1,9 +1,9 @@
-/* O laboratório Banco de bolso: um banco que vive entre um comando e outro, e o que as telas
-   precisam saber dele. A tela lê os arquivos, e não a memória das peças: decodifica os bytes com as
-   funções de referência, guardadas aqui antes de as peças do aluno entrarem, para mostrar o que
-   está gravado de fato. Tudo volta como JSON, que o Swift decodifica.
+/* The pocket Database lab: a database that lives from one command to the next, and what the screens
+   need to know about it. The screen reads the files, not the pieces' memory: it decodes the bytes
+   with the reference functions, saved here before the learner's pieces come in, to show what is
+   actually written. Everything comes back as JSON, which Swift decodes.
 
-   Também moram aqui a Queda de energia (__lab.crash*) e os Desafios (__lab.challenge). */
+   Power failure (__lab.crash*) and the Challenges (__lab.challenge) also live here. */
 
 var __lab = (() => {
   const REF: Record<string, any> = __reference;
@@ -12,15 +12,15 @@ var __lab = (() => {
   let db = new Database(new Disk(), 16);
   let capacity = 16;
 
-  /* As peças em uso agora, pelo nome: as do aluno, quando ele ligou Minhas peças. */
+  /* The pieces in use now, by name: the learner's, when they turned on My pieces. */
   function current(): Record<string, any> {
     const out: Record<string, any> = {};
     for (const name of NAMES) out[name] = (0, eval)(name);
     return out;
   }
 
-  /* Troca as peças globais. Um class do topo de um script é uma variável do escopo global, e só
-     um eval global alcança a variável pelo nome. */
+  /* Swaps the global pieces. A class at the top of a script is a variable in the global scope, and
+     only a global eval reaches the variable by name. */
   function install(pieces: Record<string, any>): void {
     for (const name of NAMES) {
       (globalThis as any).__swap = pieces[name];
@@ -28,8 +28,8 @@ var __lab = (() => {
     }
   }
 
-  /* Roda com as peças de referência e volta às que estavam. É assim que os desafios montam os dados
-     e calculam a resposta certa, mesmo com Minhas peças ligado. */
+  /* Runs with the reference pieces and goes back to the ones that were there. This is how the
+     challenges build the data and compute the right answer, even with My pieces on. */
   function withReference<T>(action: () => T): T {
     const mine = current();
     install(REF);
@@ -46,9 +46,9 @@ var __lab = (() => {
     db = new Database(bytes && bytes.length > 0 ? Disk.fromBytes(bytes) : new Disk(), capacity, wal && wal.length > 0 ? WalFile.fromBytes(wal) : null);
   }
 
-  /* ---------- O arquivo como está agora ----------
-     No modo WAL, a versão mais nova de uma página pode estar num quadro do -wal, e não no arquivo
-     do banco. A tela mostra o banco como um leitor que começasse agora o veria. */
+  /* ---------- The file as it is now ----------
+     In WAL mode, the newest version of a page may be in a frame of the -wal, not in the database
+     file. The screen shows the database as a reader starting now would see it. */
 
   function frameOf(n: number): number {
     return db.wal ? ref.walFind(db.wal, n, db.wal.frames) : 0;
@@ -63,7 +63,7 @@ var __lab = (() => {
     return db.wal && db.wal.frames > 0 ? db.wal.dbSize : db.disk.pageCount();
   }
 
-  /* Um banco qualquer como um leitor o veria agora, só para ler. */
+  /* Any database as a reader would see it now, read only. */
   function viewOf(d: Database): Disk {
     const w = d.wal;
     const frame = (n: number) => (w ? ref.walFind(w, n, w.frames) : 0);
@@ -74,8 +74,8 @@ var __lab = (() => {
     } as unknown as Disk;
   }
 
-  /* Quantas leituras e gravações os dois arquivos já fizeram. O WAL pode trocar no meio de um
-     comando (um PRAGMA), e cada objeto guarda as suas contas. */
+  /* How many reads and writes the two files have done so far. The WAL can change in the middle of a
+     command (a PRAGMA), and each object keeps its own tallies. */
   function io(wals: Map<Wal, { reads: number; writes: number }>) {
     let reads = db.disk.reads;
     let writes = db.disk.writes;
@@ -118,7 +118,7 @@ var __lab = (() => {
     return JSON.stringify(out);
   }
 
-  /* O modo do banco e quem está no meio de uma transação, para o console. */
+  /* The database mode and who is in the middle of a transaction, for the console. */
   function state() {
     return {
       mode: db.mode,
@@ -128,12 +128,12 @@ var __lab = (() => {
     };
   }
 
-  /* Depois de um comando interrompido pelo prazo: nenhuma conexão fica com transação aberta. */
+  /* After a command interrupted by the deadline: no connection is left with an open transaction. */
   function rollback(): void {
     db.reset();
   }
 
-  /* As tabelas e os índices como um leitor os veria agora, lidos com as peças de referência. */
+  /* The tables and indexes as a reader would see them now, read with the reference pieces. */
   function schema(): { type: string; name: string; table: string; root: number; sql: string }[] {
     const out: { type: string; name: string; table: string; root: number; sql: string }[] = [];
     const walk = (n: number, depth: number) => {
@@ -153,8 +153,8 @@ var __lab = (() => {
     return out;
   }
 
-  /* Quantas linhas cada tabela tem no que está confirmado, para comparar com o que o SQLite conta.
-     Conta com a referência: é o arquivo que se confere, e não as peças. */
+  /* How many rows each table has in what is committed, to compare with what SQLite counts. It
+     counts with the reference: the file is what is being checked, not the pieces. */
   function counts(): string {
     const out: Record<string, number> = {};
     withReference(() => {
@@ -174,7 +174,7 @@ var __lab = (() => {
     return JSON.stringify(out);
   }
 
-  /* Que árvore usa cada página: a raiz de cada tabela e índice, descendo pelos filhos. */
+  /* Which tree uses each page: the root of each table and index, walking down through the children. */
   function owners(): Map<number, string> {
     const map = new Map<number, string>([[1, 'sqlite_schema']]);
     const walk = (n: number, name: string, depth: number) => {
@@ -237,7 +237,7 @@ var __lab = (() => {
     return String(v);
   }
 
-  /* Uma página por dentro: as áreas, as células decodificadas e os bytes. */
+  /* A page from the inside: the areas, the decoded cells and the bytes. */
   function page(n: number): string {
     if (n < 1 || n > pageCount()) return JSON.stringify(null);
     const data = peek(n);
@@ -284,7 +284,7 @@ var __lab = (() => {
     return false;
   }
 
-  /* A árvore a partir de uma raiz, para desenhar: cada nó com as chaves que cabem num rótulo. */
+  /* The tree from a root, for drawing: each node with the keys that fit in a label. */
   function tree(root: number): string {
     const node = (n: number, depth: number): unknown => {
       const p = new ref.Page(n, peek(n));
@@ -313,9 +313,9 @@ var __lab = (() => {
     return JSON.stringify(node(root, 0));
   }
 
-  /* ---------- O WAL ----------
-     O arquivo -wal quadro a quadro, lido dos bytes: o que o cabeçalho diz, cada quadro com a página
-     e o commit, e onde estão os leitores e o checkpoint. */
+  /* ---------- The WAL ----------
+     The -wal file frame by frame, read from the bytes: what the header says, each frame with its
+     page and commit, and where the readers and the checkpoint are. */
   function wal(): string {
     if (!db.wal) return JSON.stringify({ mode: db.mode, frames: [], size: 0 });
     const w = db.wal;
@@ -333,7 +333,7 @@ var __lab = (() => {
       frames.push({
         k, page, commit: getU32(head, 4),
         sum1: getU32(head, 16), sum2: getU32(head, 20),
-        // Um quadro de antes do último recomeço tem os sais velhos: não vale mais.
+        // A frame from before the last restart has the old salts: it no longer counts.
         current: current && k <= w.frames,
         latest: latest.get(page) === k,
         copied: k <= w.backfilled,
@@ -356,12 +356,11 @@ var __lab = (() => {
     return db.wal && db.wal.file.size > 0 ? db.wal.file.bytes() : null;
   }
 
-  /* ---------- Queda de energia ----------
-     Um roteiro roda com o disco anotando cada operação. Depois, para um ponto de corte, os dois
-     arquivos são refeitos a partir do começo e das operações até ali, e o banco reabre com as peças
-     em uso. O modelo do disco: uma gravação fica num cache até o sync do arquivo; a energia acaba
-     e o cache pode chegar inteiro ao disco, não chegar, ou chegar com a última gravação pela
-     metade. */
+  /* ---------- Power failure ----------
+     A script runs with the disk recording each operation. Then, for a cut point, the two files are
+     rebuilt from the start and the operations up to there, and the database reopens with the pieces
+     in use. The disk model: a write stays in a cache until the file's sync; the power goes out and
+     the cache may reach the disk whole, not at all, or with the last write half done. */
 
   interface Scenario {
     setup: string[];
@@ -371,7 +370,7 @@ var __lab = (() => {
 
   const pad = (n: number) => 'x'.repeat(n);
   const SCENARIOS: Record<string, Scenario> = {
-    // Três transferências entre contas em folhas diferentes: o dinheiro não pode sumir nem dobrar.
+    // Three transfers between accounts in different leaves: the money must not vanish or double.
     transfer: {
       setup: [
         'CREATE TABLE account (id INTEGER PRIMARY KEY, owner TEXT, balance INTEGER)',
@@ -384,13 +383,13 @@ var __lab = (() => {
       ],
       check: 'SELECT id, balance FROM account ORDER BY id',
     },
-    // Cinquenta inserções numa tabela com índice: as páginas se dividem, nas duas árvores.
+    // Fifty inserts into a table with an index: the pages split, in both trees.
     inserts: {
       setup: ['CREATE TABLE note (id INTEGER PRIMARY KEY, body TEXT)', 'CREATE INDEX note_body ON note(body)'],
       script: Array.from({ length: 50 }, (_, i) => `INSERT INTO note VALUES (${i + 1}, 'note ${(i * 37) % 50} ${pad(300)}')`),
       check: 'SELECT id, body FROM note ORDER BY id',
     },
-    // Transferências, um checkpoint no meio e mais uma: o checkpoint grava no arquivo do banco.
+    // Transfers, a checkpoint in the middle and one more: the checkpoint writes to the database file.
     checkpoint: {
       setup: [
         'CREATE TABLE account (id INTEGER PRIMARY KEY, owner TEXT, balance INTEGER)',
@@ -412,9 +411,9 @@ var __lab = (() => {
     baseDB: Uint8Array;
     baseWAL: Uint8Array;
     ops: FileOp[];
-    /* Para cada operação, o comando do roteiro que a fez. */
+    /* For each operation, the script command that did it. */
     statementOf: number[];
-    /* Depois de quantas operações cada transação foi confirmada, e o estado depois dela. */
+    /* After how many operations each transaction was committed, and the state after it. */
     commits: { after: number; statement: number }[];
     states: string[];
     error: string | null;
@@ -429,8 +428,8 @@ var __lab = (() => {
 
   function record(name: string, mode: 'off' | 'wal'): Recording {
     const scenario = SCENARIOS[name];
-    // O ponto de partida e os estados esperados vêm da referência; só o roteiro gravado usa as
-    // peças em uso.
+    // The starting point and the expected states come from the reference; only the recorded script
+    // uses the pieces in use.
     const { baseDB, baseWAL, states } = withReference(() => {
       __salt.seed = 0x5eed1e55;
       const setup = new Database(new Disk(), capacity);
@@ -486,7 +485,7 @@ var __lab = (() => {
     });
   }
 
-  /* Os dois arquivos como ficaram no disco quando a energia acabou depois de `point` operações. */
+  /* The two files as they were left on disk when the power went out after `point` operations. */
   function filesAt(r: Recording, point: number, lose: boolean, torn: boolean): { db: Uint8Array; wal: Uint8Array } {
     const files = {
       db: { durable: r.baseDB.slice(), pending: [] as FileOp[] },
@@ -511,7 +510,7 @@ var __lab = (() => {
         f.pending.push(op);
       }
     }
-    // A última gravação antes do corte, se ainda estava no cache.
+    // The last write before the cut, if it was still in the cache.
     let last: FileOp | null = null;
     for (let i = point - 1; i >= 0; i--) {
       if (r.ops[i].kind === 'write') {
@@ -526,7 +525,7 @@ var __lab = (() => {
         else if (!lose) out[name] = apply(out[name], op, false);
       }
     }
-    // O arquivo do banco cresce de página em página: uma página pela metade no fim completa a página.
+    // The database file grows page by page: half a page at the end completes the page.
     if (out.db.length % PAGE_SIZE !== 0) {
       const whole = new Uint8Array(Math.ceil(out.db.length / PAGE_SIZE) * PAGE_SIZE);
       whole.set(out.db);
@@ -535,9 +534,9 @@ var __lab = (() => {
     return out;
   }
 
-  /* Reabre os arquivos com as peças em uso e diz se o banco sobreviveu: abre, as árvores estão
-     inteiras, o índice tem uma entrada por linha, e o estado é o da última transação confirmada ou
-     o da que estava a caminho. */
+  /* Reopens the files with the pieces in use and says whether the database survived: it opens, the
+     trees are intact, the index has one entry per row, and the state is that of the last committed
+     transaction or of the one that was on its way. */
   function judge(r: Recording, files: { db: Uint8Array; wal: Uint8Array }, point: number) {
     const confirmed = r.commits.filter(c => c.after <= point).length;
     const allowed = [r.states[confirmed], r.states[confirmed + 1]].filter(s => s !== undefined);
@@ -558,8 +557,8 @@ var __lab = (() => {
     return { survived: problem === null, outcome, problem, confirmed, state, expected: r.states[confirmed], inFlight: r.states[confirmed + 1] ?? null };
   }
 
-  /* As árvores do arquivo reaberto, lidas com a referência: cada tabela e cada índice percorridos
-     sem erro, chaves em ordem, e tantas entradas no índice quantas linhas na tabela. */
+  /* The trees of the reopened file, read with the reference: each table and each index walked
+     without error, keys in order, and as many index entries as rows in the table. */
   function structure(d: Database): string | null {
     return withReference(() => {
       const pager = new Pager(viewOf(d), 64);
@@ -597,7 +596,7 @@ var __lab = (() => {
     });
   }
 
-  /* Um ponto de corte: os arquivos ficam guardados para o Swift conferir com o sqlite3. */
+  /* A cut point: the files are kept for Swift to check with sqlite3. */
   function crashCut(point: number, lose: boolean, torn: boolean, lang: string): string {
     __lang = lang === 'pt' ? 'pt' : 'en';
     if (!recording) return JSON.stringify(null);
@@ -606,8 +605,8 @@ var __lab = (() => {
     return JSON.stringify(judge(recording, files, point));
   }
 
-  /* Um ponto de corte com cada escolha do disco: quantos sobrevivem, e o primeiro que não. O Swift
-     pede um ponto de cada vez, para a tela mostrar quantos já foram. */
+  /* A cut point with each of the disk's choices: how many survive, and the first that does not.
+     Swift asks for one point at a time, so the screen can show how many are done. */
   function crashAll(point: number, lang: string): string {
     __lang = lang === 'pt' ? 'pt' : 'en';
     if (!recording) return JSON.stringify(null);
@@ -632,12 +631,13 @@ var __lab = (() => {
     return lastCut && lastCut.wal.length > 0 ? lastCut.wal : null;
   }
 
-  /* ---------- Desafios ----------
-     Cada desafio monta os dados com a referência, abre o banco com o cache vazio e conta as
-     páginas que a consulta lê com as peças em uso. A resposta certa vem da referência. */
+  /* ---------- Challenges ----------
+     Each challenge builds the data with the reference, opens the database with an empty cache and
+     counts the pages the query reads with the pieces in use. The right answer comes from the
+     reference. */
 
-  /* Uma tabela inteira de uma vez, folha por folha e depois os níveis de cima, como o SQLite faz
-     num CREATE INDEX: inserir 100 mil linhas uma a uma, olhando célula por célula, levaria minutos. */
+  /* A whole table at once, leaf by leaf and then the levels above, as SQLite does in a CREATE
+     INDEX: inserting 100 thousand rows one by one, looking cell by cell, would take minutes. */
   function bulkTable(pager: Pager, root: number, rows: { rowid: number; values: Value[] }[]): void {
     let level: { page: number; key: number }[] = [];
     let leaf: Page | null = null;
@@ -681,7 +681,7 @@ var __lab = (() => {
     pager.free(top.number);
   }
 
-  /* O índice da mesma forma: entradas em ordem, e a que não cabe numa folha sobe para o pai. */
+  /* The index the same way: entries in order, and one that does not fit in a leaf goes up to the parent. */
   function bulkIndex(pager: Pager, root: number, keys: Value[][]): void {
     const entry = (record: Uint8Array, child: number | null) => {
       const head = child === null ? 0 : 4;
@@ -741,8 +741,8 @@ var __lab = (() => {
   const SALES = 20000;
   const PLACES = 1000;
 
-  /* Os dados dos desafios: 100 mil clientes com índice no nome, uma tabela de visitas para a
-     junção e uma de vendas para o intervalo. Feitos uma vez por laboratório. */
+  /* The challenge data: 100 thousand customers with an index on the name, a table of visits for the
+     join and one of sales for the range. Built once per lab. */
   function challengeData(): Uint8Array {
     if (challengeFile) return challengeFile;
     challengeFile = withReference(() => {
@@ -770,7 +770,7 @@ var __lab = (() => {
     return challengeFile;
   }
 
-  /* Quantas páginas de uma árvore, contadas a partir da raiz. */
+  /* How many pages a tree has, counted from the root. */
   function treePages(file: Uint8Array, root: number): number {
     const disk = Disk.fromBytes(file);
     let count = 0;
@@ -785,7 +785,7 @@ var __lab = (() => {
     return count;
   }
 
-  /* O arquivo dos desafios com um índice na coluna da junção, para mostrar o que ele custaria. */
+  /* The challenge file with an index on the join column, to show what it would cost. */
   function indexedData(file: Uint8Array): Uint8Array {
     indexedFile = indexedFile ?? withReference(() => {
       const d = new Database(Disk.fromBytes(file), 64);
@@ -795,7 +795,7 @@ var __lab = (() => {
     return indexedFile;
   }
 
-  /* Uma consulta com a referência e o cache frio: as páginas lidas e o plano. */
+  /* A query with the reference and a cold cache: the pages read and the plan. */
   function measured(file: Uint8Array, sql: string): { sql: string; reads: number; plan: string[] } {
     return withReference(() => {
       const d = new Database(Disk.fromBytes(file), capacity);
@@ -813,7 +813,7 @@ var __lab = (() => {
     const file = challengeData();
     const byName = "SELECT id, city FROM customer WHERE name = 'client 31337'";
     const byRange = 'SELECT count(*), sum(points) FROM sale WHERE place < 200';
-    /* `other`: a mesma pergunta por outro caminho, para comparar as páginas. */
+    /* `other`: the same question by another path, to compare the pages. */
     const queries: Record<string, { sql: string; budget: () => number; other?: () => { sql: string; reads: number; plan: string[] } }> = {
       row: { sql: 'SELECT * FROM customer WHERE id = 77777', budget: () => 4 },
       name: { sql: byName, budget: () => 8 },
@@ -834,7 +834,7 @@ var __lab = (() => {
     let rows: Row[] | null = null;
     let plan: string[] | null = null;
     let error: string | null = null;
-    // Só o intervalo tem estatísticas, como se um ANALYZE tivesse passado por `sale`.
+    // Only the range has statistics, as if an ANALYZE had gone through `sale`.
     if (id === 'range') {
       __stats = { sale: { pages: treePages(file, rootOf(file, 'sale')), index: 'sale_place', rows: SALES, bounds: Array.from({ length: 11 }, (_, i) => Math.min(i * PLACES / 10, PLACES - 1)) } };
     }
@@ -857,7 +857,7 @@ var __lab = (() => {
     return withReference(() => new Catalog(new Pager(Disk.fromBytes(file), 64)).table(table).root);
   }
 
-  /* Os três roteiros da Queda de energia no modo WAL, em todo ponto de corte. */
+  /* The three Power failure scripts in WAL mode, at every cut point. */
   function crashChallenge() {
     let total = 0;
     let survived = 0;

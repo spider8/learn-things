@@ -3,8 +3,8 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Uma folha cheia que se divide, com os blocos da tabela `sp` do capítulo, e o que a ordem de chegada faz
-/// com o índice inteiro.
+/// A full leaf that splits, with the blocks of the chapter's `sp` table, and what the arrival order
+/// does to the whole index.
 struct SplitFigure: View {
     private enum Part { case split, order }
     @Environment(\.appLanguage) private var lang
@@ -47,7 +47,7 @@ private struct SplitWalk: View {
     }
 }
 
-/// O pai e as folhas, na posição de cada passo. A metade que muda de página é a mesma barra andando.
+/// The parent and the leaves, in each step's position. The half that changes page is the same bar moving.
 private struct SplitStage: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -84,7 +84,7 @@ private struct SplitStage: View {
             .fixedSize()
             .position(x: place.parent.midX, y: 8 * k)
         ForEach(place.entries) { entry in
-            // A separadora nova sai da high key da folha 1, que fica com a dela.
+            // The new separator comes from leaf 1's high key, which keeps its own.
             chip(entry.text, entry.leaf == 8 ? Theme.warn : TokenPalette.keyword)
                 .framed(entry.rect)
                 .transition(entry.leaf == 8 ? .offset(y: 118 * k).combined(with: .opacity) : .opacity)
@@ -129,7 +129,7 @@ private struct SplitStage: View {
         .transition(.scale(scale: 0.6).combined(with: .opacity))
     }
 
-    /// As folhas que não mudam aparecem estreitas, enchidas de baixo para cima.
+    /// The leaves that don't change appear narrow, filled from bottom to top.
     private func stub(_ leaf: IntIndex.Leaf, _ rect: CGRect) -> some View {
         let shape = RoundedRectangle(cornerRadius: 3, style: .continuous)
         return ZStack(alignment: .bottom) {
@@ -142,7 +142,7 @@ private struct SplitStage: View {
 
     private struct Half { let id: Int, rect: CGRect, tint: Color }
 
-    /// As chaves da folha 1 em duas barras: as que ficam e as que mudam.
+    /// Leaf 1's keys in two bars: those that stay and those that move.
     private func halves(_ place: Places) -> [Half] {
         let one = index.leaves[0], moved = story.after.leaves[1].keys.count
         let stays = step >= 3 ? one.keys.count : one.keys.count - moved
@@ -151,7 +151,7 @@ private struct SplitStage: View {
             return CGRect(x: rect.minX + 5 * k + CGFloat(from) * unit, y: rect.minY + (5 + 13 + 2) * k, width: CGFloat(count) * unit, height: 16 * k)
         }
         let home = place.wide[0].rect, away = step >= 3 ? place.wide[1].rect : home
-        // A vizinha não muda: a barra dela só acompanha a folha.
+        // The sibling doesn't change: its bar just follows the leaf.
         let next = index.leaves.first { $0.id == 2 }!, place2 = place.wide.first { $0.leaf.id == 2 }!.rect
         return [
             Half(id: 2, rect: bar(place2, from: 0, next.keys.count), tint: TokenPalette.identifier.opacity(0.55)),
@@ -185,7 +185,7 @@ private struct SplitStage: View {
         return lang.t("Leaves from left to right. ", "Folhas da esquerda para a direita. ") + leaves.joined(separator: "; ")
     }
 
-    /// Onde fica cada coisa. As três primeiras folhas são largas; as outras, só um traço de cada.
+    /// Where each thing goes. The first three leaves are wide; the others, just a mark for each.
     private struct Places {
         struct Entry: Identifiable { let leaf: Int, text: String, rect: CGRect; var id: Int { leaf } }
         let width: CGFloat
@@ -195,7 +195,7 @@ private struct SplitStage: View {
         var thin: [(leaf: IntIndex.Leaf, rect: CGRect)] = []
         var links: [(Int, CGRect)] = []
 
-        /// - taught: o pai já conhece todas as folhas.
+        /// - taught: the parent already knows all the leaves.
         init(width: CGFloat, k: CGFloat, index: IntIndex, taught: Bool) {
             self.width = width
             let open = index.leaves.count - 4, top = 98 * k, gap = 13 * k, thinGap = 6 * k, stub = 16 * k
@@ -216,7 +216,7 @@ private struct SplitStage: View {
                 let rect = CGRect(x: parent.minX + 4 * k + CGFloat(n) * (chip + 4 * k), y: parent.minY + 4 * k, width: chip, height: 20 * k)
                 entries.append(Entry(leaf: item.id, text: i == 0 ? "−∞" : "\(index.leaves[i - 1].high!)", rect: rect))
             }
-            // Antes de o pai saber da folha 8, a separadora seguinte continua sendo a da folha 2.
+            // Before the parent knows about leaf 8, the next separator is still leaf 2's.
         }
 
         func top(of leaf: Int) -> CGPoint {
@@ -291,7 +291,7 @@ private struct ArrivalOrder: View {
     }
 }
 
-/// Uma seta deitada, da largura do vão entre duas folhas.
+/// A horizontal arrow, as wide as the gap between two leaves.
 private struct Arrow: Shape {
     func path(in rect: CGRect) -> Path {
         Path { path in

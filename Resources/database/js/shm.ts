@@ -1,29 +1,29 @@
-/* O índice do WAL, o -shm do SQLite, como ele é em disco: é por ele que processos diferentes
-   dividem o mesmo log. Antes do marcador vem o que é pronto (as medidas, o cabeçalho, as travas e
-   um -shm na memória para os testes); depois dele, as peças de referência do checkpoint 19.
+/* The WAL index, SQLite's -shm, as it is on disk: it is how different processes share the same log.
+   Before the marker comes what is ready-made (the sizes, the header, the locks and an in-memory
+   -shm for the tests); after it, the reference pieces of checkpoint 19.
 
-   O -shm é feito de blocos de 32 KB. O bloco 0 começa com 136 bytes: duas cópias do cabeçalho
-   (48 bytes cada) e as informações do checkpoint (40 bytes), com as marcas dos leitores. Todo
-   bloco guarda, depois disso, o número da página de cada quadro e uma tabela de hash que leva de
-   uma página aos quadros dela. Tudo na ordem da máquina, little-endian num Mac, menos os sais,
-   que são copiados do -wal byte a byte. */
+   The -shm is made of 32 KB blocks. Block 0 starts with 136 bytes: two copies of the header (48
+   bytes each) and the checkpoint information (40 bytes), with the reader marks. After that, every
+   block holds the page number of each frame and a hash table that leads from a page to its frames.
+   Everything in machine order, little-endian on a Mac, except the salts, which are copied from the
+   -wal byte by byte. */
 
 var SHM_BLOCK = 32768;
-/* As duas cópias do cabeçalho e as informações do checkpoint, no começo do bloco 0. */
+/* The two copies of the header and the checkpoint information, at the start of block 0. */
 var SHM_HEADER = 136;
-/* Quantos quadros cabem num bloco; no bloco 0, os 136 bytes do começo tomam o lugar de 34. */
+/* How many frames fit in a block; in block 0, the 136 bytes at the start take the place of 34. */
 var SHM_FRAMES = 4096;
 var SHM_FRAMES_FIRST = 4062;
-/* A tabela de hash começa depois dos 4096 números de página e tem 8192 vagas de 16 bits. */
+/* The hash table starts after the 4096 page numbers and has 8192 slots of 16 bits. */
 var SHM_HASH = 16384;
 var SHM_SLOTS = 8192;
-/* Uma marca de leitor que ninguém usa. */
+/* A read mark that nobody uses. */
 var SHM_NOT_USED = 0xffffffff;
-/* Quantas marcas de leitor existem. */
+/* How many read marks there are. */
 var SHM_READERS = 5;
 var WAL_INDEX_VERSION = 3007000;
 
-/* As informações do checkpoint, depois das duas cópias do cabeçalho. */
+/* The checkpoint information, after the two copies of the header. */
 var ShmInfo = {
   BACKFILL: 96,
   READ_MARK: 100,
@@ -31,7 +31,7 @@ var ShmInfo = {
   BACKFILL_ATTEMPTED: 128,
 };
 
-/* As oito travas moram nos bytes 120 a 127 do -shm, uma por byte. */
+/* The eight locks live in bytes 120 to 127 of the -shm, one per byte. */
 var WAL_WRITE_LOCK = 0;
 var WAL_CKPT_LOCK = 1;
 var WAL_RECOVER_LOCK = 2;
@@ -61,19 +61,19 @@ function putU32LE(b: Uint8Array, at: number, v: number): void {
   b[at + 3] = (v >>> 24) & 255;
 }
 
-/* ---------- O cabeçalho ---------- */
+/* ---------- The header ---------- */
 
-/* O cabeçalho do índice, do jeito que as peças o leem e gravam. */
+/* The index header, the way the pieces read and write it. */
 interface WalIndexHeader {
-  /* Sobe a cada commit: quem lê sabe que o banco mudou. */
+  /* Goes up on every commit: readers know the database changed. */
   change: number;
-  /* As somas do -wal são big-endian. */
+  /* The -wal checksums are big-endian. */
   bigEndian: boolean;
-  /* O último quadro do último commit, o mxFrame. */
+  /* The last frame of the last commit, the mxFrame. */
   frames: number;
-  /* Quantas páginas o banco tem nesse commit. */
+  /* How many pages the database has at that commit. */
   pages: number;
-  /* A soma corrente depois do quadro `frames`. */
+  /* The running checksum after frame `frames`. */
   checksum: [number, number];
   salt1: number;
   salt2: number;
@@ -84,29 +84,30 @@ function sameHeader(a: WalIndexHeader, b: WalIndexHeader): boolean {
     && a.checksum[0] === b.checksum[0] && a.checksum[1] === b.checksum[1] && a.salt1 === b.salt1 && a.salt2 === b.salt2;
 }
 
-/* ---------- As travas ----------
-   Travas de byte do POSIX (fcntl): várias compartilhadas ou uma exclusiva por byte, e nunca uma
-   espera. Pedir o que outro processo não deixa devolve false na hora, e quem pediu decide se tenta
-   de novo ou responde "database is locked". Dentro de um processo, pedir de novo troca o tipo. */
+/* ---------- The locks ----------
+   POSIX byte locks (fcntl): several shared or one exclusive per byte, and never a wait. Asking for
+   what another process does not allow returns false right away, and the caller decides whether to
+   try again or answer "database is locked". Within a process, asking again changes the type. */
 interface ShmLocks {
   shared(lock: number): boolean;
   exclusive(lock: number): boolean;
   unlock(lock: number): void;
 }
 
-/* O -shm de um processo: os blocos, como memória que todos os processos enxergam, e as travas. */
+/* A process's -shm: the blocks, as memory that every process sees, and the locks. */
 interface Shm {
-  /* O bloco i, com 32.768 bytes; um bloco que ainda não existe nasce zerado. */
+  /* Block i, with 32,768 bytes; a block that does not exist yet starts out zeroed. */
   block(i: number): Uint8Array;
   locks: ShmLocks;
-  /* Tudo o que este processo gravou antes daqui aparece para os outros antes do que ele gravar
-     depois, e o mesmo vale para o que ele lê. Num processador ARM isso não vem de graça. */
+  /* Everything this process wrote before this point shows up to the others before what it writes
+     afterwards, and the same goes for what it reads. On an ARM processor this does not come for
+     free. */
   barrier(): void;
 }
 
-/* Um -shm na memória, dividido por processos de mentira: os testes e o modelo do laboratório.
-   Cada processo pega o seu Shm com attach(nome); os blocos são os mesmos para todos, as travas
-   são de quem as pediu. */
+/* An in-memory -shm, shared by fake processes: the tests and the lab model. Each process gets its
+   Shm with attach(name); the blocks are the same for all, the locks belong to whoever asked for
+   them. */
 class ShmFile {
   private blocks: Uint8Array[] = [];
   private holders: { exclusive: string | null; shared: Set<string> }[] = [];
@@ -122,7 +123,7 @@ class ShmFile {
         while (file.blocks.length <= i) file.blocks.push(new Uint8Array(SHM_BLOCK));
         return file.blocks[i];
       },
-      // Os processos de mentira rodam um de cada vez: não há o que ordenar.
+      // The fake processes run one at a time: there is nothing to order.
       barrier(): void {},
       locks: {
         shared(lock: number): boolean {
@@ -149,14 +150,14 @@ class ShmFile {
     };
   }
 
-  /* Quem segura a trava agora: "A" exclusiva vira "A!", compartilhada fica só "A". */
+  /* Who holds the lock now: exclusive "A" becomes "A!", shared stays just "A". */
   held(lock: number): string[] {
     const h = this.holders[lock];
     return h.exclusive !== null ? [h.exclusive + '!'] : [...h.shared].sort();
   }
 }
 
-/* O bloco do quadro k, e o número que somado à posição dele no bloco (de 1 em diante) dá k. */
+/* The block of frame k, and the number that added to its position in the block (from 1 on) gives k. */
 function shmBlockOf(frame: number): number {
   return frame <= SHM_FRAMES_FIRST ? 0 : 1 + Math.floor((frame - SHM_FRAMES_FIRST - 1) / SHM_FRAMES);
 }
@@ -165,13 +166,13 @@ function shmZero(block: number): number {
   return block === 0 ? 0 : SHM_FRAMES_FIRST + (block - 1) * SHM_FRAMES;
 }
 
-/* A página que o quadro k guarda, lida da lista de páginas do bloco dele. */
+/* The page that frame k holds, read from its block's page list. */
 function shmPageOf(shm: Shm, frame: number): number {
   const block = shmBlockOf(frame);
   return getU32LE(shm.block(block), (block === 0 ? SHM_HEADER : 0) + 4 * (frame - shmZero(block) - 1));
 }
 
-/* As marcas dos leitores e o que o checkpoint já copiou. */
+/* The reader marks and what the checkpoint has already copied. */
 function shmInfo(shm: Shm): { backfill: number; attempted: number; marks: number[] } {
   const b = shm.block(0);
   const marks: number[] = [];

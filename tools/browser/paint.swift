@@ -1,12 +1,12 @@
-// A lista de pintura contra os pixels: a mesma página desenhada pelo WebKit e, num <canvas> do
-// mesmo WebKit, pela lista que o motor de referência monta. Fundos e bordas têm de bater pixel a
-// pixel; no texto, o canvas e o WebKit desenham as letras com o mesmo CoreText, e o que sobra é a
-// borda suavizada de alguma letra.
+// The paint list against the pixels: the same page drawn by WebKit and, on a <canvas> of the same
+// WebKit, by the list the reference engine builds. Backgrounds and borders have to match pixel for
+// pixel; in text, the canvas and WebKit draw the letters with the same CoreText, and what is left
+// is the antialiased edge of some letter.
 //
-//   swift tools/browser/paint.swift            40 páginas aleatórias
-//   swift tools/browser/paint.swift 10 500     10 páginas, a partir da semente 500
+//   swift tools/browser/paint.swift            40 random pages
+//   swift tools/browser/paint.swift 10 500     10 pages, starting from seed 500
 //
-// Grava as duas imagens e a diferença em .build/paint/ quando uma página passa do limite.
+// Writes both images and the difference to .build/paint/ when a page goes over the limit.
 
 import AppKit
 import JavaScriptCore
@@ -33,7 +33,7 @@ for file in ["fonts.ts", "kernel.ts", "pieces.ts", "reference.ts"] {
 }
 ctx.evaluateScript(source("tools/browser/pages.js"))
 
-// O lado do motor: a lista de pintura vira chamadas de canvas. É o que o Navegador de bolso fará.
+// The engine's side: the paint list turns into canvas calls. It is what the pocket Browser will do.
 let canvasPage = """
 <!doctype html><html style="overflow:hidden"><body style="margin:0"><canvas id=c style="display:block;width:\(Int(width))px;height:\(Int(height))px"></canvas>
 <script>
@@ -95,8 +95,8 @@ final class Judge: NSObject, WKNavigationDelegate {
         if index == start + count { finish() }
         page = pageFile.map { try! String(contentsOfFile: $0, encoding: .utf8) } ?? ctx.evaluateScript("Pages.make(\(index))").toString()
         phase = 0
-        // O sublinhado dos links está fora do subconjunto: o lado do WebKit fica sem ele. A regra
-        // vai no fim, para não tirar o doctype do começo e jogar a página no modo de compatibilidade.
+        // Link underlining is outside the subset: the WebKit side goes without it. The rule goes at
+        // the end, so as not to take the doctype off the start and throw the page into quirks mode.
         web.loadHTMLString(page + "<style>a { text-decoration: none }</style>", baseURL: nil)
     }
 
@@ -122,8 +122,8 @@ final class Judge: NSObject, WKNavigationDelegate {
         }
     }
 
-    // Um pixel conta como diferente quando algum canal muda mais que 8 de 255. Fora do texto não
-    // pode haver nenhum; no texto, a fração tolerada é pequena.
+    // A pixel counts as different when some channel changes by more than 8 out of 255. Outside text
+    // there can be none; in text, the tolerated fraction is small.
     func compare(_ a: NSImage, _ b: NSImage) {
         let p = Pixels(a), q = Pixels(b)
         var differ = 0, strong = 0
@@ -133,7 +133,7 @@ final class Judge: NSObject, WKNavigationDelegate {
             if d > 128 { strong += 1 }
         }
         if CommandLine.arguments.contains("--where") {
-            // As células de 40 px com mais pixels muito diferentes.
+            // The 40 px cells with the most very different pixels.
             var cells: [String: Int] = [:]
             for i in stride(from: 0, to: min(p.data.count, q.data.count), by: 4) {
                 let d = (0..<3).map { abs(Int(p.data[i + $0]) - Int(q.data[i + $0])) }.max()!

@@ -1,6 +1,6 @@
 import LearnCore
 
-/// O bloco que declara outra variável com o mesmo nome, ou que muda a de fora.
+/// The block that declares another variable with the same name, or that changes the outer one.
 package enum Shadowing {
     package static func program(declares: Bool, _ lang: AppLanguage) -> CheckedProgram {
         let inside = lang.t("inside", "dentro"), outside = lang.t("outside", "fora")
@@ -16,12 +16,12 @@ package enum Shadowing {
     }
 }
 
-/// Um `switch` sem valor: o primeiro caso verdadeiro vence, e os de baixo nem são testados.
+/// A `switch` with no value: the first true case wins, and the ones below aren't even tested.
 package struct SwitchWalk: Sendable, Equatable {
     package enum Outcome: Sendable { case no, yes, untested }
 
     package struct Case: Sendable, Equatable, Identifiable {
-        /// Nulo no `default`.
+        /// Nil for `default`.
         package let limit: Int?
         package let word: String
         package var id: Int { limit ?? .min }
@@ -41,7 +41,7 @@ package struct SwitchWalk: Sendable, Equatable {
         self.cases = cases
     }
 
-    /// O caso que vence.
+    /// The winning case.
     package var winner: Int { cases.firstIndex { $0.limit.map { temperature >= $0 } ?? true }! }
 
     package func outcome(_ index: Int) -> Outcome { index < winner ? .no : index == winner ? .yes : .untested }

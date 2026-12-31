@@ -2,7 +2,7 @@ import CodeCore
 import LearnCore
 import Testing
 
-/// Um teste que falha mostra o próprio código: a função inteira precisa ser achada no arquivo.
+/// A failing test shows its own code: the whole function has to be found in the file.
 @Test(arguments: CodeCourse.all)
 func everyTestCanShowItsCode(_ course: CodeCourse) {
     for exercise in course.graded where course.engine.format.testsAreCode {

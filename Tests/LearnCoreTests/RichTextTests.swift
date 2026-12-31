@@ -25,7 +25,7 @@ struct RichTextTests {
                                 .script(.sup, [.text("a ", bold: false, italic: false), .text("b", bold: true, italic: false)])])])
     }
 
-    /// O texto fala em "passo 3": com um marcador no lugar do número, ninguém acha o passo.
+    /// The text says "passo 3": with a bullet in place of the number, nobody finds the step.
     @Test func anOrderedListKeepsItsOrder() {
         let one: [RichInline] = [.text("um", bold: false, italic: false)], two: [RichInline] = [.text("dois", bold: false, italic: false)]
         #expect(RichText.parse("<ol><li>um</li><li>dois</li></ol>") == [.orderedList([one, two])])
@@ -38,7 +38,7 @@ struct RichTextTests {
         #expect(RichText.plain("a</sup> b<sup></sup>") == "a b")
     }
 
-    /// Um `<` sem `>` depois prendia o parser num laço sem fim, com o app inteiro parado.
+    /// A `<` with no `>` after it trapped the parser in an endless loop, with the whole app frozen.
     @Test func aLessThanThatOpensNoTagIsText() {
         #expect(RichText.plain("caractere inesperado “<”") == "caractere inesperado “<”")
         #expect(RichText.plain("“<” e “>” não encadeiam") == "“<” e “>” não encadeiam")

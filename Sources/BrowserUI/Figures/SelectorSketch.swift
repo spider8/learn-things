@@ -1,8 +1,9 @@
 import Foundation
 import LearnCore
 
-/// Um seletor do curso em pedaços, com a especificidade, e o caminho da comparação com um elemento.
-/// O teste compara a leitura, a conta e cada comparação com as do motor de referência.
+/// A selector from the course split into parts, with its specificity, and the path of matching it
+/// against an element. The test compares the reading, the arithmetic, and each match with those of
+/// the reference engine.
 nonisolated struct SelectorSketch: Equatable, Sendable {
     enum Kind: Sendable { case id, className, type, universal, combinator }
 
@@ -15,21 +16,21 @@ nonisolated struct SelectorSketch: Equatable, Sendable {
         var tag: String?
         var ids: [String] = []
         var classes: [String] = []
-        /// Como ele se liga ao da esquerda: `>` ou espaço; nulo no primeiro.
+        /// How it connects to the one on the left: `>` or a space; nil for the first one.
         var child: Bool?
 
         var text: String { (tag ?? "") + ids.map { "#" + $0 }.joined() + classes.map { "." + $0 }.joined() }
     }
 
     let compounds: [Compound]
-    /// Os pedaços na ordem em que foram escritos.
+    /// The parts in the order they were written.
     let parts: [Part]
     var specificity: [Int] {
         [.id, .className, .type].map { kind in parts.filter { $0.kind == kind }.count }
     }
 
-    /// Por que uma figura não lê o que foi digitado. A folha de estilos do curso aceita uma lista; a figura pergunta por
-    /// um seletor de cada vez.
+    /// Why a figure can't read what was typed. The course's style sheet accepts a list; the figure
+    /// asks about one selector at a time.
     static func refusal(of source: String, _ lang: AppLanguage) -> String? {
         guard SelectorSketch(source) == nil else { return nil }
         let pieces = source.split(separator: ",", omittingEmptySubsequences: false)
@@ -38,7 +39,7 @@ nonisolated struct SelectorSketch: Equatable, Sendable {
             : lang.t("The course does not read this selector.", "O curso não lê este seletor.")
     }
 
-    /// Nulo para o que o curso não lê, uma lista com vírgula inclusive.
+    /// Nil for what the course doesn't read, including a comma-separated list.
     init?(_ source: String) {
         let text = Array(source.trimmingCharacters(in: .whitespacesAndNewlines).unicodeScalars)
         var compounds: [Compound] = [], parts: [Part] = []
@@ -79,7 +80,7 @@ nonisolated struct SelectorSketch: Equatable, Sendable {
                 compound.tag = word.lowercased()
                 parts.append(Part(text: word, kind: .type))
                 i += word.unicodeScalars.count
-                // `rgb(` é uma função, e não um nome.
+                // `rgb(` is a function, not a name.
                 if i < text.count, text[i] == "(" { return nil }
             } else {
                 return nil
@@ -91,7 +92,7 @@ nonisolated struct SelectorSketch: Equatable, Sendable {
         self.parts = parts
     }
 
-    // MARK: casar
+    // MARK: matching
 
     struct Element: Identifiable, Sendable {
         let id: Int
@@ -101,18 +102,18 @@ nonisolated struct SelectorSketch: Equatable, Sendable {
         var label: String { tag + classes.map { "." + $0 }.joined() }
     }
 
-    /// Uma pergunta: o composto `compound` serve para o elemento `element`?
+    /// A question: does the compound `compound` fit the element `element`?
     struct Check: Equatable, Sendable {
         let compound: Int
         let element: Int
         let fits: Bool
-        /// Os pares que valem até aqui, este inclusive se serviu.
+        /// The pairs that hold so far, including this one if it fit.
         let chosen: [Int: Int]
-        /// O composto à esquerda falhou, e este tenta um ancestral mais acima.
+        /// The compound to the left failed, and this one tries an ancestor further up.
         let returned: Bool
     }
 
-    /// As perguntas na ordem em que o motor as faz, e a resposta.
+    /// The questions in the order the engine asks them, and the answer.
     func checks(_ element: Int, in tree: [Element]) -> (checks: [Check], matches: Bool) {
         var checks: [Check] = []
         var chosen: [Int: Int] = [:]

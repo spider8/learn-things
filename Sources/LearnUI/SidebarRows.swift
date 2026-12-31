@@ -1,8 +1,8 @@
 import LearnCore
 import SwiftUI
 
-/// Cor de um ícone ou selo numa linha da barra lateral. Na linha selecionada vira branco:
-/// sobre o azul da seleção as cores do app somem, ainda mais com "Aumentar contraste".
+/// Color of an icon or badge in a sidebar row. On the selected row it turns white: over the
+/// selection blue the app's colors disappear, even more with "Increase contrast".
 private struct RowTint: ViewModifier {
     @Environment(\.backgroundProminence) private var prominence
     let color: Color
@@ -12,9 +12,9 @@ private struct RowTint: ViewModifier {
     }
 }
 
-/// Branco na linha selecionada, e a cor do sistema fora dela. O sistema já faz isso, menos no
-/// escuro com "Aumentar contraste", em que deixa texto e ícone num azul-claro apagado sobre
-/// o azul da seleção. O ícone de um `Label` não herda o estilo do rótulo: leva o seu.
+/// White on the selected row, and the system color off it. The system already does this, except in
+/// dark mode with "Increase contrast", where it leaves text and icon in a faded light blue over the
+/// selection blue. A `Label`'s icon doesn't inherit the label's style: it takes its own.
 private struct WhiteWhenSelected: ViewModifier {
     @Environment(\.backgroundProminence) private var prominence
 
@@ -32,7 +32,7 @@ public extension View {
     func whiteWhenSelected() -> some View { modifier(WhiteWhenSelected()) }
 }
 
-/// Uma linha da barra lateral que é só um título e um símbolo (Visão geral, as ferramentas).
+/// A sidebar row that is just a title and a symbol (Overview, the tools).
 public struct SidebarLabel: View {
     let title: String
     let symbol: String
@@ -52,8 +52,8 @@ public struct SidebarLabel: View {
     }
 }
 
-/// Um grupo da barra lateral com título. O cinza que o sistema dá ao título de um `Section("…")` fica
-/// em 2,2:1 sobre o fundo claro.
+/// A titled sidebar group. The gray the system gives a `Section("…")` title comes to 2.2:1 on the
+/// light background.
 public struct SidebarGroup<Content: View>: View {
     private let title: String
     private let content: Content
@@ -68,13 +68,14 @@ public struct SidebarGroup<Content: View>: View {
     }
 }
 
-/// O rodapé da barra lateral: quanto do curso já foi feito. O botão direito nele zera o progresso, em todos os cursos.
+/// The sidebar footer: how much of the course has been done. Right-clicking it resets progress, in
+/// every course.
 public struct SidebarProgress<Lines: View>: View {
     @Environment(\.appLanguage) private var language
     @Environment(\.courseHost) private var host
     private let lines: Lines
 
-    /// O curso que mostra mais de uma conta as empilha aqui.
+    /// A course that shows more than one tally stacks them here.
     public init(@ViewBuilder lines: () -> Lines) {
         self.lines = lines()
     }
@@ -93,13 +94,14 @@ public struct SidebarProgress<Lines: View>: View {
 }
 
 public extension SidebarProgress where Lines == SidebarProgressLine {
-    /// `summary` é o que cada curso conta ("3 de 10 peças", "42 %"), à direita do título e lido pelo VoiceOver.
+    /// `summary` is what each course counts ("3 of 10 pieces", "42 %"), to the right of the title
+    /// and read by VoiceOver.
     init(value: Double, total: Double = 1, summary: String) {
         self.init { SidebarProgressLine(value: value, total: total, summary: summary) }
     }
 }
 
-/// Uma conta do `SidebarProgress`. Sem título, é "Progresso".
+/// A `SidebarProgress` tally. Without a title, it is "Progresso".
 public struct SidebarProgressLine: View {
     @Environment(\.appLanguage) private var language
     let title: String?
@@ -132,8 +134,8 @@ public struct SidebarProgressLine: View {
 }
 
 public extension View {
-    /// A linha de um exercício, com o estado dele dito pelo VoiceOver: no ícone de um `Label` numa
-    /// lista, ele não lê rótulo nenhum.
+    /// An exercise's row, with its state spoken by VoiceOver: on a `Label` icon in a list, it
+    /// doesn't read any label.
     func exerciseState(solved: Bool, passed: Int, total: Int, in lang: AppLanguage) -> some View {
         accessibilityElement(children: .combine)
             .accessibilityValue(solved ? lang.t("solved", "resolvido")
@@ -142,10 +144,10 @@ public extension View {
     }
 }
 
-/// Rola a `List` da barra lateral até o item da rota ativa na abertura e em toda mudança de rota,
-/// respeitando "Reduzir Movimento". Na abertura o item já aparece no centro; depois, a lista só anda o que
-/// falta para ele aparecer: centrar a linha recém-clicada tirava a seguinte de baixo do ponteiro, e o
-/// clique dado durante a rolagem se perdia.
+/// Scrolls the sidebar `List` to the active route's item on open and on every route change,
+/// respecting "Reduce Motion". On open the item appears already centered; after that, the list only
+/// moves as far as needed for it to show: centering the just-clicked row pulled the next one out
+/// from under the pointer, and a click made during the scroll was lost.
 public struct SidebarAutoScroll<Route: Hashable>: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var opened = false
@@ -159,15 +161,16 @@ public struct SidebarAutoScroll<Route: Hashable>: ViewModifier {
 
     public func body(content: Content) -> some View {
         content
-            // No primeiro layout, antes do primeiro desenho: num `.task`, trocar de curso mostrava a lista no topo.
+            // On the first layout, before the first draw: in a `.task`, switching courses showed
+            // the list at the top.
             .onGeometryChange(for: Bool.self) { $0.size.height > 0 } action: { if $0, !opened { proxy.scrollTo(route, anchor: .center) } }
             .task(id: route) {
                 try? await Task.sleep(for: .milliseconds(80))
                 guard !Task.isCancelled else { return }
                 if opened { scroll() }
-                // A List estima a altura das linhas que ainda não desenhou: numa barra longa, como
-                // a do SQL, o primeiro scrollTo para antes de um item do fim. O segundo, com as
-                // linhas já medidas, acerta.
+                // A List estimates the height of rows it hasn't drawn yet: in a long sidebar, like
+                // SQL's, the first scrollTo stops short of an item near the end. The second, with
+                // the rows already measured, gets it right.
                 try? await Task.sleep(for: .milliseconds(300))
                 guard !Task.isCancelled else { return }
                 scroll()

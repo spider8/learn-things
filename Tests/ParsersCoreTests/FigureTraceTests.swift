@@ -4,8 +4,8 @@ import Testing
 @testable import ParsersCore
 import LearnCore
 
-// Os rastros por trás das figuras passo a passo. Cada um é comparado com outra implementação do
-// mesmo algoritmo: o motor em JavaScript, o código do capítulo ou a regex do sistema.
+// The traces behind the step-by-step figures. Each one is compared with another implementation of
+// the same algorithm: the JavaScript engine, the chapter's code or the system regex.
 
 // MARK: - Packrat
 
@@ -15,7 +15,7 @@ import LearnCore
     for point in points {
         #expect(PackratTrace(point.src, usesMemory: true, language: .en).bodyCount == point.memo, "\(point.src)")
         #expect(PackratTrace(point.src, usesMemory: false, language: .en).bodyCount == point.naive, "\(point.src)")
-        // As duas fórmulas do capítulo.
+        // The chapter's two formulas.
         let power = (0...point.depth).reduce(1) { n, _ in n * 3 }
         #expect(point.naive == 2 * power - 2 && point.memo == 2 * point.depth + 2)
     }
@@ -48,9 +48,9 @@ import LearnCore
     #expect(!PackratTrace("1+", usesMemory: false, language: .en).accepted)
 }
 
-// MARK: - Repetição gulosa
+// MARK: - Greedy repetition
 
-/// Uma repetição de PEG é o quantificador possessivo das regex: a do sistema confere as duas leituras.
+/// A PEG repetition is the possessive quantifier of regexes: the system's checks both readings.
 @Test(arguments: GreedyStar.all)
 func greedyStarReadsLikeTheSystemRegex(_ star: GreedyStar) throws {
     let backtracking = try NSRegularExpression(pattern: "\\A" + star.regex)
@@ -96,11 +96,11 @@ func earleyTraceBuildsTheSetsOfTheEngine(_ source: String) throws {
     }
 }
 
-/// O capítulo diz que o número ao lado do item final conta cortes, e não árvores.
+/// The chapter says the number next to the final item counts splits, not trees.
 @Test func theFinalItemCountsCutsNotTrees() {
     let ways = (1...5).map { n in
         let source = Array(repeating: "n", count: n).joined(separator: " + ")
-        // Cinco operandos passam do limite do desenho: os conjuntos que faltam não entram na conta.
+        // Five operands go over the drawing's limit: the missing sets don't enter the count.
         let trace = EarleyTrace(grammar: .ambiguous, source: source, language: .en)
         return trace.sets.last?.first { trace.isFinal($0) && $0.item.rule.rhs.count == 3 }?.ways.count ?? 1
     }
@@ -116,7 +116,7 @@ func earleyTraceBuildsTheSetsOfTheEngine(_ source: String) throws {
     #expect(sizes(.unambiguous) == [2, 2, 1, 2, 1, 2])
 }
 
-/// O avanço por ser anulável e o completar do vazio são a mesma derivação.
+/// Advancing because it is nullable and completing the empty one are the same derivation.
 @Test func skippingAnEmptyCountsOnce() {
     for source in ["", "a", "b", "aa"] {
         let fixed = EarleyTrace(grammar: .nullable, source: source, advancesNullable: true, language: .en)
@@ -136,7 +136,7 @@ func earleyTraceBuildsTheSetsOfTheEngine(_ source: String) throws {
     for source in ["bb", "aab", "abab"] { #expect(!accepts(source, fixed: true), "\(source)") }
 }
 
-/// Quem espera, no passo da volta à origem, é exatamente quem anda nos passos seguintes.
+/// Whoever is waiting, at the step that goes back to the origin, is exactly who advances in the next steps.
 @Test func lookingBackNamesTheItemsThatAdvance() {
     let trace = EarleyTrace(grammar: .ambiguous, source: "n + n + n", language: .pt)
     for (i, step) in trace.steps.enumerated() where step.kind == .lookBack {
@@ -147,7 +147,7 @@ func earleyTraceBuildsTheSetsOfTheEngine(_ source: String) throws {
     }
 }
 
-// MARK: - Floresta
+// MARK: - Forest
 
 @MainActor
 @Test(arguments: 1...6)
@@ -160,7 +160,7 @@ func forestPacksEveryTree(_ operands: Int) throws {
     #expect(Set(trees.flatMap(\.keys)).count == forest.nodeCount)
     #expect(trees.allSatisfy { $0.count == 2 * operands - 1 })
 
-    // Um nó por S completo do Earley, e uma alternativa por jeito de completá-lo.
+    // One node per complete S in Earley, and one alternative per way of completing it.
     let source = Array(repeating: "n", count: operands).joined(separator: " + ")
     let run = try EngineEarley.run(source)
     for (end, set) in run.sets.enumerated() {
@@ -227,7 +227,7 @@ private func glr(_ source: String, precedence: Bool = false) throws -> GLRTrace 
     #expect(trace.steps.map(\.kind) == [.start, .shift, .reduce, .shift, .shift, .reduce, .split, .reduce, .shift, .shift, .reduce, .reduce, .reduce, .pack, .accept])
     let split = try #require(trace.steps.first { $0.kind == .split })
     #expect(split.cells == [.init(state: 5, term: "*")])
-    // Depois do `*`, um nó só com dois pais.
+    // After the `*`, a single node with two parents.
     let joined = trace.steps[8]
     let top = GLRTrace.Node(state: 4, position: 4)
     #expect(joined.tops == [top])
@@ -243,7 +243,8 @@ private func glr(_ source: String, precedence: Bool = false) throws -> GLRTrace 
     #expect(broken.trees.isEmpty && broken.steps.last?.kind == .reject)
 }
 
-/// Com precedência sobra uma árvore só, a mesma que o Pratt do guia monta; sem ela, uma por agrupamento.
+/// With precedence only one tree is left, the same one the guide's Pratt builds; without it, one
+/// per grouping.
 @MainActor
 @Test(arguments: ["1 + 2 * 3", "1 * 2 + 3", "1 + 2 + 3", "1 * 2 * 3", "1 + 2 * 3 + 4", "1 + 2 + 3 + 4"])
 func precedenceLeavesTheTreePrattBuilds(_ source: String) throws {
@@ -260,7 +261,7 @@ func precedenceLeavesTheTreePrattBuilds(_ source: String) throws {
     #expect(all.count == ParseForest.treeCount(operands: (GLRTrace.tokens(in: source).count + 1) / 2))
 }
 
-// MARK: - Reanálise incremental
+// MARK: - Incremental reparsing
 
 @MainActor
 private func reparse(_ old: String, _ new: String) throws -> IncrementalReparse {
@@ -299,7 +300,7 @@ private let calls = "f(1, 2); g(3); h(4 + 5);"
     }
 }
 
-/// O que torna a reanálise correta: a árvore que ela monta é a mesma de uma análise do zero.
+/// What makes reparsing correct: the tree it builds is the same as that of a parse from scratch.
 @MainActor
 @Test(arguments: [
     "f(1, 2); g(30); h(4 + 5);", "f(1, 2); h(4 + 5);", "f(1, 2); g(3); k(7); h(4 + 5);", "g(3); h(4 + 5);", "f(1, 2);",
@@ -322,7 +323,7 @@ func incrementalAgreesWithAParseFromScratch(_ new: String) throws {
     #expect(throws: IncrementalReparse.Failure.self) { try reparse(calls, "f(1, 2) @") }
 }
 
-// MARK: - Modo pânico
+// MARK: - Panic mode
 
 @Test func theSyncSetDecidesWhatOneMissingSemicolonCosts() {
     let source = "let a = 1 + let b = 2; print a b; print b;"
@@ -349,7 +350,7 @@ func panicModeAgreesWithTheExercise(_ source: String) async throws {
     #expect(result.got?.contains("ok: \(trace.statements.count)") == true, "\(result.got ?? "")")
 }
 
-// MARK: - Árvores verde e vermelha, recuos
+// MARK: - Red and green trees, indentation
 
 @Test func theGreenTreeSurvivesASpaceBeforeIt() {
     let before = RedGreen.file(leadingSpaces: 0)
@@ -362,7 +363,7 @@ func panicModeAgreesWithTheExercise(_ source: String) async throws {
     #expect(names(after) == [0, 3, 4, 5, 6, 7])
 }
 
-/// As saídas são as do módulo `tokenize` do Python 3 para as mesmas linhas.
+/// The outputs are those of Python 3's `tokenize` module for the same lines.
 @Test func indentStackMatchesPython() {
     func read(_ indents: [Int]) -> IndentStack {
         IndentStack(zip(IndentStack.sample, indents).map { .init(id: $0.id, text: $0.text, indent: $1) })
@@ -376,9 +377,9 @@ func panicModeAgreesWithTheExercise(_ source: String) async throws {
     #expect(read([0, 4, 4, 8, 4]).atEnd == 1)
 }
 
-// MARK: - Combinadores
+// MARK: - Combinators
 
-/// Roda os blocos de código do capítulo de combinadores no JavaScriptCore.
+/// Runs the code blocks of the combinators chapter in JavaScriptCore.
 private func runCombinators(_ language: AppLanguage, _ script: String, editing: (String) -> String = { $0 }) throws -> (value: String?, failure: String?) {
     let guide = try Guide.load(from: ResourceLocator.directory(for: language))
     let blocks = try #require(guide.chapter(id: "combinadores")).blocks.compactMap { if case .code(let snippet) = $0 { editing(snippet.text) } else { nil } }
@@ -390,13 +391,13 @@ private func runCombinators(_ language: AppLanguage, _ script: String, editing: 
     return (value?.toString(), failure)
 }
 
-/// `const` de um bloco não alcança o seguinte quando cada um roda separado; `var` alcança.
+/// A block's `const` doesn't reach the next one when each runs separately; `var` does.
 private func global(_ code: String) -> String {
     code.replacingOccurrences(of: "(?m)^const ", with: "var ", options: .regularExpression)
 }
 
-/// A figura redesenha o programa em Swift; aqui o JavaScript do capítulo, com cada peça
-/// embrulhada para anotar as chamadas, precisa fazer as mesmas, na mesma ordem.
+/// The figure redraws the program in Swift; here the chapter's JavaScript, with each piece wrapped
+/// to record the calls, has to make the same ones, in the same order.
 @MainActor
 @Test(arguments: AppLanguage.allCases, ["1+2*3", "(1+2)*3", "1+", "7", "2*(3", ")", "", "1 + 2", "1+ 2", " 1"])
 func combinatorTraceMakesTheCallsOfTheChapter(_ language: AppLanguage, _ source: String) throws {
@@ -441,7 +442,7 @@ func theOtherCombinatorsReturnWhatTheChapterSays(_ language: AppLanguage) throws
     #expect(run.value == #"["+",1,["*",2,3]]@5 1@1 [1,2,3]@5 []@0 ["*",["*",2,3],4]@5 "abc"@5 null"#)
 }
 
-/// Sem `lazy`, `factor` lê `expr` antes de ela existir.
+/// Without `lazy`, `factor` reads `expr` before it exists.
 @Test(arguments: AppLanguage.allCases)
 func theGrammarCannotBeBuiltWithoutLazy(_ language: AppLanguage) throws {
     let script = "new Function(blocks.slice(0, 3).join('\\n') + '\\nreturn String(expr(\"1\", 0) !== null);')()"

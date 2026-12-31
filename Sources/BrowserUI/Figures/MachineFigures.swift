@@ -3,7 +3,7 @@ import LearnUI
 import PieceUI
 import SwiftUI
 
-/// As figuras das duas máquinas do HTML: o tokenizador e o construtor da árvore.
+/// The figures of the two HTML machines: the tokenizer and the tree builder.
 enum MachineFigures: String, FigureGroup {
     case tokenizerStates = "tokenizer-states"
     case stackAndMode = "stack-and-mode"
@@ -18,8 +18,9 @@ enum MachineFigures: String, FigureGroup {
     }
 }
 
-/// A mesma lista com um erro, lida como XML e como HTML. O lado do XML é o que o WebKit mostra: a
-/// caixa do erro em cima, e a página até ele. O teste confere com o `XMLParser` e com o motor.
+/// The same list with an error, read as XML and as HTML. The XML side is what WebKit shows: the
+/// error box on top, and the page up to the error. The test checks against `XMLParser` and the
+/// engine.
 nonisolated enum StrictPages {
     enum Mistake: CaseIterable, Sendable { case none, unclosed, ampersand, bare }
 
@@ -33,7 +34,7 @@ nonisolated enum StrictPages {
         }
     }
 
-    /// O pedaço em que o leitor de XML para.
+    /// The piece at which the XML reader stops.
     static func stop(_ mistake: Mistake) -> Int? {
         switch mistake {
         case .none: nil
@@ -43,7 +44,7 @@ nonisolated enum StrictPages {
         }
     }
 
-    /// Os itens que o WebKit deixa na página lida como XML: o texto do nó em que ele parou se perde.
+    /// The items WebKit leaves on the page read as XML: the text of the node where it stopped is lost.
     static func xmlItems(_ mistake: Mistake, _ lang: AppLanguage) -> [String] {
         let bread = lang.t("bread", "pão"), milk = lang.t("milk", "leite")
         return switch mistake {
@@ -118,7 +119,7 @@ private struct StrictFigure: View {
         }
     }
 
-    /// A página como o navegador a pinta, na cor de papel dela.
+    /// The page as the browser paints it, in its paper color.
     private func page(xml: Bool) -> some View {
         let s = scale.figureScale
         let shape = RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous)

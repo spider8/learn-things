@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// O pool como uma fila de conexões: quantas estão ocupadas, e com quê.
+/// The pool as a row of connections: how many are busy, and with what.
 struct PoolLoadFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -66,7 +66,7 @@ struct PoolLoadFigure: View {
     private func note(_ load: PoolLoad) -> String {
         let need = load.needed, whole = need == need.rounded(), said = whole ? lang.number(Int(need)) : lang.fraction(need), drawn = load.busy
         let account = lang.number(load.arrivals) + (load.inside ? lang.t(" per second × 0.2 s = ", " por segundo × 0,2 s = ") : lang.t(" per second × 0.005 s = ", " por segundo × 0,005 s = ")) + said
-        // A conta é uma média, e o desenho só tem quadrados inteiros.
+        // The calculation is an average, and the drawing only has whole squares.
         let sum = account + (need < 1 ? lang.t(": on average, less than one busy connection (the drawing shows \(drawn)).", ": em média, menos de uma conexão ocupada (o desenho mostra \(drawn)).")
             : whole ? lang.t(" connections busy at once, on average.", " conexões ocupadas ao mesmo tempo, em média.")
             : lang.t(" connections busy at once, on average (the drawing shows \(drawn)).", " conexões ocupadas ao mesmo tempo, em média (o desenho mostra \(drawn))."))

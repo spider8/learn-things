@@ -7,8 +7,8 @@ import Testing
 @testable import TCPCore
 @testable import TCPUI
 
-/// O selo e o contador dos Desafios valem para as peças de agora: uma peça que muda depois da
-/// vitória pede uma rodada nova.
+/// The badge and counter of the Challenges apply to the current pieces: a piece that changes after
+/// the win calls for a new run.
 @MainActor
 struct ChallengeBoardTests {
     let resources = StackSources.resourceDirectory
@@ -47,7 +47,7 @@ struct ChallengeBoardTests {
         #expect(c.board.won(challenge))
         #expect(c.board.wonCount == 1)
 
-        // O RTO que nunca volta ao inicial perde o prazo.
+        // An RTO that never goes back to the initial value misses the deadline.
         let slow = c.sender.solution.replacingOccurrences(of: "    this.rto = this.initialRTO;\n", with: "")
         #expect(slow != c.sender.solution)
         c.progress.update("sender") { $0.passingCode = slow }
@@ -79,7 +79,7 @@ struct ChallengeBoardTests {
         #expect(!second.board.won(challenge))
     }
 
-    /// Os desafios não passam pelo HTTP: uma peça dele não entra na rodada nem conta como vitória.
+    /// The challenges don't go through HTTP: an HTTP piece doesn't enter the run or count as a win.
     @Test func anHTTPPieceDoesNotCount() async throws {
         let c = try course()
         let challenge = try #require(c.board.challenges.first)
@@ -91,7 +91,7 @@ struct ChallengeBoardTests {
         #expect(!c.board.won(challenge))
     }
 
-    /// Vitória gravada antes de `challengePieces`: conta até a tela conferir com as peças de agora.
+    /// A win saved before `challengePieces`: it counts until the screen checks with the current pieces.
     @Test func anOldWinIsCheckedOnce() async throws {
         let c = try course()
         let challenge = try #require(c.board.challenges.first)

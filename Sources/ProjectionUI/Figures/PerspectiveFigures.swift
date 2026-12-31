@@ -3,7 +3,7 @@ import LearnUI
 import PieceUI
 import SwiftUI
 
-/// O que a divisão pela profundidade faz com tamanhos, meios e paralelas.
+/// What dividing by depth does to sizes, midpoints and parallels.
 enum PerspectiveFigures: String, FigureGroup {
     case nearOrNarrow = "near-or-narrow"
     case screenMidpoint = "screen-midpoint"
@@ -18,9 +18,9 @@ enum PerspectiveFigures: String, FigureGroup {
     }
 }
 
-// MARK: Chegar perto ou estreitar
+// MARK: Moving closer or narrowing
 
-/// Duas caixas de 100 de largura, a 400 e a 800 do lugar de partida do olho.
+/// Two boxes 100 wide, at 400 and 800 from the eye's starting place.
 struct TwoBoxes: Equatable {
     var advance = 0.0
     var focal = 200.0
@@ -30,7 +30,7 @@ struct TwoBoxes: Equatable {
     func width(_ i: Int) -> Double { focal * 100 / (Self.depths[i] - advance) }
     var ratio: Double { width(0) / width(1) }
 
-    /// O `f` que deixa a caixa da frente com 50 na tela.
+    /// The `f` that leaves the front box at 50 on screen.
     static func focal(holding advance: Double) -> Double { (depths[0] - advance) / 2 }
 }
 
@@ -93,7 +93,8 @@ private struct NearOrNarrowFigure: View {
 
     private var note: String { notes[held ? 2 : boxes.advance > 0 ? 1 : 0] }
 
-    /// As caixas ficam no lugar, dos dois lados do eixo; quem anda é o olho, com o cone do que cabe no quadro.
+    /// The boxes stay in place, on both sides of the axis; what moves is the eye, with the cone of
+    /// what fits in the frame.
     private func fromAbove(_ pen: FigurePen, _ now: TwoBoxes) {
         func at(_ x: Double, _ ahead: Double) -> CGPoint { CGPoint(x: 96 + x * 0.42, y: 214 - ahead * 0.216) }
         pen.text(lang.t("from above", "visto de cima"), CGPoint(x: 96, y: 8))
@@ -129,9 +130,9 @@ private struct NearOrNarrowFigure: View {
     }
 }
 
-// MARK: O meio da aresta
+// MARK: The middle of the edge
 
-/// Uma aresta vista de cima, de 50 à esquerda na profundidade 100 até um ponto que cai sempre em +100 na tela.
+/// An edge seen from above, from 50 on the left at depth 100 to a point that always lands at +100 on screen.
 struct ScreenEdge {
     var far = 400.0
 
@@ -140,7 +141,7 @@ struct ScreenEdge {
     var start: [Double] { [-50, near] }
     var end: [Double] { [far / 2, far] }
 
-    /// A fração da tela em que cai uma fração da aresta, e a volta.
+    /// The fraction of the screen where a fraction of the edge lands, and back.
     func onScreen(_ along: Double) -> Double { along * far / (along * far + (1 - along) * near) }
     func alongEdge(_ screen: Double) -> Double { screen * near / (screen * near + (1 - screen) * far) }
 
@@ -195,7 +196,8 @@ private struct ScreenMidpointFigure: View {
     private func at(_ p: [Double]) -> CGPoint { CGPoint(x: eye.x + p[0] * 0.8, y: eye.y - p[1] * 0.42) }
     private func strip(_ screen: Double) -> CGPoint { CGPoint(x: 24 + 376 * screen, y: 270) }
 
-    /// Pegar em qualquer lugar da cena: a linha do olho até o ponteiro escolhe o ponto. Na faixa, é o lugar dela.
+    /// Grab anywhere in the scene: the line from the eye to the pointer picks the point. In the
+    /// band, it's its place.
     private func drag(_ spot: CGPoint) {
         var screen = (spot.x - 24) / 376
         if spot.y < 246 {
@@ -235,7 +237,7 @@ private struct ScreenMidpointFigure: View {
         pen.text("B", CGPoint(x: at(edge.end).x + 12, y: at(edge.end).y), Theme.text, strong: true)
         pen.dot(eye, Theme.link, radius: 6)
         pen.text(lang.t("eye", "olho"), CGPoint(x: eye.x + 11, y: eye.y), Theme.link, anchor: .leading, strong: true)
-        // O vão à direita da cena é livre: a aresta sobe da esquerda para a direita.
+        // The gap to the right of the scene is free: the edge climbs from left to right.
         let column = CGPoint(x: 420, y: 176)
         for (i, line) in [lang.t("depth ", "profundidade ") + lang.number(point[1], 1), lang.t("edge ", "aresta ") + percent(along), lang.t("screen ", "tela ") + percent(screen)].enumerated() {
             pen.text(line, CGPoint(x: column.x, y: column.y + Double(i) * 18), TokenPalette.op, anchor: .trailing, strong: true)
@@ -243,9 +245,9 @@ private struct ScreenMidpointFigure: View {
     }
 }
 
-// MARK: Pontos de fuga
+// MARK: Vanishing points
 
-/// Uma caixa a 200 do olho e dois trilhos, projetados com f = 200 numa tela de 640 × 400.
+/// A box 200 from the eye and two rails, projected with f = 200 onto a 640 × 400 screen.
 enum Vanishing {
     static let focal = 200.0, distance = 200.0
     static let center = [320.0, 200]
@@ -258,14 +260,14 @@ enum Vanishing {
         FigureMath.toCamera(p, eye: FigureMath.subtract(target, FigureMath.scale(basis.forward, distance)), basis: basis)
     }
 
-    /// Para onde vão as retas do mundo com essa direção, ou nil se correm paralelas ao vidro.
+    /// Where the world lines with this direction go, or nil if they run parallel to the glass.
     static func point(_ way: [Double], _ basis: CameraBasis) -> [Double]? {
         let ahead = FigureMath.dot(way, basis.forward)
         guard abs(ahead) > 1e-6 else { return nil }
         return FigureMath.projectPerspective([FigureMath.dot(way, basis.right), FigureMath.dot(way, basis.up), ahead], focal: focal, center: center)
     }
 
-    /// Os dois trilhos na tela, a 40 do meio e 60 abaixo do olho.
+    /// The two rails on screen, 40 from the middle and 60 below the eye.
     static func rails(_ depth: Double) -> [[Double]] { [-40.0, 40].map { FigureMath.projectPerspective([$0, -60, depth], focal: focal, center: center) } }
 }
 
@@ -281,7 +283,8 @@ private struct VanishingPointFigure: View {
     @State private var stage = 2.0
     @State private var grabbed: (spot: CGPoint, view: OrbitView)?
     private let axes = [AxisPalette.x, AxisPalette.y, AxisPalette.z]
-    /// A tela encolhe para os pontos de fuga de fora dela caberem na cena; a dos trilhos não precisa.
+    /// The screen shrinks so that vanishing points outside it fit in the scene; the rails' one
+    /// doesn't need to.
     private var unit: Double { mode == .rails ? 0.64 : 0.42 }
     private var middle: CGPoint { CGPoint(x: 212, y: mode == .rails ? 160 : 100) }
 
@@ -406,7 +409,7 @@ private struct VanishingPointFigure: View {
         if deep, basis.up[2] > 0.02 {
             let level = Vanishing.center[1] + Vanishing.focal * basis.forward[2] / basis.up[2]
             pen.line([CGPoint(x: 0, y: at([0, level]).y), CGPoint(x: 424, y: at([0, level]).y)], Theme.secondary, width: 1, dash: [6, 4])
-            // O nome fica na ponta em que não há ponto de fuga.
+            // The name sits at the end where there's no vanishing point.
             let busy = points.compactMap { $0 }.contains { at($0).x > 350 && at($0).x < 440 }
             pen.text(lang.t("horizon", "horizonte"), CGPoint(x: busy ? 2 : 422, y: at([0, level]).y - 8), anchor: busy ? .leading : .trailing)
         }
@@ -414,7 +417,7 @@ private struct VanishingPointFigure: View {
             let ring = face.map { corners[$0] }, tone = SolidInk.face(accent, normal: FigureMath.faceNormal(ring[0], ring[1], ring[2]))
             pen.fill(face.map { at(spots[$0]) }, tone.opacity(0.9))
         }
-        // Só as arestas que se veem, cada uma uma vez.
+        // Only the visible edges, each once.
         let shown = Set(faces.flatMap { face in face.indices.map { i in [face[i], face[(i + 1) % 4]].sorted() } })
         for pair in shown.sorted(by: { $0.lexicographicallyPrecedes($1) }) {
             let step = FigureMath.subtract(corners[pair[1]], corners[pair[0]]), axis = step.firstIndex { abs($0) > 1 } ?? 0

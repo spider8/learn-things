@@ -1,11 +1,11 @@
-/// O catálogo e o feed do capítulo 3, e o que cada cláusula do `MERGE` faz com cada linha.
+/// The catalog and the feed of chapter 3, and what each `MERGE` clause does with each row.
 package struct MergeSketch: Sendable {
     package enum Missing: String, CaseIterable, Sendable { case disable, delete, nothing }
     package enum Group: Int, CaseIterable, Sendable { case matched, sourceOnly, targetOnly }
-    /// A cláusula que pega a linha, na ordem em que aparece no comando.
+    /// The clause that takes the row, in the order it appears in the statement.
     package enum Clause: Int, Sendable { case update = 2, skip, insert, missing }
 
-    /// Os preços, em centavos, por sku.
+    /// The prices, in cents, by sku.
     package static let catalog = [1: 899_900, 2: 549_900, 3: 1_099_900, 4: 12_990, 5: 45_900, 6: 239_900, 7: 34_900, 8: 19_900, 9: 399_900, 10: 149_900]
     package static let feed = [1: 899_900, 2: 529_900, 3: 1_099_900, 5: 47_900, 11: 5_990, 12: 69_900]
     package static let skus = Array(1...12)
@@ -28,7 +28,7 @@ package struct MergeSketch: Sendable {
         }
     }
 
-    /// O que o `RETURNING merge_action()` diz da linha, ou nada se ela não aparece.
+    /// What `RETURNING merge_action()` says about the row, or nothing if it doesn't appear.
     package func action(_ sku: Int) -> String? {
         switch clause(sku) {
         case .update: "UPDATE"
@@ -38,7 +38,8 @@ package struct MergeSketch: Sendable {
         }
     }
 
-    /// Cada linha com a parte do comando a que pertence: 1 é a junção, 2 a 5 as cláusulas, 6 o RETURNING.
+    /// Each line with the part of the statement it belongs to: 1 is the join, 2 to 5 the clauses, 6
+    /// the RETURNING.
     package var sql: [(part: Int?, text: String)] {
         let update: [(part: Int?, text: String)] = [(2, "WHEN MATCHED AND c.price <> f.price THEN"), (2, "  UPDATE SET price = f.price")]
         let skip: [(part: Int?, text: String)] = [(3, "WHEN MATCHED THEN DO NOTHING")]
@@ -49,20 +50,20 @@ package struct MergeSketch: Sendable {
         return lines + [(6, "RETURNING merge_action(), c.sku")]
     }
 
-    /// Uma cláusula sem condição na frente de outra do mesmo grupo: o servidor recusa o comando.
+    /// A clause without a condition ahead of another of the same group: the server rejects the statement.
     package static let unreachable = "42601"
 }
 
-/// Duas visitas à mesma página ao mesmo tempo, com três jeitos de gravar.
+/// Two visits to the same page at the same time, with three ways of writing.
 package struct UpsertRaceSketch: Sendable {
     package enum Mode: CaseIterable, Sendable { case selectInsert, selectUpdate, onConflict }
     package struct Act: Sendable {
-        /// 0 é a sessão A, 1 é a B.
+        /// 0 is session A, 1 is B.
         package let session: Int
         package let sql: String
-        /// O que volta: um valor lido, um código de erro, ou nada se o comando fica esperando.
+        /// What comes back: a value read, an error code, or nothing if the statement is left waiting.
         package let answer: String?
-        /// O que acontece com a outra sessão quando esta termina.
+        /// What happens to the other session when this one finishes.
         package var releases: String?
     }
 
@@ -85,11 +86,11 @@ package struct UpsertRaceSketch: Sendable {
         }
     }
 
-    /// O contador da página depois das duas visitas.
+    /// The page counter after the two visits.
     package var total: Int { mode == .selectInsert ? 1 : mode == .selectUpdate ? Self.before + 1 : 2 }
 }
 
-/// Uma linha do catálogo que casa com duas da origem, em quatro comandos.
+/// A catalog row that matches two from the source, in four statements.
 package struct DoubleMatchSketch: Sendable {
     package enum Command: CaseIterable, Sendable { case updateFrom, subquery, merge, aggregated }
     package struct Source: Identifiable, Sendable {
@@ -100,7 +101,7 @@ package struct DoubleMatchSketch: Sendable {
     package enum Act: Sendable { case start, wrote, ignored, kept, grouped, failed }
     package struct Moment: Sendable {
         package let act: Act
-        /// A linha da origem que o executor está lendo.
+        /// The source row the executor is reading.
         package let reading: Int?
         package let price: String
     }
@@ -141,7 +142,7 @@ package struct DoubleMatchSketch: Sendable {
     }
 }
 
-/// A tabela e a foto que uma instrução com `WITH` lê do começo ao fim.
+/// The table and the snapshot that a statement with `WITH` reads from start to finish.
 package struct SnapshotSketch: Sendable {
     package enum Example: CaseIterable, Sendable { case insert, twoUpdates }
     package struct Row: Hashable, Identifiable, Sendable {
@@ -151,11 +152,11 @@ package struct SnapshotSketch: Sendable {
     }
     package struct Moment: Sendable {
         package let table: [Row]
-        /// Nula entre uma instrução e a seguinte.
+        /// Nil between one statement and the next.
         package let snapshot: [Row]?
-        /// O que o `RETURNING` já entregou.
+        /// What `RETURNING` has already handed out.
         package let returned: [String]
-        /// O que as contas já leram, na ordem em que aparecem no comando.
+        /// What the counts have read so far, in the order they appear in the statement.
         package let read: [Int]
     }
 
@@ -187,20 +188,20 @@ package struct SnapshotSketch: Sendable {
     }
 }
 
-/// O arquivo de uma tabela de quatro linhas esvaziada de dois jeitos, com uma transação antiga aberta.
+/// The file of a four-row table emptied in two ways, with an old transaction open.
 package struct EmptyingSketch: Sendable {
     package enum Command: String, CaseIterable, Sendable { case delete = "DELETE", truncate = "TRUNCATE" }
     package struct Moment: Sendable {
-        /// Cada arquivo com as suas linhas: falso é uma linha viva, verdadeiro uma marcada com `xmax`.
+        /// Each file with its rows: false is a live row, true one marked with `xmax`.
         package let files: [File]
-        /// Quantas linhas a transação antiga leu, se já leu.
+        /// How many rows the old transaction read, if it has read yet.
         package let seen: Int?
         package let bytes: Int
     }
     package struct File: Identifiable, Sendable {
         package let id: Int
         package let tuples: [Bool]
-        /// O arquivo que a tabela deixou de usar.
+        /// The file the table stopped using.
         package let old: Bool
     }
 
@@ -213,7 +214,7 @@ package struct EmptyingSketch: Sendable {
 
     package var sql: String { command == .delete ? "DELETE FROM job" : "TRUNCATE job" }
 
-    /// Começo, o comando, o commit, a leitura da transação antiga e o VACUUM depois que ela termina.
+    /// Start, the statement, the commit, the old transaction's read, and the VACUUM after it ends.
     package var moments: [Moment] {
         let full = [Bool](repeating: false, count: Self.rows), dead = [Bool](repeating: true, count: Self.rows)
         let start = Moment(files: [File(id: 0, tuples: full, old: false)], seen: nil, bytes: Self.page)

@@ -1,7 +1,7 @@
-/// `UPDATE … SET position = position + 1` linha a linha, com a unicidade conferida em três momentos.
+/// `UPDATE … SET position = position + 1` row by row, with uniqueness checked at three moments.
 public struct UniqueCheckStory: Sendable {
     public enum Check: String, CaseIterable, Sendable {
-        /// `UNIQUE` comum.
+        /// Plain `UNIQUE`.
         case row
         /// `DEFERRABLE INITIALLY IMMEDIATE`
         case statement
@@ -11,7 +11,7 @@ public struct UniqueCheckStory: Sendable {
 
     public enum Phase: Sendable, Equatable {
         case start
-        /// A linha que acabou de mudar.
+        /// The row that just changed.
         case row(Int)
         case statementEnd, commit
         case failed(Int)
@@ -20,7 +20,7 @@ public struct UniqueCheckStory: Sendable {
     public struct Moment: Sendable, Equatable {
         public let phase: Phase
         public let positions: [Int]
-        /// Os valores que aparecem duas vezes no índice.
+        /// The values that appear twice in the index.
         public var doubled: Set<Int> { Set(positions.filter { value in positions.count { $0 == value } > 1 }) }
     }
 

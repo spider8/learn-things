@@ -18,7 +18,7 @@ enum PagesFigures: String, FigureGroup {
     }
 }
 
-/// As cinco partes com as peças de cada uma, juntas pelas promessas que cumprem.
+/// The five parts with the pieces of each one, joined by the promises they keep.
 private struct CoursePartsFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -88,7 +88,7 @@ private struct CoursePartsFigure: View {
     }
 }
 
-/// Linhas em que se clica: números à esquerda, o texto no meio, o valor à direita.
+/// Clickable rows: numbers on the left, the text in the middle, the value on the right.
 private struct PickTable: View {
     @Environment(\.textScale) private var scale
     let header: Row
@@ -144,7 +144,7 @@ private struct PickTable: View {
     }
 }
 
-/// Os 100 primeiros bytes de um arquivo que as peças gravaram: 600 clientes, menos 299 apagados.
+/// The first 100 bytes of a file the pieces wrote: 600 customers, minus 299 deleted.
 struct FileHeaderSample {
     static let bytes: [UInt8] = Array("SQLite format 3\0".utf8) + [
         0x10, 0x00, 0x01, 0x01, 0x00, 0x40, 0x20, 0x20, 0, 0, 0, 3, 0, 0, 0, 9,
@@ -152,13 +152,13 @@ struct FileHeaderSample {
         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0,
     ] + [UInt8](repeating: 0, count: 28) + [0, 0, 0, 3, 0x00, 0x2E, 0x99, 0xB0]
 
-    /// O texto inicial e os sete números de que a leitura fala.
+    /// The opening text and the seven numbers the reading talks about.
     static let fields = [0..<16, 16..<18, 24..<28, 28..<32, 32..<36, 36..<40, 40..<44, 56..<60]
 
     static func number(_ field: Range<Int>) -> Int { bytes[field].reduce(0) { $0 * 256 + Int($1) } }
 }
 
-/// Os bytes do cabeçalho como um editor hexadecimal os mostra; o campo escolhido acende nos dois lados.
+/// The header's bytes as a hex editor shows them; the chosen field lights up on both sides.
 private struct FileHeaderFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -250,7 +250,7 @@ private struct FileHeaderFigure: View {
     }
 }
 
-/// A célula da linha `(NULL, 300, 2.5, 1, 'Caio')`, de rowid 1, com um exemplo de cada tipo serial.
+/// The cell of the row `(NULL, 300, 2.5, 1, 'Caio')`, with rowid 1, with one example of each serial type.
 struct SerialSample {
     static let columns: [(name: String, value: String, type: UInt8, bytes: [UInt8])] = [
         ("note", "NULL", 0, []),
@@ -265,7 +265,7 @@ struct SerialSample {
     static let cell = [recordSize, rowid, headerSize] + columns.map(\.type) + columns.flatMap(\.bytes)
 }
 
-/// A tabela dos tipos e, embaixo, uma linha de verdade: o tipo de cada coluna e os bytes do valor dela.
+/// The table of types and, below, a real row: each column's type and the bytes of its value.
 private struct SerialTypesFigure: View {
     @Environment(\.appLanguage) private var lang
     @State private var selected = 1

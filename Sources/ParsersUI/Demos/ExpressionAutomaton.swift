@@ -3,19 +3,19 @@ import LearnUI
 import ParsersCore
 import SwiftUI
 
-/// O autômato LR da gramática de expressões, com os doze estados em lugares escolhidos à mão. Largo, cada estado
-/// mostra o miolo; estreito, só o número.
+/// The LR automaton of the expression grammar, with the twelve states at hand-picked positions.
+/// When wide, each state shows its kernel; when narrow, only its number.
 struct ExpressionAutomaton: View {
     static let table = LRTable(.expression, method: .slr)
 
     @Environment(\.demoRoom) private var room
     @Environment(\.textScale) private var scale
     let automaton: LRAutomaton
-    /// As arestas já descobertas; os estados aparecem com elas.
+    /// The edges discovered so far; the states appear with them.
     var edges: Set<LRAutomaton.Edge>
-    /// Os estados na pilha, do fundo ao topo: o caminho entre eles fica aceso.
+    /// The states on the stack, bottom to top: the path between them stays highlighted.
     var path: [Int] = []
-    /// O pedaço do caminho que o reduce vai desfazer.
+    /// The part of the path that the reduce is about to undo.
     var undone: [Int] = []
     var active: Int?
     var activeColor = Theme.link
@@ -45,9 +45,9 @@ struct ExpressionAutomaton: View {
         (0, 0), (2, 0), (0, 1), (1, 0.5), (1, 1.5), (1, 2.5), (2, 1), (0, 2), (2, 2), (1, 3.5), (0, 3), (2, 3),
     ].map { Spot(column: $0.0, row: $0.1) }
 
-    /// Onde fica o rótulo das arestas que se cruzam, para um não cair em cima do outro.
+    /// Where the label of crossing edges sits, so one doesn't land on top of another.
     private static let wideLabels: [String: CGFloat] = ["0num": 0.3, "4F": 0.72, "4num": 0.66, "6(": 0.24, "7num": 0.3, "4E": 0.6]
-    /// Com os discos as arestas ficam mais compridas, e os cruzamentos mudam de lugar.
+    /// With the discs the edges get longer, and the crossings move.
     private static let discLabels = wideLabels.merging(["4F": 0.4, "4E": 0.76]) { $1 }
     private static let tallLabels: [String: CGFloat] = ["0num": 0.36, "4T": 0.72, "6num": 0.7, "4E": 0.76, "6(": 0.4, "0(": 0.55, "6T": 0.4]
 
@@ -57,7 +57,7 @@ struct ExpressionAutomaton: View {
         let node = cards ? CGSize(width: 116, height: 48) : CGSize(width: 38, height: 38)
         let spots = cards || room >= 640 ? Self.wide : Self.tall
         let labels = cards ? Self.wideLabels : room >= 640 ? Self.discLabels : Self.tallLabels
-        // À esquerda, o lugar da seta de entrada.
+        // On the left, room for the entry arrow.
         let margin = CGSize(width: node.width / 2 + 28, height: node.height / 2 + 12)
         let natural = CGSize(
             width: spots.map(\.column).max()! * spread.width + margin.width + node.width / 2 + 8,
@@ -107,7 +107,7 @@ struct ExpressionAutomaton: View {
     }
 }
 
-/// Um estado LR em miniatura: o número e os itens do miolo.
+/// A miniature LR state: the number and the kernel items.
 private struct StateCard: View {
     let automaton: LRAutomaton
     let state: Int
@@ -134,7 +134,7 @@ private struct StateCard: View {
     }
 }
 
-/// Um item: a produção com o ponto, que é a única parte em destaque.
+/// An item: the production with the dot, which is the only highlighted part.
 struct ItemText: View {
     let automaton: LRAutomaton
     let item: LRAutomaton.Item

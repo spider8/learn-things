@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Capítulo 19, a página: as versões de uma linha, o HOT e o que o `VACUUM` devolve.
+/// Chapter 19, the page: the versions of a row, HOT and what `VACUUM` gives back.
 enum C19PageFigures: String, FigureGroup {
     case life = "heap-page-life"
     case hot = "heap-page-hot"
@@ -20,7 +20,8 @@ enum C19PageFigures: String, FigureGroup {
     }
 }
 
-/// A página 0 de `hist`, comando a comando. No capítulo do HOT, o aluno liga um segundo índice e vê o que ele custa.
+/// Page 0 of `hist`, command by command. In the HOT chapter, the learner turns on a second index
+/// and sees what it costs.
 private struct HeapLifeFigure: View {
     @Environment(\.appLanguage) private var lang
     @State private var indexesValue = false
@@ -124,7 +125,7 @@ private struct HeapLifeFigure: View {
     }
 }
 
-/// O arquivo de `vac2`, uma célula por página: o que o `VACUUM` devolve ao sistema e o que ele guarda.
+/// The file of `vac2`, one cell per page: what `VACUUM` returns to the system and what it keeps.
 private struct FileAfterVacuumFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -198,8 +199,8 @@ private struct FileAfterVacuumFigure: View {
     }
 }
 
-/// Um index-only scan na tabela `map`: as entradas do índice, o bit de cada página e a ida ao heap quando ele está
-/// apagado. O aluno toca numa página para mudar uma linha dela.
+/// An index-only scan on table `map`: the index entries, each page's bit and the trip to the heap
+/// when it's off. The learner taps a page to change one of its rows.
 private struct VisibilityMapFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -275,7 +276,7 @@ private struct VisibilityMapFigure: View {
         }
     }
 
-    /// O caminho até a linha de baixo: cheio onde a leitura desce, nada onde ela para.
+    /// The path to the row below: solid where the read goes down, nothing where it stops.
     private func stems(_ goes: @escaping (Int) -> Bool) -> some View {
         HStack(spacing: 4) {
             ForEach(map.allVisible.indices, id: \.self) { page in

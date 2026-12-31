@@ -18,7 +18,7 @@ enum AddressesFigures: String, FigureGroup {
     }
 }
 
-// O que as figuras mostram da rede de bolso. O AddressesFigureTests confere com o motor.
+// What the figures show of the pocket network. AddressesFigureTests checks it against the engine.
 nonisolated extension AddressesFigures {
     struct Interface: Hashable {
         let node: String
@@ -39,14 +39,15 @@ nonisolated extension AddressesFigures {
 
     struct Route: Hashable {
         let prefix: String
-        /// Em bits, a partir do começo do endereço.
+        /// In bits, from the start of the address.
         let length: Int
         let interface: String
         let nextHop: String?
 
         var name: String { "\(prefix)/\(length)" }
 
-        /// O primeiro bit fixo que difere do destino, a contar de 1; `nil` se a rota casa.
+        /// The first fixed bit that differs from the destination, counting from 1; `nil` if the
+        /// route matches.
         func mismatch(_ destination: UInt32) -> Int? { IPv4.mismatch(destination, IPv4.number(prefix), length: length) }
     }
 
@@ -56,7 +57,7 @@ nonisolated extension AddressesFigures {
         Route(prefix: "10.0.0.0", length: 24, interface: "eth0", nextHop: nil),
         Route(prefix: "192.168.7.0", length: 24, interface: "eth1", nextHop: nil),
     ]
-    /// Rotas que r1 não tem: servem para ver um prefixo que acaba no meio de um octeto.
+    /// Routes r1 doesn't have: they serve to show a prefix that ends in the middle of an octet.
     static let experiments = [
         Route(prefix: "172.16.0.0", length: 12, interface: "eth2", nextHop: "172.16.0.2"),
         Route(prefix: "192.168.0.0", length: 20, interface: "eth2", nextHop: "172.16.0.2"),
@@ -68,7 +69,7 @@ nonisolated extension AddressesFigures {
     }
 }
 
-/// r1 com uma interface em cada rede, e quem está na outra ponta de cada fio.
+/// r1 with one interface on each network, and who is at the other end of each wire.
 private struct InterfacesFigure: View {
     @Environment(\.textScale) private var scale
 
@@ -143,7 +144,7 @@ private struct NetworkDrawing: View {
             .stroke(Theme.tertiary, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
             .frame(width: wire + margin)
             .overlay {
-                // Em cima do trecho entre o tronco e a caixa de r1.
+                // On top of the stretch between the trunk and r1's box.
                 Text(link)
                     .font(.system(size: 11 * scale, weight: .semibold, design: .monospaced))
                     .foregroundStyle(accent)
@@ -183,9 +184,9 @@ private struct NetworkDrawing: View {
     }
 }
 
-/// O fio de uma rede: as pontas da esquerda se juntam e seguem até a interface de r1.
+/// A network's wire: the left ends join and continue to r1's interface.
 private struct Cable: Shape {
-    /// Onde, na largura, as pontas se juntam.
+    /// Where, along the width, the ends join.
     static let trunk: CGFloat = 0.22
     let ends: Int
 
@@ -203,7 +204,7 @@ private struct Cable: Shape {
     }
 }
 
-/// A tabela de r1 comparada, bit a bit, com o destino escolhido.
+/// r1's table compared, bit by bit, with the chosen destination.
 private struct RoutesFigure: View {
     private typealias Route = AddressesFigures.Route
 
@@ -281,7 +282,7 @@ private struct RoutesFigure: View {
 
     private enum Look { case full, skipped, free }
 
-    /// Um bit. Livre fica vazio; o que a comparação nem chegou a olhar fica apagado.
+    /// One bit. A free one stays empty; what the comparison never looked at is faded.
     private func cell(_ text: String, _ tint: Color, _ look: Look) -> some View {
         let shape = RoundedRectangle(cornerRadius: 2.5, style: .continuous)
         return Text(text)
@@ -312,7 +313,7 @@ private struct RoutesFigure: View {
     }
 }
 
-/// Trinta e duas casas em quatro grupos de oito.
+/// Thirty-two cells in four groups of eight.
 private struct BitRow<Cell: View>: View {
     @ViewBuilder let cell: (Int) -> Cell
 

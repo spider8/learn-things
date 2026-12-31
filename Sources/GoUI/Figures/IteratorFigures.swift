@@ -4,7 +4,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// O laço e a função que lhe entrega os valores.
+/// The loop and the function that hands it the values.
 enum IteratorFigures: String, FigureGroup {
     case iteratorYield = "iterator-yield"
 
@@ -26,12 +26,12 @@ private struct IteratorYieldFigure: View {
 }
 
 private struct YieldSteps: View {
-    /// O que passa entre os dois lados num passo.
+    /// What passes between the two sides in a step.
     private enum Signal: Equatable { case none, start, value(Int), answer(Bool) }
 
     private struct Step {
         let line: Int
-        /// Quem está com a vez.
+        /// Whose turn it is.
         let inFunction: Bool
         var signal = Signal.none
         var printed = 0
@@ -59,7 +59,7 @@ private struct YieldSteps: View {
         }
     }
 
-    /// A função em cima, o laço embaixo, e o que passa de um para o outro no meio.
+    /// The function on top, the loop below, and what passes from one to the other in the middle.
     private func turns(_ step: Step) -> some View {
         let s = scale.figureScale
         return VStack(spacing: 4) {
@@ -117,7 +117,7 @@ private struct YieldSteps: View {
     private func upText(_ signal: Signal) -> String { if case .answer(let answer) = signal { "\(answer)" } else { "true" } }
 
     private var steps: [Step] {
-        // A versão que confere tem duas linhas a mais dentro da função.
+        // The version that checks has two more lines inside the function.
         let loop = stubborn ? 9 : 11
         func turn(_ value: Int) -> [Step] {
             [Step(line: 4, inFunction: true, signal: .value(value), printed: value,

@@ -1,4 +1,5 @@
-/// Quanto cada plano da `ord` lê até soltar a primeira linha. Medido com `EXPLAIN (ANALYZE, BUFFERS)` e `LIMIT 1`, com o cache quente.
+/// How much each plan of `ord` reads until it emits the first row. Measured with `EXPLAIN (ANALYZE,
+/// BUFFERS)` and `LIMIT 1`, with a warm cache.
 package enum FirstRow: CaseIterable, Sendable {
     case index, incremental, loop, aggregate, sort
 
@@ -13,7 +14,7 @@ package enum FirstRow: CaseIterable, Sendable {
         case .sort: "SELECT * FROM ord ORDER BY value LIMIT 1"
         }
     }
-    /// De cima para baixo; o nó que acumula vem marcado.
+    /// From top to bottom; the node that accumulates comes marked.
     package var nodes: [(name: String, holds: Bool)] {
         switch self {
         case .index: [("Limit", false), ("Index Scan", false)]

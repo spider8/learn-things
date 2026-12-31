@@ -3,12 +3,12 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Pergunta de múltipla escolha. A escolha fica salva; depois dela a certa fica verde, a errada
-/// vermelha e aparece a explicação.
+/// Multiple-choice question. The choice stays saved; after it the right one turns green, the wrong
+/// one red and the explanation appears.
 struct QuizCard: View {
     @Environment(CourseModel.self) private var app
     let quiz: GuideQuiz
-    /// "Responder de novo" esconde a resposta salva até a próxima escolha, que a substitui.
+    /// "Answer Again" hides the saved answer until the next choice, which replaces it.
     @State private var retrying = false
 
     var body: some View {
@@ -39,8 +39,8 @@ struct QuizCard: View {
     }
 }
 
-/// O enunciado, as alternativas e, depois da resposta, o porquê. A resposta vem de fora: do
-/// progresso no capítulo, da revisão do dia fora do curso.
+/// The statement, the options and, after the answer, the reason why. The answer comes from outside:
+/// from the chapter's progress, or from the day's review outside the course.
 struct QuizBody<Footer: View>: View {
     @Environment(\.appLanguage) private var lang
     let quiz: GuideQuiz
@@ -106,7 +106,7 @@ private struct QuizOptionButton: View {
     }
 }
 
-/// Alternativa depois da resposta: verde a certa, vermelha a escolhida errada, as outras apagadas.
+/// Option after the answer: the right one green, the wrong one chosen red, the others dimmed.
 private struct QuizOptionResult: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale

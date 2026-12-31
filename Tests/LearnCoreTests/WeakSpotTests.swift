@@ -22,9 +22,9 @@ struct WeakSpotTests {
             "go/solution": entry(help: .solution),
             "go/missed": entry(solved: false, missed: 1),
             "go/learned": entry(help: .solution, streak: 2),
-            // Uma entrada sem item no catálogo (um exercício que saiu do curso) não aparece.
+            // An entry with no item in the catalog (an exercise that left the course) doesn't show up.
             "go/gone": entry(help: .solution),
-            // A dica aberta num item que ainda não foi resolvido não o torna fraco.
+            // A hint opened on an item not yet solved doesn't make it weak.
             "go/unknown": entry(solved: false, help: .hints),
         ]
         let spots = WeakSpot.list(entries: entries, catalogs: [(.go, items)])
@@ -33,7 +33,8 @@ struct WeakSpotTests {
         #expect(spots.first?.id == "go/solution")
     }
 
-    /// Um item que não volta na revisão nunca seria acertado nela, e a lista promete que ele sai.
+    /// An item that never comes back in review would never be passed there, and the list promises
+    /// that it leaves.
     @Test func leavesOutItemsThatNeverComeBackInReview() {
         let items = [
             StudyItem(id: "bytestream", title: "ByteStream", review: .never),

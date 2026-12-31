@@ -1,13 +1,13 @@
 import LearnCore
 
-/// A gramática do capítulo de PEG, `expr ← term "+" expr / term "-" expr / term` e
-/// `term ← "(" expr ")" / num`, rodando uma pergunta por vez, com ou sem memória. É o mesmo
-/// algoritmo de `Engine.pegCalls`, que só conta; aqui cada passo guarda quem está esperando
-/// quem, e o teste confere as contagens dos dois.
+/// The grammar of the PEG chapter, `expr ← term "+" expr / term "-" expr / term` and `term ← "("
+/// expr ")" / num`, running one question at a time, with or without memory. It is the same
+/// algorithm as `Engine.pegCalls`, which only counts; here each step keeps who is waiting for whom,
+/// and the test checks the counts of both.
 public struct PackratTrace: Sendable {
     public enum Rule: String, CaseIterable, Sendable { case expr, term }
 
-    /// Uma pergunta: esta regra casa a partir daqui?
+    /// A question: does this rule match from here?
     public struct Cell: Hashable, Sendable {
         public let rule: Rule
         public let position: Int
@@ -18,7 +18,7 @@ public struct PackratTrace: Sendable {
         }
     }
 
-    /// Uma regra à espera de resposta, e em qual das alternativas dela.
+    /// A rule waiting for an answer, and in which of its alternatives.
     public struct Frame: Hashable, Sendable {
         public let cell: Cell
         public var alternative: Int
@@ -28,20 +28,20 @@ public struct PackratTrace: Sendable {
         public enum Kind: Sendable { case run, recall, store, done }
         public let kind: Kind
         public let cell: Cell
-        /// Quem perguntou; nil para a primeira pergunta.
+        /// Who asked; nil for the first question.
         public let caller: Cell?
-        /// As regras abertas, a de fora primeiro.
+        /// The open rules, the outer one first.
         public let frames: [Frame]
         public let bodies: Int
         public let recalls: Int
-        /// HTML curto, com <code>.
+        /// Short HTML, with <code>.
         public let message: String
     }
 
     public let tokens: [String]
     public let usesMemory: Bool
     public private(set) var steps: [Step] = []
-    /// Até onde cada pergunta casou; nil quando a resposta é que não casa.
+    /// How far each question matched; nil when the answer is that it doesn't match.
     public private(set) var answers: [Cell: Int?] = [:]
     public private(set) var accepted = false
 
@@ -70,19 +70,20 @@ public struct PackratTrace: Sendable {
     public var bodyCount: Int { bodies }
     public var recallCount: Int { recalls }
 
-    /// Quantas vezes o corpo de cada célula rodou até um passo.
+    /// How many times each cell's body ran up to a step.
     public func runs(through step: Int) -> [Cell: Int] {
         steps.prefix(step + 1).reduce(into: [:]) { counts, s in
             if s.kind == .run { counts[s.cell, default: 0] += 1 }
         }
     }
 
-    /// As células que já têm resposta num passo. Sem memória a resposta existe, mas ninguém a guarda.
+    /// The cells that already have an answer at a step. Without memory the answer exists, but
+    /// nobody keeps it.
     public func answered(through step: Int) -> Set<Cell> {
         Set(steps.prefix(step + 1).filter { $0.kind == .store }.map(\.cell))
     }
 
-    /// Quem fez a pergunta de uma célula, e quantas vezes, na ordem em que apareceram.
+    /// Who asked a cell's question, and how many times, in the order they appeared.
     public func callers(of cell: Cell, through step: Int) -> [(caller: Cell?, count: Int)] {
         var order: [Cell?] = []
         var counts: [Cell?: Int] = [:]
@@ -93,7 +94,7 @@ public struct PackratTrace: Sendable {
         return order.map { ($0, counts[$0] ?? 0) }
     }
 
-    // MARK: - A análise
+    // MARK: - The parse
 
     private mutating func ask(_ cell: Cell, because reason: String) -> Int? {
         let caller = frames.last?.cell

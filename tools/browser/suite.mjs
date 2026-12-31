@@ -1,5 +1,5 @@
-// O que check.mjs e wrong.mjs dividem: a solução de cada checkpoint (o trecho dela em pieces.ts,
-// como o app corta) e a rodada dos testes de um checkpoint com um arquivo no lugar do aluno.
+// What check.mjs and wrong.mjs share: each checkpoint's solution (its snippet in pieces.ts, as the
+// app cuts it) and the run of a checkpoint's tests with a file in place of the learner's.
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -11,7 +11,7 @@ const pieces = read('js', 'pieces.ts');
 const compiled = ['fonts.ts', 'kernel.ts', 'pieces.ts', 'webkitcases.ts', 'html5lib.ts', 'urlcases.ts', 'testkit.ts', 'reference.ts'].map(f => [f, strip(read('js', f))]);
 const harness = strip(read('..', 'shared', 'js', 'harness.ts'));
 
-/* O trecho do checkpoint em pieces.ts, com os comentários `// en:` e `// pt:` só do idioma. */
+/* The checkpoint's snippet in pieces.ts, with only the language's `// en:` and `// pt:` comments. */
 export function solution(number, lang) {
   const marks = [...pieces.matchAll(/\/\* -+ Checkpoint (\d+) -+ \*\/\n/g)];
   const i = marks.findIndex(m => Number(m[1]) === number);
@@ -57,8 +57,8 @@ export function suite(dir, lang, meta, code) {
   return { runs };
 }
 
-/* Os checkpoints, na ordem das partes: { part, id, meta, dir(lang) }. O meta é o checkpoint.json
-   em inglês. */
+/* The checkpoints, in the order of the parts: { part, id, meta, dir(lang) }. The meta is the
+   English checkpoint.json. */
 export function checkpoints() {
   const out = [];
   for (const part of PARTS) {

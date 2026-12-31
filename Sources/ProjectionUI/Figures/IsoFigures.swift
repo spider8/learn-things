@@ -16,23 +16,24 @@ enum IsoFigures: String, FigureGroup {
         }
     }
 
-    /// As colunas da matriz: para onde vai, na tela, um passo de comprimento 1 em cada eixo.
+    /// The matrix columns: where on screen a step of length 1 along each axis goes.
     nonisolated static let columns: [(axis: String, u: Double, v: Double)] = [
         ("x", 3.0.squareRoot() / 2, 0.5), ("y", -3.0.squareRoot() / 2, 0.5), ("z", 0, -1),
     ]
 
-    /// De quem é a ponta apanhada quando várias estão no mesmo lugar: do eixo mais próximo da direção do arrasto.
+    /// Whose tip is grabbed when several are in the same place: that of the axis closest to the
+    /// drag's direction.
     nonisolated static func axis(among candidates: [Int], along move: CGVector) -> Int? {
         candidates.max { abs(columns[$0].u * move.dx + columns[$0].v * move.dy) < abs(columns[$1].u * move.dx + columns[$1].v * move.dy) }
     }
 
-    /// As três parcelas de cada linha da matriz, na ordem x, y, z.
+    /// The three terms of each matrix row, in x, y, z order.
     nonisolated static func shares(_ p: [Double]) -> (u: [Double], v: [Double]) {
         (columns.enumerated().map { $1.u * p[$0] }, columns.enumerated().map { $1.v * p[$0] })
     }
 }
 
-/// As três setas encadeadas e a matriz que elas são: mexer numa coordenada só muda a coluna dela.
+/// The three chained arrows and the matrix they are: changing one coordinate only changes its column.
 private struct IsoWeightsFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -40,7 +41,7 @@ private struct IsoWeightsFigure: View {
     @State private var point = [40.0, 40, 15]
     @State private var touched: Int?
     @State private var grabbed: Int?
-    /// Onde o arrasto começou, enquanto não se sabe qual das pontas juntas ele puxa.
+    /// Where the drag started, while it's unknown which of the coinciding tips it pulls.
     @State private var pressed: CGPoint?
     private let inks = [AxisPalette.x, AxisPalette.y, AxisPalette.z]
     private let origin = CGPoint(x: 140, y: 156), unit = 1.2
@@ -79,7 +80,8 @@ private struct IsoWeightsFigure: View {
     }
 
     private func scene(_ total: [Double]) -> some View {
-        // O desenho anda no tamanho da tela; os números, na descrição e no rótulo, são sempre os escolhidos.
+        // The drawing moves at screen size; the numbers, in the description and the label, are
+        // always the chosen ones.
         MovingScene(point.map { $0 * zoom }) { drawn in
             FigureScene(280, 312, label: lang.t(
                 "Three arrows, one after the other: \(lang.number(point[0])) along x, \(lang.number(point[1])) along y, \(lang.number(point[2])) along z. They end at \(lang.point(total)).",
@@ -89,10 +91,10 @@ private struct IsoWeightsFigure: View {
         .pointerStyle(grabbed == nil ? .grabIdle : .grabActive)
     }
 
-    /// Um passo de comprimento 1 mede pouco mais de um ponto da tela: ele aparece ampliado.
+    /// A step of length 1 measures little more than a screen point: it shows up magnified.
     private var zoom: Double { (point.map(abs).max() ?? 0) == 1 ? 40 : 1 }
 
-    /// As pontas das setas, a partir da origem: a de x, a de y saindo dela, e a de z, que é o ponto.
+    /// The arrow tips, from the origin: x's, y's starting from it, and z's, which is the point.
     private func tips(_ p: [Double]) -> [CGPoint] {
         var spot = origin
         return IsoFigures.columns.enumerated().map { i, column in
@@ -137,7 +139,8 @@ private struct IsoWeightsFigure: View {
         pen.dot(origin, Theme.secondary, radius: 3)
         pen.dot(tips[2], Theme.text, radius: 5)
         let label = lang.point(FigureMath.iso(point)), end = tips[2]
-        // A seta deitada que chega por último vem de um lado, e o número fica do outro; sem lugar, vai por cima.
+        // The flat arrow that arrives last comes from one side, and the number sits on the other;
+        // with no room, it goes above.
         let right = p[1] < 0 || (p[1] == 0 && p[0] >= 0), room = Double(label.count) * 7 + 12
         if right ? end.x + room < 280 : end.x > room {
             pen.text(label, CGPoint(x: end.x + (right ? 11 : -11), y: end.y), Theme.text, anchor: right ? .leading : .trailing, strong: true)
@@ -164,17 +167,17 @@ private struct IsoWeightsFigure: View {
     }
 }
 
-/// Cinco pontos na direção do olho da isométrica: k · (1, 1, 1).
+/// Five points toward the isometric eye: k · (1, 1, 1).
 enum SightLine {
     static let steps = [0.0, 10, 20, 30, 40]
 
-    /// Onde cada ponto cai na tela, com a origem do mundo em (0; 0) e escala 1.
+    /// Where each point lands on screen, with the world origin at (0; 0) and scale 1.
     static func spots(_ view: OrbitView) -> [[Double]] {
         let lens = OrbitLens(view, scale: 1, middle: .zero)
         return steps.map { let p = lens.point([$0, $0, $0]); return [p.x, p.y].map { abs($0) < 1e-9 ? 0 : $0 } }
     }
 
-    /// Em quantos lugares diferentes os cinco aparecem.
+    /// In how many different places the five appear.
     static func places(_ view: OrbitView) -> Int {
         spots(view).reduce(into: [[Double]]()) { seen, spot in
             if !seen.contains(where: { FigureMath.length(FigureMath.subtract($0, spot)) < 0.05 }) { seen.append(spot) }
@@ -264,19 +267,19 @@ pen.text("(1, 1, 1)", CGPoint(x: eye.x + (eye.x - from.x) / length * 8, y: eye.y
     }
 }
 
-/// Os quatro cantos de `square(100)` ligados numa ordem qualquer.
+/// The four corners of `square(100)` connected in any order.
 nonisolated struct RingOrder: Equatable {
     var order = [0, 1, 2, 3]
 
     var edges: [[Int]] { order.indices.map { [order[$0], order[($0 + 1) % 4]] } }
 
-    /// O comprimento de uma aresta no mundo.
+    /// The length of an edge in the world.
     static func length(_ edge: [Int]) -> Double {
         let square = FigureMath.square(100)
         return FigureMath.length(FigureMath.subtract(square[edge[1]], square[edge[0]]))
     }
 
-    /// A área com sinal na isométrica: positiva no sentido do relógio, zero quando o contorno se cruza.
+    /// The signed area in the isometric: positive clockwise, zero when the outline crosses itself.
     var area: Double {
         let square = FigureMath.square(100), area = FigureMath.signedArea(order.map { FigureMath.iso(square[$0]) })
         return abs(area) < 1e-6 ? 0 : area
@@ -323,7 +326,7 @@ private struct RingOrderFigure: View {
                 pen.fill(points, accent.opacity(0.16))
                 for i in 0..<4 {
                     let a = points[i], b = points[(i + 1) % 4], tint = long(i) ? Theme.fail : accent
-                    // As duas diagonais se cruzam no meio, e ali uma ponta taparia a outra.
+                    // The two diagonals cross in the middle, and there one tip would cover the other.
                     pen.track(a, b, tint, at: long(i) ? 0.27 : 0.5)
                 }
                 for corner in 0..<4 {

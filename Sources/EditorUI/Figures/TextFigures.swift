@@ -4,18 +4,18 @@ import LearnUI
 import PieceUI
 import SwiftUI
 
-// Parte 1: o arquivo, o contrato do buffer e o array de linhas. As outras estruturas moram em
+// Part 1: the file, the buffer contract and the line array. The other structures live in
 // BufferFigures.swift.
 
-/// Cada caractere de um arquivo sobre o byte dele; o escolhido mostra a conta do hexadecimal.
+/// Each character of a file over its byte; the chosen one shows the hexadecimal math.
 struct BytesFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
-    /// O byte escolhido, contado do começo do arquivo.
+    /// The chosen byte, counted from the start of the file.
     @State private var selected = 0
 
     private static let lines = ["um\n", "ação\n"]
-    /// Cada byte com o caractere de que ele faz parte e o lugar dele ali dentro.
+    /// Each byte with the character it is part of and its place inside it.
     private static let bytes: [(byte: UInt8, char: Character, place: Int, count: Int)] = lines.joined().flatMap { char in
         let bytes = Array(String(char).utf8)
         return bytes.enumerated().map { ($0.element, char, $0.offset, bytes.count) }
@@ -46,7 +46,7 @@ struct BytesFigure: View {
         }
     }
 
-    /// O caractere em cima, da largura dos bytes que ele ocupa.
+    /// The character on top, as wide as the bytes it takes up.
     private func column(_ char: Character, from start: Int, count: Int) -> some View {
         let s = scale.figureScale, side = 34 * s
         let chosen = (start..<start + count).contains(selected), tint = char == "\n" ? FigureInk.verb : FigureInk.motion
@@ -92,7 +92,7 @@ struct BytesFigure: View {
     private func hex(_ byte: UInt8) -> String { (byte < 16 ? "0" : "") + String(byte, radix: 16) }
 }
 
-/// Três arquivos e o que `openText` faz de cada um.
+/// Three files and what `openText` makes of each one.
 struct OpenTextFigure: View {
     @Environment(\.appLanguage) private var lang
     private let files = [("um\ndois\n", "um\ndois", true), ("um\ndois", "um\ndois", false), ("", "", false)]
@@ -143,7 +143,7 @@ struct OpenTextFigure: View {
     }
 }
 
-/// As quatro perguntas que todo buffer responde, cada uma feita ao mesmo texto.
+/// The four questions every buffer answers, each asked of the same text.
 struct BufferContractFigure: View {
     @Environment(\.appLanguage) private var lang
     private let text = "um dois"
@@ -187,7 +187,7 @@ struct BufferContractFigure: View {
     }
 }
 
-/// O array de linhas: o que muda ao digitar uma letra e ao quebrar uma linha.
+/// The line array: what changes when a letter is typed and when a line is broken.
 struct LineArrayFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale

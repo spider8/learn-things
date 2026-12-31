@@ -1,10 +1,11 @@
-/// Um agregado como uma caixa de estado: começa no estado inicial, muda a cada linha e, no fim, vira o resultado.
+/// An aggregate as a state box: it starts in the initial state, changes on each row and, at the
+/// end, becomes the result.
 package struct AggregateSketch: Sendable {
     package enum Function: String, CaseIterable, Sendable {
         case countAll = "count(*)", count = "count(x)", sum = "sum(x)", avg = "avg(x)", max = "max(x)", arrayAgg = "array_agg(x)"
     }
     package enum Input: String, CaseIterable, Sendable { case all, none, filtered }
-    /// O que uma linha faz com uma caixa.
+    /// What a row does to a box.
     package enum Effect: Sendable { case changed, skipped, called }
 
     package static let values: [Int?] = [5, nil, 3, 4]
@@ -13,20 +14,20 @@ package struct AggregateSketch: Sendable {
 
     package init(_ input: Input) { self.input = input }
 
-    /// As linhas que chegam até a porta: com `none`, nenhuma.
+    /// The rows that reach the door: with `none`, none.
     package var rows: [Int?] { input == .none ? [] : Self.values }
-    /// O `FILTER (WHERE x > 3)`, antes das caixas.
+    /// The `FILTER (WHERE x > 3)`, before the boxes.
     package func enters(_ value: Int?) -> Bool { input != .filtered || (value ?? 0) > 3 }
 
     package func effect(_ function: Function, _ value: Int?) -> Effect {
         guard value == nil else { return .changed }
-        // A transição do `sum` não é STRICT: ela é chamada com o NULL e não soma nada.
+        // The `sum` transition is not STRICT: it is called with the NULL and adds nothing.
         return function == .countAll || function == .arrayAgg ? .changed : function == .sum ? .called : .skipped
     }
 
     private func seen(_ count: Int) -> [Int?] { rows.prefix(count).filter(enters) }
 
-    /// O estado depois das primeiras `count` linhas, como o PostgreSQL o guarda.
+    /// The state after the first `count` rows, as PostgreSQL stores it.
     package func state(_ function: Function, after count: Int) -> String {
         let seen = seen(count), known = seen.compactMap(\.self)
         switch function {
@@ -39,7 +40,7 @@ package struct AggregateSketch: Sendable {
         }
     }
 
-    /// O resultado: só o `avg` tem uma conta a fazer no fim.
+    /// The result: only `avg` has a calculation to do at the end.
     package func result(_ function: Function) -> String {
         guard function == .avg else { return state(function, after: rows.count) }
         let known = seen(rows.count).compactMap(\.self)
@@ -53,17 +54,17 @@ package struct AggregateSketch: Sendable {
     }
 }
 
-/// Três meses por três métodos, com as margens que cada forma de agrupar calcula.
+/// Three months by three methods, with the margins each way of grouping computes.
 package struct RollupSketch: Sendable {
     package enum Form: String, CaseIterable, Sendable {
         case plain = "month, method", rollup = "ROLLUP (month, method)", reversed = "ROLLUP (method, month)", cube = "CUBE (month, method)", sets = "GROUPING SETS ((month), (method))"
     }
-    /// Um conjunto de agrupamento. O número é o que `GROUPING(month, method)` devolve nele.
+    /// A grouping set. The number is what `GROUPING(month, method)` returns for it.
     package enum Level: Int, CaseIterable, Sendable { case cell = 0, month, method, total }
 
     package static let months = ["2025-10-01", "2025-11-01", "2025-12-01"]
     package static let methods = ["boleto", "cartao", "pix"]
-    /// Em centavos, uma linha por mês.
+    /// In cents, one row per month.
     package static let receipts = [[3_996_626, 3_113_078, 2_846_570], [2_122_867, 3_389_424, 4_017_148], [496_516, 658_357, 267_384]]
 
     package let form: Form
@@ -83,7 +84,7 @@ package struct RollupSketch: Sendable {
     package static func rows(_ level: Level) -> Int { level == .cell ? 9 : level == .total ? 1 : 3 }
     package var rows: Int { levels.reduce(0) { $0 + Self.rows($1) } }
 
-    /// Sem o mês, ou sem o método, a soma é a da margem.
+    /// Without the month, or without the method, the sum is that of the margin.
     package static func amount(month: Int?, method: Int?) -> Int {
         let rows = month.map { [receipts[$0]] } ?? receipts
         return rows.flatMap { row in method.map { [row[$0]] } ?? row }.reduce(0, +)
@@ -91,28 +92,28 @@ package struct RollupSketch: Sendable {
     package static func level(month: Int?, method: Int?) -> Level { month == nil ? (method == nil ? .total : .method) : method == nil ? .month : .cell }
 }
 
-/// A posição de um percentil entre valores ordenados.
+/// The position of a percentile among sorted values.
 package struct PercentileSketch: Sendable {
     package static let salaries = [4_800, 4_800, 5_100, 8_700, 8_900, 19_500, 21_000, 33_000]
     package static var mean: Double { Double(salaries.reduce(0, +)) / Double(salaries.count) }
 
-    /// Em centésimos, para a conta não depender do arredondamento de um `Double`.
+    /// In hundredths, so the calculation doesn't depend on the rounding of a `Double`.
     package let hundredths: Int
 
     package init(hundredths: Int) { self.hundredths = hundredths }
 
-    /// Entre 0 e 7: a fração do caminho entre o primeiro e o último valor.
+    /// Between 0 and 7: the fraction of the way between the first and last value.
     package var position: Double { Double(hundredths * (Self.salaries.count - 1)) / 100 }
     package var continuous: Double {
         let low = Int(position), high = min(low + 1, Self.salaries.count - 1)
         return Double(Self.salaries[low]) + (position - Double(low)) * Double(Self.salaries[high] - Self.salaries[low])
     }
-    /// O primeiro cuja posição acumulada chega à fração.
+    /// The first one whose cumulative position reaches the fraction.
     package var discreteIndex: Int { Self.salaries.indices.first { ($0 + 1) * 100 >= hundredths * Self.salaries.count } ?? 0 }
     package var discrete: Int { Self.salaries[discreteIndex] }
 }
 
-/// O mesmo `GROUP BY` com uma tabela hash e com a entrada ordenada.
+/// The same `GROUP BY` with a hash table and with sorted input.
 package struct GroupingSketch: Sendable {
     package struct Row: Identifiable, Sendable {
         package let id: Int
@@ -124,14 +125,14 @@ package struct GroupingSketch: Sendable {
         package var sum: Int
         package var id: String { key }
     }
-    /// Como tudo está depois de cada passo.
+    /// How everything stands after each step.
     package struct Moment: Sendable {
         package var row: Row?
         package var boxes: [Box] = []
         package var output: [Box] = []
-        /// As linhas que esperam no disco.
+        /// The rows waiting on disk.
         package var waiting: [Row] = []
-        /// A linha da vez abriu uma caixa, somou numa que existia ou foi para o disco.
+        /// The current row opened a box, added to an existing one, or went to disk.
         package enum Act: Sendable { case opened, added, spilled, flushed, start, secondPass }
         package var act = Act.start
         package var secondPass = false
@@ -141,7 +142,7 @@ package struct GroupingSketch: Sendable {
         .enumerated().map { Row(id: $0.offset, key: $0.element.0, value: $0.element.1) }
 
     package let sorted: Bool
-    /// Quantas caixas cabem na memória do hash.
+    /// How many boxes fit in the hash's memory.
     package let limit: Int
 
     package init(sorted: Bool, limit: Int = 3) {

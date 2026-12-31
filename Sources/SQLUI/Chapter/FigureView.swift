@@ -4,8 +4,8 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Figura estática do guia: o SVG desenhado pelo NSImage, que cresce com a janela e, na estreita,
-/// para de encolher onde o texto ainda se lê e rola de lado.
+/// Static guide figure: the SVG drawn by NSImage, which grows with the window and, in a narrow one,
+/// stops shrinking where the text is still readable and scrolls sideways.
 struct FigureView: View {
     let svg: String
     var number: Int?
@@ -63,15 +63,16 @@ struct FigureView: View {
 
     private static let zoomLimit: CGFloat = 1.5
 
-    /// A janela em foco pode não existir (o app atrás de outro) ou ser um painel: a folha abriria do
-    /// tamanho da coluna, com a figura tão pequena quanto no capítulo.
+    /// The key window may not exist (the app behind another) or may be a panel: the sheet would
+    /// open at the column's size, with the figure as small as in the chapter.
     private static var windowSize: CGSize? {
         (NSApp.mainWindow ?? NSApp.orderedWindows.first(where: \.canBecomeMain))?.frame.size
     }
 
     private var maxHeight: CGFloat { pane.height(0.65, atLeast: 320) }
 
-    /// O cartão cresce até onde o desenho cresce: além da altura que há, só sobraria fundo dos lados.
+    /// The card grows as far as the drawing grows: beyond the available height, only background
+    /// would be left on the sides.
     private func idealWidth(_ image: NSImage) -> CGFloat {
         let limit = Self.zoomLimit * scale
         let zoom = DiagramFit.zoom(natural: image.size, in: CGSize(width: .infinity, height: maxHeight), upTo: limit)
@@ -79,7 +80,7 @@ struct FigureView: View {
     }
 }
 
-/// "Figura 2" e o título, no alto do cartão de uma figura.
+/// "Figura 2" and the title, at the top of a figure's card.
 struct FigureHeading: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -108,15 +109,15 @@ struct FigureCaption: View {
     }
 }
 
-/// A folha da figura aberta, com o tamanho que a janela tinha: depois de aberta, a janela em foco é
-/// a própria folha.
+/// The open figure sheet, with the size the window had: once open, the key window is the sheet
+/// itself.
 private struct FigureZoom: Identifiable {
     let id = UUID()
     let window: CGSize
 }
 
-/// O desenho na maior escala que cabe. O texto dos SVG tem 12 ou 13 pt: a 0,78 ele fica perto dos
-/// 10 pt, e a figura mais larga (900 pt) cabe na coluna da janela padrão.
+/// The drawing at the largest scale that fits. SVG text is 12 or 13 pt: at 0.78 it stays around 10
+/// pt, and the widest figure (900 pt) fits in the default window's column.
 private struct FigureDrawing: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -124,7 +125,7 @@ private struct FigureDrawing: View {
     let title: String?
     var maxHeight: CGFloat = 0
     let upTo: CGFloat
-    /// O aviso de quando o desenho rola de lado.
+    /// The notice for when the drawing scrolls sideways.
     var sidewaysNote: String?
     @State private var overflows = false
 
@@ -144,8 +145,8 @@ private struct FigureDrawing: View {
     }
 }
 
-/// A figura numa folha quase do tamanho da janela, para ver de perto o que no capítulo divide a
-/// altura com o texto.
+/// The figure in a sheet almost the size of the window, to see up close what in the chapter shares
+/// the height with the text.
 private struct FigureZoomSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.appLanguage) private var lang
@@ -155,10 +156,10 @@ private struct FigureZoomSheet: View {
     let title: String?
     let caption: String?
     let window: CGSize
-    /// A altura do desenho e da legenda; a folha abre com uma estimativa até medi-los.
+    /// The height of the drawing and the caption; the sheet opens with an estimate until it measures them.
     @State private var contentHeight: CGFloat?
 
-    /// Cabeçalho e margens em volta do que rola.
+    /// Header and margins around what scrolls.
     private static let chrome: CGFloat = 100
 
     var body: some View {
@@ -196,8 +197,8 @@ private struct FigureZoomSheet: View {
     }
 }
 
-/// Os SVG do guia e do diagrama da loja, desenhados pelo NSImage. O extrator grava as figuras
-/// com as cores do tema escuro; na aparência clara cada cor dá lugar ao seu par.
+/// The SVGs of the guide and of the store diagram, drawn by NSImage. The extractor saves figures
+/// with the dark theme's colors; in the light appearance each color gives way to its pair.
 @MainActor
 enum FigureImage {
     private struct Key: Hashable {
@@ -207,8 +208,8 @@ enum FigureImage {
 
     private static var images: [Key: NSImage?] = [:]
 
-    /// Fundo, texto, linhas e os quatro pares de destaque (azul, laranja, verde, vermelho) do
-    /// `tools/sql/extract.mjs`, na ordem escuro → claro.
+    /// Background, text, lines and the four accent pairs (blue, orange, green, red) from
+    /// `tools/sql/extract.mjs`, in dark → light order.
     private static let lightPalette: [(dark: String, light: String)] = [
         ("#1B1E22", "#FFFFFF"), ("#E2E8EE", "#1D1D1F"), ("#C3CCD5", "#3C4654"), ("#8E9AA7", "#5B6675"),
         ("#3A4652", "#B4BEC9"), ("#6DB3E4", "#1F6FB5"), ("#163044", "#DCEBF8"), ("#E2A65A", "#9A5800"),

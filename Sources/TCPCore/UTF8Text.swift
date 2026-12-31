@@ -1,12 +1,12 @@
 import Foundation
 
-/// Um ponto de código e os bytes dele em UTF-8, com os bits de marcação separados dos do valor.
+/// A code point and its bytes in UTF-8, with the marker bits separated from the value bits.
 public struct UTF8Point: Equatable, Sendable {
     public struct Byte: Equatable, Sendable {
         public let value: UInt8
-        /// `0`, `110`, `1110` ou `11110` no primeiro byte; `10` nos seguintes.
+        /// `0`, `110`, `1110` or `11110` in the first byte; `10` in the following ones.
         public let prefix: String
-        /// O que sobra do byte: os bits do ponto de código.
+        /// What is left of the byte: the code point's bits.
         public let payload: String
     }
 
@@ -25,9 +25,9 @@ public struct UTF8Point: Equatable, Sendable {
         }
     }
 
-    /// Os pontos de um texto. Um emoji composto e uma letra com acento separado têm mais de um.
+    /// A text's code points. A composed emoji and a letter with a separate accent have more than one.
     public static func points(_ text: String) -> [UTF8Point] { text.unicodeScalars.map(UTF8Point.init) }
 
-    /// O `length` do JavaScript: unidades de 16 bits, e não caracteres nem bytes.
+    /// JavaScript's `length`: 16-bit units, not characters or bytes.
     public static func javaScriptLength(_ text: String) -> Int { text.utf16.count }
 }

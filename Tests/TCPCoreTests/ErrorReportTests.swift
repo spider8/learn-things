@@ -4,7 +4,7 @@ import Testing
 import PieceCore
 import LearnCore
 
-/// A conversão dos erros dos checkpoints para o Explicar, com rodadas de verdade.
+/// The conversion of checkpoint errors for Explicar, with real runs.
 @Suite struct TCPErrorReportTests {
     let sources = try! StackSources.load(from: StackSources.resourceDirectory)
     var runner: NetworkRunner { NetworkRunner(sources: sources) }
@@ -24,7 +24,7 @@ import LearnCore
         #expect(problems.first?.message == error.message)
     }
 
-    /// A linha do erro chega ao Explicar: o arquivo vem pelo id, e o relatório o nomeia com `.ts`.
+    /// The error's line reaches Explicar: the file comes by id, and the report names it with `.ts`.
     @Test func compileErrorKeepsItsLine() async throws {
         let code = "const ok = 1;\nconst broken = ;\n"
         guard case .compileFailed(let error) = await runner.pieces.test(checkpoint, code: code, language: .pt) else {

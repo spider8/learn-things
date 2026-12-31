@@ -2,8 +2,9 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Processos em paralelo, um por raia, com o tempo da esquerda para a direita. As barras crescem até o
-/// instante do passo, e as setas são o que passa de um para o outro: um fork, um sinal, um código de saída.
+/// Processes in parallel, one per lane, with time from left to right. The bars grow up to the
+/// step's instant, and the arrows are what passes from one to another: a fork, a signal, an exit
+/// code.
 nonisolated struct ProcessTimeline: Sendable {
     enum Kind: Sendable { case shell, copy, program, waiting, trap, orphan }
     struct Bar: Sendable {
@@ -14,14 +15,14 @@ nonisolated struct ProcessTimeline: Sendable {
         let label: String
     }
     struct Arrow: Sendable {
-        /// Nulo é de fora: o teclado, outro terminal.
+        /// Nil means from outside: the keyboard, another terminal.
         let from: Int?
         let to: Int
         let at: Double
         let label: String
         var isSignal = false
     }
-    /// O fim de um processo, com o código dele.
+    /// The end of a process, with its code.
     struct End: Sendable {
         let row: Int
         let at: Double
@@ -34,9 +35,9 @@ nonisolated struct ProcessTimeline: Sendable {
     var arrows: [Arrow] = []
     var ends: [End] = []
     let length: Double
-    /// O instante de cada passo.
+    /// The instant of each step.
     let stops: [Double]
-    /// Os tempos escritos embaixo, se eles são de verdade.
+    /// The times written below, if they are real.
     var marks: [(at: Double, label: String)] = []
 }
 
@@ -50,7 +51,7 @@ struct TimelineBoard: View {
     var body: some View {
         let unit = scale.figureScale, now = timeline.stops[min(step, timeline.stops.count - 1)]
         let wide = min(width, 680 * unit), narrow = wide < 460 * unit
-        // Na coluna estreita, o nome da raia fica em cima da barra.
+        // In the narrow column, the lane name sits above the bar.
         let left = narrow ? 0 : 104 * unit, right = 40 * unit
         let outside = timeline.arrows.contains { $0.from == nil }
         let top = outside ? 26 * unit : 4 * unit, bar = 30 * unit, row = (narrow ? 58 : 54) * unit, drop = narrow ? 18 * unit : 0

@@ -1,16 +1,16 @@
 import LearnCore
 
-/// Uma repetição seguida de um literal, `x* y`, lida do jeito da regex com retrocesso, que
-/// devolve o que levou até o resto casar, e do jeito da PEG, que não devolve nada.
+/// A repetition followed by a literal, `x* y`, read the way a backtracking regex does, which gives
+/// back what it took until the rest matches, and the way PEG does, which gives back nothing.
 public struct GreedyStar: Sendable, Hashable, Identifiable {
     public enum Reader: Sendable, CaseIterable { case regex, peg }
 
     public let id: String
-    /// Como a PEG escreve a expressão.
+    /// How PEG writes the expression.
     public let peg: String
-    /// A mesma expressão numa regex.
+    /// The same expression as a regex.
     public let regex: String
-    /// O que a repetição aceita, em caracteres.
+    /// What the repetition accepts, in characters.
     let repeated: ClosedRange<Character>
     let excluded: Character?
     let tail: Character
@@ -23,9 +23,9 @@ public struct GreedyStar: Sendable, Hashable, Identifiable {
     public struct Step: Sendable, Hashable {
         public enum Kind: Sendable { case take, miss, giveBack, match, fail }
         public let kind: Kind
-        /// Quantos caracteres a repetição segura.
+        /// How many characters the repetition holds.
         public let held: Int
-        /// O caractere que o literal final olhou; nil enquanto ele não tentou.
+        /// The character the final literal looked at; nil while it hasn't tried.
         public let tried: Int?
     }
 
@@ -49,7 +49,7 @@ public struct GreedyStar: Sendable, Hashable, Identifiable {
         }
     }
 
-    /// Quantos caracteres a expressão casou desde o começo, ou nil.
+    /// How many characters the expression matched from the start, or nil.
     public func matchLength(_ text: String, by reader: Reader) -> Int? {
         steps(text, by: reader).last.flatMap { $0.kind == .match ? $0.held + 1 : nil }
     }

@@ -4,7 +4,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Capítulo 14: em que ponto o índice deixa de valer a pena.
+/// Chapter 14: the point where the index stops paying off.
 enum C14CostFigures: String, FigureGroup {
     case accessCostCrossover = "access-cost-crossover"
 
@@ -64,7 +64,7 @@ private struct AccessCostFigure: View {
 
     private func rows(_ share: Double) -> Int { max(Int((share / 100 * Double(column.distinct)).rounded()), 1) }
 
-    /// Onde o nome de cada curva não encosta em outra.
+    /// Where each curve's name doesn't touch another.
     private func label(_ path: AccessCosts.Path) -> (at: Double, side: AnnotationPosition) {
         switch (path, column, ssd) {
         case (.seqScan, .id, _): (14, .top)

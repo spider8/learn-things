@@ -4,8 +4,8 @@ import PieceCore
 import Testing
 @testable import DatabaseCore
 
-/// O laboratório Dois processos contra o /usr/bin/sqlite3 de verdade. Nada aqui mede tempo: cada
-/// passo espera a resposta do outro processo, e toda trava é tentada sem espera.
+/// The Two processes lab against the real /usr/bin/sqlite3. Nothing here measures time: each step
+/// waits for the other process's response, and every lock is attempted without waiting.
 
 private func scenario(_ id: String, _ language: AppLanguage) throws -> (ProcessScript, ProcessScenario) {
     let script = try ProcessScript.load(from: resources, language: language)
@@ -16,8 +16,8 @@ private func session(_ script: ProcessScript, mine: [MinePiece] = [], _ language
     try await ProcessSession.start(sources: sources, setup: script.setup, mine: mine, language: language)
 }
 
-/// Roda os passos e confere que cada um imprime o que o roteiro diz, com o cabeçalho do -shm inteiro
-/// depois de cada um. Devolve os registros para quem quiser olhar o estado.
+/// Runs the steps and checks that each prints what the script says, with the -shm header intact
+/// after each one. Returns the records for whoever wants to look at the state.
 @discardableResult
 private func play(_ scenario: ProcessScenario, in session: ProcessSession, label: String) async -> [ProcessRecord] {
     var records: [ProcessRecord] = []
@@ -54,7 +54,7 @@ func processScenarioPrintsWhatItSays(id: String, language: AppLanguage) async th
     }
 }
 
-/// Um leitor aberto segura uma marca compartilhada, e o checkpoint do sqlite3 para nela.
+/// An open reader holds a shared mark, and sqlite3's checkpoint stops at it.
 @Test func aReadMarkHoldsTheCheckpointOfSQLite() async throws {
     let (script, scenario) = try scenario("readers", .en)
     let session = try await session(script, .en)
@@ -77,7 +77,7 @@ func processScenarioPrintsWhatItSays(id: String, language: AppLanguage) async th
     await session.close()
 }
 
-/// Durante a transação deste banco, a trava WRITE é dele, exclusiva, e o sqlite3 vê isso.
+/// During this database's transaction, the WRITE lock is its own, exclusive, and sqlite3 sees that.
 @Test func theWriterHoldsByte120() async throws {
     let (script, scenario) = try scenario("writers", .en)
     let session = try await session(script, .en)
@@ -91,8 +91,8 @@ func processScenarioPrintsWhatItSays(id: String, language: AppLanguage) async th
     await session.close()
 }
 
-/// Depois de um checkpoint completo, o próximo commit deste banco recomeça o -wal com sais novos,
-/// e o sqlite3 o lê.
+/// After a full checkpoint, this database's next commit restarts the -wal with new salts, and
+/// sqlite3 reads it.
 @Test func theLogStartsOverWithNewSalts() async throws {
     let (script, scenario) = try scenario("restart", .en)
     let session = try await session(script, .en)
@@ -108,7 +108,7 @@ func processScenarioPrintsWhatItSays(id: String, language: AppLanguage) async th
     await session.close()
 }
 
-/// Com as soluções no lugar das peças de referência, os mesmos roteiros imprimem o mesmo.
+/// With the solutions in place of the reference pieces, the same scripts print the same.
 @Test(arguments: ids)
 func processScenariosRunWithMyPieces(id: String) async throws {
     let mine = allCheckpoints(.en).map { MinePiece(file: SourceFile(name: $0.id, code: $0.solution), names: $0.pieces) }
@@ -118,8 +118,8 @@ func processScenariosRunWithMyPieces(id: String) async throws {
     await session.close()
 }
 
-/// Com o código inicial do checkpoint 19 o cabeçalho nunca se lê: o motor desiste de abrir com
-/// "database is locked", em vez de ficar tentando ou gravar por cima do que o sqlite3 deixou.
+/// With the checkpoint 19 starter code the header is never read: the engine gives up opening with
+/// "database is locked", instead of retrying forever or writing over what sqlite3 left.
 @Test func starterPiecesRefuseToOpen() async throws {
     let shm = try #require(checkpoint("shm", .en))
     let mine = [MinePiece(file: SourceFile(name: shm.id, code: shm.starter), names: shm.pieces)]
@@ -130,8 +130,8 @@ func processScenariosRunWithMyPieces(id: String) async throws {
     }
 }
 
-/// Uma memória que mostra as gravações fora de ordem, como um processador ARM pode mostrar: o
-/// cabeçalho que A grava chega a B na hora, e o resto só quando A passa por uma barreira.
+/// A memory that shows writes out of order, as an ARM processor can: the header A writes reaches B
+/// right away, and the rest only when A goes through a barrier.
 @Test func readersSeeTheIndexBeforeTheHeaderThatAnnouncesIt() async throws {
     struct Shot: Decodable { let frames: Int, page: Int, database: Int }
     let shot = try await engineShot("""
@@ -160,8 +160,8 @@ func processScenariosRunWithMyPieces(id: String) async throws {
     #expect(shot.page == 9, "B viu o cabeçalho com um quadro e não achou a página 2 no índice")
 }
 
-/// Uma aspa sem fechar nem chega ao sqlite3, que segue respondendo; depois do `.quit` ele não volta, e a
-/// mensagem diz o que fazer.
+/// An unclosed quote never even reaches sqlite3, which keeps responding; after `.quit` it doesn't
+/// come back, and the message says what to do.
 @Test func anUnclosedQuoteDoesNotCostTheProcess() async throws {
     let (script, _) = try scenario("readers", .pt)
     let session = try await session(script, .pt)

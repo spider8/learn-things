@@ -1,12 +1,12 @@
 import Foundation
 
-/// Um símbolo do TypeScript. Os comentários ficam fora da lista, guardados em `TSTokens.comments`.
+/// A TypeScript symbol. Comments stay out of the list, kept in `TSTokens.comments`.
 struct TSToken: Sendable {
     enum Kind { case word, number, string, regex, mark }
 
     let kind: Kind
     let text: String
-    /// Posições em UTF-16, como as do editor.
+    /// Positions in UTF-16, like the editor's.
     let start: Int
     let end: Int
     let startsLine: Bool
@@ -15,17 +15,17 @@ struct TSToken: Sendable {
     func isWord(_ s: String) -> Bool { kind == .word && text == s }
 }
 
-/// O texto separado em símbolos, com o par de cada parêntese, colchete e chave. Aceita código
-/// pela metade: é nele que o aluno pede ajuda.
+/// The text split into symbols, with the match of each parenthesis, bracket and brace. It accepts
+/// half-written code: that is where the learner asks for help.
 struct TSTokens: @unchecked Sendable {
     let text: NSString
     private(set) var all: [TSToken] = []
-    /// Comentários, textos e RegExps: dentro deles não há o que sugerir.
+    /// Comments, strings and RegExps: there is nothing to suggest inside them.
     private(set) var comments: [NSRange] = []
     private(set) var literals: [NSRange] = []
-    /// O índice de quem fecha cada símbolo que abre, e vice-versa; sem par, o fim do arquivo.
+    /// The index of what closes each opening symbol, and vice versa; without a match, the end of the file.
     private(set) var pair: [Int]
-    /// O índice do `(`, `[` ou `{` em volta de cada símbolo; -1 no topo.
+    /// The index of the `(`, `[` or `{` around each symbol; -1 at the top.
     private(set) var parent: [Int]
 
     init(_ source: String) {
@@ -42,7 +42,7 @@ struct TSTokens: @unchecked Sendable {
     private mutating func scan(_ u: [UInt16]) {
         var i = 0
         var startsLine = true
-        // A profundidade das chaves de cada `${` aberto: a que o fecha devolve ao texto do template.
+        // The brace depth of each open `${`: the one that closes it returns to the template's text.
         var templates: [Int] = []
         var braces = 0
 
@@ -56,7 +56,7 @@ struct TSTokens: @unchecked Sendable {
             all.append(TSToken(kind: kind, text: String(decoding: u[start..<i], as: UTF16.self), start: start, end: i, startsLine: startsLine))
             startsLine = false
         }
-        // Do começo de um template, ou do `}` que fecha um `${`, até o próximo `${` ou o fim.
+        // From the start of a template, or from the `}` that closes a `${`, up to the next `${` or the end.
         func template() {
             let start = i
             i += 1
@@ -145,7 +145,7 @@ struct TSTokens: @unchecked Sendable {
             }
             if c == 0x7B { braces += 1 } else if c == 0x7D { braces = max(0, braces - 1) }
             let mark = Self.marks.first { m in m.indices.allSatisfy { at(i + $0) == m[$0] } }
-            // `a?.5:b` é um ternário, e não acesso opcional.
+            // `a?.5:b` is a ternary, not optional access.
             i += mark == Array("?.".utf16) && isDigit(at(i + 2)) ? 1 : mark?.count ?? 1
             add(.mark, from: start)
         }
@@ -160,7 +160,7 @@ struct TSTokens: @unchecked Sendable {
         for (i, token) in all.enumerated() {
             if token.kind == .mark, [")", "]", "}"].contains(token.text),
                let k = open.lastIndex(where: { Self.closing[all[$0].text] == token.text }) {
-                // Quem ficou aberto lá dentro não tem par: o aluno ainda não o fechou.
+                // What was left open in there has no match: the learner hasn't closed it yet.
                 pair[open[k]] = i
                 pair[i] = open[k]
                 for lost in open[(k + 1)...] { pair[lost] = i }
@@ -178,15 +178,15 @@ struct TSTokens: @unchecked Sendable {
     func isMark(_ i: Int, _ s: String) -> Bool { self[i]?.isMark(s) == true }
     func isWord(_ i: Int, _ s: String) -> Bool { self[i]?.isWord(s) == true }
 
-    /// O texto entre dois símbolos, numa linha só.
+    /// The text between two symbols, on a single line.
     func slice(_ range: Range<Int>) -> String {
         guard let first = self[range.lowerBound], let last = self[range.upperBound - 1], first.start < last.end else { return "" }
         return text.substring(with: NSRange(location: first.start, length: last.end - first.start))
             .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
     }
 
-    /// Onde acaba a expressão que começa em `i`: numa vírgula, num ponto e vírgula, em quem fecha o
-    /// que está em volta, ou numa linha nova que não a continua.
+    /// Where the expression that starts at `i` ends: at a comma, a semicolon, at what closes its
+    /// surroundings, or at a new line that doesn't continue it.
     func expressionEnd(from i: Int) -> Int {
         var k = i
         while k < count {
@@ -199,7 +199,7 @@ struct TSTokens: @unchecked Sendable {
         return count
     }
 
-    /// Em `new Map<string, number>()`, o `(` depois dos tipos; nil quando o `<` é uma comparação.
+    /// In `new Map<string, number>()`, the `(` after the types; nil when the `<` is a comparison.
     func callAfterTypeArguments(at open: Int) -> Int? {
         var parser = TSParser(self, at: open)
         return !parser.arguments().isEmpty && isMark(parser.i, "(") ? parser.i : nil
@@ -207,12 +207,12 @@ struct TSTokens: @unchecked Sendable {
 
     func opens(_ i: Int) -> Bool { self[i].map { $0.kind == .mark && ["(", "[", "{", "${"].contains($0.text) } ?? false }
 
-    /// O símbolo pode ser o último de um valor.
+    /// The symbol can be the last one of a value.
     func endsExpression(_ i: Int) -> Bool {
         guard let token = self[i] else { return false }
         return switch token.kind {
         case .word: !Self.operators.contains(token.text)
-        // O `!` só fecha um valor quando vem depois de um: em `!lista` ele nega.
+        // `!` only closes a value when it comes after one: in `!lista` it negates.
         case .mark: token.text == "!" ? !token.startsLine && endsExpression(i - 1) : [")", "]", "}", "++", "--"].contains(token.text)
         default: true
         }

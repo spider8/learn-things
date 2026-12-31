@@ -3,7 +3,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// As figuras de "Tipos, funções e expressões".
+/// The figures of "Types, functions and expressions".
 enum TypeFigures: String, FigureGroup {
     case cast = "cast-bits"
     case overflow = "overflow-ring"
@@ -20,14 +20,14 @@ enum TypeFigures: String, FigureGroup {
 
 // MARK: - as
 
-/// O que o `as` faz com um número. O teste compara cada conta com a do rustc.
+/// What `as` does with a number. The test compares each calculation with rustc's.
 nonisolated enum CastSteps {
     enum Target: String, CaseIterable {
         case u8, i8, u16
 
         var bits: Int { self == .u16 ? 16 : 8 }
 
-        /// Os bits de baixo de um `i32`, lidos neste tipo.
+        /// The low bits of an `i32`, read as this type.
         func keeping(_ value: Int32) -> Int {
             switch self {
             case .u8: Int(UInt8(truncatingIfNeeded: value))
@@ -44,12 +44,12 @@ nonisolated enum CastSteps {
             }
         }
 
-        /// Um decimal neste tipo: a parte inteira, parada nos limites. `NaN` vira zero.
+        /// A decimal in this type: the integer part, stopped at the limits. `NaN` becomes zero.
         func saturating(_ value: Double) -> Int {
             value.isNaN ? 0 : Int(min(max(value.rounded(.towardZero), Double(range.lowerBound)), Double(range.upperBound)))
         }
 
-        /// Quanto vale o bit na posição `index`, da direita para a esquerda.
+        /// How much the bit at position `index` is worth, from right to left.
         func weight(_ index: Int) -> Int { self == .i8 && index == 7 ? -128 : 1 << index }
     }
 
@@ -99,9 +99,9 @@ private struct IntegerCast: View {
     private var survives: Bool { target.keeping(value) == Int(value) }
     private func isOn(_ index: Int) -> Bool { UInt32(bitPattern: value) >> UInt32(index) & 1 == 1 }
 
-    // MARK: Os bits
+    // MARK: The bits
 
-    /// Em cima, os 32 bits do valor. Os que ficam descem, ampliados, para o tipo de destino.
+    /// On top, the 32 bits of the value. The ones that stay go down, enlarged, to the destination type.
     private func board(_ width: CGFloat) -> some View {
         let s = scale.figureScale
         let gap = 5 * s
@@ -114,7 +114,7 @@ private struct IntegerCast: View {
         func x(_ index: Int) -> CGFloat { CGFloat(31 - index) * small + CGFloat(3 - index / 8) * gap }
         return PinBoard(whole, second + big * 0.9 + 22 * s) {
             SmallLabel(lang.t("the 32 bits of \(value)", "os 32 bits de \(value)"), strong: true).pin(0, 0)
-            // O feixe que liga os bits que ficam ao lugar deles no tipo de destino.
+            // The beam that links the bits that stay to their place in the destination type.
             Beam(top: x(kept - 1)...x(0) + small, bottom: left...left + big * CGFloat(kept))
                 .fill(RustInk.data.opacity(0.13))
                 .pin(CGRect(x: 0, y: first + tall, width: whole, height: second - first - tall))
@@ -153,9 +153,9 @@ private struct IntegerCast: View {
         .clipShape(shape)
     }
 
-    // MARK: A leitura
+    // MARK: The reading
 
-    /// A soma dos bits ligados, com o peso de cada um.
+    /// The sum of the bits that are on, each with its weight.
     private var sum: String {
         let terms = (0..<target.bits).reversed().filter(isOn).map { target.weight($0) }
         guard terms.count <= 9, let first = terms.first else { return "" }
@@ -192,7 +192,7 @@ private struct IntegerCast: View {
     }
 }
 
-/// Um feixe que abre ou fecha de cima para baixo.
+/// A beam that widens or narrows from top to bottom.
 private struct Beam: Shape {
     var top: ClosedRange<CGFloat>
     var bottom: ClosedRange<CGFloat>
@@ -244,11 +244,11 @@ private struct DecimalCast: View {
 
     private func name(_ value: Double) -> String { value.isNaN ? "NaN" : "\(value)" }
 
-    /// A reta do tipo: quem cai fora anda até o limite.
+    /// The type's number line: whatever falls outside moves to the limit.
     private func board(_ width: CGFloat, result: Int) -> some View {
         let s = scale.figureScale
         let low = CGFloat(target.range.lowerBound), high = CGFloat(target.range.upperBound)
-        // Sobra dos dois lados, para o 300 e o -1 aparecerem fora.
+        // Room on both sides, so that 300 and -1 show up outside.
         let margin: CGFloat = 60 * s
         func x(_ value: CGFloat) -> CGFloat { margin + (value - low) / (high - low) * (width - margin * 2) }
         let y = 72 * s
@@ -287,9 +287,9 @@ private struct DecimalCast: View {
     }
 }
 
-// MARK: - Estouro
+// MARK: - Overflow
 
-/// A soma de dois `u8` por quatro caminhos. O teste compara com o rustc.
+/// The sum of two `u8` along four paths. The test compares with rustc.
 nonisolated struct OverflowSum: Equatable {
     let a: Int, b: Int
 
@@ -321,7 +321,7 @@ private struct OverflowFigure: View {
         }
     }
 
-    // MARK: O anel
+    // MARK: The ring
 
     private var ring: some View {
         let s = scale.figureScale
@@ -336,14 +336,14 @@ private struct OverflowFigure: View {
             RingArc(from: 0, to: 256).stroke(Theme.progressTrack, lineWidth: 10).pin(CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2))
             RingArc(from: Double(a), to: min(end, 256)).stroke(RustInk.second, style: StrokeStyle(lineWidth: 10))
                 .pin(CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2))
-            // O que passou da emenda.
+            // What went past the seam.
             RingArc(from: 256, to: max(end, 256)).stroke(Theme.fail, style: StrokeStyle(lineWidth: 10))
                 .pin(CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2))
             ForEach([64, 128, 192], id: \.self) { mark in
                 let at = spot(Double(mark), radius + 22 * s)
                 SmallLabel("\(mark)").pin(at.x, at.y, .center)
             }
-            // A emenda, entre o 255 e o 0.
+            // The seam, between 255 and 0.
             Capsule().fill(Theme.fail).pin(CGRect(x: center.x - 1.2, y: center.y - radius - 12 * s, width: 2.4, height: 24 * s))
             SmallLabel("255", color: Theme.text, strong: true).pin(center.x - 6 * s, center.y - radius - 14 * s, .bottomTrailing)
             SmallLabel("0", color: Theme.text, strong: true).pin(center.x + 6 * s, center.y - radius - 14 * s, .bottomLeading)
@@ -396,7 +396,7 @@ private struct OverflowFigure: View {
     }
 }
 
-/// Um arco do anel, do valor `from` ao `to`, no sentido do relógio e a partir do alto.
+/// An arc of the ring, from the value `from` to `to`, clockwise and starting at the top.
 private struct RingArc: Shape {
     var from: Double
     var to: Double
@@ -415,7 +415,7 @@ private struct RingArc: Shape {
     }
 }
 
-// MARK: - O valor de um bloco
+// MARK: - The value of a block
 
 nonisolated enum BlockValueSteps {
     static func program(semicolon: Bool) -> String {

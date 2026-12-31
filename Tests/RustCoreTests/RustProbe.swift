@@ -2,12 +2,12 @@ import CodeCore
 import RustCore
 import Testing
 
-/// Um programa que confere o que uma figura mostra, pelo mesmo rustc do curso.
+/// A program that checks what a figure shows, with the course's own rustc.
 enum RustProbe {
-    /// O que o programa escreve. Falha se ele não compila ou para no meio.
+    /// What the program writes. Fails if it doesn't compile or stops midway.
     static func output(_ code: String) async throws -> String { try await process(code).stdout }
 
-    /// As duas saídas, a comum e a de erro.
+    /// Both outputs, standard and error.
     static func process(_ code: String) async throws -> ProcessResult {
         let outcome = await RustRunner(toolchain: toolchain!).run(code)
         let process = try #require(outcome.process, "não compilou: \(outcome.errors.map(\.rendered).joined(separator: "\n"))")
@@ -19,7 +19,7 @@ enum RustProbe {
         try await output(code).split(separator: "\n").map(String.init)
     }
 
-    /// O código e a linha do primeiro erro.
+    /// The code and line of the first error.
     static func error(_ code: String) async throws -> (code: String?, line: Int?, message: String) {
         let outcome = await RustRunner(toolchain: toolchain!).run(code)
         let error = try #require(outcome.errors.first, "compilou")

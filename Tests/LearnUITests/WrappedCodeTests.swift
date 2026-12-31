@@ -4,7 +4,7 @@ import SwiftUI
 import Testing
 @testable import LearnUI
 
-/// Código que não cabe na largura do editor.
+/// Code that doesn't fit the editor's width.
 @MainActor
 struct WrappedCodeTests {
     private struct Card: View {
@@ -16,7 +16,7 @@ struct WrappedCodeTests {
         }
     }
 
-    /// Onde começa cada linha desenhada, sem contar os espaços dela, e o texto.
+    /// Where each drawn line starts, not counting its spaces, and the text.
     private func fragments(_ code: String, size: CGFloat = 13) throws -> [(x: CGFloat, text: String)] {
         let editor = try #require(EditorBench(Card(code: code, size: size)).editors.first)
         let layout = try #require(editor.layoutManager), container = try #require(editor.textContainer)
@@ -41,7 +41,7 @@ struct WrappedCodeTests {
         #expect(lines.first?.text.contains("pg_column") == true)
     }
 
-    /// O editor de uma ficha com o texto no maior tamanho: 20 e poucas letras por linha.
+    /// The editor of a card with text at the largest size: 20-odd letters per line.
     @Test(arguments: [
         "count=0\nfor file in *; do\n  if [[ -f $file ]]; then\n    found[${#found[@]}]=$file\n  fi\ndone",
         "fn main() {\n    for item in items {\n        if item.price > limit {\n            println!(\"{}\", item.name);\n        }\n    }\n}",
@@ -55,7 +55,8 @@ struct WrappedCodeTests {
         }
     }
 
-    /// Com o recuo encolhido, cada linha segue à direita de quem a contém, e a continuação à direita da própria linha.
+    /// With the indent shrunk, each line is still to the right of the one that contains it, and the
+    /// continuation to the right of its own line.
     @Test func oRecuoEncolheSemPerderAOrdem() throws {
         let code = (0..<7).map { String(repeating: "  ", count: $0) + "if value\($0) > limit\($0) && other\($0) {" }.joined(separator: "\n")
         let lines = try fragments(code, size: 19.5)
@@ -88,7 +89,7 @@ struct WrappedCodeTests {
         #expect(pieces("items.iter().map(first)", 15) == ["items.iter()", ".map(first)"])
         #expect(pieces("price=1234567.25", 14) == ["price=", "1234567.25"])
         #expect(pieces(String(repeating: "x", count: 25), 10).map(\.count) == [10, 10, 5])
-        // Sem espaço nem símbolo depois do recuo, a palavra se parte: a linha numerada não fica em branco.
+        // With no space or symbol after the indent, the word splits: the numbered line isn't left blank.
         #expect(pieces("    abcdefghijkl", 10) == ["    abcdef", "ghijkl"])
     }
 

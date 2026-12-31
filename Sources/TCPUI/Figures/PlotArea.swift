@@ -1,9 +1,9 @@
 import LearnUI
 import SwiftUI
 
-/// Onde cada valor cai no desenho, e o caminho de volta para o que se arrasta.
+/// Where each value falls in the drawing, and the way back for what is dragged.
 struct PlotScale {
-    /// O arrasto de um ponto se mede no gráfico, e não no ponto que anda.
+    /// Dragging a point is measured on the chart, not on the moving point.
     static let space = "plot"
 
     let size: CGSize
@@ -25,7 +25,7 @@ struct PlotScale {
         Path { path in path.addLines(points.map { self($0.0, $0.1) }) }
     }
 
-    /// A linha em degraus: o valor vale do começo ao fim de cada intervalo.
+    /// The step line: the value holds from the start to the end of each interval.
     func steps(_ values: [Double], from start: Double = 0) -> Path {
         line(values.enumerated().flatMap { [(start + Double($0), $1), (start + Double($0) + 1, $1)] })
     }
@@ -38,7 +38,7 @@ struct PlotScale {
     }
 }
 
-/// Um gráfico com eixos: a grade e os números ficam aqui, e o conteúdo só desenha com a escala.
+/// A chart with axes: the grid and the numbers live here, and the content only draws with the scale.
 struct PlotArea<Content: View>: View {
     @Environment(\.textScale) private var scale
     let x: ClosedRange<Double>
@@ -102,7 +102,7 @@ struct PlotArea<Content: View>: View {
     }
 }
 
-/// Um traço de gráfico com o nome dele por cima da ponta.
+/// A chart line with its name above the tip.
 struct PlotDot: View {
     let tint: Color
     var side: CGFloat = 10

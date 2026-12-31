@@ -1,10 +1,10 @@
-/* A porta de entrada do desenho: o Swift manda o estado da cena e recebe as formas e as contas.
-   Tudo o que o aluno escolheu chega aqui como números; nada do código dele toca a interface. */
+/* The drawing's front door: Swift sends the scene state and receives the shapes and the math.
+   Everything the learner chose arrives here as numbers; none of their code touches the interface. */
 
 type Scene = {
-  /* A etapa do curso, de 1 a 13. O laboratório livre usa a 13. */
+  /* The course step, from 1 to 13. The free lab uses 13. */
   step: number;
-  /* O tamanho do painel onde o desenho aparece, em pontos da tela. */
+  /* The size of the panel where the drawing appears, in screen points. */
   panel: Size;
   layers: Layers;
   plane: PlaneState;
@@ -13,9 +13,9 @@ type Scene = {
   camera: CameraState;
   clip: ClipState;
   pick: Picked;
-  /* O relógio da simulação, em segundos. */
+  /* The simulation clock, in seconds. */
   time: number;
-  /* Com estágio acima de zero, o desenho é o do globo, e a cena da placa espera como está. */
+  /* With a stage above zero, the drawing is the globe's, and the board scene waits as it is. */
   globe: GlobeState;
 };
 

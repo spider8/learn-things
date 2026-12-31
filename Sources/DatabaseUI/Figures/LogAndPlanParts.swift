@@ -3,15 +3,15 @@ import LearnUI
 import PieceUI
 import SwiftUI
 
-// As peças que as figuras de consulta, durabilidade e isolamento dividem.
+// The pieces the query, durability and isolation figures share.
 
-/// Uma etiqueta em fonte de código.
+/// A tag in code font.
 struct FigureTag: View {
     @Environment(\.textScale) private var scale
     let text: String
     var tint: Color?
     var size: CGFloat = 12
-    /// Ainda não vale: só o contorno, tracejado.
+    /// Not valid yet: outline only, dashed.
     var hollow = false
 
     var body: some View {
@@ -27,7 +27,7 @@ struct FigureTag: View {
     }
 }
 
-/// Uma página do arquivo: o número em cima, o que ela guarda embaixo.
+/// A page of the file: the number on top, what it holds below.
 struct PageCard<Content: View>: View {
     @Environment(\.textScale) private var scale
     enum Look { case idle, lit, pending }
@@ -68,7 +68,7 @@ struct PageCard<Content: View>: View {
     }
 }
 
-/// O que se conclui de um momento da figura, com o símbolo e a cor do veredito.
+/// What one concludes from a moment of the figure, with the verdict's symbol and color.
 struct FigureVerdict: View {
     @Environment(\.textScale) private var scale
     enum Kind { case good, bad, wait }
@@ -109,7 +109,7 @@ struct FigureVerdict: View {
     }
 }
 
-/// Um número grande que anda com os passos, e o nome dele.
+/// A large number that moves with the steps, and its name.
 struct FigureCount: View {
     @Environment(\.textScale) private var scale
     let value: String

@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Capítulo 7: subqueries e CTEs.
+/// Chapter 7: subqueries and CTEs.
 enum C07SubqueryFigures: String, FigureGroup {
     case correlated = "correlated-subquery-loop"
     case fence = "cte-fence"
@@ -18,7 +18,7 @@ enum C07SubqueryFigures: String, FigureGroup {
     }
 }
 
-/// Uma rodada por passo: a working table que ela lê, as linhas que produz e o resultado que cresce.
+/// One round per step: the working table it reads, the rows it produces and the result that grows.
 private struct RecursiveIterationsFigure: View {
     @Environment(\.appLanguage) private var lang
     @State private var mode = RecursionSketch.Mode.tree
@@ -51,7 +51,7 @@ private struct RecursiveIterationsFigure: View {
         }
     }
 
-    // MARK: O grafo
+    // MARK: The graph
 
     private static let tree = [
         NodeGraph.Node(name: "Eletrônicos", x: 0, y: 0.5), .init(name: "Computadores", x: 0.5, y: 0.12), .init(name: "Celulares", x: 0.5, y: 0.55),
@@ -76,7 +76,7 @@ private struct RecursiveIterationsFigure: View {
         .accessibilityLabel(lang.t("Graph. Reached in this round: ", "Grafo. Alcançados nesta rodada: ") + found.sorted().joined(separator: ", "))
     }
 
-    // MARK: As três tabelas
+    // MARK: The three tables
 
     private func tables(_ sketch: RecursionSketch, _ round: Int) -> some View {
         let now = sketch.rounds[round]

@@ -2,11 +2,11 @@ import Foundation
 import LearnCore
 import Observation
 
-/// A busca global (⌘K): o índice dos cursos num idioma, o que está digitado, os resultados e
-/// as últimas buscas. O índice é montado fora da thread principal na primeira vez que o painel
-/// abre em cada idioma, e fica guardado até o app sair; cada busca também roda fora dela, e a
-/// tecla seguinte cancela a anterior. As anotações, poucas e mudando a toda hora, ficam fora do
-/// índice: a cada tecla são buscadas à parte e misturadas aos resultados pela mesma pontuação.
+/// Global search (⌘K): the index of the courses in one language, what is typed, the results and the
+/// recent searches. The index is built off the main thread the first time the panel opens in each
+/// language, and is kept until the app quits; each search also runs off it, and the next keystroke
+/// cancels the previous one. Notes, few and changing all the time, stay out of the index: on each
+/// keystroke they are searched apart and mixed into the results by the same score.
 @MainActor
 @Observable
 final class GlobalSearch {
@@ -15,12 +15,12 @@ final class GlobalSearch {
         didSet { if query != oldValue { run() } }
     }
     private(set) var hits: [SearchHit] = []
-    /// A linha escolhida com ↑ e ↓: um resultado ou, com o campo vazio, uma busca recente.
+    /// The row chosen with ↑ and ↓: a result or, with the field empty, a recent search.
     var selection = 0
     private(set) var recents: [String]
-    /// O índice do idioma ainda está sendo montado.
+    /// The language's index is still being built.
     private(set) var isBuilding = false
-    /// A busca do que está digitado ainda não respondeu: `hits` é o da tecla de antes.
+    /// The search for what is typed hasn't answered yet: `hits` is the one from the previous keystroke.
     private(set) var isSearching = false
 
     @ObservationIgnored private var language: AppLanguage = .en
@@ -28,7 +28,7 @@ final class GlobalSearch {
     @ObservationIgnored private var builder: Task<Void, Never>?
     @ObservationIgnored private var searching: Task<Void, Never>?
     @ObservationIgnored private let defaults: UserDefaults
-    /// O texto das anotações, como documentos de busca.
+    /// The text of the notes, as search documents.
     @ObservationIgnored var notes: () -> [(CourseID, [SearchDocument])] = { [] }
 
     static let recentsKey = "recentSearches"
@@ -39,11 +39,12 @@ final class GlobalSearch {
         recents = defaults.stringArray(forKey: Self.recentsKey) ?? []
     }
 
-    /// As linhas que ↑ e ↓ percorrem.
+    /// The rows ↑ and ↓ move through.
     var rowCount: Int { query.trimmingCharacters(in: .whitespaces).isEmpty ? recents.count : hits.count }
 
-    /// O idioma vem só de `setLanguage`. Quem chama não o diz: o item do menu guardava o de quando o menu foi
-    /// desenhado, e depois de uma troca o ⌘K buscava no idioma anterior.
+    /// The language comes only from `setLanguage`. The caller doesn't say it: the menu item kept
+    /// the one from when the menu was drawn, and after a switch ⌘K searched in the previous
+    /// language.
     func present() {
         isPresented = true
         selection = 0
@@ -60,7 +61,7 @@ final class GlobalSearch {
         isPresented ? dismiss() : present()
     }
 
-    /// O idioma do app mudou: o painel aberto passa a buscar no outro índice.
+    /// The app language changed: the open panel now searches the other index.
     func setLanguage(_ next: AppLanguage) {
         guard next != language else { return }
         language = next
@@ -76,7 +77,7 @@ final class GlobalSearch {
         selection = min(max(selection + delta, 0), rowCount - 1)
     }
 
-    /// Guarda a busca que levou a um resultado aberto, a mais nova primeiro.
+    /// Keeps the search that led to an opened result, newest first.
     func remember(_ query: String) {
         let query = query.trimmingCharacters(in: .whitespaces)
         guard !query.isEmpty else { return }

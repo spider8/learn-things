@@ -1,10 +1,11 @@
 import Foundation
 
-/// Um desenho da memória num ou mais pontos de um programa: os quadros da pilha à esquerda, o
-/// heap à direita, ponteiros como setas. Escrito à mão nos capítulos, num bloco ```` ```memoria ````:
+/// A drawing of memory at one or more points of a program: the stack frames on the left, the heap
+/// on the right, pointers as arrows. Written by hand in the chapters, in a ```` ```memoria ````
+/// block:
 ///
 /// ```text
-/// --- depois de `let s2 = s1;`
+/// --- after `let s2 = s1;`
 /// main
 ///   s1: movido
 ///   s2: -> a  len 8, cap 8
@@ -12,13 +13,13 @@ import Foundation
 ///   a: [f e r r u g e m]
 /// ```
 ///
-/// `--- título` abre um passo (num desenho de um passo só, pode faltar). Uma linha sem recuo
-/// abre um quadro da pilha, ou o heap. Dentro de um quadro, cada linha é `nome: valor`, e o
-/// valor é um texto, `movido` (`moved` no inglês), ou `-> alvo` seguido de uma nota opcional. O alvo é um bloco do
-/// heap (`a`), uma célula dele contando do zero (`a[4]`, para uma slice que começa no meio) ou
-/// outra variável (`main.x`). No heap, cada linha é `id: [células]`, `id: texto` ou
-/// `id: liberado` (`freed` no inglês). `sem dono` (`unowned`) antes das células diz que ninguém mais
-/// aponta para o bloco, e o coletor de lixo ainda não passou.
+/// `--- título` opens a step (in a single-step drawing, it can be left out). An unindented line
+/// opens a stack frame, or the heap. Inside a frame, each line is `nome: valor`, and the value is a
+/// text, `movido` (`moved` in English), or `-> alvo` followed by an optional note. The target is a
+/// heap block (`a`), a cell of it counting from zero (`a[4]`, for a slice that starts in the
+/// middle) or another variable (`main.x`). In the heap, each line is `id: [células]`, `id: texto`
+/// or `id: liberado` (`freed` in English). `sem dono` (`unowned`) before the cells says nothing
+/// else points to the block, and the garbage collector hasn't been by yet.
 public struct MemoryDiagram: Sendable, Hashable {
     public let steps: [Step]
 
@@ -36,24 +37,24 @@ public struct MemoryDiagram: Sendable, Hashable {
     public struct Slot: Sendable, Hashable {
         public let name: String
         public let value: Value
-        /// O que vem depois do alvo de um ponteiro: `len 8, cap 8`.
+        /// What comes after a pointer's target: `len 8, cap 8`.
         public let note: String?
     }
 
     public enum Value: Sendable, Hashable {
         case text(String)
-        /// Alvo: o id de um bloco do heap, ou `quadro.variável`.
+        /// Target: the id of a heap block, or `quadro.variável`.
         case pointer(String)
-        /// Valor movido para outro dono: o nome continua no quadro, mas não vale mais.
+        /// Value moved to another owner: the name stays in the frame, but is no longer valid.
         case moved
     }
 
     public struct HeapBlock: Sendable, Hashable {
         public let id: String
         public let cells: [String]
-        /// Memória já devolvida: quem aponta para cá aponta para lixo.
+        /// Memory already returned: whoever points here points to garbage.
         public let freed: Bool
-        /// Ninguém mais aponta para o bloco, e o coletor de lixo ainda não passou.
+        /// Nothing else points to the block, and the garbage collector hasn't been by yet.
         public let orphan: Bool
 
         init(id: String, cells: [String], freed: Bool = false, orphan: Bool = false) {
@@ -64,7 +65,7 @@ public struct MemoryDiagram: Sendable, Hashable {
         }
     }
 
-    /// `language` é o das mensagens de erro: quem lê é o autor do capítulo, no app.
+    /// `language` is the one for error messages: the reader is the chapter's author, in the app.
     public init(_ text: String, language: AppLanguage = .en) throws {
         func failure(_ line: Int, _ en: String, _ pt: String) -> DrawingParseError {
             DrawingParseError(line: line, message: language.t(en, pt), language: language)

@@ -1,8 +1,8 @@
 import LearnCore
 import SwiftUI
 
-/// Debaixo do título de um exercício que o aluno só escreveu no outro idioma: o editor mostra o
-/// código inicial, e sem esta linha parece que o dele sumiu.
+/// Below the title of an exercise the learner has only written in the other language: the editor
+/// shows the starter code, and without this line their code seems to have vanished.
 public struct OtherLanguageNote: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale

@@ -3,19 +3,19 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-// Peças comuns aos diagramas do guia: fichas de token, árvores, controle de passos e entradas.
+// Pieces shared by the guide's diagrams: token cards, trees, step controls and inputs.
 
-/// A escala do texto dentro de um diagrama: a que a largura dele permite, e não a do ⌘+, que
-/// sozinha estouraria as tabelas e as árvores. Vai em `\.textScale`, então tudo o que já segue a
-/// escala do texto a segue também aqui.
+/// The text scale inside a diagram: the one its width allows, not the ⌘+ one, which by itself would
+/// overflow the tables and trees. It goes in `\.textScale`, so everything that already follows the
+/// text scale follows it here too.
 enum DemoFit {
     static let limit: CGFloat = 1.3
-    /// A coluna mais estreita em que todo diagrama cabe na escala 1.
+    /// The narrowest column in which every diagram fits at scale 1.
     static let narrowest: CGFloat = 388
 
-    /// `design` é a largura em que o conteúdo cabe folgado na escala 1. Com a letra aumentada o
-    /// diagrama abre mão da folga e cresce antes, até a escala pedida: só fica menor que ela quando
-    /// nem os painéis empilhados caberiam.
+    /// `design` is the width at which the content fits comfortably at scale 1. With larger text the
+    /// diagram gives up the slack and grows sooner, up to the requested scale: it only stays
+    /// smaller than that when not even stacked panels would fit.
     static func scale(width: CGFloat, design: CGFloat, textScale: CGFloat) -> CGFloat {
         let asked = max(textScale, 1)
         let fit = width * min(asked, limit) / design
@@ -24,8 +24,8 @@ enum DemoFit {
 }
 
 extension EnvironmentValues {
-    /// A largura do diagrama contada no tamanho de sempre, sem a ampliação: é por ela que cada um
-    /// decide entre painéis lado a lado e empilhados.
+    /// The diagram's width measured at the usual size, without the magnification: each one uses it
+    /// to decide between side-by-side and stacked panels.
     @Entry var demoRoom: CGFloat = 720
 }
 
@@ -39,33 +39,34 @@ private struct DemoFitReader: ViewModifier {
         content
             .environment(\.textScale, scale)
             .environment(\.demoRoom, width > 0 ? width / scale : 720)
-            // Sem o mínimo zero, o que não coube na largura anterior segura a coluna aberta e a medida
-            // nunca desce até o ponto em que os painéis se empilham.
+            // Without the zero minimum, whatever didn't fit at the previous width holds the column
+            // open and the measurement never gets down to the point where the panels stack.
             .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     }
 }
 
 extension View {
-    /// Põe o diagrama na escala que a largura dele permite.
+    /// Puts the diagram at the scale its width allows.
     func fitsDemo(design: CGFloat) -> some View { modifier(DemoFitReader(design: design)) }
 }
 
 extension ControlSize {
-    /// Botões e controles de um diagrama, que acompanham o texto em dois degraus.
+    /// A diagram's buttons and controls, which follow the text in two steps.
     static func demo(_ scale: CGFloat) -> ControlSize { scale >= 1.2 ? .regular : .small }
 }
 
 extension View {
-    /// O `.demo` de um `Picker` segmentado. O `id` refaz o controle na troca de degrau: só com o
-    /// `controlSize`, o AppKit muda a altura e deixa a letra do tamanho anterior.
+    /// The `.demo` of a segmented `Picker`. The `id` rebuilds the control when the step changes:
+    /// with `controlSize` alone, AppKit changes the height and keeps the previous font size.
     func segmentedSize(_ scale: CGFloat) -> some View {
-        // O `id` fica dentro da pilha: solto, ele se repetiria entre as opções de um `ViewThatFits`, que cai.
+        // The `id` goes inside the stack: on its own, it would repeat among the options of a
+        // `ViewThatFits`, which crashes.
         ZStack { controlSize(.demo(scale)).id(ControlSize.demo(scale)) }
     }
 }
 
-/// Cor de cada categoria de nó ou token, como as classes k-* do guia.
+/// The color of each node or token category, like the guide's k-* classes.
 enum KindColor {
     static func of(_ kind: String) -> Color {
         switch kind {
@@ -92,7 +93,7 @@ enum KindColor {
     }
 }
 
-/// Rótulo de painel: caixa alta, com um comentário opcional mais apagado.
+/// Panel label: all caps, with an optional dimmer comment.
 struct PanelLabel: View {
     @Environment(\.textScale) private var scale
     let title: String
@@ -105,7 +106,7 @@ struct PanelLabel: View {
 
     var body: some View {
         if let note {
-            // Numa coluna estreita a nota desce; o nome do painel nunca é cortado.
+            // In a narrow column the note moves down; the panel's name is never truncated.
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     LabelText(title).fixedSize()
@@ -180,7 +181,7 @@ struct TokenChip: View {
     }
 }
 
-/// Os tokens de uma entrada, com os já consumidos apagados e o próximo marcado.
+/// An input's tokens, with the consumed ones dimmed and the next one marked.
 struct TokenStrip: View {
     @Environment(\.textScale) private var scale
     let tokens: [GuideToken]
@@ -205,10 +206,10 @@ struct TokenStrip: View {
     }
 }
 
-/// Dispõe as filhas em linhas, quebrando quando a largura acaba.
+/// Lays out the subviews in lines, wrapping when the width runs out.
 struct FlowLayout: Layout {
     var spacing: CGFloat = 6
-    /// Peças de alturas diferentes na mesma linha ficam centradas, e não pelo topo.
+    /// Pieces of different heights on the same line are centered, not top-aligned.
     var centered = false
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
@@ -230,7 +231,7 @@ struct FlowLayout: Layout {
         }
     }
 
-    /// A linha de base é a da primeira filha, para alinhar com um rótulo ao lado.
+    /// The baseline is the first subview's, to align with a label beside it.
     func explicitAlignment(of guide: VerticalAlignment, in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGFloat? {
         guard guide == .firstTextBaseline, let first = subviews.first else { return nil }
         return bounds.minY + first.dimensions(in: .unspecified)[.firstTextBaseline]
@@ -242,7 +243,7 @@ struct FlowLayout: Layout {
         var rows: [Row] = [Row()]
         for i in subviews.indices {
             var size = subviews[i].sizeThatFits(.unspecified)
-            // Uma peça mais larga que a linha inteira, como um nome de 60 letras, passava da borda do cartão.
+            // A piece wider than the whole line, like a 60-letter name, went past the card's edge.
             if size.width > width + 0.5 { size = subviews[i].sizeThatFits(ProposedViewSize(width: width, height: nil)) }
             let extra = rows[rows.count - 1].items.isEmpty ? size.width : size.width + spacing
             if rows[rows.count - 1].width + extra > width, !rows[rows.count - 1].items.isEmpty {
@@ -257,22 +258,22 @@ struct FlowLayout: Layout {
     }
 }
 
-/// Uma floresta desenhada como no guia: caixas coloridas pelo tipo do nó, ligadas por arestas. O
-/// desenho cresce até encher o espaço que tem, um pouco além do texto em volta, e só rola de lado
-/// quando nem encolhido até os 10 pt cabe.
+/// A forest drawn as in the guide: boxes colored by node type, linked by edges. The drawing grows
+/// to fill the space it has, a bit beyond the surrounding text, and only scrolls sideways when it
+/// doesn't fit even shrunk down to 10 pt.
 struct TreeView: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     @Environment(\.pane) private var pane
     let roots: [GuideTree]
     var fresh: Set<Int> = []
-    /// O nome do desenho para o leitor de tela, que lê os nós em seguida.
+    /// The drawing's name for the screen reader, which reads the nodes next.
     var name: String?
     var empty: String?
-    /// O tamanho (de `size(of:)`) da maior floresta que pode aparecer aqui. Num passo a passo, a
-    /// escala e a altura saem dela, e a árvore não muda de tamanho a cada passo.
+    /// The size (from `size(of:)`) of the largest forest that can appear here. In a step-by-step,
+    /// the scale and height come from it, and the tree doesn't change size at each step.
     var reserving = CGSize.zero
-    /// O nó em que o ponteiro está ou em que se clicou, para acender o que corresponde a ele noutro lugar.
+    /// The node the pointer is on or that was clicked, to highlight what corresponds to it elsewhere.
     var point: ((Int?) -> Void)?
 
     private static let pad: CGFloat = 11
@@ -303,7 +304,7 @@ struct TreeView: View {
         .accessibilityValue(roots.isEmpty ? emptyMessage : roots.map(\.outline).joined(separator: "; "))
     }
 
-    /// O tamanho, com as margens, da maior das florestas.
+    /// The size, margins included, of the largest of the forests.
     static func size(of forests: [[GuideTree]]) -> CGSize {
         forests.reduce(into: .zero) { largest, roots in
             let size = padded(TreeLayout(roots: roots).size)
@@ -315,7 +316,7 @@ struct TreeView: View {
         size == .zero ? .zero : CGSize(width: size.width + 2 * pad, height: size.height + 2 * pad)
     }
 
-    /// Os rótulos em cima do nome do nó já têm 10 pt: com eles a árvore não encolhe.
+    /// The labels above the node name are already 10 pt: with them the tree doesn't shrink.
     private var hasTags: Bool {
         func tagged(_ tree: GuideTree) -> Bool { tree.tag != nil || tree.children.contains(where: tagged) }
         return roots.contains(where: tagged)
@@ -408,8 +409,8 @@ private struct TreeNodeBox: View {
     }
 }
 
-/// Os botões de passo do guia: início, anterior, reproduzir, próximo, régua e contagem, com a
-/// mensagem do passo embaixo.
+/// The guide's step buttons: start, previous, play, next, scrubber and count, with the step's
+/// message below.
 struct StepperBar: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -417,7 +418,7 @@ struct StepperBar: View {
     let count: Int
     let message: String
     var kind: StepKind = .other
-    /// As mensagens dos outros passos: o lugar da maior fica guardado, e o desenho embaixo não pula.
+    /// The other steps' messages: room for the longest is reserved, and the drawing below doesn't jump.
     var reserving: [String] = []
 
     @State private var playing = false
@@ -489,7 +490,7 @@ struct StepperBar: View {
     }
 }
 
-/// O que acabou de acontecer num diagrama, com o lugar da maior das mensagens guardado.
+/// What just happened in a diagram, with room for the longest message reserved.
 struct StepMessage: View {
     @Environment(\.textScale) private var scale
     @Environment(\.demoRoom) private var room
@@ -507,26 +508,27 @@ struct StepMessage: View {
                 GuideText(html: html, size: 14)
             }
         }
-        // Na largura estreita a mensagem ocupa duas linhas em metade dos passos: o espaço
-        // delas fica sempre reservado, para o resto não pular.
+        // At narrow widths the message takes two lines in half of the steps: their space is always
+        // reserved, so the rest doesn't jump.
         .padding(.horizontal, 12)
         .padding(.vertical, 9)
         .frame(maxWidth: .infinity, minHeight: (room < 600 ? 62 : 44) * scale, alignment: .leading)
         .inset()
     }
 
-    /// Só as três mais compridas: uma delas é a que ocupa mais linhas.
+    /// Only the three longest: one of them is the one that takes the most lines.
     private var longest: [String] { Array(Set(reserving).sorted { ($0.count, $0) > ($1.count, $1) }.prefix(3)) }
 }
 
-/// Campo de entrada dos diagramas, monoespaçado, com exemplos prontos ao lado.
+/// The diagrams' input field, monospaced, with ready-made examples beside it.
 struct DemoInput: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     @Binding var text: String
     var presets: [String] = []
     var label: String?
-    /// Até onde a figura lê, escrito no campo. Sem ele, ela lê tudo, ou diz que o texto é comprido demais.
+    /// How far the figure reads, written in the field. Without it, it reads everything, or says the
+    /// text is too long.
     var limit: TypingLimit?
 
     private var resolvedLabel: String { label ?? app.t("Input", "Entrada") }
@@ -534,7 +536,7 @@ struct DemoInput: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if !presets.isEmpty {
-                // Muitos exemplos quebram linha em vez de alargar o diagrama.
+                // Many examples wrap instead of widening the diagram.
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     LabelText(app.t("input", "entrada"), tracking: 1).fixedSize()
                     FlowLayout(spacing: 6) {
@@ -581,7 +583,7 @@ struct ChipStyle: ButtonStyle {
     }
 }
 
-/// A entrada com a marca de onde o parser parou, e a mensagem.
+/// The input with a mark where the parser stopped, and the message.
 struct SyntaxFailure: View {
     let source: String
     let error: GuideParseError
@@ -592,8 +594,8 @@ struct SyntaxFailure: View {
     }
 }
 
-/// Um diagrama que não rodou: entrada longa demais ou motor que estourou o prazo. Fica no
-/// lugar do resultado, no mesmo estilo do erro de sintaxe.
+/// A diagram that didn't run: input too long or an engine that ran past the time limit. It takes
+/// the result's place, in the same style as the syntax error.
 struct DemoFailure: View {
     let message: String
 
@@ -617,7 +619,7 @@ private struct FailureBox: ViewModifier {
     }
 }
 
-/// Um painel dentro de um diagrama.
+/// A panel inside a diagram.
 struct DemoPanel<Content: View>: View {
     @ViewBuilder var content: Content
 

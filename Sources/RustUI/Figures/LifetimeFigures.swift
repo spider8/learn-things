@@ -3,7 +3,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Até onde vai o `'a` de uma assinatura, e as regras que o escrevem por você.
+/// How far the `'a` of a signature reaches, and the rules that write it for you.
 enum LifetimeFigures: String, FigureGroup {
     case overlap = "lifetime-overlap"
     case elision = "elision-rules"
@@ -16,16 +16,17 @@ enum LifetimeFigures: String, FigureGroup {
     }
 }
 
-// MARK: O trecho em que as duas valem
+// MARK: The stretch where both are valid
 
-/// Uma das duas funções do capítulo, chamada de dentro de um bloco, com o resultado usado dentro ou fora.
+/// One of the two functions from the chapter, called from inside a block, with the result used
+/// inside or outside.
 nonisolated struct Overlap: Hashable, Sendable {
     enum Function: Hashable, Sendable { case longest, before }
 
     let function: Function
     let usedOutside: Bool
 
-    /// Só `mais_longo` amarra o resultado ao texto de dentro.
+    /// Only `mais_longo` ties the result to the text inside.
     var tiesBoth: Bool { function == .longest }
     var compiles: Bool { !(tiesBoth && usedOutside) }
 
@@ -33,7 +34,7 @@ nonisolated struct Overlap: Hashable, Sendable {
     static let last = 7
     var blockEnd: Int { usedOutside ? 6 : 7 }
     var use: Int { usedOutside ? 7 : 6 }
-    /// Onde o `'a` acaba: junto do texto que morre primeiro, entre os que ele cobre.
+    /// Where `'a` ends: together with the text that dies first, among those it covers.
     var limit: Int { tiesBoth ? blockEnd : Self.last }
 
     struct Names: Sendable {
@@ -120,15 +121,15 @@ private struct OverlapFigure: View {
     }
 }
 
-// MARK: As três regras
+// MARK: The three rules
 
-/// Uma assinatura sem lifetimes e o que cada regra de elisão escreve nela.
+/// A signature without lifetimes and what each elision rule writes in it.
 nonisolated struct Elision: Hashable, Sendable {
     enum Example: String, CaseIterable, Sendable { case one, two, method }
 
     let example: Example
 
-    /// O que vem antes e depois do `&` de cada parâmetro que é referência.
+    /// What comes before and after the `&` of each parameter that is a reference.
     var parameters: [(before: String, after: String)] {
         switch example {
         case .one: [("text: ", "str")]
@@ -145,7 +146,7 @@ nonisolated struct Elision: Hashable, Sendable {
         }
     }
 
-    /// A regra que dá um lifetime à saída, ou nenhuma: é o E0106.
+    /// The rule that gives the output a lifetime, or none: that is E0106.
     var decides: Int? {
         switch example {
         case .one: 2
@@ -154,7 +155,7 @@ nonisolated struct Elision: Hashable, Sendable {
         }
     }
 
-    /// A assinatura escrita à mão, com o que as regras puseram.
+    /// The signature written out by hand, with what the rules added.
     var explicit: String? {
         guard decides != nil else { return nil }
         let names = parameters.indices.map { "'r\($0 + 1)" }

@@ -3,7 +3,7 @@ import Testing
 @testable import TCPCore
 @testable import TCPUI
 
-/// Os endereços, os tempos e as rotas das figuras são os que a rede de bolso produz.
+/// The figures' addresses, times and routes are the ones the pocket network produces.
 
 private func reference(_ scenario: String) async throws -> Simulation {
     let runner = NetworkRunner(sources: try StackSources.load(from: StackSources.resourceDirectory))
@@ -22,7 +22,7 @@ private struct NotFinished: Error {}
     #expect(real.count == AddressesFigures.network.count)
 }
 
-/// Os quadros do cenário entre ana, r1 e web, sem os de bia, contra os da figura.
+/// The scenario's frames among ana, r1 and web, without bia's, against the figure's.
 @Test(arguments: [("handshake", Delivery.Case.first), ("handshake", .second), ("roteamento", .nobody)])
 func deliveriesHappenInTheNetwork(scenario: String, chosen: Delivery.Case) async throws {
     let sim = try await reference(scenario), delivery = Delivery.of(chosen), lanes = ["ana", "r1", "web"]
@@ -41,7 +41,7 @@ func deliveriesHappenInTheNetwork(scenario: String, chosen: Delivery.Case) async
         case .reply(let ip, let mac): #expect(frame.arp?.op == "reply" && frame.arp?.senderIp == ip && frame.arp?.senderMac == mac)
         case .datagram(let name): #expect(name == "SYN" ? frame.tcp?.kind == .syn : frame.tcp?.len == 24 && frame.tcp?.flags.contains("FIN") == true)
         }
-        // O quadro que ana manda a r1 e o que r1 manda a web chegam a quem a figura diz.
+        // The frame ana sends to r1 and the one r1 sends to web reach whom the figure says.
         let arrival = sim.events.first { $0.kind == .arrive && $0.frame == event.frame && $0.node == lanes[drawn.to] }
         #expect(arrival?.t == drawn.arrival)
     }
@@ -50,7 +50,7 @@ func deliveriesHappenInTheNetwork(scenario: String, chosen: Delivery.Case) async
 
 private struct Desks: Decodable { let t: Int, known: [[String]], waiting: [Int] }
 
-/// As tabelas e as filas, com a `NetworkInterface` e o `Router` do curso nos mesmos instantes.
+/// The tables and queues, with the course's `NetworkInterface` and `Router` at the same instants.
 @Test(arguments: Delivery.Case.allCases)
 func desksFollowTheInterfaces(chosen: Delivery.Case) throws {
     let delivery = Delivery.of(chosen), start = delivery.moments[0].time
@@ -94,7 +94,7 @@ func desksFollowTheInterfaces(chosen: Delivery.Case) throws {
     }
     #expect(table == AddressesFigures.routingTable)
 
-    // Todo conjunto de rotas ligadas, contra o `Router` do curso.
+    // Every set of connected routes, against the course's `Router`.
     struct Hop: Decodable, Equatable { let iface: String, hop: String }
     let script = try StackScript(), routes = AddressesFigures.routingTable + AddressesFigures.experiments
     let destinations = AddressesFigures.destinations + ["172.15.255.255", "192.168.16.1", "192.168.15.1", "10.0.1.3"]

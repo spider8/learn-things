@@ -1,11 +1,12 @@
 #!/bin/bash
-# Publica a página de cada curso no repositório dele: gera com landing.mjs, troca o conteúdo da
-# main por README.md, README.pt-BR.md e LICENSE, e acerta descrição, site (a página do curso no
-# site do tools/site) e tópicos no GitHub.
-#   tools/landing/publish.sh              todos os cursos
-#   tools/landing/publish.sh tcp sql      só esses
-# Repositório que não existe é criado, público. Num curso que já foi app (standalone), a main de
-# antes ganha a tag standalone-final na primeira vez, para o código antigo continuar à mão.
+# Publishes each course's page to its repository: generates with landing.mjs, replaces the contents
+# of main with README.md, README.pt-BR.md and LICENSE, and sets the description, website (the course
+# page on the tools/site website) and topics on GitHub.
+#   tools/landing/publish.sh              all courses
+#   tools/landing/publish.sh tcp sql      only those
+# A repository that doesn't exist is created, public. In a course that used to be an app
+# (standalone), the previous main gets the standalone-final tag the first time, so the old code
+# stays at hand.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 OWNER=spider8

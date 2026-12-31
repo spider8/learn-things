@@ -1,32 +1,33 @@
-/// Uma condição que o índice atende, ou não, com os números do servidor: o que é calculado linha a linha, o que é lido e o
-/// que serve. `SargableCaseTests` compara cada caso com o `EXPLAIN (ANALYZE)`.
+/// A condition the index serves, or doesn't, with the server's numbers: what is computed row by
+/// row, what is read, and what qualifies. `SargableCaseTests` compares each case with `EXPLAIN
+/// (ANALYZE)`.
 public struct SargableCase: Identifiable, Sendable {
-    /// Uma chave que a figura mostra. `value` é o que a condição calcula com ela, quando calcula.
+    /// A key the figure shows. `value` is what the condition computes with it, when it computes something.
     public struct Key: Hashable, Sendable {
         public let key: String
         public let value: String
         public let matches: Bool
-        /// Há chaves entre a anterior e esta.
+        /// There are keys between the previous one and this one.
         public var gap = false
     }
 
     public let id: String
     public let schema: String
-    /// O que precisa existir antes, além do `setup` do capítulo.
+    /// What needs to exist first, besides the chapter's `setup`.
     public var before: String?
     public let select: String
     public let condition: String
-    /// O que está guardado no índice.
+    /// What is stored in the index.
     public let indexed: String
     public let usesIndex: Bool
-    /// O trecho do índice que serve, em fração do comprimento dele.
+    /// The part of the index that qualifies, as a fraction of its length.
     public let match: ClosedRange<Double>
     public let keys: [Key]
     public let computed: Int
     public let kept: Int
     public let pages: Int
     public let node: String
-    /// As páginas da tabela, e as que têm linhas que servem.
+    /// The table's pages, and those that have qualifying rows.
     public let tablePages: Int
     public let hits: [Int]
 
@@ -44,7 +45,7 @@ public struct SargableCase: Identifiable, Sendable {
     private static let emails = (6_384 / rows)...(6_408 / rows)
     private static let emailPages = [1, 49, 97, 145, 193, 241, 289, 337, 385, 433, 481, 529, 577, 625, 673, 722, 770, 818, 866, 914, 962, 1010, 1058, 1106]
 
-    /// As quatro formas do capítulo 13, sobre `access_log`.
+    /// The four forms of chapter 13, on `access_log`.
     public static let filters: [SargableCase] = [
         SargableCase(id: "cast", schema: "c13", select: "count(*) FROM access_log", condition: "created_at::date = '2025-03-10'", indexed: "created_at", usesIndex: false, match: march,
                      keys: days(true), computed: 120_000, kept: 330, pages: 1_154, node: "Seq Scan", tablePages: 1_154, hits: [215, 216, 217, 218]),
@@ -62,7 +63,7 @@ public struct SargableCase: Identifiable, Sendable {
                      computed: 0, kept: 24, pages: 26, node: "Bitmap Heap Scan", tablePages: 1_154, hits: emailPages),
     ]
 
-    /// As do capítulo 16, sobre `sales`: a conta e o tipo do parâmetro.
+    /// Those of chapter 16, on `sales`: the calculation and the type of the parameter.
     public static let rewrites: [SargableCase] = [
         SargableCase(id: "arithmetic", schema: "c16", before: "CREATE INDEX ON sales (total)", select: "count(*) FROM sales", condition: "total * 1.1 > 549", indexed: "total", usesIndex: false, match: (117_384 / rows)...1,
                      keys: [Key(key: "10.00", value: "11.000", matches: false), Key(key: "499.09", value: "548.999", matches: false, gap: true),

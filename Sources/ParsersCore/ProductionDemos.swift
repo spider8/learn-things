@@ -1,15 +1,15 @@
-// Os dados fixos de "Três estratégias para o mesmo arquivo", copiados do initErr do guia da web.
-// Vêm de demos.json.
+// The fixed data of "Three strategies for the same file", copied from the web guide's initErr. They
+// come from demos.json.
 
-/// Uma das três estratégias do diagrama "Três estratégias para o mesmo arquivo".
+/// One of the three strategies of the "Three strategies for the same file" diagram.
 public struct ErrorRecoveryStrategy: Decodable, Sendable, Identifiable {
-    /// Como o original marca cada trecho da fonte.
+    /// How the original marks each passage of the source.
     public enum Mark: String, Decodable, Sendable {
-        /// Onde o erro foi detectado (sublinhado).
+        /// Where the error was detected (underlined).
         case bad
-        /// Tokens descartados pela recuperação (riscados).
+        /// Tokens discarded by recovery (struck through).
         case skipped
-        /// O que nem chegou a ser analisado (apagado).
+        /// What didn't even get parsed (dimmed).
         case unread
     }
 
@@ -22,7 +22,7 @@ public struct ErrorRecoveryStrategy: Decodable, Sendable, Identifiable {
     public let name: String
     public let source: [Run]
     public let diagnostics: [String]
-    /// `nil` quando a análise parou sem árvore.
+    /// `nil` when parsing stopped with no tree.
     public let tree: GuideTree?
     public let note: String
 

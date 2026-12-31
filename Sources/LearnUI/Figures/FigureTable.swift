@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Uma tabela de textos curtos numa figura. O texto aceita `código` e **negrito**.
+/// A table of short texts in a figure. The text accepts `código` and **negrito**.
 package struct FigureTable: View {
     @Environment(\.textScale) private var scale
     let header: [String]
@@ -10,8 +10,8 @@ package struct FigureTable: View {
     let tints: [Int: Color]
     let selected: Int?
 
-    /// - mono: colunas em fonte de código. - trailing: colunas de números. - tints: a cor do texto de
-    /// uma coluna. - selected: a linha acesa.
+    /// - mono: columns in code font. - trailing: number columns. - tints: a column's text color. -
+    ///   selected: the highlighted row.
     package init(header: [String], rows: [[String]], mono: Set<Int> = [], trailing: Set<Int> = [], tints: [Int: Color] = [:], selected: Int? = nil) {
         self.header = header
         self.rows = rows

@@ -14,17 +14,17 @@ enum LoopFigures: String, FigureGroup {
     }
 }
 
-// MARK: O cursor do while read
+// MARK: The while read cursor
 
-/// O `read` e os comandos do laço andam com o mesmo cursor. O teste roda os cinco laços.
+/// `read` and the loop's commands share the same cursor. The test runs the five loops.
 nonisolated struct CursorSketch: Sendable {
     enum Scenario: Int, CaseIterable, Sendable { case normal, swallowed, closed, noBreak, accepted }
     struct State: Equatable, Sendable {
-        /// O próximo byte a ler.
+        /// The next byte to read.
         var position = 0
         var line: String?
         var passes = 0
-        /// Quem leu o trecho deste passo.
+        /// Who read this step's span.
         var taken: Range<Int>?
         var takenByBody = false
         var over = false
@@ -54,7 +54,7 @@ nonisolated struct CursorSketch: Sendable {
             state.position = end
             state.taken = start..<end
             state.takenByBody = false
-            // Sem a quebra de linha, o `read` falha, já com o texto na variável.
+            // Without the line break, `read` fails, with the text already in the variable.
             state.over = stop == nil && !(scenario == .accepted && end > start)
             if !state.over { state.passes += 1 }
             states.append(state)
@@ -130,13 +130,13 @@ private struct CursorFigure: View {
     }
 }
 
-// MARK: O cano que perde a soma
+// MARK: The pipe that loses the sum
 
-/// A soma das vendas do Sul com o laço no cano e com o laço no script.
+/// The sum of the South region's sales with the loop in the pipe and with the loop in the script.
 nonisolated struct PipeSumSketch: Sendable {
     static let amounts = [12, 7, 22, 2]
     let piped: Bool
-    /// O `total` do script e o da cópia; nulo se ela não existe.
+    /// The script's `total` and the copy's; nil if the copy doesn't exist.
     let states: [(script: Int, copy: Int?)]
 
     init(piped: Bool) {
@@ -167,7 +167,7 @@ private struct PipeSumFigure: View {
         }
     }
 
-    /// As quatro vendas do Sul, com a da vez acesa.
+    /// The South's four sales, with the current one highlighted.
     private func rows(_ done: Int) -> some View {
         HStack(spacing: 6) {
             SmallText(lang.t("South:", "Sul:"))
@@ -188,7 +188,7 @@ private struct PipeSumFigure: View {
             house(piped ? "subshell" : lang.t("no copy", "nenhuma cópia"), ShellInk.copy, alive: state.copy != nil, busy: state.copy != nil)
                 .pin(CGRect(x: wide + gap, y: 0, width: wide, height: tall))
             if piped, step < 6 {
-                // A cópia do `total` sai de cima do original.
+                // The copy of `total` comes out from on top of the original.
                 total(state.copy ?? 0, ShellInk.copy).opacity(state.copy == nil ? 0 : 1).pin((state.copy == nil ? 0 : wide + gap) + wide / 2, tall * 0.62, .center)
             }
             total(state.script, ShellInk.value).pin(wide / 2, tall * 0.62, .center)

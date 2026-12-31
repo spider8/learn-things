@@ -20,14 +20,14 @@ import Testing
         #expect(printed == MailboxRule.allCases.map { rule in "\(MailboxRule.inputs.map(rule.accepts))" })
     }
 
-    /// Com um valor de cada lado da fronteira, nenhuma escapa; no meio da faixa, quase todas.
+    /// With one value on each side of the boundary, none escapes; in the middle of the range, almost all do.
     @Test func theBoundaryCatchesEveryMutant() {
         #expect(MailboxRule.mutants.allSatisfy { $0.isCaught(by: [9, 10]) })
         #expect(MailboxRule.mutants.filter { !$0.isCaught(by: [5, 12]) } == [.orEqual, .tooStrict])
         #expect(!MailboxRule.mutants.contains { $0.isCaught(by: [0, 1, 2, 3, 4, 5, 6, 7]) })
     }
 
-    /// A função `ler` do próprio capítulo responde a cada linha da figura.
+    /// The chapter's own `ler` function answers each line of the figure.
     @Test(arguments: AppLanguage.allCases) func eachLineStopsWhereTheChapterSays(_ lang: AppLanguage) async throws {
         let chapter = try #require(courses[lang]?.chapter(id: "revisao"))
         let example = try #require(RustLanguage().examples(in: chapter.text).map(\.source).first { $0.contains("EmptyName") })
@@ -37,7 +37,8 @@ import Testing
         #expect(printed == samples.map { LineReading($0).answer })
     }
 
-    /// O avaliador do exercício dá o mesmo resultado; pela direita, a conta é a que o Rust faz com parênteses.
+    /// The exercise's evaluator gives the same result; from the right, the math is what Rust does
+    /// with parentheses.
     @Test func theExpressionsEvaluateLikeTheExercise() async throws {
         let solution = try #require(courses[.pt]?.exercises.first { $0.id == "proj-calculadora" }?.solution)
         let library = try #require(solution.components(separatedBy: "fn main()").first)
@@ -68,7 +69,7 @@ import Testing
         #expect(printed == drawn.map { "\($0)" })
     }
 
-    /// O dinheiro só some no jeito sem conferência e com um destino que não existe.
+    /// Money only vanishes with the unchecked way and a destination that doesn't exist.
     @Test func onlyTheUncheckedTransferLosesMoney() {
         for checks in [true, false] {
             for exists in [true, false] {

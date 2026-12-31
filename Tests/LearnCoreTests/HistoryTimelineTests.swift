@@ -19,14 +19,14 @@ struct HistoryTimelineTests {
         let places: [CourseID: [CoursePlace]] = [.rust: [CoursePlace(route: "chapter:ownership", title: "Ownership")]]
         let days = HistoryTimeline.days([day("2026-12-14"): record, day("2026-12-10"): StudyDayRecord(), day("2026-12-12"): record],
                                         catalogs: catalogs, places: places, order: CourseID.allCases)
-        // O dia vazio some; o mais novo vem primeiro.
+        // The empty day drops out; the newest comes first.
         #expect(days.map(\.day) == [day("2026-12-14"), day("2026-12-12")])
         let entries = days[0].entries
-        // Os cursos na ordem do app (SQL antes de Rust); em cada um, lidos, acertos e erros, na ordem
-        // do curso e não na do alfabeto.
+        // Courses in app order (SQL before Rust); in each, reads, hits and misses, in course order
+        // and not alphabetical.
         #expect(entries.map(\.target) == ["c01-q1", "c01-q2", "chapter:ownership", "chapter:gone", "b", "a"])
         #expect(entries.map(\.kind) == [.right, .missed, .read, .read, .solved, .solved])
-        // Um capítulo que o curso não conhece mais fica sem título.
+        // A chapter the course no longer knows has no title.
         #expect(entries[3].title == nil)
         #expect(entries[2].title == "Ownership")
         #expect(entries[5].place == "Ch 1")
@@ -36,7 +36,7 @@ struct HistoryTimelineTests {
     }
 
     @Test func weeksStartOnMondayAndEndWithTodaysWeek() {
-        // 14 de dezembro de 2026 é uma segunda.
+        // December 14, 2026 is a Monday.
         #expect(day("2026-12-14").weekdayFromMonday == 0)
         #expect(day("2026-12-20").weekdayFromMonday == 6)
         let weeks = HistoryTimeline.weeks(endingWith: day("2026-12-16"), count: 3)

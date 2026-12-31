@@ -3,7 +3,7 @@ import LearnCore
 import Testing
 @testable import RustCore
 
-/// O que o aluno lê quando um teste reclama: em que caso, por quê e em que linha dele.
+/// What the learner reads when a test complains: in which case, why and on which of their lines.
 @Suite(.serialized) struct Feedback {
     private func results(_ id: String, _ code: String, in language: AppLanguage = .pt) async throws -> (results: [TestResult], warnings: [Diagnostic]) {
         let exercise = try #require(courses[language]!.exercise(id: id))
@@ -15,7 +15,7 @@ import Testing
         return (results, warnings)
     }
 
-    /// Todo teste que entrega uma versão errada ao aluno diz qual é o defeito dela, e nenhum outro diz.
+    /// Every test that hands the learner a wrong version says what its flaw is, and no other one does.
     @Test func everyWrongVersionHasAName() {
         var named = 0
         for exercise in graded where exercise.testSource.contains("#[should_panic]") {
@@ -68,7 +68,8 @@ import Testing
         #expect(failed.allSatisfy { $0.message?.contains("/rustc/") != true && $0.location?.file.contains("/rustc/") != true })
     }
 
-    /// O enunciado de `bloco-unsafe` pede o comentário. Quem não o escreve é avisado, e continua passando.
+    /// The `bloco-unsafe` statement asks for the comment. Whoever doesn't write it gets a warning,
+    /// and still passes.
     @Test(.enabled(if: toolchain != nil)) func aMissingSafetyCommentIsAWarning() async throws {
         func code(_ comment: String) -> String {
             "fn read_ref(value: &i32) -> i32 {\n    let p: *const i32 = value;\n    \(comment)\n    unsafe { *p }\n}\n"

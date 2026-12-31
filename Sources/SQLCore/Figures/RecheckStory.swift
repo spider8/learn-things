@@ -1,5 +1,5 @@
-/// O que um comando de escrita faz quando a linha que ele achou está travada: procura na foto, espera e
-/// confere só as candidatas na versão mais nova (`EvalPlanQual`).
+/// What a write statement does when the row it found is locked: it searches in the snapshot, waits,
+/// and rechecks only the candidates against the newest version (`EvalPlanQual`).
 public struct RecheckStory: Sendable {
     public enum Command: String, CaseIterable, Sendable {
         case equals, atLeast, byID, withdraw
@@ -13,7 +13,7 @@ public struct RecheckStory: Sendable {
             }
         }
 
-        /// O comando de A, que chegou antes.
+        /// A's statement, which arrived first.
         public var other: String {
             self == .withdraw ? "UPDATE accounts SET balance = balance - 80 WHERE id = 1 AND balance >= 80" : "UPDATE site SET hits = hits + 1"
         }
@@ -34,7 +34,7 @@ public struct RecheckStory: Sendable {
             }
         }
 
-        /// A condição com o valor no lugar da coluna.
+        /// The condition with the value in place of the column.
         public func test(id: Int, _ value: Int) -> String {
             switch self {
             case .equals: "\(value) = 10"
@@ -53,21 +53,21 @@ public struct RecheckStory: Sendable {
 
     public struct Line: Sendable, Equatable {
         public let id: Int
-        /// O valor na foto de B.
+        /// The value in B's snapshot.
         public let photo: Int
-        /// O valor depois do `COMMIT` de A.
+        /// The value after A's `COMMIT`.
         public let newest: Int
         public let candidate: Bool
-        /// Se a versão nova ainda serve. Só se pergunta às candidatas.
+        /// Whether the new version still qualifies. Only the candidates are asked.
         public let passes: Bool
-        /// O que fica na tabela no fim; `nil` se a linha foi apagada.
+        /// What stays in the table at the end; `nil` if the row was deleted.
         public let final: Int?
     }
 
     public let command: Command
     public let level: IsolationLevel
     public let lines: [Line]
-    /// Em `REPEATABLE READ` a versão nova não é conferida: a transação cai.
+    /// In `REPEATABLE READ` the new version is not checked: the transaction fails.
     public var fails: Bool { level != .readCommitted }
     public var affected: Int { lines.count { $0.passes } }
     public var tag: String { fails ? "40001" : "\(command.isDelete ? "DELETE" : "UPDATE") \(affected)" }

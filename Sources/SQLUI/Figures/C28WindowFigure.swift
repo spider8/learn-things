@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// A migração como faixas de trava no tempo, e quem fica do lado de fora em cada uma.
+/// The migration as lock bands over time, and who is left outside in each one.
 struct WindowFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -58,7 +58,8 @@ struct WindowFigure: View {
         }
     }
 
-    /// A fase que só mexe no catálogo não teria nem um ponto de largura; ela ganha uma largura mínima, e o tempo vai escrito.
+    /// The phase that only touches the catalog wouldn't get even a point of width; it gets a
+    /// minimum width, and the time is written out.
     private var spans: [(x: CGFloat, width: CGFloat)] {
         let least: CGFloat = 8, times = window.phases.map(window.time), total = max(window.total, 0.001)
         let widths = times.map { max(least, CGFloat($0 / total) * (width - (times.count > 1 ? least : 0))) }
@@ -78,7 +79,7 @@ struct WindowFigure: View {
                     }
                 }
             }
-            // Dois comandos longos ocupam até quatro linhas na largura menor.
+            // Two long commands take up to four lines at the smallest width.
             .frame(minHeight: (width < 420 ? 74 : 36) * k, alignment: .bottomLeading)
             track(lang.t("migration", "migração"), height: 24) { i in
                 RoundedRectangle(cornerRadius: 3).fill(tint(window.held(during: i)).opacity(0.65)).overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(tint(window.held(during: i))))

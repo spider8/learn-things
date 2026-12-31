@@ -22,7 +22,8 @@ import LearnCore
         #expect(outcome.errors.first.flatMap { ShellLanguage().glossary(for: $0, in: .pt) }?.id == "nao-encontrado")
     }
 
-    /// O `\r` do fim de linha do Windows não se vê na mensagem do bash: sem o `^M`, ela não faz sentido.
+    /// The `\r` of a Windows line ending doesn't show in the bash message: without the `^M`, it
+    /// makes no sense.
     @Test func windowsLineEndingsAreNamed() async {
         for script in ["#!/bin/bash\r\nif true; then\r\necho a\r\nfi\r\n", "echo a\r\ncd dados\r\n"] {
             let outcome = await runner.run(script)
@@ -32,7 +33,7 @@ import LearnCore
         }
     }
 
-    /// Um arquivo que o script apagou e um que ele nunca criou faltam por motivos diferentes.
+    /// A file the script deleted and one it never created are missing for different reasons.
     @Test func missingAndLeftoverFilesSayWhereTheyCameFrom() async {
         let files = ["a.txt": "a\n", "tmp/b.txt": "b\n"]
         func mismatches(_ code: String, after: [String: String] = [:], absent: [String] = []) async -> [Mismatch] {
@@ -46,7 +47,8 @@ import LearnCore
         #expect(await mismatches("rm -r tmp", after: ["a.txt": "a\n"], absent: ["tmp"]).isEmpty)
     }
 
-    /// Um erro do bash no meio do script reprova o teste que não o espera, mesmo com a saída certa.
+    /// A bash error in the middle of the script fails the test that doesn't expect it, even with
+    /// the right output.
     @Test func aBashErrorFailsATestThatPrintedTheRightThing() async {
         func result(_ code: String, _ program: ProgramTest) async -> TestResult {
             await ShellRunner.runTest(TestCase(title: "t", program: program), index: 0, code: code, fileName: "x.sh", files: [:], language: .pt)
@@ -101,8 +103,9 @@ import LearnCore
         #expect(await runner.stages(chained).first?.process?.stdout == "")
     }
 
-    /// Uma etapa de várias linhas (o texto do `a\` do sed na linha de baixo, um awk em blocos)
-    /// roda como foi escrita; só o que aparece fica numa linha. E o `\` que leva ao `|` some.
+    /// A multiline stage (the text of sed's `a\` on the line below, an awk in blocks) runs as
+    /// written; only what is displayed goes on one line. And the `\` that leads to the `|`
+    /// disappears.
     @Test func multilineStagesRunAsWritten() async throws {
         let code = "printf 'a\\nb\\n' \\\n  | sed '/a/a\\\nx\n' | awk '\n{ n++ }\nEND { print n }'\n"
         let trace = try #require(PipelineTrace.find(in: code))
@@ -112,8 +115,8 @@ import LearnCore
     }
 }
 
-/// Um script que imprime sem parar é encerrado pelo teto de saída, bem antes do prazo, e o resultado
-/// diz isso em vez de comparar a enxurrada com o esperado.
+/// A script that prints without stopping is ended by the output cap, well before the deadline, and
+/// the result says so instead of comparing the flood with the expected output.
 @Suite struct EndlessOutput {
     static let loops = ["while true; do echo oi; done", "while true; do printf x; done",
                         "while true; do echo oi >&2; done", "while true; do echo oi; done | cat"]
@@ -151,14 +154,14 @@ import LearnCore
         #expect(stages.last?.process?.stdout == "oi\noi\n")
     }
 
-    /// Muita saída que cabe no teto fica inteira.
+    /// A lot of output that fits under the cap is kept whole.
     @Test func longOutputIsKept() async throws {
         let process = try #require(await ShellRunner(language: .pt).run("seq 1 20000").process)
         #expect(process.succeeded)
         #expect(process.stdout == (1...20000).map { "\($0)\n" }.joined())
     }
 
-    /// Um comando que falha a cada volta aparece uma vez, e não milhares.
+    /// A command that fails on every iteration appears once, not thousands of times.
     @Test(.timeLimit(.minutes(1))) func repeatedComplaintsCountOnce() async {
         let outcome = await ShellRunner(language: .pt).run("echo um\nwhile true; do nao_existe; done\n")
         #expect(outcome.process?.truncated == true || outcome.process?.timedOut == true)
@@ -198,7 +201,7 @@ import LearnCore
         #expect(k["done"] == .keyword)
     }
 
-    /// O editor pinta a cada tecla: o texto para em qualquer lugar, até depois de um `\\`.
+    /// The editor highlights on every keystroke: the text stops anywhere, even right after a `\\`.
     @Test func halfTypedTextStaysInsideTheText() {
         let script = #"cat a\ b <<FIM | sed "s/\$x/$(( n + 1 ))/" $'a\n' ${v%\}} `ls`; x=(a\)"# + "\nFIM\n"
         for count in 0...script.utf16.count {
@@ -236,7 +239,7 @@ import LearnCore
         #expect(ErrorGlossary.match("$'\\r': command not found", in: .pt)?.id == "crlf")
     }
 
-    /// As mensagens saem do bash de verdade, para o trecho de cada explicação ser o que ele escreve.
+    /// The messages come from the real bash, so that each explanation's snippet is what it writes.
     @Test(arguments: [("set -u\na=()\necho \"${a[@]}\"", "array-vazio"), ("set -u\na=()\necho \"${a[*]}\"", "array-vazio"),
                       ("set -u\necho \"$x\"", "nao-definida"), ("x=18.90\necho $((x * 2))", "so-inteiros"),
                       ("echo $((1 +))", "operando"), ("f() {\n  for i in 1; do\n    echo $i\n}", "token-inesperado")])

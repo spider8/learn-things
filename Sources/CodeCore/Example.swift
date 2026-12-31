@@ -1,46 +1,46 @@
 import Foundation
 import LearnCore
 
-/// Um bloco de código de um capítulo. A linha de abertura diz o que fazer com ele (rodar, mostrar
-/// o erro de compilação, só mostrar), e algumas linhas rodam sem aparecer. Cada linguagem monta o
-/// seu a partir da abertura e do corpo (`CodeLanguage.example`).
+/// A code block of a chapter. The opening line says what to do with it (run, show the compile
+/// error, only show), and some lines run without showing. Each language builds its own from the
+/// opening and the body (`CodeLanguage.example`).
 public struct CodeExample: Sendable, Hashable {
     public enum Mode: Sendable, Hashable {
-        /// Roda.
+        /// Runs.
         case run
-        /// Compila, mas o erro de compilação é o ponto do exemplo.
+        /// Compiles, but the compile error is the point of the example.
         case compileFail
-        /// Só para ler: pedaço solto, saída de terminal, pseudocódigo.
+        /// Only to read: a loose fragment, terminal output, pseudocode.
         case display
     }
 
     public let mode: Mode
-    /// A abertura inteira, como está no Markdown: `rust,compile_fail,E0382`.
+    /// The whole opening, as it is in the Markdown: `rust,compile_fail,E0382`.
     public let info: String
-    /// A linguagem da abertura: `rust`, `go`, `bash`, `text`.
+    /// The opening's language: `rust`, `go`, `bash`, `text`.
     public let language: String
-    /// O que aparece na página.
+    /// What shows on the page.
     public let display: String
-    /// O que vai para o compilador ou para o bash, com as linhas escondidas e o que a linguagem
-    /// acrescenta (um `fn main`, o `package main`).
+    /// What goes to the compiler or to bash, with the hidden lines and what the language adds (a
+    /// `fn main`, the `package main`).
     public let source: String
-    /// O programa para abrir no Rascunho.
+    /// The program to open in the Playground.
     public let editable: String
-    /// Termina em pânico de propósito (`should_panic`).
+    /// Ends in a panic on purpose (`should_panic`).
     public let panics: Bool
-    /// Existe para mostrar um aviso (`aviso`).
+    /// Exists to show a warning (`aviso`).
     public let warns: Bool
-    /// Termina com código diferente de 0 de propósito (`falha`).
+    /// Ends with a status other than 0 on purpose (`falha`).
     public let fails: Bool
-    /// O primeiro erro que o exemplo precisa dar, quando a abertura o diz: um código
-    /// (`E0382`) ou um trecho da mensagem (`erro:declared and not used`).
+    /// The first error the example must produce, when the opening says it: a code (`E0382`) or a
+    /// snippet of the message (`erro:declared and not used`).
     public let expectedError: String?
-    /// Quando o último comando é um pipeline: as etapas, para ver uma por uma.
+    /// When the last command is a pipeline: the stages, to see one at a time.
     public let pipeline: PipelineTrace?
-    /// O que o app pôs antes do código na primeira linha de `source`.
+    /// What the app put before the code on the first line of `source`.
     public let header: String
-    /// Para cada linha de `source`, a linha de `display` de onde ela veio (contando do zero), ou
-    /// nil para as que o app escreveu e as escondidas. Vazio quando as linhas batem uma a uma.
+    /// For each line of `source`, the line of `display` it came from (counting from zero), or nil
+    /// for the ones the app wrote and the hidden ones. Empty when the lines match one to one.
     public let shownLine: [Int?]
 
     public init(mode: Mode, info: String, language: String, display: String, source: String, editable: String? = nil,
@@ -61,19 +61,19 @@ public struct CodeExample: Sendable, Hashable {
         self.shownLine = shownLine
     }
 
-    /// Um bloco que só aparece: o texto é o mesmo na página e no que rodaria.
+    /// A block that only shows: the text is the same on the page and in what would run.
     public static func displayOnly(info: String, language: String, body: String) -> CodeExample {
         CodeExample(mode: .display, info: info, language: language, display: body, source: body)
     }
 
     public var runnable: Bool { mode != .display }
 
-    /// As palavras da abertura, sem espaços: `["rust", "compile_fail", "E0382"]`.
+    /// The words of the opening, without spaces: `["rust", "compile_fail", "E0382"]`.
     public static func tags(_ info: String) -> [String] {
         info.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
     }
 
-    /// Para cada linha do corpo, a posição dela entre as que aparecem, ou nil se ela é escondida.
+    /// For each line of the body, its position among the ones that show, or nil if it is hidden.
     public static func visibleLines(_ lines: [String], hidden: (String) -> Bool) -> [Int?] {
         var shown: [Int?] = []
         var visible = 0

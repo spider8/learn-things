@@ -1,5 +1,5 @@
-// O motor do editor no Node: os mesmos kernel.ts, pieces.ts e reference.ts do app, sem os tipos.
-// Os outros scripts de tools/editor carregam o motor por aqui.
+// The editor engine in Node: the same kernel.ts, pieces.ts and reference.ts as the app's, without
+// the types. The other scripts in tools/editor load the engine through here.
 
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -14,7 +14,7 @@ vm.runInContext('var self = this;', compiler);
 vm.runInContext(read('../shared/js/sucrase.js'), compiler);
 export const strip = code => compiler.__tsStrip(code);
 
-/* Um contexto com o motor carregado. `extra` são scripts a mais, já sem tipos. */
+/* A context with the engine loaded. `extra` are additional scripts, already without types. */
 export function engine(extra = []) {
   const ctx = vm.createContext({});
   for (const file of ['kernel.ts', 'pieces.ts', 'reference.ts']) {
@@ -25,7 +25,7 @@ export function engine(extra = []) {
   return ctx;
 }
 
-/* Roda um caso na referência: o texto em linhas, o cursor e as teclas na notação do Vim. */
+/* Runs a case on the reference: the text as lines, the cursor and the keys in Vim notation. */
 export function runCase(ctx, c) {
   ctx.__case = c;
   return vm.runInContext(`(() => {
@@ -42,8 +42,8 @@ export function runCase(ctx, c) {
   })()`, ctx, { timeout: 2000 });
 }
 
-/* As teclas cortadas em comandos completos, como o editor de referência os lê: o Vim recebe um
-   :normal por comando. */
+/* The keys split into complete commands, as the reference editor reads them: Vim gets one :normal
+   per command. */
 export function chunks(ctx, c) {
   ctx.__case = c;
   return vm.runInContext(`(() => {

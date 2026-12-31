@@ -1,10 +1,12 @@
 #!/usr/bin/env node
-// O site do Learn Things no GitHub Pages: uma página inicial e uma página por curso, em inglês e
-// português. O texto vem de onde já mora (docs/courses e o README); só a moldura é daqui.
+// The Learn Things site on GitHub Pages: a home page and one page per course, in English and
+// Portuguese. The text comes from where it already lives (docs/courses and the README); only the
+// frame is from here.
 //
-//   node tools/site/site.mjs     gera build/site
+//   node tools/site/site.mjs     generates build/site
 //
-// O Markdown é convertido pela API do GitHub (precisa do gh logado), para sair igual ao README.
+// The Markdown is converted by the GitHub API (needs gh logged in), so it comes out the same as the
+// README.
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, posix } from 'node:path';
@@ -58,7 +60,7 @@ const t = {
   },
 };
 
-// Seções do README que valem para todos os cursos e entram na página inicial.
+// README sections that apply to all courses and go on the home page.
 const SHARED = {
   en: { file: 'README.md', from: '## Review and weak spots', to: '## Inside the courses' },
   pt: { file: 'README.pt-BR.md', from: '## Revisão e pontos fracos', to: '## Dentro dos cursos' },
@@ -67,8 +69,8 @@ const SHARED = {
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const inline = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
 
-// As capturas viram AVIF (um quarto do PNG, com a transparência dos cantos da janela); o PNG fica
-// só para o og:image, que as redes sociais não leem em AVIF.
+// The screenshots become AVIF (a quarter of the PNG, with the transparency of the window corners);
+// the PNG stays only for og:image, which social networks don't read in AVIF.
 const assets = new Map();
 function asset(repoPath, { png = false } = {}) {
   const rel = repoPath.replace(/^docs\/screenshots\//, 'img/');
@@ -83,7 +85,7 @@ function asset(repoPath, { png = false } = {}) {
   return { ...a, url: BASE + a.avif, pngUrl: SITE + rel };
 }
 
-// Links relativos ao arquivo de origem: captura vira arquivo do site, o resto aponta para o GitHub.
+// Links relative to the source file: a screenshot becomes a site file, the rest points to GitHub.
 function rewriteLinks(md, baseDir) {
   return md.replace(/(!?)\[([^\]]*)\]\(([^)\s]+)\)/g, (all, bang, text, url) => {
     if (/^([a-z]+:|#)/i.test(url)) return all;
@@ -103,7 +105,7 @@ function markdown(md) {
   }).toString();
   let first = true;
   return html
-    // O GitHub prefixa os ids e resolve o # por script; aqui o id é o do link.
+    // GitHub prefixes the ids and resolves the # by script; here the id is the link's.
     .replace(/<div class="markdown-heading"><h(\d) class="heading-element">([\s\S]*?)<\/h\1><a id="user-content-([^"]+)"[^>]*>[\s\S]*?<\/a><\/div>/g,
       (_, n, text, id) => `<h${n} id="${id}"><a href="#${id}">${text}</a></h${n}>`)
     .replace(/id="user-content-/g, 'id="')
@@ -121,7 +123,7 @@ function markdown(md) {
     .replace(/ class="notranslate"/g, '');
 }
 
-// O topo do README do curso (título, subtítulo, idiomas, selos) vira o cabeçalho da página.
+// The top of the course README (title, subtitle, languages, badges) becomes the page header.
 function coursePage(course, lang) {
   const md = readFileSync(join(root, 'docs/courses', course.id, lang === 'en' ? 'README.md' : 'README.pt-BR.md'), 'utf8');
   const lines = md.split('\n');

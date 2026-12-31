@@ -2,8 +2,8 @@ import AppKit
 import LearnCore
 import SwiftUI
 
-/// A janelinha do autocomplete. É filha da janela do editor e nunca recebe o teclado: um popover
-/// tiraria o foco do código.
+/// The small autocomplete window. It is a child of the editor's window and never gets the keyboard:
+/// a popover would take focus from the code.
 final class CompletionPanel: NSPanel {
     let content: CompletionView
     private var line = NSRect.zero
@@ -24,18 +24,19 @@ final class CompletionPanel: NSPanel {
         contentView = content
     }
 
-    /// `line` é a linha do cursor na tela, a partir da palavra que se completa.
+    /// `line` is the cursor's line on screen, from the word being completed.
     func show(_ items: [CompletionItem], at line: NSRect, pointSize: CGFloat, opening: Bool, over editor: NSView, language: AppLanguage) {
         appearanceSource = editor
         content.show(items, pointSize: pointSize, keepingWidth: !opening, language: language)
         self.line = line
-        // O lado é escolhido ao abrir: filtrando, a lista encolhe, mas não pula para o outro.
+        // The side is chosen on opening: while filtering, the list shrinks, but doesn't jump to the
+        // other one.
         if opening {
             let room = room()
             isAbove = room.below < content.tallestHeight && room.above > room.below
         }
         fit()
-        // Uma janela que não está na tela, como a dos testes, não mostra a filha.
+        // A window that isn't on screen, like the tests' one, doesn't show the child.
         if parent == nil, let window = editor.window, window.isVisible { window.addChildWindow(self, ordered: .above) }
     }
 
@@ -76,7 +77,7 @@ final class CompletionPanel: NSPanel {
         invalidateShadow()
     }
 
-    /// Os nomes ficam na coluna da palavra digitada, e a janela inteira, dentro da tela.
+    /// The names stay in the column of the typed word, and the whole window, inside the screen.
     static func frame(_ size: NSSize, line: NSRect, nameOffset: CGFloat, above: Bool, in visible: NSRect) -> NSRect {
         let x = min(max(line.minX - nameOffset, visible.minX), visible.maxX - size.width)
         let y = above ? line.maxY + gap : line.minY - gap - size.height
@@ -84,7 +85,7 @@ final class CompletionPanel: NSPanel {
     }
 }
 
-/// O que se vê na janelinha: as linhas e, separada por um fio, a documentação da escolhida.
+/// What you see in the small window: the rows and, separated by a hairline, the chosen one's documentation.
 final class CompletionView: NSView, NSTableViewDataSource, NSTableViewDelegate {
     private static let margin: CGFloat = 5
     private static let docPadding = NSSize(width: 11, height: 8)
@@ -102,7 +103,7 @@ final class CompletionView: NSView, NSTableViewDataSource, NSTableViewDelegate {
     private var pointSize: CGFloat = 13
     private var width: CGFloat = 0
     private var docHeight: CGFloat = 0
-    /// Com a janela acima da linha, a documentação vai para cima e as linhas continuam junto do cursor.
+    /// With the window above the line, the documentation goes on top and the rows stay next to the cursor.
     var isDocOnTop = false
 
     init(onAccept: @escaping (Int) -> Void) {
@@ -123,7 +124,7 @@ final class CompletionView: NSView, NSTableViewDataSource, NSTableViewDelegate {
         scroll.documentView = table
         scroll.drawsBackground = false
         scroll.hasVerticalScroller = true
-        // A barra fixa cobriria o fim das assinaturas.
+        // The fixed scroll bar would cover the end of the signatures.
         scroll.scrollerStyle = .overlay
         scroll.automaticallyAdjustsContentInsets = false
         doc.isSelectable = false
@@ -157,7 +158,7 @@ final class CompletionView: NSView, NSTableViewDataSource, NSTableViewDelegate {
         table.rowHeight = ceil(font.ascender - font.descender) + 6
         let longest = items.map { ($0.signature as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
         let wanted = min(max(rowWidth(longest), Self.widths.lowerBound), Self.widths.upperBound)
-        // Filtrando, a largura não encolhe: a janela dançaria a cada letra.
+        // While filtering, the width doesn't shrink: the window would dance on every letter.
         width = keepingWidth ? max(width, wanted) : wanted
         table.reloadData()
         select(0)
@@ -170,16 +171,16 @@ final class CompletionView: NSView, NSTableViewDataSource, NSTableViewDelegate {
 
     func revealSelection() { table.scrollRowToVisible(table.selectedRow) }
 
-    /// Do canto da janela até onde começam os nomes.
+    /// From the window's corner to where the names start.
     var nameOffset: CGFloat { Self.margin + CompletionCell.labelOffset(pointSize) }
 
-    /// Quando há mais do que cabe, a última linha aparece pela metade: a barra de rolagem fica escondida.
+    /// When there is more than fits, the last row shows halfway: the scroll bar stays hidden.
     private var listHeight: CGFloat {
         let rows = items.count > Self.visibleRows ? CGFloat(Self.visibleRows) + 0.5 : CGFloat(items.count)
         return table.rowHeight * rows + 2 * Self.margin
     }
 
-    /// A altura com a documentação mais comprida, para escolher o lado que serve a todas.
+    /// The height with the longest documentation, to choose the side that works for all.
     var tallestHeight: CGFloat {
         listHeight + (items.map { height(of: details($0), maxHeight: .greatestFiniteMagnitude) }.max() ?? 0)
     }
@@ -194,7 +195,7 @@ final class CompletionView: NSView, NSTableViewDataSource, NSTableViewDelegate {
 
     private func rowWidth(_ signature: CGFloat) -> CGFloat { ceil(nameOffset + signature) + Self.margin + 12 }
 
-    /// A documentação e, acima dela, a assinatura inteira quando a linha a corta.
+    /// The documentation and, above it, the whole signature when the row cuts it off.
     private func details(_ item: CompletionItem) -> NSAttributedString {
         let text = prose(item.doc)
         let signature = (item.signature as NSString).size(withAttributes: [.font: EditorPalette.font(pointSize)]).width
@@ -207,7 +208,7 @@ final class CompletionView: NSView, NSTableViewDataSource, NSTableViewDelegate {
         return result
     }
 
-    /// O que está entre crases sai na fonte do código, sem as crases.
+    /// What is between backticks comes out in the code font, without the backticks.
     private func prose(_ text: String) -> NSAttributedString {
         let result = NSMutableAttributedString()
         for (i, part) in text.components(separatedBy: "`").enumerated() {
@@ -224,7 +225,7 @@ final class CompletionView: NSView, NSTableViewDataSource, NSTableViewDelegate {
         measure.attributedStringValue = text
         let whole = ceil(measure.sizeThatFits(box).height), padding = 2 * Self.docPadding.height
         guard whole + padding > maxHeight else { return whole + padding }
-        // Só as linhas inteiras que cabem na tela.
+        // Only the whole lines that fit on screen.
         let line = ceil(NSLayoutManager().defaultLineHeight(for: proseFont))
         return max(1, floor((maxHeight - padding) / line)) * line + padding
     }
@@ -257,8 +258,8 @@ final class CompletionView: NSView, NSTableViewDataSource, NSTableViewDelegate {
     }
 }
 
-/// O clique aceita na hora. A janela nunca é a do teclado, e sem `acceptsFirstMouse` o primeiro
-/// clique se perderia.
+/// A click accepts right away. The window is never the key window, and without `acceptsFirstMouse`
+/// the first click would be lost.
 final class CompletionTable: NSTableView {
     private let onAccept: (Int) -> Void
 
@@ -278,13 +279,14 @@ final class CompletionTable: NSTableView {
 }
 
 private final class CompletionRow: NSTableRowView {
-    // Fora da janela do teclado a escolha ficaria cinza, como numa lista sem foco.
+    // Outside the key window the choice would be gray, as in an unfocused list.
     override var isEmphasized: Bool {
         get { true }
         set {}
     }
 
-    // A tabela põe a célula na árvore mesmo com `setAccessibilityElement(false)`: só uma linha sem filhos é lida uma vez.
+    // The table puts the cell in the tree even with `setAccessibilityElement(false)`: only a row
+    // without children is read once.
     override func accessibilityChildren() -> [Any]? { [] }
 
     override func drawSelection(in dirtyRect: NSRect) {
@@ -311,8 +313,8 @@ private final class CompletionCell: NSTableCellView {
         icon.symbolConfiguration = .init(pointSize: pointSize, weight: .regular)
         addSubview(icon)
         addSubview(label)
-        // Quem é lida é a linha (`CompletionRow`). Num NSControl o elemento de acessibilidade é a célula, e
-        // esconder só a view deixava o ícone e a assinatura à mostra.
+        // The row (`CompletionRow`) is what gets read. In an NSControl the accessibility element is
+        // the cell, and hiding only the view left the icon and the signature exposed.
         for part in [icon, label] {
             part.setAccessibilityElement(false)
             part.cell?.setAccessibilityElement(false)
@@ -344,13 +346,13 @@ private final class CompletionCell: NSTableCellView {
         super.layout()
         let side = Self.iconSize(pointSize), height = label.intrinsicContentSize.height
         icon.frame = NSRect(x: Self.padding, y: (bounds.height - side) / 2, width: side, height: side)
-        // O rótulo tem 2 pt de folga antes do texto.
+        // The label has 2 pt of space before the text.
         let x = Self.labelOffset(pointSize) - 2
         label.frame = NSRect(x: x, y: ((bounds.height - height) / 2).rounded(), width: bounds.width - x - 4, height: height)
     }
 }
 
-/// O contorno e o fio entre as linhas e a documentação, por cima do material.
+/// The outline and the line between the rows and the documentation, on top of the material.
 private final class CompletionEdges: NSView {
     var divider: CGFloat? {
         didSet { needsDisplay = true }
@@ -367,7 +369,7 @@ private final class CompletionEdges: NSView {
 }
 
 extension CompletionItem.Kind {
-    /// A inicial serve aos dois idiomas.
+    /// The initial works in both languages.
     var symbol: String {
         switch self {
         case .method: "m.square.fill"

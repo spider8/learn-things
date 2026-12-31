@@ -17,7 +17,7 @@ enum VolumeFigures: String, FigureGroup {
     }
 }
 
-/// As três situações de uma face: a normal dela contra a direção do olho.
+/// A face's three situations: its normal against the eye direction.
 enum FacingCase: CaseIterable, Hashable {
     case top, base, edge
 
@@ -59,7 +59,7 @@ private struct FacingSignFigure: View {
         return lang.t("Zero: a right angle. The face would be a scratch.", "Zero: ângulo reto. A face viraria um risco.")
     }
 
-    /// O corte pelo plano das duas setas: o ângulo desenhado é o de verdade.
+    /// The cut through the plane of the two arrows: the angle drawn is the real one.
     private var scene: some View {
         let cosine = value / FigureMath.length(face.normal) / FigureMath.length(eye)
         let angle = acos(cosine) * 180 / .pi
@@ -136,7 +136,7 @@ private struct LightAngleFigure: View {
         }
     }
 
-    /// Quanto da face um feixe de largura 1 cobre, e o que sobra para cada ponto dela.
+    /// How much of the face a beam of width 1 covers, and what's left for each of its points.
     private func share(_ cosine: Double) -> String {
         guard cosine > 0.001 else { return lang.t("The beam covers nothing.", "O feixe não cobre nada.") }
         return lang.t("It covers \(lang.fixed(1 / cosine, 2)), and each point gets \(Int((cosine * 100).rounded()))%.",
@@ -150,7 +150,7 @@ private struct LightAngleFigure: View {
             CGPoint(x: center.x + away[0] * along + across[0] * side, y: center.y + away[1] * along + across[1] * side)
         }
         let lamp = at(112), reach = cosine > 0.001 ? half / cosine : .infinity
-        // O feixe tem sempre a mesma largura: inclinado, o pé dele cresce até sair da face.
+        // The beam always has the same width: tilted, its footprint grows until it leaves the face.
         if reach.isFinite {
             pen.inside([CGPoint(x: center.x - wide, y: 0), CGPoint(x: 330, y: 0), CGPoint(x: 330, y: center.y), CGPoint(x: center.x - wide, y: center.y)])
                 .fill([CGPoint(x: center.x - reach, y: center.y), CGPoint(x: center.x + reach, y: center.y), at(112, half), at(112, -half)], TokenPalette.number.opacity(0.2))
@@ -182,7 +182,7 @@ private struct LightAngleFigure: View {
         pen.text("1 / \(lang.fixed(1 / cosine, 2)) = \(Int((cosine * 100).rounded()))%", CGPoint(x: center.x, y: 204), Theme.secondary)
     }
 
-    /// Uma cota: a medida entre dois pontos, com um traço em cada ponta.
+    /// A dimension line: the measurement between two points, with a tick at each end.
     private func span(_ pen: FigurePen, _ a: CGPoint, _ b: CGPoint, _ ink: Color) {
         let length = hypot(b.x - a.x, b.y - a.y), side = CGPoint(x: -(b.y - a.y) / length * 4, y: (b.x - a.x) / length * 4)
         pen.line([a, b], ink, width: 1.5)
@@ -231,7 +231,7 @@ private struct UnitLengthFigure: View {
         }
     }
 
-    /// De meio em meio, para os números da conta continuarem curtos.
+    /// In halves, so the calculation's numbers stay short.
     private func drag(_ spot: CGPoint) {
         grabbed = true
         func snap(_ value: Double) -> Double { (value * 2).rounded() / 2 }

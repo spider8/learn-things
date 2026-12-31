@@ -1,14 +1,14 @@
 import Foundation
 import LearnCore
 
-/// Um caso de teste: `parse(input)` deve devolver `output`, ou só aceitar a entrada, ou
-/// rejeitá-la com `ParseError` (na posição `pos`, quando ela é dada).
+/// A test case: `parse(input)` must return `output`, or just accept the input, or reject it with
+/// `ParseError` (at position `pos`, when given).
 public struct ExerciseTest: Codable, Hashable, Sendable {
     public let input: String
     public let output: JSONValue?
     public let reject: Bool
     public let pos: Int?
-    /// A saída esperada formatada pelo `__fmt` do playground, em uma linha e indentada.
+    /// The expected output formatted by the playground's `__fmt`, on one line and indented.
     public let expectedShort: String?
     public let expectedPretty: String?
 
@@ -19,7 +19,7 @@ public struct ExerciseTest: Codable, Hashable, Sendable {
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         input = try c.decode(String.self, forKey: .input)
-        // `out: null` é uma saída esperada de verdade; só a ausência da chave quer dizer "só aceitar".
+        // `out: null` is a real expected output; only the absence of the key means "just accept".
         output = c.contains(.output) ? try c.decode(JSONValue.self, forKey: .output) : nil
         reject = try c.decodeIfPresent(Bool.self, forKey: .reject) ?? false
         pos = try c.decodeIfPresent(Int.self, forKey: .pos)
@@ -49,14 +49,14 @@ public struct ExerciseLink: Hashable, Sendable {
     public let note: String
 }
 
-/// Uma linha da tabela de "O que devolver": a entrada e o que `parse` devolve para ela, como o
-/// playground escreve o valor.
+/// A row of the "What to return" table: the input and what `parse` returns for it, as the
+/// playground writes the value.
 public struct ExerciseExample: Hashable, Sendable {
     public let input: String
     public let output: String
     public let note: String?
 
-    /// A árvore, quando a saída é uma S-expressão.
+    /// The tree, when the output is an S-expression.
     public var tree: GuideTree? { SExpression.tree(output) }
 }
 
@@ -66,7 +66,7 @@ public struct Exercise: Identifiable, Hashable, Sendable {
     public let title: String
     public let concept: String
     public let tags: [String]
-    /// HTML (só code, p, b, i, pre, ul e li).
+    /// HTML (only code, p, b, i, pre, ul and li).
     public let summary: String
     public let grammar: String
     public let returns: String
@@ -80,13 +80,13 @@ public struct Exercise: Identifiable, Hashable, Sendable {
     public let level: Int
     public let world: String?
     public let links: [ExerciseLink]
-    /// Código que roda antes do código do aluno (fora da fábrica).
+    /// Code that runs before the learner's code (outside the factory).
     public let prelude: String?
-    /// Código que roda dentro da fábrica, antes do código do aluno.
+    /// Code that runs inside the factory, before the learner's code.
     public let factoryPrelude: String?
-    /// Declarações de tipo extras para o editor.
+    /// Extra type declarations for the editor.
     public let declarations: String?
-    /// Campo do resultado com as posições de erro a marcar na entrada.
+    /// Field of the result with the error positions to mark in the input.
     public let marksField: String?
 }
 
@@ -132,7 +132,7 @@ extension Exercise: Decodable {
     }
 }
 
-/// Uma linha da tabela "da EBNF ao código".
+/// A row of the "from EBNF to code" table.
 public struct ReferenceRow: Hashable, Sendable {
     public let name: String
     public let ebnf: String
@@ -168,7 +168,7 @@ public struct ExerciseBook: Sendable {
         return ExerciseBook(modules: raw.modules, reference: rows, exercises: raw.exercises)
     }
 
-    /// Os exercícios na ordem, só com o id e o título, sem decodificar o resto do arquivo.
+    /// The exercises in order, with only the id and title, without decoding the rest of the file.
     public static func items(from resources: URL) throws -> [CourseItem] {
         try JSONDecoder().decode(Items.self, from: Data(contentsOf: resources.appendingPathComponent("exercises.json"))).exercises
     }

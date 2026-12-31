@@ -26,14 +26,14 @@ enum CodePalette {
         case .ruleName: NSColor(TokenPalette.keyword)
         case .nonterminal: NSColor(TokenPalette.nonterminal)
         case .key: NSColor(TokenPalette.identifier)
-        // Papéis de outras linguagens: os realces de TypeScript e EBNF não os produzem.
+        // Roles from other languages: the TypeScript and EBNF highlighters don't produce them.
         default: text
         }
     }
 
     static let text = NSColor(Theme.text)
 
-    /// Texto colorido para mostrar código fora do editor (soluções, valores).
+    /// Colored text to show code outside the editor (solutions, values).
     static func attributed(_ code: String, spans: [HighlightSpan], size: CGFloat = 12) -> AttributedString {
         editor.attributed(code, spans: spans, size: size)
     }

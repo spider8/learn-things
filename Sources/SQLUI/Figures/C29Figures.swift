@@ -1,7 +1,7 @@
 import LearnUI
 import SwiftUI
 
-/// Capítulo 29: replicação, backup e alta disponibilidade.
+/// Chapter 29: replication, backup and high availability.
 enum C29Figures: String, FigureGroup {
     case tape = "wal-tape"
     case lease = "leader-lease"

@@ -17,10 +17,10 @@ enum StyleFigures: String, FigureGroup {
     }
 }
 
-/// Um `div` com letra de 10px e um título de 32px dentro dele.
+/// A `div` with 10px type and a 32px heading inside it.
 enum InheritedLineHeight {
     static let heading: CGFloat = 32
-    /// Os pixels de cada linha do título com `line-height: 150%` e com `1.5` no `div`.
+    /// The pixels of each line of the heading with `line-height: 150%` and with `1.5` on the `div`.
     static let fromPercent: CGFloat = 15
     static let fromNumber: CGFloat = 48
 }
@@ -54,7 +54,7 @@ private struct InheritedLineHeightFigure: View {
     }
 }
 
-/// O título em duas linhas, cada uma na faixa da altura que o `line-height` lhe deu.
+/// The heading on two lines, each in the band of the height that `line-height` gave it.
 private struct HeadingLines: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -64,7 +64,7 @@ private struct HeadingLines: View {
     var body: some View {
         let s = scale.figureScale
         let lines = [lang.t("A heading", "Um título"), lang.t("in two lines", "em duas linhas")]
-        // A letra que passa da faixa de cima e da de baixo continua dentro da caixa.
+        // The glyph that spills over the top band and the bottom one is still inside the box.
         let spill = max((InheritedLineHeight.heading * 1.25 - height) / 2, 0) * s
         VStack(alignment: .leading, spacing: 0) {
             ForEach(lines.indices, id: \.self) { i in

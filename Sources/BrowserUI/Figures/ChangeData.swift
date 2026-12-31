@@ -1,7 +1,8 @@
 import LearnCore
 
-/// O que o motor dá para a página do WorldWideWeb, a 800 px, antes e depois de cada mudança: quantos resultados cada
-/// etapa tem, os índices dos que saem diferentes e onde cada linha e cada retângulo ficam. O teste refaz tudo.
+/// What the engine gives for the WorldWideWeb page, at 800 px, before and after each change: how
+/// many results each step has, the indices of the ones that come out different and where each line
+/// and each rectangle ends up. The test redoes it all.
 extension ChangeSketch {
     static func data(_ lang: AppLanguage) -> ChangeSketch { lang == .pt ? pt : en }
 

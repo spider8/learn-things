@@ -6,8 +6,9 @@ import RustCore
 @testable import RustUI
 import Testing
 
-/// Os programas, as saídas, os erros e os bytes que as figuras de `primeiros-passos` a `traits-na-pratica`
-/// mostram são os que o rustc instalado dá. Sem Rust na máquina, só roda o que não precisa dele.
+/// The programs, outputs, errors and bytes that the figures from `primeiros-passos` to
+/// `traits-na-pratica` show are the ones the installed rustc gives. Without Rust on the machine,
+/// only what doesn't need it runs.
 private let toolchain = RustToolchain.candidates().first { FileManager.default.isExecutableFile(atPath: $0.path) }
     .map { RustToolchain(rustc: $0, version: "") }
 
@@ -19,14 +20,14 @@ private func inMain(_ body: String, before: String = "") -> String { "\(before)\
 
 extension RunOutcome {
     fileprivate var output: String { process?.stdout ?? "" }
-    /// `error[E0502]: cannot borrow …`, a primeira linha do primeiro erro.
+    /// `error[E0502]: cannot borrow …`, the first line of the first error.
     fileprivate var firstError: String? { diagnostics.first { $0.level == .error }.map { "error\($0.code.map { "[\($0)]" } ?? ""): \($0.message)" } }
     fileprivate var warnings: [String] { diagnostics.filter { $0.level == .warning }.map(\.message) }
 }
 
-/// Os programas têm os nomes de função e de tipo que a figura escreve.
+/// The programs have the function and type names the figure writes.
 @Suite(.enabled(if: toolchain != nil)) struct RustBasicsFigureTests {
-    // MARK: Primeiros passos, variáveis, tipos e laços
+    // MARK: First steps, variables, types and loops
 
     @Test(arguments: AppLanguage.allCases) func pipelineVersions(_ lang: AppLanguage) async {
         for version in PipelineSteps.versions(lang) {
@@ -35,7 +36,7 @@ extension RunOutcome {
                 #expect(outcome.output == version.answer)
             } else {
                 #expect(outcome.firstError == version.answer)
-                // Um delimitador tem duas linhas primárias, e a do `-->` é a que a figura marca.
+                // A delimiter has two primary lines, and the one at `-->` is the one the figure marks.
                 #expect(outcome.diagnostics.first { $0.level == .error }?.rendered.contains(".rs:\(version.line ?? 0):") == true)
             }
         }
@@ -96,7 +97,7 @@ extension RunOutcome {
         }
     }
 
-    // MARK: Posse e empréstimo
+    // MARK: Ownership and borrowing
 
     @Test(arguments: AppLanguage.allCases) func ownership(_ lang: AppLanguage) async {
         #expect(await rustc(OwnershipSteps.strings(lang)).output == OwnershipSteps.stringSteps(lang).last!.output! + "\n")
@@ -106,7 +107,7 @@ extension RunOutcome {
         #expect(sizes.output == lang.t("len 5, cap 5 [63, 61, 66, C3, A9] false\n", "len 4, cap 4 [6F, 6C, C3, A1] false\n"))
     }
 
-    /// O texto seguinte recebe o bloco que acabou de voltar, e o outro recebe um novo.
+    /// The next text gets the block that just came back, and the other gets a new one.
     @Test(arguments: AppLanguage.allCases) func doubleFree(_ lang: AppLanguage) async {
         let watched = DoubleFreeSteps.program(lang)
             .replacingOccurrences(of: "fn main() {", with: "fn main() {\n    let at;")
@@ -121,7 +122,7 @@ extension RunOutcome {
         for roomy in [false, true] {
             let program = PushSteps.program(roomy: roomy), lines = program.split(separator: "\n")
             #expect(await rustc(inMain(program)).firstError == PushSteps.error)
-            // Sem a referência, o mesmo `push` roda, e a capacidade é a do desenho.
+            // Without the reference, the same `push` runs, and the capacity is the drawing's.
             let made = lines.prefix(roomy ? 2 : 1).joined(separator: "\n")
             let ran = await rustc(inMain("\(made)\nlet (cap, at) = (grades.capacity(), grades.as_ptr());\ngrades.push(10);\nprintln!(\"{cap} {} {}\", grades.capacity(), at == grades.as_ptr());"))
             #expect(ran.output.hasPrefix(roomy ? "4 4 true" : "3 6 "))
@@ -139,7 +140,7 @@ extension RunOutcome {
         }
     }
 
-    // MARK: Textos
+    // MARK: Strings
 
     @Test(arguments: AppLanguage.allCases) func slices(_ lang: AppLanguage) async {
         let text = TextCut.text(lang), count = text.utf8.count
@@ -152,12 +153,12 @@ extension RunOutcome {
         }
     }
 
-    /// De qualquer corte se chega a qualquer outro, mesmo com as duas pontas juntas.
+    /// From any cut you can reach any other, even with both ends together.
     @Test(arguments: AppLanguage.allCases) func cutNeverGetsStuck(_ lang: AppLanguage) {
         let text = TextCut.text(lang), count = text.utf8.count
         for at in 0...count {
             for (start, end) in (0...count).flatMap({ start in (start...count).map { (start, $0) } }) {
-                // A alça de cima é a do fim: a única que o ponteiro alcança com as duas juntas.
+                // The top handle is the end one: the only one the pointer can reach with both together.
                 var cut = TextCut(text: text, start: at, end: at)
                 let first = cut.drag(.end, to: start < at ? start : end)
                 _ = cut.drag(first == .start ? .end : .start, to: start < at ? end : start)
@@ -175,7 +176,7 @@ extension RunOutcome {
         #expect(await rustc(inMain(body)).output == TextHome.allCases.map { "\($0.size)\n" }.joined())
     }
 
-    // MARK: Structs e enums
+    // MARK: Structs and enums
 
     @Test func structBytes() async {
         let program = "use std::mem::offset_of;\n#[allow(dead_code)] struct U { name: String, visits: u32, active: bool }"
@@ -215,7 +216,7 @@ extension RunOutcome {
                 for chunk in value.chunks where !chunk.bytes.isEmpty {
                     #expect(Array(line[(chunk.at + 1)...(chunk.at + chunk.count)]) == chunk.bytes, "\(value.code) · \(chunk.name)")
                 }
-                // Uma capacidade impossível tem o bit de cima aceso: passa do maior tamanho que se pode pedir.
+                // An impossible capacity has the top bit set: it exceeds the largest size you can request.
                 for chunk in value.chunks where chunk.name == lang.t("impossible capacity", "capacidade impossível") { #expect(line[chunk.at + 8] == "80") }
             }
         }
@@ -241,7 +242,7 @@ extension RunOutcome {
         }
     }
 
-    // MARK: Coleções
+    // MARK: Collections
 
     @Test func vecGrowth() async {
         for reserved in [0, 9] {
@@ -256,7 +257,7 @@ extension RunOutcome {
         #expect((roomy.blocks, roomy.copied) == ([9], 0))
     }
 
-    /// O campo é livre: a figura precisa de uma resposta para qualquer texto.
+    /// The field is free-form: the figure needs an answer for any text.
     @Test func toyBucketsTakeAnyKey() async {
         #expect(ToyMap([""]).keys.isEmpty)
         #expect(ToyMap.shown("") == "")
@@ -265,7 +266,7 @@ extension RunOutcome {
         #expect(ToyMap.shown("🍌🍎") == "🍌🍎")
         #expect(ToyMap.shown("👩‍👩‍👧‍👦👩‍👩‍👧‍👦👩‍👩‍👧‍👦👩‍👩‍👧‍👦👩‍👩‍👧‍👦👩‍👩‍👧‍👦👩‍👩‍👧‍👦") == "👩‍👩‍👧‍👦👩‍👩‍👧‍👦👩‍👩‍👧‍👦👩‍👩‍👧‍👦👩‍👩‍👧‍👦…")
         #expect(ToyMap.shown("jabuticabeira") == "jabuticabei…")
-        // As duas têm o mesmo começo na tela, e são duas chaves.
+        // The two look the same at the start on screen, and are two keys.
         let long = ["jabuticabeira", "jabuticabeiro"]
         #expect(ToyMap(long).keys == long)
         #expect(ToyMap(long).search(long[1]) == (ToyMap.bucket(long[0]) == ToyMap.bucket(long[1]) ? 2 : 1, true))
@@ -280,7 +281,7 @@ extension RunOutcome {
         #expect(await rustc(inMain("let mut m = std::collections::HashMap::new(); for i in 0..7 { m.insert(i, ()); } print!(\"{} \", m.capacity()); m.insert(7, ()); print!(\"{}\", m.capacity());")).output == "7 14")
     }
 
-    /// Um campo digitável novo precisa de um teste como o de cima.
+    /// A new typable field needs a test like the one above.
     @Test func onlyTheMapHasAField() throws {
         let folder = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../Sources/RustUI/Figures").standardized
         let files = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
@@ -296,7 +297,7 @@ extension RunOutcome {
         #expect(map.search("pera") == (0, false))
     }
 
-    // MARK: Erros e módulos
+    // MARK: Errors and modules
 
     @Test(arguments: AppLanguage.allCases) func errorClimb(_ lang: AppLanguage) async {
         for mode in ErrorClimb.Mode.allCases {
@@ -313,7 +314,7 @@ extension RunOutcome {
 
     @Test func moduleTree() async {
         let map = ModuleMap()
-        // Um programa com os mesmos itens, em que cada módulo tem uma função que tenta um caminho.
+        // A program with the same items, in which each module has a function that tries a path.
         func program(calling path: String, from module: [String]) -> String {
             func contents(_ parent: [String]) -> String {
                 let items = map.items.filter { $0.parent == parent && !$0.path.isEmpty }.map { item in
@@ -339,7 +340,7 @@ extension RunOutcome {
         }
     }
 
-    // MARK: Genéricos e traits
+    // MARK: Generics and traits
 
     @Test(arguments: AppLanguage.allCases) func genericCopies(_ lang: AppLanguage) async {
         let generic = GenericCopies(lang), name = generic.name

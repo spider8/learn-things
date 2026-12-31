@@ -1,8 +1,8 @@
 import LearnCore
 
-/// A floresta de `n + n + … + n` na gramática `S → S "+" S | n`: um nó por trecho que começa e
-/// termina num `n`, e, em cada nó, uma alternativa por `+` em que o trecho pode ser cortado.
-/// As posições são de token: o trecho 0–3 é `n + n`.
+/// The forest of `n + n + … + n` in the grammar `S → S "+" S | n`: one node per span that starts
+/// and ends on an `n`, and, in each node, one alternative per `+` where the span can be cut.
+/// Positions are token positions: span 0–3 is `n + n`.
 public struct ParseForest: Sendable, Hashable {
     public struct Span: Hashable, Sendable {
         public let start: Int
@@ -13,19 +13,19 @@ public struct ParseForest: Sendable, Hashable {
             self.end = end
         }
 
-        /// Quantos `n` o trecho tem.
+        /// How many `n` the span has.
         public var operands: Int { (end - start + 1) / 2 }
         public var isLeaf: Bool { operands == 1 }
     }
 
-    /// Uma forma de montar o nó: o `+` em que ele é cortado.
+    /// One way to build the node: the `+` where it is cut.
     public struct Cut: Hashable, Sendable {
         public let plus: Int
         public let left: Span
         public let right: Span
     }
 
-    /// Uma árvore: em cada nó dela, o corte escolhido.
+    /// A tree: in each of its nodes, the chosen cut.
     public typealias Tree = [Span: Cut?]
 
     public let operands: Int
@@ -33,7 +33,7 @@ public struct ParseForest: Sendable, Hashable {
 
     public init(operands: Int) { self.operands = operands }
 
-    /// Os nós por tamanho, dos que têm um `n` até a raiz.
+    /// The nodes by size, from those with one `n` up to the root.
     public var levels: [[Span]] {
         (1...operands).map { size in
             (0...(operands - size)).map { Span(2 * $0, 2 * ($0 + size) - 1) }
@@ -48,7 +48,7 @@ public struct ParseForest: Sendable, Hashable {
         }
     }
 
-    /// Todas as árvores, a mais inclinada para a direita primeiro.
+    /// All the trees, the most right-leaning first.
     public var trees: [Tree] { trees(of: root) }
 
     private func trees(of span: Span) -> [Tree] {
@@ -64,7 +64,7 @@ public struct ParseForest: Sendable, Hashable {
         }
     }
 
-    /// A árvore que sai de uma escolha por nó. Só os nós alcançados a partir da raiz entram.
+    /// The tree that comes out of one choice per node. Only nodes reached from the root go in.
     public func tree(choosing choices: [Span: Int]) -> Tree {
         var tree: Tree = [:]
         func walk(_ span: Span) {
@@ -79,12 +79,12 @@ public struct ParseForest: Sendable, Hashable {
         return tree
     }
 
-    /// Quantas árvores cabem em `n` operandos: o número de Catalan de `n − 1`.
+    /// How many trees fit in `n` operands: the Catalan number of `n − 1`.
     public static func treeCount(operands: Int) -> Int {
         (1..<max(operands, 1)).reduce(1) { $0 * 2 * (2 * $1 - 1) / ($1 + 1) }
     }
 
-    /// A árvore por extenso, com parênteses em cada soma de dentro.
+    /// The tree written out, with parentheses around each inner sum.
     public func text(of tree: Tree) -> String {
         func write(_ span: Span) -> String {
             guard let cut = tree[span] ?? nil else { return "n" }

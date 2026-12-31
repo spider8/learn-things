@@ -1,7 +1,8 @@
 import Foundation
 
-/// As mensagens até o primeiro byte da resposta, em cada jeito de abrir a conversa. O tempo anda em
-/// quartos da ida e volta: ana e web ficam a dois quartos um do outro, e r1, no meio, a um.
+/// The messages up to the first byte of the response, in each way of opening the conversation. Time
+/// moves in quarters of the round trip: ana and web are two quarters from each other, and r1, in
+/// the middle, one.
 public enum SecureStart: CaseIterable, Sendable {
     case plain, tls12, tls13, quic, quicZeroRTT
 
@@ -9,7 +10,7 @@ public enum SecureStart: CaseIterable, Sendable {
 
     public struct Message: Hashable, Sendable {
         public let name: String
-        /// Cifrada com uma chave que r1 não tem: ele vê que ela passou e o tamanho.
+        /// Encrypted with a key r1 doesn't have: it sees that it went by and its size.
         public let sealed: Bool
 
         static func open(_ name: String) -> Message { Message(name: name, sealed: false) }
@@ -24,7 +25,7 @@ public enum SecureStart: CaseIterable, Sendable {
         public var arrives: Int { departs + abs(from.rawValue - to.rawValue) }
     }
 
-    /// O TLS 1.3 é a Figura 1 da RFC 9846; o 1.2, a da RFC 5246; o QUIC, a RFC 9001, seção 4.
+    /// TLS 1.3 is Figure 1 of RFC 9846; 1.2, that of RFC 5246; QUIC, RFC 9001, section 4.
     public var flights: [Flight] {
         let tcp: [[Message]] = [[.open("SYN")], [.open("SYN, ACK")]]
         let proof: [Message] = [.sealed("EncryptedExtensions"), .sealed("Certificate"), .sealed("CertificateVerify"), .sealed("Finished")]
@@ -44,8 +45,9 @@ public enum SecureStart: CaseIterable, Sendable {
         return Self.alternate(rows, with: .web)
     }
 
-    /// r1 responde no lugar de web. Sem TLS, ana recebe a página dele e não tem como saber. Com TLS, a
-    /// chave é combinada com r1, que então lê tudo; mas o certificado não fecha, e ana desiste.
+    /// r1 answers in web's place. Without TLS, ana receives its page and has no way of knowing.
+    /// With TLS, the key is agreed with r1, which then reads everything; but the certificate
+    /// doesn't check out, and ana gives up.
     public var impostor: [Flight] {
         let tcp: [[Message]] = [[.open("SYN")], [.open("SYN, ACK")]]
         let proof: [Message] = [.open("ServerHello"), .open("EncryptedExtensions"), .open("Certificate"), .open("CertificateVerify"), .open("Finished")]
@@ -55,13 +57,13 @@ public enum SecureStart: CaseIterable, Sendable {
         case .tls12: tcp + [[.open("ACK"), .open("ClientHello")], [.open("ServerHello"), .open("Certificate"), .open("ServerKeyExchange"), .open("ServerHelloDone")], alert]
         case .tls13: tcp + [[.open("ACK"), .open("ClientHello")], proof, alert]
         case .quic: [[.open("ClientHello")], proof, alert]
-        // O pedido adiantado vai com a chave da visita anterior, que r1 não tem.
+        // The early request goes with the key from the previous visit, which r1 doesn't have.
         case .quicZeroRTT: [[.open("ClientHello"), .sealed("GET /")], proof, alert]
         }
         return Self.alternate(rows, with: .r1)
     }
 
-    /// Um voo de cada vez, ana primeiro, cada um saindo quando o anterior chega.
+    /// One flight at a time, ana first, each leaving when the previous one arrives.
     private static func alternate(_ rows: [[Message]], with peer: Node) -> [Flight] {
         var now = 0
         return rows.enumerated().map { i, messages in
@@ -71,12 +73,12 @@ public enum SecureStart: CaseIterable, Sendable {
         }
     }
 
-    /// Quantas idas e voltas até o primeiro byte da resposta.
+    /// How many round trips until the first byte of the response.
     public var roundTrips: Int { flights.last!.arrives / 4 }
     public func firstByte(rtt: Int) -> Int { roundTrips * rtt }
 }
 
-/// O Diffie-Hellman com números que cabem na cabeça: p = 23, g = 5.
+/// Diffie-Hellman with numbers you can do in your head: p = 23, g = 5.
 public struct KeyAgreement: Equatable, Sendable {
     public static let p = 23
     public static let g = 5
@@ -93,13 +95,13 @@ public struct KeyAgreement: Equatable, Sendable {
         (0..<exponent).reduce(1) { value, _ in value * base % p }
     }
 
-    /// O que cada um manda em público.
+    /// What each one sends in public.
     public var anaPublic: Int { Self.power(Self.g, ana) }
     public var webPublic: Int { Self.power(Self.g, web) }
-    /// O que cada um calcula com o segredo dele e o público do outro.
+    /// What each one computes with their own secret and the other's public value.
     public var anaKey: Int { Self.power(webPublic, ana) }
     public var webKey: Int { Self.power(anaPublic, web) }
 
-    /// Quantos expoentes r1 testa, a partir do 1, até achar um que dê o público de ana.
+    /// How many exponents r1 tries, starting at 1, until it finds one that gives ana's public value.
     public var guesses: Int { (1..<Self.p).first { Self.power(Self.g, $0) == anaPublic }! }
 }

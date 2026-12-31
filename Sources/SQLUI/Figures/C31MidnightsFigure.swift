@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// O intervalo fica parado na régua, e as meias-noites mudam de lugar com o fuso.
+/// The range stays put on the ruler, and the midnights move with the time zone.
 struct MidnightsFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -13,7 +13,7 @@ struct MidnightsFigure: View {
     @State private var minutes = Midnights.span
     @State private var width: CGFloat = 520
 
-    /// De 8/11 às 12h UTC a 11/11 às 0h UTC.
+    /// From 11/8 at 12h UTC to 11/11 at 0h UTC.
     private static let window = 720..<4_320
 
     var body: some View {

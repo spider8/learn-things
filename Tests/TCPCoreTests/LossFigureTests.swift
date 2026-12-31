@@ -4,7 +4,7 @@ import Testing
 @testable import TCPCore
 @testable import TCPUI
 
-/// As figuras de perda e janela: cada passo delas acontece na rede de bolso, no mesmo milissegundo.
+/// The loss and window figures: each of their steps happens on the pocket network, at the same millisecond.
 
 private func simulate(_ scenario: String) async throws -> Simulation {
     let runner = NetworkRunner(sources: try StackSources.load(from: StackSources.resourceDirectory))
@@ -14,7 +14,7 @@ private func simulate(_ scenario: String) async throws -> Simulation {
     return sim
 }
 
-/// O que os textos e as barras da figura dizem de cada perda, com o modelo que o `ExchangeTests` confere.
+/// What the figure's texts and bars say about each loss, with the model `ExchangeTests` checks.
 @Test func lossFigureOffersTheCasesOfTheText() {
     func ends(_ loss: LossFigures.Loss) -> [Int] { Exchange.Recovery.allCases.map { Exchange(LossFigures.recovery(loss, $0)).end } }
     #expect(ends(.none) == [54, 54, 54] && ends(.second) == [1084, 92, 92] && ends(.two) == [2126, 136, 96])
@@ -31,7 +31,7 @@ private func simulate(_ scenario: String) async throws -> Simulation {
     #expect(repeated.map(\.t) == [126, 126])
 }
 
-/// Os passos de cada conversa cobrem todos os momentos, na ordem, e toda nota diz alguma coisa.
+/// Each conversation's steps cover every moment, in order, and every note says something.
 @MainActor
 @Test func exchangeStoriesCoverEveryMoment() {
     var setups = LossFigures.Loss.allCases.flatMap { loss in Exchange.Recovery.allCases.map { LossFigures.recovery(loss, $0) } }
@@ -60,7 +60,7 @@ private func simulate(_ scenario: String) async throws -> Simulation {
     let timer = sim.connections(after: last).first { $0.node == "ana" }?.sender.timer
     #expect(timer?.deadline == Double(BackoffStep.routing[3].time))
     #expect(sim.endedAt < BackoffStep.routing[3].time)
-    // 1 + 2 + 4 + … + 256 s: depois da oitava repetição, a espera seguinte acaba com a conexão.
+    // 1 + 2 + 4 + … + 256 s: after the eighth retransmission, the next wait ends the connection.
     let long = BackoffStep.schedule(from: 0, rto: 1000, count: 10)
     #expect(long[9].time == 511_000 && BackoffStep.givesUp == 511)
 }

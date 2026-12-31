@@ -3,7 +3,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// A conta que o bloco `unsafe` de `dividir_mut` faz, e o que a torna segura.
+/// The calculation that the `unsafe` block of `dividir_mut` does, and what makes it safe.
 enum UnsafeFigures: String, FigureGroup {
     case split = "split-at-mut"
 
@@ -14,15 +14,15 @@ enum UnsafeFigures: String, FigureGroup {
     }
 }
 
-/// `dividir_mut` sobre quatro itens: o que acontece com cada `meio`, com e sem o `assert!`.
+/// `dividir_mut` over four items: what happens with each `meio`, with and without the `assert!`.
 nonisolated struct SplitCut: Hashable, Sendable {
     enum Outcome: Equatable, Sendable {
         case halves(Int, Int)
-        /// O `assert!` para antes do bloco `unsafe`.
+        /// The `assert!` stops before the `unsafe` block.
         case refused
-        /// Em Depuração, a subtração `len - meio` estoura.
+        /// In Debug, the subtraction `len - meio` overflows.
         case overflow
-        /// Em Release ela dá a volta, e as duas slices passam do fim.
+        /// In Release it wraps around, and both slices go past the end.
         case undefined(Int, UInt)
     }
 
@@ -76,7 +76,7 @@ private struct SplitFigure: View {
         }
     }
 
-    /// Os quatro itens, uma célula do vizinho e, embaixo, o trecho que cada slice cobre.
+    /// The four items, one neighbor cell, and below, the stretch each slice covers.
     private var memory: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 0) {

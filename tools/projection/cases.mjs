@@ -1,11 +1,11 @@
-// Os testes dos 13 checkpoints do curso de projeção, uma vez só para os dois idiomas.
-// `node tools/projection/tests.mjs` escreve o tests.ts de cada checkpoint a partir daqui.
+// The tests of the 13 checkpoints of the projection course, only once for both languages. `node
+// tools/projection/tests.mjs` writes each checkpoint's tests.ts from here.
 //
-// Um teste é test(nome em inglês, nome em português, passos). Um passo é:
-//   [expressão, esperado]                    uma conferência; o rótulo é a própria expressão
-//   [expressão, esperado, [en, pt]]          com uma frase antes do rótulo
-//   'const rota = …'                         uma linha de preparo, copiada como está e mostrada na tela
-// Os esperados são contas feitas à mão, com até seis casas: nunca a saída da referência.
+// A test is test(name in English, name in Portuguese, steps). A step is:
+//   [expression, expected]                   one check; the label is the expression itself
+//   [expression, expected, [en, pt]]         with a sentence before the label
+//   'const rota = …'                         a setup line, copied as is and shown on screen
+// The expected values are computed by hand, with up to six places: never the reference's output.
 
 const test = (en, pt, steps) => ({ en, pt, steps });
 

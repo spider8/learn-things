@@ -1,20 +1,20 @@
-// Roda os testes de um checkpoint no Node, sem o app: contra a solução (o trecho dele em
-// stack.ts) e contra o código inicial. A solução precisa passar em tudo; o código inicial,
-// falhar em quase tudo.
+// Runs a checkpoint's tests in Node, without the app: against the solution (its snippet in
+// stack.ts) and against the starting code. The solution has to pass everything; the starting code
+// has to fail almost everything.
 //
-//   node tools/tcp/check.mjs reassembler            resumo
-//   node tools/tcp/check.mjs reassembler -v         passos de cada teste
-//   node tools/tcp/check.mjs reassembler arquivo.ts testa um arquivo qualquer no lugar do aluno
-//   node tools/tcp/check.mjs http/headers           um checkpoint da parte HTTP (solução em http.ts)
-//   node tools/tcp/check.mjs beyond/rtt             um da parte opcional (solução em beyond.ts)
-//   node tools/tcp/check.mjs driver/ring            o mesmo para bits, driver e wire
+//   node tools/tcp/check.mjs reassembler            summary
+//   node tools/tcp/check.mjs reassembler -v         steps of each test
+//   node tools/tcp/check.mjs reassembler file.ts    tests any file in place of the learner's
+//   node tools/tcp/check.mjs http/headers           a checkpoint of the HTTP part (solution in http.ts)
+//   node tools/tcp/check.mjs beyond/rtt             one of the optional part (solution in beyond.ts)
+//   node tools/tcp/check.mjs driver/ring            the same for bits, driver and wire
 
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
-// O conteúdo do curso, em Resources/tcp.
+// The course content, in Resources/tcp.
 const root = join(dirname(fileURLToPath(import.meta.url)), '../../Resources/tcp');
 const read = (...p) => readFileSync(join(root, ...p), 'utf8');
 
@@ -34,7 +34,7 @@ vm.runInContext('var self = this;', compiler);
 vm.runInContext(read('../shared/js/sucrase.js'), compiler);
 const strip = code => compiler.__tsStrip(code);
 
-/* "http/headers" mora em Resources/tcp/<lang>/http/checkpoints/headers, com a solução em http.ts. */
+/* "http/headers" lives in Resources/tcp/<lang>/http/checkpoints/headers, with the solution in http.ts. */
 const [part, piece] = id.includes('/') ? id.split('/') : ['', id];
 const folder = part ? [part, 'checkpoints', piece] : ['checkpoints', piece];
 const meta = JSON.parse(read(lang, ...folder, 'checkpoint.json'));
@@ -42,7 +42,7 @@ const meta = JSON.parse(read(lang, ...folder, 'checkpoint.json'));
 const scripts = Object.fromEntries(['stack', 'http', 'bits', 'wire', 'driver', 'beyond'].map(name => [name, read(`js/${name}.ts`)]));
 const reference = scripts[part || 'stack'];
 
-/* O mesmo recorte que o app mostra como solução. */
+/* The same cut the app shows as the solution. */
 function solution(number) {
   const marks = [...reference.matchAll(/\/\* -+ Checkpoint (\d+) -+ \*\/\n/g)];
   const i = marks.findIndex(m => Number(m[1]) === number);
@@ -51,8 +51,8 @@ function solution(number) {
   return reference.slice(marks[i].index + marks[i][0].length, end).trim() + '\n';
 }
 
-/* Igual ao PieceRunner.wrap do app: o cabeçalho fica na linha 1 do aluno, e o arquivo devolve
-   as peças com os nomes de __reference. */
+/* Same as the app's PieceRunner.wrap: the header stays on the learner's line 1, and the file
+   returns the pieces with the names from __reference. */
 function wrapUser(js, names) {
   const exports = names.map(n => `${n}:typeof ${n}==="undefined"?undefined:${n}`).join(',');
   return '__user.push((function(){"use strict";const console=__tests.console;' + js + '\n;return{' + exports + '};})());';

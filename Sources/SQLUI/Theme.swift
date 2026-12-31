@@ -4,59 +4,59 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// O que o tema do SQL tem de seu; o comum está no `Theme` do LearnUI.
+/// What is specific to the SQL theme; the shared part is in LearnUI's `Theme`.
 extension Theme {
-    /// Tinta dos botões principais: acompanha a cor de destaque do sistema.
+    /// Tint of the main buttons: follows the system accent color.
     static let accent = Color.accentColor
-    /// Caixas dentro de um cartão (editor, resultado, plano): mesmo fundo do editor do app.
+    /// Boxes inside a card (editor, result, plan): same background as the app's editor.
     static let well = Theme.panel
-    /// Trilho opaco de barras e marcadores, por baixo da parte preenchida.
+    /// Opaque track of bars and markers, under the filled part.
     static let track = Theme.progressTrack
     static let hover = Color(nsColor: .veil(0.06, highContrast: 0.12))
-    /// Linhas alternadas das tabelas de resultado.
+    /// Alternating rows of result tables.
     static let stripe = Color(nsColor: .veil(0.03, highContrast: 0.06))
 
     static func subheading(_ scale: CGFloat) -> Font { Theme.scaled(16, scale: scale, weight: .semibold) }
-    /// Título das telas de trabalho (exercício, laboratórios), mais denso que o de página.
+    /// Title of the work screens (exercise, labs), denser than the page one.
     static let screenTitle = Font.system(size: 22, weight: .bold)
     static func screenTitle(_ scale: CGFloat) -> Font { Theme.scaled(22, scale: scale, maxFactor: 1.45, weight: .bold) }
 
-    /// Corpo do texto corrido dos capítulos, em serifa, e a entrelinha em fração do corpo.
+    /// The chapters' body text, in serif, and the leading as a fraction of the font size.
     static let readingSize: CGFloat = 17
     static let readingLeading: CGFloat = 0.42
-    /// O texto dos guias: blocos a 1,0 do corpo, `<b>` em semibold, o marcador na serifa do texto.
+    /// The guides' text: blocks at 1.0 of the font size, `<b>` in semibold, the bullet in the text's serif.
     static let richText = RichTextStyle(paragraphGap: 1.0, leading: readingLeading, itemGap: 0.4, bold: .semibold, sizedBullet: true)
 }
 
 extension View {
-    /// Caixa dentro de um cartão: o editor, um resultado, um plano.
+    /// Box inside a card: the editor, a result, a plan.
     func well(padding: CGFloat = 10) -> some View {
         self.padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
             .card(radius: Theme.innerRadius, fill: Theme.well)
     }
 
-    /// Para texto corrido dentro de um `wideBlock`: ele quebra, então não é ele que alarga o
-    /// cartão. Só a grade, o código e o desenho pedem largura.
+    /// For running text inside a `wideBlock`: it wraps, so it isn't what widens the card. Only the
+    /// grid, the code and the drawing ask for width.
     func asksNoWidth() -> some View {
         frame(idealWidth: Theme.measure, maxWidth: .infinity, alignment: .leading)
     }
 
-    /// Moldura de um editor dentro de um cartão: recorte e fio, no raio das caixas internas.
+    /// Frame of an editor inside a card: clipping and hairline, at the inner boxes' radius.
     func editorFrame() -> some View {
         let shape = RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous)
         return clipShape(shape).overlay(shape.strokeBorder(Theme.hairline))
     }
 
-    /// Faixa tingida dentro do conteúdo (dica, aviso, veredito): a cor em véu e um fio dela.
+    /// Tinted strip inside the content (hint, notice, verdict): a veil of the color and a hairline of it.
     func tinted(_ color: Color, radius: CGFloat = Theme.innerRadius) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         return background(color.opacity(0.1), in: shape).overlay(shape.strokeBorder(color.opacity(0.3)))
     }
 }
 
-/// Superfície de conteúdo (exemplo, exercício, resultado). No Liquid Glass o vidro fica para a
-/// camada de controles; o conteúdo usa superfícies discretas, com cantos concêntricos.
+/// Content surface (example, exercise, result). In Liquid Glass the glass is for the control layer;
+/// content uses subtle surfaces, with concentric corners.
 struct Card<Content: View>: View {
     var padding: CGFloat = 16
     @ViewBuilder let content: Content
@@ -69,8 +69,8 @@ struct Card<Content: View>: View {
     }
 }
 
-/// Embaixo de uma tabela ou figura mais larga que a coluna: só o degradê da borda não avisa que há
-/// conteúdo escondido à direita.
+/// Below a table or figure wider than the column: the edge gradient alone doesn't signal that
+/// there's content hidden to the right.
 struct ScrollSidewaysNote: View {
     @Environment(\.textScale) private var scale
     let text: String
@@ -83,8 +83,8 @@ struct ScrollSidewaysNote: View {
     }
 }
 
-/// Cartão com uma faixa de título separada do corpo por um fio: exemplo, exercício, pergunta,
-/// laboratório e figura.
+/// Card with a title strip separated from the body by a hairline: example, exercise, question, lab
+/// and figure.
 struct TitledCard<Header: View, Content: View>: View {
     @ViewBuilder let header: Header
     @ViewBuilder let content: Content
@@ -101,14 +101,14 @@ struct TitledCard<Header: View, Content: View>: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        // Enquanto o cartão cresce com animação, o conteúdo novo já tem o tamanho final: sem o
-        // recorte, o resultado aparece um instante fora do fundo.
+        // While the card grows with animation, the new content already has its final size: without
+        // clipping, the result shows outside the background for an instant.
         .clipShape(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
         .card()
     }
 }
 
-/// Título e subtítulo das telas de trabalho, com um controle opcional à direita.
+/// Title and subtitle of the work screens, with an optional control on the right.
 struct ScreenHeader<Trailing: View>: View {
     @Environment(\.textScale) private var scale
     @Environment(\.pane) private var pane
@@ -117,7 +117,7 @@ struct ScreenHeader<Trailing: View>: View {
     @ViewBuilder var trailing: Trailing
 
     var body: some View {
-        // Numa coluna estreita com letra grande o controle desce, em vez de espremer o título.
+        // In a narrow column with large text the control moves down instead of squeezing the title.
         let stacks = pane.size.width < 620 * scale && Trailing.self != EmptyView.self
         let layout = stacks ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 16))
         layout {
@@ -143,7 +143,7 @@ extension ScreenHeader where Trailing == EmptyView {
     }
 }
 
-/// Estado vazio de um painel: símbolo, título, uma frase e, se houver, um botão pequeno.
+/// Empty state of a panel: symbol, title, a sentence and, if any, a small button.
 struct EmptyState<Action: View>: View {
     @Environment(\.textScale) private var scale
     let symbol: String
@@ -180,7 +180,7 @@ extension EmptyState where Action == EmptyView {
     }
 }
 
-/// O lugar dos resultados nos laboratórios enquanto o PostgreSQL sobe, ou quando não subiu.
+/// What takes the results' place in the labs while PostgreSQL is starting, or when it didn't start.
 struct DatabaseWaitingState: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -206,7 +206,7 @@ struct DatabaseWaitingState: View {
     }
 }
 
-/// Dispõe itens em linhas, quebrando quando a largura disponível acaba.
+/// Lays items out in rows, wrapping when the available width runs out.
 struct FlowLayout: Layout {
     var spacing: CGFloat = 6
 
@@ -253,7 +253,7 @@ struct FlowLayout: Layout {
     }
 }
 
-/// Número em pt-BR: 4.112, 0,94.
+/// Numbers as the course's language writes them: 4,112 and 0.94 in English, 4.112 and 0,94 in Portuguese.
 enum Numbers {
     static func integer(_ n: Int, language: AppLanguage = .en) -> String {
         language.number(n)

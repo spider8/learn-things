@@ -4,8 +4,8 @@ import Testing
 import PieceCore
 @testable import DatabaseCore
 
-/// `page.bytes` no lugar de `page.data`, o engano que a varredura achou no catálogo: o erro nasce no
-/// `getU32` pronto, e a mensagem cita o nome dele, e não as variáveis de dentro.
+/// `page.bytes` instead of `page.data`, the mistake the sweep found in the catalog: the error comes
+/// from the ready-made `getU32`, and the message cites its name, not the variables inside it.
 @Test func aWrongFieldPassedToAReadyFunctionNamesIt() async throws {
     let catalog = try #require(checkpoint("catalog", .pt))
     #expect(catalog.solution.contains(".data"))
@@ -16,8 +16,8 @@ import PieceCore
     #expect(!error.contains("b[at]"), "\(error)")
 }
 
-/// Um corte que rasga uma página é o assunto da Queda de energia: o veredito diz isso no idioma da tela, e
-/// a mensagem da peça vem depois, também nele.
+/// A cut that tears a page is the subject of Power failure: the verdict says so in the screen's
+/// language, and the piece's message comes after, also in it.
 @Test(arguments: AppLanguage.allCases)
 func aTornFileIsExplainedInTheLanguageOfTheScreen(language: AppLanguage) async throws {
     let engine = PocketEngine(sources: sources)
@@ -37,7 +37,7 @@ func aTornFileIsExplainedInTheLanguageOfTheScreen(language: AppLanguage) async t
     }
 }
 
-/// O erro de uma peça do aluno no console e na célula de uma página.
+/// The error from a learner's piece in the console and in a page's cell.
 @Test func aPieceThatBreaksSpeaksPortugueseInThePocketDatabase() async throws {
     let engine = PocketEngine(sources: sources)
     let record = try #require(checkpoint("record", .pt))

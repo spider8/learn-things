@@ -1,7 +1,7 @@
 import LearnUI
 import SwiftUI
 
-/// Capítulo 24: como o executor junta duas tabelas.
+/// Chapter 24: how the executor joins two tables.
 enum C24Figures: String, FigureGroup {
     case firstRow = "first-row-cost"
     case batches = "hash-join-batches"

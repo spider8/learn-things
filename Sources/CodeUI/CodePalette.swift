@@ -28,15 +28,15 @@ package enum CodePalette {
         case .attribute: NSColor(TokenPalette.attribute)
         case .op: NSColor(TokenPalette.op)
         case .punctuation: NSColor(TokenPalette.punctuation)
-        // Papéis de outros cursos (gramáticas, SQL): nenhuma destas linguagens os produz.
+        // Roles from other courses (grammars, SQL): none of these languages produces them.
         default: text
         }
     }
 
     static let text = NSColor(Theme.text)
 
-    /// Código colorido para mostrar fora do editor: a solução, os exemplos dos capítulos. O `Text`
-    /// do SwiftUI não segue as paradas de tabulação, então elas viram quatro espaços.
+    /// Colored code to show outside the editor: the solution, the chapter examples. SwiftUI's
+    /// `Text` doesn't follow tab stops, so tabs become four spaces.
     package static func attributed(_ code: String, size: CGFloat, language: (any CodeLanguage)?) -> AttributedString {
         let code = code.replacingOccurrences(of: "\t", with: "    ")
         return editor.attributed(code, spans: language?.highlight(code) ?? [], size: size)

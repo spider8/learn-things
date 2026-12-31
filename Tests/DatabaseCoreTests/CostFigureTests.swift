@@ -3,7 +3,7 @@ import Testing
 @testable import DatabaseCore
 @testable import DatabaseUI
 
-/// As páginas que cada junção da figura lê, contadas no motor: duas linhas por folha, como no desenho.
+/// The pages each join in the figure reads, counted in the engine: two rows per leaf, as in the drawing.
 @Test func joinFigureReadsThePagesTheEngineReads() async throws {
     let customers = JoinWalk.customers.joined().enumerated().map { "(\($0.offset + 1), '\($0.element)', '${pad}')" }.joined(separator: ", ")
     let orders = JoinWalk.orders.joined().map { "(\($0.id), \($0.customer), '${pad}')" }.joined(separator: ", ")
@@ -58,15 +58,15 @@ import Testing
 
 private struct JoinShot: Decodable, Sendable { let leaves: [Int], visits: [Int], rows: Int, plan: [String] }
 
-/// A conta do gráfico contra o que o SQLite lê: as fotos de um milhão de linhas, que estão no desenho,
-/// e uma tabela menor medida agora.
+/// The chart's math against what SQLite reads: the snapshots for a million rows, which are in the
+/// drawing, and a smaller table measured now.
 @Test func accessCostFollowsSQLite() throws {
     for point in AccessCost.measured {
         #expect(abs(AccessCost.index(point.percent) / point.pages - 1) < 0.07, "\(point.percent)%")
     }
     try withDatabaseFolder { folder in
         let db = try SQLiteConnection(folder.appending(path: "cost.db"))
-        // Um cache pequeno: numa tabela deste tamanho, o de costume guardaria tudo.
+        // A small cache: on a table this size, the usual one would hold everything.
         db.run("PRAGMA cache_size = 10")
         db.run("CREATE TABLE s(id INTEGER PRIMARY KEY, t TEXT, g INT)")
         db.run("WITH RECURSIVE c(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM c WHERE i < 50000) INSERT INTO s SELECT i, printf('%.*c', 85, 'x'), i * 7919 % 50000 FROM c")
@@ -81,7 +81,7 @@ private struct JoinShot: Decodable, Sendable { let leaves: [Int], visits: [Int],
     }
 }
 
-/// O que a figura diz do SQLite nos dois valores de `active`.
+/// What the figure says about SQLite at both values of `active`.
 @Test func estimateFigureFollowsSQLite() throws {
     try withDatabaseFolder { folder in
         let db = try SQLiteConnection(folder.appending(path: "active.db"))
@@ -89,7 +89,7 @@ private struct JoinShot: Decodable, Sendable { let leaves: [Int], visits: [Int],
         db.run("WITH RECURSIVE c(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM c WHERE i < \(ActiveEstimate.rows)) INSERT INTO u SELECT i, printf('%.*c', 85, 'x'), i % 100 <> 0 FROM c")
         db.run("CREATE INDEX ua ON u(active)")
         #expect([1, 0].flatMap { db.ints("SELECT count(*) FROM u WHERE active = \($0)") } == ActiveEstimate.real)
-        // O plano usa o índice nos dois, com e sem a média.
+        // The plan uses the index for both, with and without the average.
         let plans = { [1, 0].map { db.column("EXPLAIN QUERY PLAN SELECT t FROM u WHERE active = \($0)", 3) == ["SEARCH u USING INDEX ua (active=?)"] } }
         #expect(plans() == ActiveEstimate(knowledge: .nothing).usesIndex)
         db.run("ANALYZE")
@@ -102,7 +102,8 @@ private struct JoinShot: Decodable, Sendable { let leaves: [Int], visits: [Int],
     }
 }
 
-/// O VoiceOver pede um valor maior ou menor na escala da tela, e o deslizante anda um passo do expoente.
+/// VoiceOver asks for a higher or lower value on the screen's scale, and the slider moves one step
+/// of the exponent.
 @Test func theSpokenFractionIsTheOneOnScreen() {
     #expect([50.11872336272722, 12.4, 3.16, 0.1].map(AccessCost.shown) == [50, 12, 3.2, 0.1])
 }

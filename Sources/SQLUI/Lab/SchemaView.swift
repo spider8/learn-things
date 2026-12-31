@@ -5,9 +5,9 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// O esquema da loja, ou o de um capítulo com tabelas próprias, lido do catálogo: tamanhos e
-/// contagens ao vivo, e o detalhe de cada tabela sob demanda. Tudo é descartado quando o banco store
-/// é restaurado ou outro schema é escolhido.
+/// The store's schema, or that of a chapter with its own tables, read from the catalog: live sizes
+/// and counts, and each table's detail on demand. Everything is discarded when the store database
+/// is restored or another schema is chosen.
 @MainActor
 @Observable
 final class SchemaBrowser {
@@ -26,10 +26,10 @@ final class SchemaBrowser {
     static let store = "public"
 
     var tab: Tab = .tables
-    /// O schema mostrado: `public`, com a loja, ou o de um capítulo (`c03`).
+    /// The schema shown: `public`, with the store, or a chapter's (`c03`).
     private(set) var schema = SchemaBrowser.store
     var selection: String? = "products"
-    /// `nil` enquanto o catálogo não foi lido.
+    /// `nil` while the catalog hasn't been read.
     private(set) var tables: [SchemaCatalog.Table]?
     private(set) var diagram: SchemaDiagram?
     private(set) var details: [String: SchemaCatalog.Detail] = [:]
@@ -55,7 +55,7 @@ final class SchemaBrowser {
         error = nil
     }
 
-    /// O que uma leitura do catálogo traz de um schema.
+    /// What one catalog read brings back about a schema.
     struct Reading: Sendable {
         let tables: [SchemaCatalog.Table], diagram: SchemaDiagram
 
@@ -68,12 +68,12 @@ final class SchemaBrowser {
     func take(_ found: Reading) {
         tables = found.tables
         diagram = found.diagram
-        details = [:] // o editor pode ter mudado as tabelas desde a última visita
+        details = [:] // the editor may have changed the tables since the last visit
         if selected == nil { selection = found.tables.first?.name }
         error = nil
     }
 
-    /// Lê as tabelas do schema; se o banco foi restaurado, esquece o resto.
+    /// Reads the schema's tables; if the database was restored, forgets the rest.
     func load(_ db: DatabaseService) async {
         guard db.isReady else { return }
         if generation != db.generation {
@@ -129,7 +129,7 @@ final class SchemaBrowser {
     }
 }
 
-/// "Esquema da loja": as tabelas com o detalhe da selecionada, ou o diagrama ER.
+/// "Store schema": the tables with the selected one's detail, or the ER diagram.
 struct SchemaView: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.colorScheme) private var scheme
@@ -140,7 +140,7 @@ struct SchemaView: View {
     var body: some View {
         let lang = app.language
         @Bindable var browser = app.schemaBrowser
-        // As que o aluno criou em public entram na lista, e na conta.
+        // The ones the learner created in public go into the list, and into the count.
         let count = browser.tables?.count ?? app.info.storeTables.count
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
@@ -187,7 +187,7 @@ struct SchemaView: View {
             if let selection = browser.selection { await browser.loadDetail(selection, app.db) }
         }
         .scrollPosition($position)
-        // Uma tabela clicada embaixo no diagrama abria com o começo do detalhe acima da borda.
+        // A table clicked at the bottom of the diagram opened with the start of the detail above the edge.
         .onChange(of: browser.tab) { position.scrollTo(edge: .top) }
         .motionSafeAnimation(.smooth, value: browser.tab)
     }
@@ -205,7 +205,7 @@ extension SchemaView {
             }
         }
         .pickerStyle(.menu)
-        // Num `fixedSize`, o menu tem a largura do título de capítulo mais comprido e alarga a tela.
+        // In a `fixedSize`, the menu takes the width of the longest chapter title and widens the screen.
         .frame(maxWidth: 460, alignment: .leading)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -235,8 +235,8 @@ extension SchemaView {
         }
     }
 
-    /// Na janela estreita a lista ao lado espremia o detalhe até quebrar os nomes das colunas no
-    /// meio: ali a lista vira um menu acima dele.
+    /// In a narrow window the list on the side squeezed the detail until column names broke
+    /// mid-word: there the list becomes a menu above it.
     @ViewBuilder private func tables(_ browser: SchemaBrowser) -> some View {
         let lang = app.language
         @Bindable var browser = browser
@@ -344,7 +344,7 @@ private struct SchemaTableDetail: View {
         let lang = app.language
         let detail = browser.details[table.name]
         VStack(alignment: .leading, spacing: 14) {
-            // Estreita, a janela põe o botão embaixo do nome em vez de empurrá-lo para fora.
+            // When narrow, the window puts the button below the name instead of pushing it out.
             let narrow = pane.width(upTo: Theme.labMaxWidth, margins: 56) < 560 * min(max(scale, 1), 1.4)
             let layout = narrow ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
             layout {
@@ -414,7 +414,8 @@ private struct SchemaTableDetail: View {
         }
     }
 
-    /// Os textos da tabela e o que dizem em inglês: as consultas comparam com eles como estão no banco.
+    /// The table's texts and what they say in English: queries compare against them as they are in
+    /// the database.
     private var valuesCard: some View {
         Card {
             VStack(alignment: .leading, spacing: 10) {
@@ -507,7 +508,7 @@ private struct SchemaTableDetail: View {
         let font = design == .monospaced
             ? NSFont.monospacedSystemFont(ofSize: points, weight: .bold)
             : NSFont.systemFont(ofSize: points, weight: .semibold)
-        // Um padrão comprido sem espaços quebra no meio em vez de fazer a tabela inteira rolar.
+        // A long pattern with no spaces breaks in the middle instead of making the whole table scroll.
         return FlexCell(minWidth: min(FlexColumns.longestWord(text, font: font), 170 * min(scale, 1.35))) {
             Text(text)
                 .font(Theme.scaled(size, scale: scale, maxFactor: 1.35, weight: weight, design: design))
@@ -561,7 +562,7 @@ private struct SchemaTableDetail: View {
     }
 }
 
-/// O painel da direita: o banco em resumo e atalhos para a tabela escolhida.
+/// The right-hand panel: the database in brief and shortcuts for the chosen table.
 struct SchemaInspector: View {
     @Environment(CourseModel.self) private var app
     @Environment(Navigator.self) private var nav

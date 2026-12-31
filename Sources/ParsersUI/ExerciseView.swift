@@ -68,7 +68,7 @@ struct ExerciseView: View {
             Text(app.t("Your code is replaced by the code the exercise started with.", "O seu código dá lugar ao do começo do exercício."))
         }
         .sheet(isPresented: $session.showingSolution) {
-            // A largura do código, até a da coluna do meio; a altura acompanha a janela.
+            // The code's width, up to that of the middle column; the height follows the window.
             SolutionSheet(session: session)
                 .frame(
                     width: max(640, min(CodeBlock.width(of: session.exercise.solution, scale: scale) + 60, pane.size.width)),
@@ -83,7 +83,8 @@ struct ExerciseView: View {
     @ToolbarContentBuilder
     private var actions: some ToolbarContent {
         ToolbarSpacer(.flexible, placement: .primaryAction)
-        // Onde não cabe tudo, quem vai para o menu de sobra (») são o Restaurar e a Solução, e nunca o Testar.
+        // Where not everything fits, the ones that go to the overflow menu (») are Restore and
+        // Solution, and never Test.
         if #available(macOS 26.1, *) {
             codeActions.visibilityPriority(.low)
             ToolbarSpacer(.fixed, placement: .primaryAction)
@@ -150,7 +151,7 @@ struct ExerciseView: View {
                 .fixedSize()
                 Spacer(minLength: 0)
                 if session.running { ProgressView().controlSize(.small) }
-                // Na janela mínima o nome inteiro não cabe ao lado das abas.
+                // In the minimum window the whole name doesn't fit next to the tabs.
                 ViewThatFits(in: .horizontal) {
                     autoRun(app.t("Run on edit", "Rodar ao editar"))
                     autoRun(app.t("On edit", "Ao editar"))
@@ -229,7 +230,7 @@ struct ExerciseHeader: View {
         .padding(.vertical, 14)
     }
 
-    /// O nome do módulo já está no caminho da barra.
+    /// The module name is already in the toolbar path.
     private var eyebrow: String {
         let all = app.book.exercises
         let n = (all.firstIndex { $0.id == session.exercise.id } ?? 0) + 1
@@ -249,7 +250,7 @@ struct ExerciseHeader: View {
         } else if session.finishedOnce {
             Pill(text: app.language.tests(session.passedCount, of: total), color: Theme.warn)
         } else if saved.solved {
-            // `solved` diz que algum código já passou; o do editor ainda não foi testado.
+            // `solved` says some code has already passed; the one in the editor hasn't been tested yet.
             Pill(text: app.t("Solved before", "Já resolvido"), color: Theme.secondary, symbol: "checkmark")
                 .help(app.t("You have solved this exercise. The code in the editor has not been tested yet.",
                             "Você já resolveu este exercício. O código que está no editor ainda não foi testado."))

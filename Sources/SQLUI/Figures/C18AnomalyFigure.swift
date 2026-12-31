@@ -3,8 +3,8 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// As mesmas duas sessões em três níveis. O que muda é por quanto tempo vale a foto que cada comando lê, e a
-/// tabela de anomalias se preenche com o que o aluno já viu acontecer.
+/// The same two sessions at three levels. What changes is how long the snapshot each command reads
+/// stays valid, and the anomaly table fills in with what the learner has already seen happen.
 struct AnomalyByLevelFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -31,7 +31,7 @@ struct AnomalyByLevelFigure: View {
         }
     }
 
-    // MARK: A matriz
+    // MARK: The matrix
 
     private func name(_ anomaly: AnomalyStory.Anomaly) -> String {
         switch anomaly {
@@ -101,7 +101,7 @@ struct AnomalyByLevelFigure: View {
         .accessibilityAddTraits(chosen ? .isSelected : [])
     }
 
-    // MARK: O que cada um enxerga
+    // MARK: What each one sees
 
     private func photos(_ story: AnomalyStory, _ step: Int) -> some View {
         let moment = story.moments[step]
@@ -114,7 +114,7 @@ struct AnomalyByLevelFigure: View {
         }
     }
 
-    /// A foto que está valendo no passo; `nil` entre um comando e outro em `READ COMMITTED`.
+    /// The snapshot in effect at the step; `nil` between one command and another in `READ COMMITTED`.
     private func photo(_ session: String, _ story: AnomalyStory, _ step: Int) -> [AnomalyStory.Row]? {
         guard let band = story.bands(of: session).first(where: { $0.contains(step) }) else { return nil }
         return story.moments[...step].last { $0.taken[session] == band.lowerBound }?.photos[session]
@@ -153,7 +153,7 @@ struct AnomalyByLevelFigure: View {
         story.anomaly == .writeSkew ? (row.value == 1 ? lang.t("on", "sim") : lang.t("off", "não")) : lang.number(row.value)
     }
 
-    // MARK: A linha do tempo
+    // MARK: The timeline
 
     private func timeline(_ story: AnomalyStory, _ step: Int) -> some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -282,7 +282,8 @@ struct AnomalyByLevelFigure: View {
     }
 }
 
-/// O trecho de uma foto na raia da sessão: começa no comando que a tirou e cresce enquanto ela vale.
+/// A snapshot's stretch in the session's lane: it starts at the command that took it and grows
+/// while it's valid.
 private struct PhotoBand: View {
     @Environment(\.textScale) private var scale
     let session: String

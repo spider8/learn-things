@@ -1,7 +1,7 @@
 import Foundation
 import LearnCore
 
-/// Um nó de um EXPLAIN (FORMAT JSON).
+/// A node of an EXPLAIN (FORMAT JSON).
 public struct PlanNode: Hashable, Sendable, Identifiable {
     public let id: Int
     public let nodeType: String
@@ -17,21 +17,21 @@ public struct PlanNode: Hashable, Sendable, Identifiable {
     public let loops: Double?
     public let totalCost: Double?
     public let startupCost: Double?
-    /// Tempo acumulado (ms) do nó com os filhos, já multiplicado pelos loops.
+    /// Cumulative time (ms) of the node with its children, already multiplied by loops.
     public let actualTime: Double?
     public let details: [(label: String, value: String)]
     public let sharedHit: Int?
     public let sharedRead: Int?
-    /// Tempo gasto só neste nó, tirando os filhos e a CTE ou o InitPlan que ele fez rodar.
+    /// Time spent in this node only, excluding the children and the CTE or InitPlan it caused to run.
     public let exclusiveTime: Double?
-    /// O nó de cima podia parar antes do fim (um Limit cheio, um semi-join, a outra ponta de um
-    /// Merge Join): ter vindo menos que o estimado não é erro do planner.
+    /// The node above could stop before the end (a full Limit, a semi-join, the other end of a
+    /// Merge Join): returning fewer than estimated isn't a planner error.
     public let mayStopEarly: Bool
-    /// Lado interno de um Merge Join: ele volta atrás a cada chave repetida, e as linhas relidas
-    /// contam de novo no real.
+    /// Inner side of a Merge Join: it goes back on each repeated key, and the reread rows count
+    /// again in the actual figure.
     public let rereadByMerge: Bool
-    /// O EXPLAIN não conta as linhas deste nó (BitmapAnd), conta outra coisa (as páginas de um
-    /// BRIN) ou elas não dependem de estatística (um One-Time Filter falso).
+    /// EXPLAIN doesn't count this node's rows (BitmapAnd), counts something else (a BRIN's pages)
+    /// or they don't depend on statistics (a false One-Time Filter).
     public let rowsAreCounted: Bool
     public let raw: [String: JSONValue]
     public let children: [PlanNode]
@@ -39,7 +39,7 @@ public struct PlanNode: Hashable, Sendable, Identifiable {
     public static func == (a: PlanNode, b: PlanNode) -> Bool { a.id == b.id && a.raw == b.raw }
     public func hash(into h: inout Hasher) { h.combine(id); h.combine(raw) }
 
-    /// O nome como o EXPLAIN em texto mostra: "Hash Anti Join", "HashAggregate", "Index Scan Backward".
+    /// The name as text EXPLAIN shows it: "Hash Anti Join", "HashAggregate", "Index Scan Backward".
     public var displayName: String {
         if let jt = joinType, jt != "Inner", nodeType.hasSuffix("Join") || nodeType == "Nested Loop" {
             return nodeType.replacingOccurrences(of: " Join", with: "") + " \(jt) Join"
@@ -63,26 +63,26 @@ public struct PlanNode: Hashable, Sendable, Identifiable {
         return parts.joined(separator: " · ")
     }
 
-    /// Um número sozinho ("Hash 9") não diz nada: vai com a unidade ou com o que conta.
+    /// A number on its own ("Hash 9") says nothing: it goes with the unit or with what it counts.
     private static func brief(_ detail: (label: String, value: String)) -> String {
         guard Double(detail.value) != nil else { return detail.value }
         if detail.label.hasSuffix(" (kB)") { return "\(detail.value) kB" }
         return "\(detail.value) \(detail.label)"
     }
 
-    /// Linhas estimadas somando todos os loops, na mesma base de `actualRows`.
+    /// Estimated rows summed over all loops, on the same basis as `actualRows`.
     public var estimatedTotalRows: Double? {
         estimatedRows.map { $0 * max(1, loops ?? 1) }
     }
 
-    /// Loops 0 é o "never executed" do EXPLAIN ANALYZE.
+    /// Loops 0 is EXPLAIN ANALYZE's "never executed".
     public var neverExecuted: Bool { loops == 0 }
 
-    /// O `Disabled: true` do PostgreSQL 18: um enable_* desligado que não deixou outra saída.
+    /// PostgreSQL 18's `Disabled: true`: an enable_* turned off that left no other way out.
     public var disabled: Bool { raw["Disabled"]?.bool == true }
 
-    /// Quanto a estimativa errou, como fator (≥ 1), em cada execução do nó. O planner nunca estima
-    /// menos de uma linha, então 1 estimada e 0,1 por loop não é erro.
+    /// How far off the estimate was, as a factor (≥ 1), in each execution of the node. The planner
+    /// never estimates less than one row, so 1 estimated and 0.1 per loop isn't an error.
     public var estimateError: Double? {
         guard rowsAreCounted, !neverExecuted, let estimatedRows, let actualRows else { return nil }
         let est = max(estimatedRows, 1), real = max(actualRows / (loops ?? 1), 1)
@@ -116,8 +116,8 @@ public struct Plan: Hashable, Sendable {
               let top = value.array?.first ?? (value["Plan"] != nil ? value : nil),
               case .object(let planObj)? = top["Plan"]
         else { return nil }
-        // Quem lê uma CTE pode estar longe de quem a define: a primeira montagem descobre quais
-        // CTEs pararam no meio e quem pagou o tempo de cada InitPlan, e a seguinte usa isso.
+        // Whoever reads a CTE may be far from where it's defined: the first build finds out which
+        // CTEs stopped midway and who paid each InitPlan's time, and the next one uses that.
         var builder = Builder()
         var tree = builder.build(planObj)
         for _ in 0..<4 {
@@ -173,11 +173,11 @@ public struct Plan: Hashable, Sendable {
         return out
     }
 
-    /// Monta a árvore de nós a partir do JSON.
+    /// Builds the node tree from the JSON.
     private struct Builder: Equatable {
-        /// CTEs que nenhum CTE Scan leu até o fim.
+        /// CTEs that no CTE Scan read to the end.
         var cutCTEs: Set<String> = []
-        /// Por nó, o tempo dos InitPlans que rodaram dentro dele e que o EXPLAIN pendura em outro.
+        /// Per node, the time of the InitPlans that ran inside it and that EXPLAIN hangs on another.
         var charges: [Int: Double] = [:]
         private var counter = 0
 
@@ -230,8 +230,8 @@ public struct Plan: Hashable, Sendable {
             }
             let type = str("Node Type") ?? "?", join = str("Join Type") ?? "", rows = num("Actual Rows") ?? 0
             let isBitmap = type.hasPrefix("Bitmap Index") || type == "BitmapAnd" || type == "BitmapOr"
-            // O Hash e os bitmaps leem tudo antes da primeira linha; o Sort e o HashAggregate também,
-            // mas podem parar no meio da entrega.
+            // Hash and bitmaps read everything before the first row; Sort and HashAggregate do too,
+            // but can stop partway through delivery.
             let stopped = mayStop && type != "Hash" && !isBitmap
             let drains = type == "Sort" || type == "ModifyTable" || (["Aggregate", "SetOp"].contains(type) && str("Strategy") != "Sorted")
             let inherited = stopped && !drains
@@ -248,17 +248,18 @@ public struct Plan: Hashable, Sendable {
                 case "InitPlan", "SubPlan":
                     let name = child["Subplan Name"]?.string ?? ""
                     if name.hasPrefix("CTE ") { return cutCTEs.contains(String(name.dropFirst(4))) }
-                    // Um EXISTS para na primeira linha, e um = ANY, na primeira igual. Só o "hashed" lê tudo.
+                    // An EXISTS stops at the first row, and an = ANY, at the first equal one. Only
+                    // the "hashed" one reads everything.
                     return !o.values.contains { $0.string?.contains("hashed \(name))") == true }
                 default: break
                 }
                 if inherited { return true }
                 switch type {
-                // Um Limit que entregou menos que o estimado não cortou nada: os filhos é que acabaram.
+                // A Limit that returned fewer than estimated cut nothing off: the children simply ran out.
                 case "Limit": return rows >= (num("Plan Rows") ?? 0)
                 case "WindowAgg": return o["Run Condition"] != nil
                 case "Nested Loop": return inner && (join == "Semi" || join == "Anti" || o["Inner Unique"]?.bool == true)
-                // Acaba quando um dos lados acaba, menos no lado que tem de aparecer inteiro.
+                // It ends when one of the sides ends, except on the side that has to appear in full.
                 case "Merge Join": return !(inner ? ["Right", "Full", "Right Anti"] : ["Left", "Full", "Anti"]).contains(join)
                 case "Hash Join": return !inner && emptyHash && !["Left", "Full", "Anti"].contains(join)
                 case "SetOp": return inner && !drains
@@ -288,7 +289,7 @@ public struct Plan: Hashable, Sendable {
         }
     }
 
-    /// O tempo do nó menos o dos filhos que rodam dentro dele.
+    /// The node's time minus that of the children that run inside it.
     private static func timeLeft(_ node: PlanNode) -> Double {
         let below = node.children.filter { $0.parentRelationship != "InitPlan" }.compactMap(\.actualTime).reduce(0, +)
         return max(0, (node.actualTime ?? 0) - below)
@@ -297,7 +298,7 @@ public struct Plan: Hashable, Sendable {
     public var totalSharedHit: Int { root.flattened.compactMap { $0.node.parentRelationship == nil ? $0.node.sharedHit : nil }.first ?? root.sharedHit ?? 0 }
     public var totalSharedRead: Int { root.sharedRead ?? 0 }
 
-    /// Os nós no formato que os testes de plano procuram: "Index Scan [idx] on tabela {Filter}".
+    /// The nodes in the format the plan tests look for: "Index Scan [idx] on tabela {Filter}".
     public var testLines: [String] {
         root.flattened.map { item in
             let p = item.node
@@ -312,6 +313,6 @@ public struct Plan: Hashable, Sendable {
         }
     }
 
-    /// Só o nome de cada nó, na ordem do plano.
+    /// Just each node's name, in plan order.
     public var nodeNames: [String] { root.flattened.map { $0.node.displayName } }
 }

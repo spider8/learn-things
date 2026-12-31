@@ -1,16 +1,19 @@
 import LearnCore
 import SwiftUI
 
-/// O campo de uma figura que só lê até um teto: o que passa dele não fica no campo, e a conta aparece ao lado ou embaixo.
+/// The field of a figure that only reads up to a limit: what goes over doesn't stay in the field,
+/// and the count shows beside or below it.
 ///
-/// O que se digita vai para um rascunho, e a figura só recebe o que coube. Se ela recebesse tudo e o corte viesse no
-/// `onChange`, faria uma vez a conta do texto inteiro: trezentas letras coladas na do GLR travavam o app. E cortar no `set`
-/// do `Binding`, sem rascunho, deixa a sobra à vista, porque o valor guardado não muda e o SwiftUI não redesenha o campo.
+/// Typing goes into a draft, and the figure only gets what fit. If it got everything and the cut
+/// came in `onChange`, it would compute over the whole text once: three hundred letters pasted into
+/// the GLR one froze the app. And cutting in the `Binding`'s `set`, without a draft, leaves the
+/// excess visible, because the stored value doesn't change and SwiftUI doesn't redraw the field.
 package struct LimitedField<Field: View>: View {
     @Binding private var text: String
-    /// O que está no campo quando não coube, até o quadro seguinte.
+    /// What is in the field when it didn't fit, until the next frame.
     @State private var draft: String?
-    /// O texto que ficou no campo quando ele recusou uma letra. Outro texto, digitado ou de um exemplo, apaga o aviso.
+    /// The text left in the field when it refused a letter. Any other text, typed or from an
+    /// example, clears the warning.
     @State private var refusal: String?
     private let limit: TypingLimit
     private let countsBeside: Bool
@@ -33,7 +36,7 @@ package struct LimitedField<Field: View>: View {
     }
 
     private func type(_ typed: String) {
-        // Ao ganhar ou perder o foco, o campo devolve o próprio texto: isso não é digitar.
+        // On gaining or losing focus, the field returns its own text: that isn't typing.
         guard typed != text else { return }
         let kept = limit.kept(typed)
         if kept != text { text = kept }
@@ -42,7 +45,7 @@ package struct LimitedField<Field: View>: View {
     }
 }
 
-/// Sem a conta, as letras que não entram pareciam um defeito do campo.
+/// Without the count, letters that don't go in looked like a bug in the field.
 private struct TypingNote: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale

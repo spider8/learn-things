@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Uma região de um espaço contínuo: uma página, um arquivo, um cabeçalho, um intervalo de tempo.
+/// A region of a continuous space: a page, a file, a header, a time interval.
 package struct Region: Identifiable {
     package let id: String
     let title: String
@@ -10,8 +10,9 @@ package struct Region: Identifiable {
     let tint: Color?
     let empty: Bool
 
-    /// - range: onde ela começa ou vai, como `0–47`. - weight: a parte da largura, já ajustada para
-    /// caber o texto; a figura diz quando não está em escala. - empty: tracejada, um espaço livre.
+    /// - range: where it starts or spans, such as `0–47`. - weight: the share of the width, already
+    ///   adjusted to fit the text; the figure says when it isn't to scale. - empty: dashed, free
+    ///   space.
     package init(_ title: String, detail: String? = nil, range: String? = nil, weight: CGFloat = 1, tint: Color? = nil, empty: Bool = false) {
         id = title + (range ?? "")
         self.title = title
@@ -23,14 +24,15 @@ package struct Region: Identifiable {
     }
 }
 
-/// Regiões lado a lado, na proporção dos pesos; quando a mais apertada não cabe, uma sobre a outra.
+/// Regions side by side, in proportion to their weights; when the tightest one doesn't fit, one
+/// above the other.
 package struct RegionBar: View {
     let regions: [Region]
     let minimum: CGFloat
     @Environment(\.textScale) private var scale
     @State private var width: CGFloat = 0
 
-    /// - minimum: a menor largura em que o texto de uma região ainda se lê.
+    /// - minimum: the smallest width at which a region's text can still be read.
     package init(_ regions: [Region], minimum: CGFloat = 92) {
         self.regions = regions
         self.minimum = minimum

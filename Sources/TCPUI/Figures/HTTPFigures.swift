@@ -4,7 +4,7 @@ import PieceUI
 import SwiftUI
 import TCPCore
 
-/// As figuras de "O que é HTTP" e "Um fluxo, não mensagens".
+/// The figures of "What HTTP is" and "A stream, not messages".
 enum HTTPFigures: String, FigureGroup {
     case grammar = "http-message-grammar"
     case boundaries = "tcp-udp-boundaries"
@@ -19,9 +19,9 @@ enum HTTPFigures: String, FigureGroup {
     }
 }
 
-// MARK: A gramática
+// MARK: The grammar
 
-/// A resposta que o `curl -v` do começo da leitura mostra.
+/// The response shown by the `curl -v` at the start of the reading.
 enum SampleResponse {
     static let start = "HTTP/1.1 200 OK"
     static func fields(_ lang: AppLanguage) -> [String] {
@@ -29,7 +29,7 @@ enum SampleResponse {
     }
 }
 
-/// As mensagens da figura da gramática, em partes na ordem da regra.
+/// The messages of the grammar figure, in parts in the rule's order.
 enum GrammarSample: CaseIterable {
     case request, response, withBody
 
@@ -51,7 +51,7 @@ enum GrammarSample: CaseIterable {
         }
     }
 
-    /// Numa resposta o corpo é a página inteira, e só o começo cabe no desenho.
+    /// In a response the body is the whole page, and only its start fits in the drawing.
     var content: String {
         switch self {
         case .request: ""
@@ -72,7 +72,7 @@ enum GrammarSample: CaseIterable {
     func wire(_ lang: AppLanguage) -> String { Part.allCases.flatMap { lines($0, lang) }.joined() }
 }
 
-/// A regra de um lado e os bytes do outro: tocar em qualquer um dos dois acende o par.
+/// The rule on one side and the bytes on the other: tapping or clicking either one highlights the pair.
 private struct GrammarFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.accessibilityReduceMotion) private var still
@@ -116,7 +116,7 @@ private struct GrammarFigure: View {
         }
     }
 
-    /// A altura da mensagem mais alta fica reservada, e o texto de baixo não muda de lugar.
+    /// The height of the tallest message is reserved, and the text below doesn't move.
     private var message: some View {
         ZStack(alignment: .topLeading) {
             ForEach(GrammarSample.allCases, id: \.self) { bytes($0).hidden().accessibilityHidden(true) }
@@ -171,9 +171,9 @@ private struct GrammarFigure: View {
     }
 }
 
-// MARK: Bordas no TCP e no UDP
+// MARK: Boundaries in TCP and UDP
 
-/// Os mesmos três `send` pelos dois transportes, com o `recv` e o acidente que o aluno escolher.
+/// The same three `send` calls over the two transports, with the `recv` and the mishap the learner picks.
 private struct BoundariesFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.accessibilityReduceMotion) private var still
@@ -258,10 +258,10 @@ private struct BoundariesFigure: View {
     }
 }
 
-/// Os bytes de um `send` ou de um `recv` numa caixa: a caixa é a borda.
+/// The bytes of a `send` or a `recv` in a box: the box is the boundary.
 private struct Packet: View {
     let bytes: String
-    /// O pedaço que não coube no `recv`.
+    /// The chunk that didn't fit in the `recv`.
     let cut: String
     let label: String
     let lost: Bool
@@ -302,9 +302,10 @@ private struct Packet: View {
     }
 }
 
-// MARK: O pedido em pedaços
+// MARK: The request in chunks
 
-/// Os 72 bytes de um pedido, cortados onde o aluno quiser, passando pelo buffer até virarem partes.
+/// The 72 bytes of a request, cut wherever the learner wants, going through the buffer until they
+/// become parts.
 private struct RequestFeedFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.accessibilityReduceMotion) private var still
@@ -363,7 +364,7 @@ private struct RequestFeedFigure: View {
         .help(lang.t("Click between two bytes to cut or join", "Clique entre dois bytes para cortar ou emendar"))
     }
 
-    /// A peça que está com a vez, e o que a última chamada dela devolveu.
+    /// The piece whose turn it is, and what its last call returned.
     private func piece(_ step: RequestFeed.Step) -> some View {
         let before = step.consumed - (step.used ?? 0)
         return FigureTile(tint: step.used == nil ? nil : before == 0 ? HTTPInk.startLine : HTTPInk.field) {
@@ -378,7 +379,7 @@ private struct RequestFeedFigure: View {
         }
     }
 
-    /// O pedido como a aplicação o veria se a leitura parasse aqui.
+    /// The request as the application would see it if the reading stopped here.
     private func understood(_ step: RequestFeed.Step) -> some View {
         FigureTile {
             VStack(alignment: .leading, spacing: 4) {

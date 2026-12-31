@@ -3,8 +3,8 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// "minha situação": cada chip destaca na tabela do comparativo as técnicas que servem e troca
-/// a nota. Clicar de novo no chip ativo tira o filtro.
+/// "my situation": each chip highlights in the comparison table the techniques that fit and changes
+/// the note. Clicking the active chip again removes the filter.
 struct TechniquePickDemo: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale

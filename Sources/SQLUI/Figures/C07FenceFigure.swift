@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// O filtro antes ou depois da CTE: onde ele fica decide quantas linhas saem do disco.
+/// The filter before or after the CTE: where it sits decides how many rows leave the disk.
 struct FenceFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -51,7 +51,8 @@ struct FenceFigure: View {
 
     private func rows(_ n: Int) -> String { "\(lang.decimal(Double(n), digits: 0)) \(lang.t("rows", "linhas"))" }
 
-    /// Uma etapa: a barra tem o tamanho das linhas que passam por ela. O filtro fica embaixo da etapa em que age.
+    /// A stage: the bar is as big as the rows going through it. The filter sits below the stage
+    /// where it acts.
     private func stage(_ title: String, _ tint: Color, part: Double?, value: String, detail: String, filtered: Bool?, _ sketch: FenceSketch) -> some View {
         let shape = RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous)
         return VStack(alignment: .leading, spacing: 7) {

@@ -4,7 +4,7 @@ import PieceUI
 import SwiftUI
 import TCPCore
 
-/// As figuras do HTTP/2 e do HTTP/3.
+/// The HTTP/2 and HTTP/3 figures.
 enum HTTPNewerFigures: String, FigureGroup {
     case multiplexing = "h2-multiplexing"
     case headOfLine = "hol-blocking"
@@ -25,7 +25,7 @@ private func streamName(_ id: Int, _ lang: AppLanguage) -> String {
     }
 }
 
-/// Um quadro no fio, ou o fio parado. Encolhe com a largura: quinze cabem num capítulo estreito.
+/// A frame on the wire, or the idle wire. It shrinks with the width: fifteen fit in a narrow chapter.
 private struct FrameCell: View {
     @Environment(\.textScale) private var scale
     let frame: StreamFrame?
@@ -47,12 +47,12 @@ private struct FrameCell: View {
                     shape.strokeBorder(tint.opacity(selected ? 1 : 0.55), lineWidth: selected ? 2 : 1)
                 }
             }
-            // O último quadro de cada resposta fecha o fluxo.
+            // The last frame of each response closes the stream.
             .overlay(alignment: .trailing) { if frame?.isLast == true { Rectangle().fill(tint).frame(width: 3).padding(.vertical, 4) } }
     }
 }
 
-// MARK: Três respostas num fio
+// MARK: Three responses on one wire
 
 private struct MultiplexingFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -60,7 +60,7 @@ private struct MultiplexingFigure: View {
     @Environment(\.accessibilityReduceMotion) private var still
     @State private var delay = 3
     @State private var urgent = false
-    /// O quadro do HTTP/2 com o cabeçalho aberto.
+    /// The HTTP/2 frame with its header open.
     @State private var opened = StreamFrame(stream: 3, index: 1, isLast: true)
 
     private struct Setup: Hashable { let delay: Int, urgent: Bool }
@@ -117,7 +117,7 @@ private struct MultiplexingFigure: View {
         .frame(maxWidth: 620, alignment: .leading)
     }
 
-    /// Os nove bytes do quadro escolhido e o começo do que vem atrás deles.
+    /// The nine bytes of the chosen frame and the start of what comes after them.
     private var header: some View {
         let size = 5
         let bytes = FrameSchedule.header(length: size, endStream: opened.isLast, stream: opened.stream).map { ($0 < 16 ? "0" : "") + String($0, radix: 16, uppercase: true) }
@@ -155,7 +155,7 @@ private struct MultiplexingFigure: View {
     }
 }
 
-// MARK: Um pacote que se perde
+// MARK: A packet that gets lost
 
 private struct HeadOfLineFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -207,8 +207,8 @@ private struct HeadOfLineFigure: View {
             .foregroundStyle(tint)
     }
 
-    /// Dois andares: em cima o que espera no buffer, embaixo o que a aplicação já leu. Um pacote desce
-    /// quando é entregue.
+    /// Two floors: on top what waits in the buffer, below what the application has read. A packet
+    /// moves down when it is delivered.
     private func receiver(_ title: String, _ states: [HeadOfLine.Status], run: HeadOfLine, resent: String) -> some View {
         let s = scale.figureScale, floor = 72 * s
         let held = states.count { $0 == .held }

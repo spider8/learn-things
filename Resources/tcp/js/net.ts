@@ -1,5 +1,5 @@
-/* Motor da rede de bolso: relógio virtual, enlaces, hosts, roteador e o registro que a
-   interface lê. Roda depois de stack.ts e http.ts; as peças do aluno chegam por __net.run. */
+/* The pocket network's engine: virtual clock, links, hosts, router and the record the interface
+   reads. Runs after stack.ts and http.ts; the learner's pieces arrive through __net.run. */
 
 interface Pieces {
   ByteStream: typeof ByteStream;
@@ -8,7 +8,7 @@ interface Pieces {
   TCPSender: typeof TCPSender;
   NetworkInterface: typeof NetworkInterface;
   Router: typeof Router;
-  /* Só existe quando é do aluno: a pilha do curso não controla congestionamento. */
+  /* Exists only when it is the learner's: the course's stack does no congestion control. */
   CongestionControl?: typeof CongestionControl;
 }
 
@@ -19,13 +19,14 @@ interface Flow {
   port: number;
   bytes: number;
   at: number;
-  /* O servidor lê no máximo readChunk bytes a cada readEvery ms. Sem isso, lê tudo na hora. */
+  /* The server reads at most readChunk bytes every readEvery ms. Without it, it reads everything
+     right away. */
   readChunk?: number;
   readEvery?: number;
   capacity?: number;
   expectFailure?: boolean;
-  /* Um fluxo HTTP: o cliente manda estes bytes e lê a resposta; em web, um HTTPConnection
-     atende com o handler do app. Sem isso, o fluxo é só bytes de ida. */
+  /* An HTTP stream: the client sends these bytes and reads the response; on web, an HTTPConnection
+     serves it with the app's handler. Without it, the stream is only outbound bytes. */
   request?: string;
 }
 
@@ -34,8 +35,8 @@ interface LossContext { link: string; from: string }
 interface Scenario {
   title: string;
   limit: number;
-  /* A wan entrega um quadro a cada tantos ms, com lugar para queue quadros à espera em cada ponta.
-     Sem isso, cabe nela qualquer quantidade ao mesmo tempo. */
+  /* The wan delivers one frame every so many ms, with room for queue frames waiting at each end.
+     Without it, any number fits in it at the same time. */
   bottleneck?: { every: number; queue: number };
   flows: Flow[];
   lose?: (v: FrameView, ctx: LossContext) => boolean;
@@ -66,7 +67,7 @@ interface FrameView {
   tcp?: TCPView;
 }
 
-/* var, e não const: o Swift lê __net como propriedade do objeto global. */
+/* var, not const: Swift reads __net as a property of the global object. */
 var __net = (() => {
   const REF: Pieces = { ByteStream, Reassembler, TCPReceiver, TCPSender, NetworkInterface, Router };
   const HTTP_REF: Record<string, unknown> = { parseRequestLine, Headers, RequestParser, defaultHeaders, ResponseWriter, ChunkedBody, HTTPConnection, PersistentConnection };
@@ -80,14 +81,14 @@ var __net = (() => {
   const INITIAL_RTO = 1000;
   const CAPACITY = 32000;
   const MAX_RETX = 8;
-  /* A janela inicial de um TCP de hoje, em segmentos (RFC 6928). */
+  /* The initial window of a present-day TCP, in segments (RFC 6928). */
   const INITIAL_WINDOW = 10;
   const TEXT_EN = 'Anyone who wants to learn TCP sends bytes across a real network and checks every one that arrives. ';
   const TEXT_PT = 'Quem quer aprender TCP manda bytes por uma rede de verdade e confere cada um que chega. ';
 
   const ISN: Record<string, number> = { ana: 4294966796, bia: 3000000000, web: 1204555300 };
 
-  /* Quem tem a culpa quando a peça do aluno devolve algo fora do contrato. */
+  /* Who is at fault when the learner's piece returns something outside the contract. */
   class ContractError extends Error {
     constructor(readonly piece: string, message: string) {
       super(message);
@@ -117,7 +118,7 @@ var __net = (() => {
     return prefixOf(a, length) === prefixOf(b, length);
   }
 
-  /* Os pedidos de cada cenário HTTP, byte a byte, como um cliente de verdade mandaria. */
+  /* The requests of each HTTP scenario, byte for byte, as a real client would send them. */
   function httpRequest(lines: string[], body = ''): string {
     return lines.join(CRLF) + CRLF + CRLF + body;
   }
@@ -290,7 +291,7 @@ var __net = (() => {
     respond(404, 'text/html', page('404 Not Found', t('Nothing lives at ', 'Nada mora em ') + target + '.'));
   }
 
-  /* Um sorteio que não muda entre execuções: o mesmo quadro tem sempre o mesmo destino. */
+  /* A draw that does not change between runs: the same frame always has the same fate. */
   function chance(n: number): number {
     let x = Math.imul(n + 1, 2654435761) >>> 0;
     x = Math.imul(x ^ (x >>> 15), 2246822519) >>> 0;
@@ -314,7 +315,7 @@ var __net = (() => {
     };
   })();
 
-  /* Cada arquivo do aluno devolve tudo o que está no escopo dele; só conta o que ele definiu. */
+  /* Each of the learner's files returns everything in its scope; only what it defined counts. */
   function merge(exports: Record<string, any>[], known: Record<string, unknown>): Record<string, any> {
     const out: Record<string, any> = {};
     for (const e of exports) {
@@ -325,8 +326,8 @@ var __net = (() => {
     return out;
   }
 
-  /* A peça do aluno que está rodando. Um laço infinito é interrompido por fora, sem exceção, e é
-     aqui que o Swift lê o nome da peça que não voltou. */
+  /* The learner piece that is running. An infinite loop is interrupted from outside, without an
+     exception, and this is where Swift reads the name of the piece that did not return. */
   const running: { piece: string | null } = { piece: null };
 
   function track(mine: Record<string, any>): void {
@@ -380,14 +381,14 @@ var __net = (() => {
     private queue: { at: number; fn: () => void }[] = [];
     private lastState = '';
     private stamped = 0;
-    /* Para numerar retransmissões e números relativos sem confiar nas peças do aluno. */
+    /* To number retransmissions and relative numbers without trusting the learner's pieces. */
     isnOf = new Map<string, number>();
     highest = new Map<string, number>();
     originRetransmit = new Map<string, boolean>();
 
     constructor(readonly scenario: Scenario, readonly P: Pieces) {}
 
-    /* Monta a topologia. Fica fora do construtor porque já chama as peças do aluno. */
+    /* Builds the topology. It stays out of the constructor because it already calls the learner's pieces. */
     private build(): void {
       this.links.lan = new Link('lan', 1);
       this.links.wan = new Link('wan', 20, this.scenario.bottleneck);
@@ -400,7 +401,7 @@ var __net = (() => {
         { name: 'eth1', mac: '02:00:00:00:00:11', ip: '192.168.7.1', link: this.links.wan },
         { name: 'eth2', mac: '02:00:00:00:00:21', ip: '172.16.0.1', link: this.links.isp },
       ], [
-        /* Fora de ordem de propósito: quem fica com a primeira rota que casa erra o caminho. */
+        /* Out of order on purpose: whoever takes the first route that matches gets the path wrong. */
         ['0.0.0.0', 0, '172.16.0.2', 2],
         ['192.168.0.0', 16, '172.16.0.2', 2],
         ['10.0.0.0', 24, null, 0],
@@ -429,7 +430,7 @@ var __net = (() => {
         crash = describeCrash(e);
         this.log.push({ t: this.now, kind: 'crash', ...crash });
         this.stamp();
-        /* Depois de uma exceção, não chama mais as peças do aluno. */
+        /* After an exception, it no longer calls the learner's pieces. */
         flows = this.flows.map(f => f.summary(false));
       }
       const ok = !crash && flows.every(f => f.expectFailure || (f.intact && f.closed));
@@ -446,7 +447,7 @@ var __net = (() => {
       };
     }
 
-    /* Nós, interfaces e a tabela do roteador, para a tela desenhar a mesma rede que rodou. */
+    /* Nodes, interfaces and the router's table, for the screen to draw the same network that ran. */
     private topology() {
       const iface = (name: string, ip: string, mac: string, link: Link) => ({ name, ip, mac, link: link.name });
       const hosts = Object.values(this.hosts).map(h => ({ name: h.name, kind: 'host', ifaces: [iface('eth0', h.ip, h.mac, h.link)] }));
@@ -460,7 +461,7 @@ var __net = (() => {
       };
     }
 
-    /* Mantém a fila em ordem de tempo; no mesmo milissegundo, na ordem em que entrou. */
+    /* Keeps the queue in time order; within the same millisecond, in the order of arrival. */
     schedule(at: number, fn: () => void): void {
       let i = this.queue.length;
       while (i > 0 && this.queue[i - 1].at > at) i--;
@@ -479,7 +480,8 @@ var __net = (() => {
       this.router.tick(1);
     }
 
-    /* Põe um quadro no fio: registra, decide se ele se perde e agenda a chegada nas outras pontas. */
+    /* Puts a frame on the wire: records it, decides whether it gets lost and schedules the arrival
+       at the other ends. */
     wire(node: string, iface: number, link: Link, frame: EthernetFrame, piece: string): void {
       checkFrame(frame, piece);
       checkPayload(frame, this.hosts[node] ? piece : 'Router');
@@ -494,7 +496,7 @@ var __net = (() => {
         this.schedule(this.now + 1, () => this.log.push({ t: this.now, kind: 'drop', frame: view.id, link: link.name, reason: t('queue full', 'fila cheia') }));
         return;
       }
-      /* Quem espera na fila só aparece no fio quando sai dela. */
+      /* A frame waiting in the queue only shows up on the wire when it leaves the queue. */
       if (leaves > this.now) this.schedule(leaves, send);
       else send();
 
@@ -523,7 +525,7 @@ var __net = (() => {
       view.ip = { src: dgram.src, dst: dgram.dst, ttl: dgram.ttl };
       const seg = dgram.payload;
       const s = seg.sender, r = seg.receiver;
-      // As duas pontas entram na chave: o servidor atende várias conexões na mesma porta.
+      // Both ends go into the key: the server serves several connections on the same port.
       const near = dgram.src + ':' + seg.srcPort;
       const far = dgram.dst + ':' + seg.dstPort;
       const from = near + '>' + far;
@@ -560,8 +562,8 @@ var __net = (() => {
       return view;
     }
 
-    /* O estado das conexões depois de cada passo, guardado só quando muda. Cada evento
-       aponta para o estado em que o passo dele deixou a rede. */
+    /* The state of the connections after each step, stored only when it changes. Each event points
+       to the state its step left the network in. */
     private snapshot(): void {
       const conns = this.flows.flatMap(f => f.states());
       const text = JSON.stringify(conns);
@@ -577,7 +579,7 @@ var __net = (() => {
     }
   }
 
-  /* Contagens que vão para a tela precisam ser inteiros, ou o registro não decodifica. */
+  /* Counts that go to the screen must be integers, or the record does not decode. */
   function count(value: unknown, method: string): number {
     const piece = method.split('.')[0];
     contract(
@@ -630,7 +632,7 @@ var __net = (() => {
     contract(typeof m.RST === 'boolean', piece, who + ' RST = ' + m.RST + t('; flags must be true or false.', '; os flags são true ou false.'));
   }
 
-  /* O que passou pela interface e pelo roteador do aluno ainda precisa ser um quadro válido. */
+  /* What went through the learner's interface and router still has to be a valid frame. */
   function checkPayload(frame: EthernetFrame, piece: string): void {
     const who = piece + t(' sent a frame with', ' mandou um quadro com');
     if (frame.type === 'arp') {
@@ -662,7 +664,7 @@ var __net = (() => {
     const stack = String(e?.stack ?? '');
     let at = null;
     for (const line of stack.split('\n')) {
-      /* JavaScriptCore escreve "fn@user/x.ts:3:9"; o V8, "at fn (user/x.ts:3:9)". */
+      /* JavaScriptCore writes "fn@user/x.ts:3:9"; V8, "at fn (user/x.ts:3:9)". */
       const m = /user\/([^:)\s]+)\.ts:(\d+):(\d+)/.exec(line);
       if (m) {
         const fn = /^\s*(?:at\s+)?([\w$.<>]+)(?:@|\s+\()/.exec(line);
@@ -682,12 +684,12 @@ var __net = (() => {
 
   class Link {
     ends: LinkEnd[] = [];
-    /* Quando sai cada quadro que ainda está na fila, por ponta. */
+    /* When each frame still in the queue leaves, per end. */
     private leaving: Record<string, number[]> = {};
 
     constructor(readonly name: string, readonly latency: number, readonly bottleneck?: Scenario['bottleneck']) {}
 
-    /* Quando o quadro sai, ou null se a fila está cheia. */
+    /* When the frame leaves, or null if the queue is full. */
     enqueue(node: string, now: number): number | null {
       if (!this.bottleneck) return now;
       const line = this.leaving[node] ??= [];
@@ -703,7 +705,7 @@ var __net = (() => {
   class Host {
     readonly nic: NetworkInterface;
     conns = new Map<string, Conn>();
-    /* Vários fluxos podem esperar na mesma porta, cada um pelo seu cliente. */
+    /* Several flows can wait on the same port, each one for its client. */
     listeners = new Map<number, FlowRun[]>();
 
     constructor(
@@ -782,7 +784,7 @@ var __net = (() => {
       this.router.route();
     }
 
-    /* A rota certa pela tabela, para a tela comparar com o que o roteador do aluno fez. */
+    /* The right route by the table, for the screen to compare with what the learner's router did. */
     private expected(dgram: IPv4Datagram) {
       let best = null;
       for (const r of this.routes) {
@@ -799,7 +801,7 @@ var __net = (() => {
     }
   }
 
-  /* A cola entre emissor e receptor, como o TCPPeer do CS 144. Não é peça do aluno. */
+  /* The glue between sender and receiver, like CS 144's TCPPeer. Not a learner piece. */
   class Conn {
     readonly outbound: ByteStream;
     readonly inbound: ByteStream;
@@ -859,7 +861,8 @@ var __net = (() => {
       if (needsAck && !this.transmitted) this.transmit(this.sender.makeEmptyMessage());
     }
 
-    /* O emissor só conhece uma janela. Com o controle de congestionamento do aluno, ela é a menor das duas. */
+    /* The sender only knows one window. With the learner's congestion control, it is the smaller of
+       the two. */
     private hear(msg: TCPReceiverMessage, hasData: boolean): void {
       const last = this.heard?.ackno ?? null;
       this.heard = msg;
@@ -949,14 +952,14 @@ var __net = (() => {
     }
   }
 
-  /* A primeira linha de uma mensagem HTTP, para o registro: "GET / HTTP/1.1". */
+  /* The first line of an HTTP message, for the record: "GET / HTTP/1.1". */
   function firstLine(message: string): string {
     const end = message.indexOf(CRLF);
     const line = end === -1 ? message : message.slice(0, end);
     return line.length > 60 ? line.slice(0, 60) + '…' : line;
   }
 
-  /* Uma aplicação cliente e a servidora correspondente. */
+  /* A client application and the matching server one. */
   class FlowRun {
     client: Host;
     server: Host | null;
@@ -968,7 +971,7 @@ var __net = (() => {
     private serverClosed = false;
     private lastRead = -Infinity;
     private reported = false;
-    /* Só nos fluxos HTTP: o servidor, o que ele escreveu, e o que voltou para o cliente. */
+    /* Only in HTTP flows: the server, what it wrote, and what came back to the client. */
     private http: HTTPConnection | null = null;
     private httpEnded = false;
     private served = '';
@@ -1047,7 +1050,7 @@ var __net = (() => {
         if (isHTTP) this.response += c.inbound.peek();
         c.inbound.pop(c.inbound.bytesBuffered());
       }
-      /* Com Connection: close, quem marca o fim da resposta é o servidor fechando. */
+      /* With Connection: close, the server closing is what marks the end of the response. */
       if (isHTTP && !this.clientClosed && c.inbound.isFinished()) {
         this.clientClosed = true;
         c.outbound.close();
@@ -1056,7 +1059,7 @@ var __net = (() => {
       }
     }
 
-    /* O servidor HTTP: entrega ao HTTPConnection tudo o que chega e põe no fio o que ele escreve. */
+    /* The HTTP server: hands HTTPConnection everything that arrives and puts what it writes on the wire. */
     private httpServerStep(): void {
       const s = this.serverConn!;
       const http = this.http!;

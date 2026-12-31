@@ -1,5 +1,5 @@
-// Monta a página do Editor de bolso com as peças de referência, como o app monta, e grava num
-// arquivo para abrir num navegador: node tools/editor/page.mjs [saida.html] [en|pt]
+// Builds the pocket Editor page with the reference pieces, as the app does, and writes it to a file
+// to open in a browser: node tools/editor/page.mjs [output.html] [en|pt]
 
 import { writeFileSync } from 'node:fs';
 import { read, strip } from './engine.mjs';

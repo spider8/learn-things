@@ -1,9 +1,9 @@
 import Foundation
 import LearnCore
 
-/// O que a busca global procura no SQL: cada seção do guia, que abre o capítulo rolado até ela;
-/// os exercícios e as perguntas do guia, cada um no seu lugar do capítulo; e os exercícios da
-/// prática. Soluções, dicas, verificações e a explicação das perguntas ficam fora.
+/// What global search looks for in SQL: each guide section, which opens the chapter scrolled to it;
+/// the guide's exercises and questions, each in its place in the chapter; and the practice
+/// exercises. Solutions, hints, checks, and the explanations of the questions are left out.
 public enum SQLSearch {
     public static func documents(_ language: AppLanguage) -> [SearchDocument] {
         let content = ResourceLocator.content(language)
@@ -39,7 +39,7 @@ public enum SQLSearch {
         return documents
     }
 
-    /// O texto de um bloco de uma seção. Os exercícios e as perguntas têm documento próprio.
+    /// The text of a section's block. Exercises and questions have their own document.
     private static func text(_ block: GuideBlock) -> String {
         switch block {
         case .prose(let html), .quote(let html): RichText.plain(html)

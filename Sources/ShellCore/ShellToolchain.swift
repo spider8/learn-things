@@ -2,18 +2,18 @@ import Foundation
 import CodeCore
 import LearnCore
 
-/// O shell que roda tudo no app, e o ShellCheck, se estiver instalado.
+/// The shell that runs everything in the app, and ShellCheck, if installed.
 ///
-/// O curso usa sempre o `/bin/bash` que vem com o macOS (o 3.2, o último sob a GPLv2): existe em
-/// todo Mac, então nada precisa ser instalado, e as saídas dos exercícios são as mesmas em
-/// qualquer máquina. As ferramentas de texto também são as do sistema (`/usr/bin`), as versões
-/// BSD de `grep`, `sed`, `awk` e companhia.
+/// The course always uses the `/bin/bash` that ships with macOS (3.2, the last under GPLv2): it
+/// exists on every Mac, so nothing needs installing, and the exercise outputs are the same on any
+/// machine. The text tools are the system's too (`/usr/bin`), the BSD versions of `grep`, `sed`,
+/// `awk` and friends.
 public struct ShellToolchain: CodeToolchain, Equatable {
     public static let bash = "/bin/bash"
 
     /// "3.2.57(1)-release"
     public let bashVersion: String
-    /// O `shellcheck` encontrado, que o Rascunho usa para apontar defeitos prováveis.
+    /// The `shellcheck` found, which the Playground uses to point out likely defects.
     public let shellcheck: URL?
     /// "0.12.0"
     public let shellcheckVersion: String?
@@ -31,8 +31,8 @@ public struct ShellToolchain: CodeToolchain, Equatable {
 
     public static let shellcheckInstallCommand = "brew install shellcheck"
 
-    /// Um app aberto pelo Finder não herda o PATH do terminal: o ShellCheck é procurado onde o
-    /// Homebrew e o MacPorts o põem.
+    /// An app opened from Finder doesn't inherit the terminal's PATH: ShellCheck is looked for
+    /// where Homebrew and MacPorts put it.
     public static let shellcheckCandidates = ["/opt/homebrew/bin/shellcheck", "/usr/local/bin/shellcheck", "/opt/local/bin/shellcheck"]
 
     public static func detect() async -> ShellToolchain {
@@ -52,11 +52,11 @@ public struct ShellToolchain: CodeToolchain, Equatable {
         return ShellToolchain(bashVersion: version.isEmpty ? "3.2" : version, shellcheck: checker, shellcheckVersion: checkerVersion)
     }
 
-    /// O ambiente de todo script do app, montado do zero e não herdado: o PATH do sistema (as
-    /// ferramentas BSD de `/usr/bin`), a pasta da rodada como `HOME` e `TMPDIR` (um `rm -rf ~/x`
-    /// fica lá dentro), e UTF-8 em inglês, para as mensagens baterem com as do glossário e a
-    /// ordem do `sort` ser a mesma em toda máquina. Com `builtinsOnly`, o PATH não tem programa
-    /// nenhum, e só o que é do próprio bash funciona.
+    /// The environment of every script in the app, built from scratch and not inherited: the system
+    /// PATH (the BSD tools in `/usr/bin`), the run folder as `HOME` and `TMPDIR` (an `rm -rf ~/x`
+    /// stays inside it), and UTF-8 in English, so messages match the glossary's and `sort` order is
+    /// the same on every machine. With `builtinsOnly`, the PATH has no programs at all, and only
+    /// what is part of bash itself works.
     public static func environment(home: URL, builtinsOnly: Bool = false) -> [String: String] {
         let user = NSUserName()
         return [
@@ -85,7 +85,7 @@ public struct ShellToolchain: CodeToolchain, Equatable {
 
     public func runner(language: AppLanguage) -> any CodeRunner { ShellRunner(language: language, shellcheck: shellcheck) }
 
-    /// O mesmo bash, sem o ShellCheck: `-shellcheck missing` mostra o Rascunho como fica sem ele.
+    /// The same bash, without ShellCheck: `-shellcheck missing` shows the Playground as it looks without it.
     public var withoutShellCheck: ShellToolchain {
         ShellToolchain(bashVersion: bashVersion, shellcheck: nil, shellcheckVersion: nil)
     }

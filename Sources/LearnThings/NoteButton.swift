@@ -2,8 +2,8 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// O marcador e a anotação da tela aberta, na barra de ferramentas do curso. Clicar abre o
-/// popover; o símbolo cheio diz que a tela tem marcador, o ponto, que tem anotação.
+/// The open screen's bookmark and note, in the course toolbar. Clicking opens the popover; the
+/// filled symbol says the screen has a bookmark, the dot, that it has a note.
 struct NoteButton: View {
     @Environment(Library.self) private var library
     let course: CourseID
@@ -38,8 +38,8 @@ struct NoteButton: View {
     }
 }
 
-/// O popover: o título da tela, o marcador, as seções marcadas nela e o texto, gravado enquanto
-/// se digita.
+/// The popover: the screen title, the bookmark, the sections bookmarked on it and the text, saved
+/// as you type.
 private struct NoteEditor: View {
     @Environment(Library.self) private var library
     @State private var text = ""
@@ -93,7 +93,8 @@ private struct NoteEditor: View {
                     }
                 }
             }
-            // A caixa cresce com o texto: quem mede é a cópia invisível, com a mesma margem do editor.
+            // The box grows with the text: the invisible copy is what measures, with the same
+            // margin as the editor.
             Text(text + "\n")
                 .font(.body)
                 .fixedSize(horizontal: false, vertical: true)
@@ -145,7 +146,7 @@ private struct NoteEditor: View {
     }
 }
 
-/// O que o diálogo de apagar a anotação diz, no popover e em Marcadores e notas.
+/// What the note deletion dialog says, in the popover and in Bookmarks and notes.
 func noteDeletionWarning(keepsBookmark: Bool, _ lang: AppLanguage) -> String {
     let lost = lang.t("The text can't be recovered.", "O texto não volta.")
     return keepsBookmark ? lost + " " + lang.t("The bookmark stays.", "O marcador fica.") : lost

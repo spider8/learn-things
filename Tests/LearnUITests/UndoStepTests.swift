@@ -4,8 +4,9 @@ import LearnCore
 import SwiftUI
 import Testing
 
-/// O ⌘Z desfaz por passos, como num editor de código. O AppKit junta toda digitação contígua: sem os cortes do
-/// `EditorTextView`, um ⌘Z só levava tudo o que o aluno escreveu desde que abriu o arquivo.
+/// ⌘Z undoes in steps, as in a code editor. AppKit merges all contiguous typing: without
+/// `EditorTextView`'s breaks, a single ⌘Z removed everything the learner had written since opening
+/// the file.
 @MainActor @Suite(.serialized) struct UndoStepTests {
     private struct Card: View {
         @State var text: String
@@ -36,7 +37,7 @@ import Testing
             }
         }
 
-        /// Uma tecla por volta do laço de eventos: é nela que o desfazer fecha o grupo.
+        /// One key per turn of the event loop: that's where undo closes the group.
         func type(_ keys: String) throws {
             for c in keys {
                 let (text, code): (String, UInt16) = switch c {
@@ -61,7 +62,7 @@ import Testing
 
         func settle() { RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.002)) }
 
-        /// O texto depois de cada ⌘Z, até não haver o que desfazer.
+        /// The text after each ⌘Z, until there is nothing left to undo.
         func undone() -> [String] {
             var states: [String] = []
             while let undo = editor.undoManager, undo.canUndo, states.count < 20 {
@@ -105,7 +106,7 @@ import Testing
         #expect(b.undone() == ["a", "abc", ""])
     }
 
-    /// Executar com o mouse não tira o foco do editor, e ⌘↩ não passa pelo `insertText`.
+    /// Running with the mouse doesn't take focus from the editor, and ⌘↩ doesn't go through `insertText`.
     @Test func aClickOrACommandEndsTheStep() throws {
         let b = try Bench()
         try b.type("um")
@@ -115,7 +116,7 @@ import Testing
         #expect(b.undone() == ["um", ""])
     }
 
-    /// Num teclado brasileiro, o ~ espera a letra: a palavra continua um passo só.
+    /// On a Brazilian keyboard, ~ waits for the letter: the word is still a single step.
     @Test func anAccentIsNotAMove() throws {
         let b = try Bench()
         try b.type("// n")
@@ -128,7 +129,8 @@ import Testing
         #expect(b.undone() == [""])
     }
 
-    /// No modo vim, um `u` leva a inserção inteira, com linhas novas e pausas no meio, e o ponto a repete.
+    /// In vim mode, one `u` takes the whole insertion, with new lines and pauses in the middle, and
+    /// the dot repeats it.
     @Test func oneUForOneVimCommand() async throws {
         let b = try Bench("x", vim: true)
         try b.type("A one⏎two")

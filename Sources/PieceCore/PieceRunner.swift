@@ -3,7 +3,7 @@ import JavaScriptCore
 import LearnCore
 import os
 
-/// Um arquivo do aluno. `name` vira `user/<name>.ts` nas mensagens de erro.
+/// A learner's file. `name` becomes `user/<name>.ts` in error messages.
 public struct SourceFile: Hashable, Sendable {
     public let name: String
     public let code: String
@@ -14,12 +14,12 @@ public struct SourceFile: Hashable, Sendable {
     }
 }
 
-/// O arquivo de um aluno que entra no lugar da referência num laboratório: o código de um
-/// checkpoint que passou em tudo, e os nomes que ele troca.
+/// A learner's file that takes the reference's place in a lab: the code of a checkpoint that passed
+/// everything, and the names it replaces.
 public struct MinePiece: Sendable, Hashable {
     public let file: SourceFile
     public let names: [String]
-    /// O nome da peça na tela, para um aviso dizer qual parou.
+    /// The piece's name on screen, so a warning can say which one stopped.
     public let title: String?
 
     public init(file: SourceFile, names: [String], title: String? = nil) {
@@ -29,11 +29,11 @@ public struct MinePiece: Sendable, Hashable {
     }
 }
 
-/// Erro que impede o código de rodar: sintaxe, ou exceção no topo do arquivo.
+/// An error that keeps the code from running: syntax, or an exception at the top of the file.
 public struct CompileError: Error, Hashable, Sendable {
     public let file: String
     public let message: String
-    /// Linha no código do aluno, contando de 1.
+    /// Line in the learner's code, counting from 1.
     public let line: Int?
 
     public init(file: String, message: String, line: Int?) {
@@ -43,13 +43,13 @@ public struct CompileError: Error, Hashable, Sendable {
     }
 }
 
-/// O JavaScript do próprio app que não carregou: defeito do app, e não do aluno.
+/// The app's own JavaScript that didn't load: a defect in the app, not the learner's.
 public enum EngineFailure: Error, CustomStringConvertible {
-    /// O JavaScriptCore não criou um contexto, o que só acontece sem memória.
+    /// JavaScriptCore didn't create a context, which only happens when out of memory.
     case noContext
     case message(String)
 
-    /// As telas põem o erro no meio de uma frase, sem ter como dizer em que idioma ela está.
+    /// The screens put the error in the middle of a sentence, with no way to say what language it's in.
     public var description: String {
         switch self {
         case .noContext: AppLanguage.current.t("JavaScriptCore could not create a context", "o JavaScriptCore não criou um contexto")
@@ -58,7 +58,7 @@ public enum EngineFailure: Error, CustomStringConvertible {
     }
 }
 
-/// Um script do próprio app, em TypeScript. `name` aparece nas pilhas de exceção como `<name>.ts`.
+/// One of the app's own scripts, in TypeScript. `name` appears in exception stacks as `<name>.ts`.
 public struct PieceScript: Sendable {
     public let name: String
     public let source: String
@@ -69,29 +69,29 @@ public struct PieceScript: Sendable {
     }
 }
 
-/// Roda as peças em TypeScript no JavaScriptCore: tira os tipos com o sucrase, embrulha o arquivo
-/// do aluno e roda os testes de um checkpoint com a peça dele e, à sombra, com a de referência.
+/// Runs the TypeScript pieces on JavaScriptCore: strips the types with sucrase, wraps the learner's
+/// file and runs a checkpoint's tests with their piece and, in the shadow, with the reference one.
 ///
-/// Tudo passa por uma fila só, que também guarda o contexto do sucrase. Quem roda outra coisa com
-/// as mesmas peças (a rede de bolso do TCP) usa `perform`, e lá dentro `strip`, `compiled`,
-/// `exportedNames`, `wrap` e `compileError`.
+/// Everything goes through a single queue, which also holds the sucrase context. Whoever runs
+/// something else with the same pieces (TCP's pocket network) uses `perform`, and inside it
+/// `strip`, `compiled`, `exportedNames`, `wrap` and `compileError`.
 public final class PieceRunner: @unchecked Sendable {
-    /// Prazo de CPU de cada teste, só para a peça do aluno. O JavaScriptCore roda aqui sem JIT: com a
-    /// referência, o teste mais pesado (a árvore de três níveis do Banco de dados) leva uns 250 ms, e
-    /// mais que o dobro disso com a máquina cheia.
+    /// CPU time limit for each test, only for the learner's piece. JavaScriptCore runs here without
+    /// a JIT: with the reference, the heaviest test (the three-level tree in the database course)
+    /// takes about 250 ms, and more than twice that with a loaded machine.
     public static let testTimeLimit: TimeInterval = 1
 
     private let sucrase: String
-    /// As peças de referência, na ordem em que entram no contexto dos testes. O último script
-    /// declara `var __reference`, com cada peça que o aluno pode trocar pelo nome.
+    /// The reference pieces, in the order they enter the test context. The last script declares
+    /// `var __reference`, with each piece the learner can replace by name.
     let references: [PieceScript]
-    /// O harness dos testes, comum a todos os cursos de peças.
+    /// The test harness, shared by all piece courses.
     let harness: PieceScript
     private let queue = DispatchQueue(label: "piece.runner", qos: .userInitiated)
     private var compiler: JSContext?
     private var cache: [String: String] = [:]
     private var names: [String]?
-    /// Um por idioma: as telas dos checkpoints dividem as declarações já lidas.
+    /// One per language: the checkpoint screens share the declarations already read.
     let completers = OSAllocatedUnfairLock<[AppLanguage: TypeScriptCompleter]>(initialState: [:])
 
     public init(sucrase: String, references: [PieceScript], harness: String) {
@@ -100,14 +100,14 @@ public final class PieceRunner: @unchecked Sendable {
         self.harness = PieceScript(name: "harness", source: harness)
     }
 
-    /// Roda `work` na fila do rodador, onde as funções de compilação podem ser chamadas.
+    /// Runs `work` on the runner's queue, where the compile functions can be called.
     public func perform<T: Sendable>(_ work: @escaping @Sendable () -> T) async -> T {
         await withCheckedContinuation { continuation in
             queue.async { continuation.resume(returning: work()) }
         }
     }
 
-    // MARK: Compilação
+    // MARK: Compilation
 
     private func compilerContext() -> JSContext? {
         if let compiler { return compiler }
@@ -119,7 +119,7 @@ public final class PieceRunner: @unchecked Sendable {
         return ctx
     }
 
-    /// Tira os tipos. Só na fila do rodador.
+    /// Strips the types. Only on the runner's queue.
     public func strip(_ file: SourceFile, language: AppLanguage) -> Result<String, CompileError> {
         guard let ctx = compilerContext() else {
             return .failure(CompileError(file: file.name, message: EngineFailure.noContext.description, line: nil))
@@ -140,7 +140,8 @@ public final class PieceRunner: @unchecked Sendable {
         return .failure(CompileError(file: file.name, message: "SyntaxError: " + error.message, line: error.line))
     }
 
-    /// O arquivo já sem tipos com um prazo em cada laço, para uma página do WebKit. Só na fila do rodador.
+    /// The file, already stripped of types, with a time limit on each loop, for a WebKit page. Only
+    /// on the runner's queue.
     func guardingLoops(_ js: String, piece: Int) -> String {
         guard let ctx = compilerContext() else { return js }
         ctx.exception = nil
@@ -150,9 +151,9 @@ public final class PieceRunner: @unchecked Sendable {
         return guarded.toString()
     }
 
-    /// Um script do próprio app sem os tipos. Ele só muda com o app: tira os tipos uma vez. Se não
-    /// compila, é defeito de quem o escreveu, e a rodada falha com o erro em vez de derrubar o app.
-    /// Só na fila do rodador.
+    /// One of the app's own scripts without types. It only changes with the app: types are stripped
+    /// once. If it doesn't compile, it's the author's bug, and the run fails with the error instead
+    /// of crashing the app. Only on the runner's queue.
     public func compiled(_ script: PieceScript) throws -> String {
         if let js = cache[script.name] { return js }
         switch strip(SourceFile(name: script.name, code: script.source), language: .en) {
@@ -166,12 +167,12 @@ public final class PieceRunner: @unchecked Sendable {
         }
     }
 
-    /// Avalia um script do app no contexto, com o nome dele nas pilhas de exceção.
+    /// Evaluates an app script in the context, with its name in exception stacks.
     public func load(_ script: PieceScript, into context: JSContext) throws {
         context.evaluateScript(try compiled(script), withSourceURL: URL(string: script.name + ".ts"))
     }
 
-    /// Os nomes que o arquivo do aluno devolve: as chaves de `__reference`. Só na fila do rodador.
+    /// The names the learner's file returns: the keys of `__reference`. Only on the runner's queue.
     public func exportedNames() throws -> [String] {
         if let names { return names }
         guard let context = JSContext() else { throw EngineFailure.noContext }
@@ -185,15 +186,15 @@ public final class PieceRunner: @unchecked Sendable {
         return list
     }
 
-    /// O arquivo do aluno numa função que devolve tudo o que está no escopo dele com os nomes das
-    /// peças; quem roda descarta o que for a própria referência. O cabeçalho fica na mesma linha
-    /// que a linha 1 do aluno, para os números de linha baterem.
+    /// The learner's file in a function that returns everything in its scope under the piece names;
+    /// the caller discards whatever is the reference itself. The header sits on the same line as
+    /// the learner's line 1, so line numbers match.
     public static func wrap(_ js: String, names: [String], console: String) -> String {
         let exports = names.map { "\($0):typeof \($0)===\"undefined\"?undefined:\($0)" }.joined(separator: ",")
         return "__user.push((function(){\"use strict\";const console=\(console);" + js + "\n;return{" + exports + "};})());"
     }
 
-    /// Uma exceção no topo do arquivo do aluno, como erro de compilação.
+    /// An exception at the top of the learner's file, as a compile error.
     public static func compileError(_ e: JSValue, file: String, language: AppLanguage) -> CompileError {
         let line = e.objectForKeyedSubscript("line").flatMap { $0.isNumber ? Int($0.toInt32()) : nil }
         let name = e.objectForKeyedSubscript("name")?.toString() ?? "Error"
@@ -203,7 +204,7 @@ public final class PieceRunner: @unchecked Sendable {
 }
 
 public extension LearnResources {
-    /// O harness dos testes das peças, o mesmo para todo curso de peças.
+    /// The piece test harness, the same for every piece course.
     static var pieceHarness: URL {
         root.appendingPathComponent("shared/js/harness.ts")
     }

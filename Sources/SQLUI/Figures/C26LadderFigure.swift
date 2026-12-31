@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Duas views empilhadas como duas peneiras, e a linha que um `UPDATE` quer deixar na tabela.
+/// Two views stacked like two sieves, and the row an `UPDATE` wants to leave in the table.
 struct CheckLadderFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale

@@ -4,7 +4,7 @@ import LearnUI
 import Observation
 import SQLCore
 
-/// Os parâmetros do planner que a tela de plano deixa mexer. Valem só para a execução (SET LOCAL).
+/// The planner settings the plan screen lets you change. They apply only to the run (SET LOCAL).
 struct PlannerSettings: Hashable, Sendable {
     var workMemKB = 4096
     var randomPageCost = 4.0
@@ -26,8 +26,8 @@ struct PlannerSettings: Hashable, Sendable {
     }
 }
 
-/// Um índice de uma tabela lida pelo plano. Os que sustentam PRIMARY KEY ou UNIQUE só saem
-/// junto com a constraint.
+/// An index on a table the plan reads. Those backing a PRIMARY KEY or UNIQUE only go away with the
+/// constraint.
 struct PlanIndex: Identifiable, Hashable, Sendable {
     let name: String
     let table: String
@@ -50,8 +50,8 @@ struct PlanIndex: Identifiable, Hashable, Sendable {
     }
 }
 
-/// Estado da tela "Plano de execução": a última medição, os índices das tabelas do plano e os
-/// controles do planner. A consulta em si fica salva no progresso (`planQuery`).
+/// State of the "Execution plan" screen: the last measurement, the indexes of the plan's tables and
+/// the planner controls. The query itself is saved in progress (`planQuery`).
 @MainActor
 @Observable
 final class PlanLab {
@@ -67,7 +67,7 @@ final class PlanLab {
         """
 
     private(set) var run: ScriptRun?
-    /// O texto que gerou `run`, para marcar a linha do erro só enquanto ele não mudou.
+    /// The text that produced `run`, to mark the error line only while it hasn't changed.
     private(set) var source: String?
     private(set) var running = false
     private(set) var ticket: QueryTicket?
@@ -76,7 +76,7 @@ final class PlanLab {
     var settings = PlannerSettings()
     private(set) var defaults = PlannerSettings()
 
-    /// Índices já vistos, para o DROP de um desligado continuar valendo quando a consulta muda.
+    /// Indexes already seen, so the DROP of a disabled one still applies when the query changes.
     private var known: [String: PlanIndex] = [:]
     private var applied: Controls?
     private var appliedGeneration = -1
@@ -92,12 +92,12 @@ final class PlanLab {
 
     var isDefault: Bool { settings == defaults && disabledIndexes.isEmpty }
 
-    /// Precisa medir de novo: nunca mediu, um controle mudou ou o banco foi restaurado.
+    /// Needs measuring again: never measured, a control changed or the database was restored.
     func needsRun(generation: Int) -> Bool {
         run == nil || applied != controls || appliedGeneration != generation
     }
 
-    /// O que roda antes da consulta, dentro da mesma transação desfeita ao final.
+    /// What runs before the query, inside the same transaction that is rolled back at the end.
     var prep: String {
         var lines: [String] = []
         let drops = disabledIndexes.sorted().compactMap { known[$0]?.dropSQL }
@@ -126,7 +126,7 @@ final class PlanLab {
         if enabled { disabledIndexes.remove(index.name) } else { disabledIndexes.insert(index.name) }
     }
 
-    /// Lê os valores do servidor uma vez por geração do banco; são eles que "Restaurar padrões" usa.
+    /// Reads the server values once per database generation; "Restore defaults" uses them.
     func loadDefaults(db: DatabaseService) async {
         guard db.isReady, defaultsGeneration != db.generation else { return }
         defaultsGeneration = db.generation
@@ -151,8 +151,8 @@ final class PlanLab {
         defaults = loaded
     }
 
-    /// Mede a consulta com EXPLAIN (ANALYZE, BUFFERS) e, na mesma ida ao banco, lê os índices
-    /// das tabelas que o plano tocou.
+    /// Measures the query with EXPLAIN (ANALYZE, BUFFERS) and, in the same database round trip,
+    /// reads the indexes of the tables the plan touched.
     func execute(_ sql: String, db: DatabaseService, language: AppLanguage = .en) async {
         guard db.isReady else { return }
         runID += 1

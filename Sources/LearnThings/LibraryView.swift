@@ -2,7 +2,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// As Boas-vindas do app: todos os cursos, com o progresso de cada um e por onde continuar.
+/// The app's Welcome screen: all the courses, with each one's progress and where to continue.
 struct LibraryView: View {
     @Environment(Library.self) private var library
     let part: CoursePart
@@ -42,7 +42,7 @@ extension Library.Page {
     }
 }
 
-/// Todos os cursos: a abertura, o que há para hoje e um cartão por curso.
+/// All courses: the header, what there is for today and one card per course.
 private struct CoursesPage: View {
     @Environment(Library.self) private var library
     @Environment(\.textScale) private var scale
@@ -80,15 +80,15 @@ private struct CoursesPage: View {
         .heroUnderToolbar()
     }
 
-    /// Até quatro por linha, e nunca uma linha com um cartão sozinho.
+    /// Up to four per row, and never a row with a lone card.
     private var cardColumns: Int {
         var columns = min(max(Int((pane.pageWidth + 16) / (270 * min(scale, 1.3) + 16)), 1), 4)
         while columns > 2 && Courses.ids.count % columns == 1 { columns -= 1 }
         return columns
     }
 
-    /// Faixa de abertura com degradê sutil das cores dos cursos e `backgroundExtensionEffect()`,
-    /// dando profundidade sob o Liquid Glass da barra lateral tanto no claro quanto no escuro.
+    /// Header band with a subtle gradient of the course colors and `backgroundExtensionEffect()`,
+    /// giving depth under the sidebar's Liquid Glass in both light and dark.
     private var heroHeader: some View {
         let washOpacity = scheme == .dark ? 0.16 : 0.11
         return ZStack(alignment: .bottomLeading) {
@@ -240,8 +240,8 @@ private struct LibrarySidebar: View {
     }
 }
 
-/// Uma página do app na barra lateral, com quantos itens ela tem. Onde o número não conta itens,
-/// `unit` diz o que ele é, com um símbolo e por extenso.
+/// An app page in the sidebar, with how many items it has. Where the number doesn't count items,
+/// `unit` says what it is, with a symbol and spelled out.
 private struct PageRow: View {
     struct Unit {
         let symbol: String
@@ -277,7 +277,7 @@ private struct PageRow: View {
     }
 }
 
-/// Um curso nas Boas-vindas: o que ele ensina, quanto já foi feito e o próximo passo.
+/// A course on the Welcome screen: what it teaches, how much has been done and the next step.
 private struct CourseCard: View {
     @Environment(Library.self) private var library
     @Environment(\.textScale) private var scale
@@ -358,7 +358,7 @@ private struct CourseCard: View {
         return summary.started ? lang.t("Continue", "Continuar") : lang.t("Start", "Começar")
     }
 
-    /// Abrir um curso volta à última tela aberta nele, que pode não ser o próximo a resolver.
+    /// Opening a course goes back to the last screen open in it, which may not be the next one to solve.
     private var hint: String {
         summary?.started == true
             ? library.t("Reopens the last screen you had open in this course", "Reabre a última tela que você abriu neste curso")

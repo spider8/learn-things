@@ -1,20 +1,20 @@
-// Extrai das duas fontes o conteúdo que o app desenha de forma nativa.
+// Extracts from the two sources the content the app draws natively.
 //   node tools/sql/extract.mjs
-// Lê tools/sql/sources/guide.html (o guia) e tools/sql/sources/exercises.mjs (os exercícios).
-// O conteúdo em português vai para Resources/sql/pt/; o banco, que é o mesmo nos dois idiomas,
-// para Resources/sql/:
-//   pt/guide.json      partes, capítulos, seções e blocos do guia
-//   pt/labs.json       as gravações dos laboratórios de concorrência
-//   pt/exercises.json  os exercícios do playground, com módulos e trechos do manual
-//   database.json      bootstrap, seed, setups dos capítulos, e o esquema da loja
+// Reads tools/sql/sources/guide.html (the guide) and tools/sql/sources/exercises.mjs (the
+// exercises). The Portuguese content goes to Resources/sql/pt/; the database, which is the same in
+// both languages, to Resources/sql/:
+//   pt/guide.json      parts, chapters, sections and blocks of the guide
+//   pt/labs.json       the recordings of the concurrency labs
+//   pt/exercises.json  the playground exercises, with modules and manual passages
+//   database.json      bootstrap, seed, chapter setups, and the store schema
 //
-// No fim monta Resources/sql/en/ com tools/sql/i18n.mjs, a partir das traduções guardadas em
-// tools/sql/translations/en/. Se um trecho em português mudou, a tradução dele fica velha: o build
-// do inglês para, lista o que mudou e deixa Resources/sql/en como estava.
+// At the end it builds Resources/sql/en/ with tools/sql/i18n.mjs, from the translations stored in
+// tools/sql/translations/en/. If a Portuguese passage changed, its translation is stale: the
+// English build stops, lists what changed and leaves Resources/sql/en as it was.
 //
-// Texto corrido continua como HTML simples (o app lê esse subconjunto com RichText). As figuras
-// em SVG saem prontas para o NSImage: classes viram atributos com as cores do tema escuro e as
-// setas (marker-end, que o CoreSVG não desenha) viram triângulos.
+// Running text stays as simple HTML (the app reads that subset with RichText). The SVG figures come
+// out ready for NSImage: classes become attributes with the dark theme colors and the arrows
+// (marker-end, which CoreSVG doesn't draw) become triangles.
 import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -25,7 +25,7 @@ import { EXERCISES, MODULES, SCHEMA } from './sources/exercises.mjs';
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const guideHTML = readFileSync(join(root, 'tools/sql/sources/guide.html'), 'utf8');
 
-// ---------- árvore HTML mínima ----------
+// ---------- minimal HTML tree ----------
 
 const VOID = new Set(['br', 'img', 'hr', 'input', 'meta', 'link', 'source', 'wbr']);
 
@@ -106,7 +106,7 @@ function serialize(n) {
 }
 
 const inner = (n) => (n ? n.children.map(serialize).join('') : '');
-// O app só entende as tags de texto: o resto sai sem atributos, para não pesar.
+// The app only understands the text tags: the rest goes out without attributes, to keep it light.
 const prose = (html) => html.replace(/<(\/?)([a-z0-9]+)(\s[^>]*)?>/gi, (all, slash, tag, attrs) => {
   tag = tag.toLowerCase();
   if (tag === 'a') return slash ? '</a>' : `<a href="${/href="([^"]*)"/.exec(attrs || '')?.[1] ?? ''}">`;
@@ -115,7 +115,7 @@ const prose = (html) => html.replace(/<(\/?)([a-z0-9]+)(\s[^>]*)?>/gi, (all, sla
 
 const slug = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-// ---------- blocos do guia ----------
+// ---------- guide blocks ----------
 
 function codeText(pre) {
   const code = find(pre, (n) => n.tag === 'code') ?? pre;
@@ -143,7 +143,8 @@ function example(el) {
   };
 }
 
-// O número sai da ordem no capítulo, não do HTML: um exercício novo no meio renumera os de baixo.
+// The number comes from the order in the chapter, not from the HTML: a new exercise in the middle
+// renumbers the ones below.
 const exerciseCount = new Map();
 
 function exercise(el, chapter) {
@@ -181,11 +182,11 @@ function exercise(el, chapter) {
   };
 }
 
-// No original a certa é a B em 81 das 142 perguntas e a C em 59. A posição da certa sai do id
-// (capítulo + número da pergunta, módulo 4), estável por pergunta e quase uniforme no total; as
-// outras alternativas mantêm a ordem entre si. A `key` continua a letra do original: é ela que o
-// progresso guarda, e a letra na tela sai da posição.
-// Perguntas cujas alternativas seguem uma escala (50, 100, 150, 5.000) ficam como estão.
+// In the original the right answer is B in 81 of the 142 questions and C in 59. The position of the
+// right one comes from the id (chapter + question number, modulo 4), stable per question and nearly
+// uniform overall; the other options keep their order among themselves. The `key` is still the
+// original's letter: it is what progress stores, and the letter on screen comes from the position.
+// Questions whose options follow a scale (50, 100, 150, 5,000) stay as they are.
 const KEEP_OPTION_ORDER = new Set(['c05-q1']);
 
 function placeCorrectOption(id, options) {
@@ -285,7 +286,7 @@ function blocks(container, chapter) {
   return out;
 }
 
-// ---------- SVG estático ----------
+// ---------- static SVG ----------
 
 const C = {
   surface: '#1B1E22', ink: '#E2E8EE', ink2: '#C3CCD5', muted: '#8E9AA7', lineStrong: '#3A4652',
@@ -353,8 +354,8 @@ function staticSVG(svg) {
   return serialize(out).replace(/>\s+</g, '><');
 }
 
-// O fim de uma linha ou caminho e a direção da última perna: onde o marker-end poria a ponta.
-// Curvas (C, Q) contam pelo último ponto de controle.
+// The end of a line or path and the direction of the last leg: where marker-end would put the head.
+// Curves (C, Q) count by their last control point.
 function ending(n) {
   if (n.tag === 'line') {
     const [x1, y1, x2, y2] = ['x1', 'y1', 'x2', 'y2'].map((k) => +n.attrs[k]);
@@ -387,7 +388,7 @@ function ending(n) {
 
 function arrowhead(n, style) {
   const { x, y, angle } = ending(n);
-  // markerWidth 7 num viewBox de 10, em unidades de stroke-width; a ponta em (9, 5).
+  // markerWidth 7 in a viewBox of 10, in stroke-width units; the head at (9, 5).
   const s = 0.7 * Number(style['stroke-width'] ?? 1);
   const cos = Math.cos(angle), sin = Math.sin(angle);
   const pt = ([px, py]) => {
@@ -397,7 +398,7 @@ function arrowhead(n, style) {
   return { tag: 'path', attrs: { d: `M${pt([0, 0])}L${pt([10, 5])}L${pt([0, 10])}Z`, fill: style.stroke ?? C.ink2 }, children: [] };
 }
 
-// ---------- guia ----------
+// ---------- guide ----------
 
 const dataJSON = (html, id) => {
   const m = new RegExp(`<script type="application/json" id="${id}">([\\s\\S]*?)</script>`).exec(html);
@@ -431,8 +432,8 @@ if (strayChecks.length) throw new Error(`tools/sql/checks cita exercícios que n
 
 const parts = GUIDE.parts.map((p) => ({ roman: p.roman, title: p.title, chapters: p.chapters }));
 writeFileSync(join(root, 'Resources/sql/pt/guide.json'), JSON.stringify({ parts, chapters }));
-// Os laboratórios foram gravados com o node-postgres, que guarda só a primeira palavra da resposta do servidor. Nestes
-// comandos ela tem mais: o que o PostgreSQL devolve é `ALTER TABLE`, não `ALTER`.
+// The labs were recorded with node-postgres, which keeps only the first word of the server's
+// response. In these commands it has more: what PostgreSQL returns is `ALTER TABLE`, not `ALTER`.
 const wholeTag = (command, sql) => {
   if (!/^(ALTER|CREATE|DROP|REFRESH|LOCK)$/.test(command ?? '')) return command;
   const tag = /^\s*((?:ALTER|DROP|LOCK) (?:TABLE|INDEX)|CREATE (?:TABLE|INDEX)|REFRESH MATERIALIZED VIEW)\b/i.exec(sql);
@@ -483,7 +484,7 @@ const exercises = EXERCISES.map((e) => ({
 
 writeFileSync(join(root, 'Resources/sql/pt/exercises.json'), JSON.stringify({ modules: MODULES, exercises }));
 
-// ---------- banco ----------
+// ---------- database ----------
 
 const setups = Object.fromEntries(GUIDE.chapters.filter((c) => c.setup).map((c) => [c.id, c.setup]));
 const schema = Object.entries(SCHEMA).map(([key, t]) => ({
@@ -507,6 +508,6 @@ for (const ch of chapters) for (const s of ch.sections) count(s.blocks);
 console.log(`${chapters.length} capítulos, ${chapters.reduce((n, c) => n + c.sections.length, 0)} seções:`, Object.entries(kinds).map(([k, v]) => `${k} ${v}`).join(', '));
 console.log(`${exercises.length} exercícios em ${MODULES.length} módulos; ${Object.keys(GUIDE.labs).length} labs; ${Object.keys(setups).length} setups de capítulo`);
 
-// O inglês sai das traduções guardadas, por cima da estrutura que acabou de ser gravada.
+// The English comes from the stored translations, on top of the structure that was just written.
 const english = spawnSync(process.execPath, [join(root, 'tools/sql/i18n.mjs'), 'build'], { stdio: 'inherit' });
 if (english.status !== 0) process.exit(english.status ?? 1);

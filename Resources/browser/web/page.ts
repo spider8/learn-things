@@ -1,14 +1,14 @@
-/* O Navegador de bolso: a página que o laboratório abre. À esquerda, o motor do curso (as peças de
-   referência, ou as do aluno no lugar delas) desenha a página num canvas; à direita, o mesmo HTML
-   num iframe, desenhado pelo WebKit na mesma largura. O site vem do app, num mapa de nome para
-   HTML; a navegação, o histórico e os cliques usam as peças. O estado vai para o painel do app por
+/* The pocket Browser: the page the lab opens. On the left, the course's engine (the reference
+   pieces, or the learner's in their place) draws the page on a canvas; on the right, the same HTML
+   in an iframe, drawn by WebKit at the same width. The site comes from the app, as a map from name
+   to HTML; navigation, history and clicks use the pieces. The state goes to the app panel through
    webkit.messageHandlers.browser. */
 
 type Pages = Record<string, string>;
 
-/* Um nó da árvore ou uma caixa, em profundidade: o painel desenha as hastes a partir de `depth`. Tudo
-   sai em texto, porque as peças são do aluno: um NaN ou um campo que falta viraria null no JSON, e o
-   painel recusaria o estado inteiro. */
+/* A tree node or a box, depth first: the panel draws the stems from `depth`. Everything goes out as
+   text, because the pieces are the learner's: a NaN or a missing field would become null in the
+   JSON, and the panel would reject the whole state. */
 type DOMRow = { depth: number; kind: string; text: string; attrs: { name: string; value: string }[]; path: string | null };
 type BoxRow = { depth: number; kind: string; label: string; frame: { x: string; y: string; width: string; height: string } | null; path: string | null };
 
@@ -21,8 +21,8 @@ type SelectedState = {
   computed: [string, string][];
 };
 
-/* Uma diferença do WebKit como o painel a mostra: sem os retângulos, que só a página desenha, e com
-   o nome do elemento e só as medidas que mudam. */
+/* A WebKit difference as the panel shows it: without the rectangles, which only the page draws, and
+   with the element's name and only the measures that change. */
 type ShownDifference = { text: string; subject: string; mineValue: string; webkitValue: string };
 
 type BrowserState = {
@@ -36,19 +36,20 @@ type BrowserState = {
   boxes: BoxRow[];
   lines: BlockLines[];
   diffs: ShownDifference[] | null;
-  /* A diferença escolhida, pelo índice em diffs. */
+  /* The chosen difference, by its index in diffs. */
   focus: number | null;
   overlay: boolean;
   selected: SelectedState | null;
-  /* A linha do elemento escolhido em dom e em boxes. */
+  /* The row of the chosen element in dom and in boxes. */
   domRow: number | null;
   boxRow: number | null;
 };
 
 const round = (v: number) => String(Math.round(v * 100) / 100);
 
-// O texto vai entre aspas com as quebras escapadas, para um nó só de espaço e quebra de linha aparecer.
-// `path` é o do elemento que a linha escolhe: num texto ou num comentário, o que o contém.
+// The text goes in quotes with the line breaks escaped, so that a node of only spaces and line
+// breaks shows up. `path` is that of the element the row selects: for a text or a comment, the one
+// that contains it.
 function domRows(doc: DocumentNode): DOMRow[] {
   const out: DOMRow[] = [];
   const walk = (node: DomNode, depth: number, path: string | null) => {
@@ -64,7 +65,7 @@ function domRows(doc: DocumentNode): DOMRow[] {
   return out.slice(0, 4000);
 }
 
-// Os filhos com o caminho de cada um. O do html é vazio, e os outros contam só os elementos.
+// The children with each one's path. The html one is empty, and the others count only elements.
 function childPaths(node: ParentNode, path: string | null): [DomNode, string | null][] {
   let k = 0;
   return node.children.map(child => {
@@ -101,7 +102,7 @@ function boxRows(root: Box, paths = new Map<unknown, string>()): BoxRow[] {
   return out.slice(0, 4000);
 }
 
-// A linha de um nó em domRows ou boxRows: a posição dele na mesma ordem em profundidade.
+// The row of a node in domRows or boxRows: its position in the same depth-first order.
 function rowOf<N>(roots: N[], children: (node: N) => N[], chosen: (node: N) => boolean): number | null {
   let row = 0, found: number | null = null;
   const walk = (node: N) => {
@@ -121,7 +122,7 @@ function boxRowOf(root: Box, el: ElementNode): number | null {
   return rowOf<Box>([root], b => b.children, b => b.node === el);
 }
 
-/* As medidas que mudam entre dois retângulos, com o nome de cada uma. */
+/* The measures that change between two rectangles, with each one's name. */
 function changed(mine: number[], webkit: number[], width: string, height: string): [string, string] {
   const names = ['x', 'y', width, height];
   const differ = names.map((_, k) => k).filter(k => Math.abs(mine[k] - webkit[k]) > 0.02);
@@ -129,7 +130,7 @@ function changed(mine: number[], webkit: number[], width: string, height: string
   return [shown(mine), shown(webkit)];
 }
 
-/* O juiz escreve `box p@1.1.1` e listas de números; o painel diz `box p.lead` e o que mudou. */
+/* The judge writes `box p@1.1.1` and lists of numbers; the panel says `box p.lead` and what changed. */
 function shownDifference(f: Finding, label: (path: string) => string | null, t: (en: string, pt: string) => string): ShownDifference {
   const named = (text: string) => text.replace(/[\w-]+@([\d.]*)/g, (all, path) => label(path) ?? all);
   const shown = { text: f.text, subject: named(f.subject), mineValue: named(f.mineValue), webkitValue: named(f.webkitValue) };
@@ -158,7 +159,7 @@ const __page = (() => {
   const P: TestPieces = __pieces;
   const HOME = 'http://pocket.test/index.html';
   const GAP = 16;
-  // A mesma largura do browser.css em que aparece um lado de cada vez.
+  // The same width as in browser.css at which one side shows at a time.
   const narrow = window.matchMedia('(max-width: 520px)');
   const panes = document.getElementById('panes') as HTMLElement;
   const canvas = document.getElementById('canvas') as HTMLCanvasElement;
@@ -174,7 +175,7 @@ const __page = (() => {
   let lang = 'en';
   let history: History | null = null;
   let url = '';
-  // Onde a página estava em cada entrada do histórico, e se a aberta já chegou ao lugar dela.
+  // Where the page was in each history entry, and whether the open one has already reached its place.
   let scrolls: number[] = [];
   let settled = false;
   let html = '';
@@ -182,16 +183,16 @@ const __page = (() => {
   let rendered: Rendered | null = null;
   let crash: string | null = null;
   let diffs: Finding[] | null = null;
-  // A sobreposição: cada diferença contornada nos dois lados. A escolhida ganha também, tracejado,
-  // o lugar que o outro lado deu à mesma coisa.
+  // The overlay: each difference outlined on both sides. The chosen one also gets, dashed, the
+  // place the other side gave to the same thing.
   let overlay = true;
   let focused: number | null = null;
-  // O elemento escolhido, pelo caminho de índices desde o html: o mesmo nos dois lados quando as
-  // árvores batem, e o que sobrevive a um novo layout.
+  // The chosen element, by the path of indices from html: the same on both sides when the trees
+  // match, and what survives a new layout.
   let selectedPath: number[] | null = null;
-  // Uma peça que não termina para de responder ao ponteiro até o próximo layout.
+  // A piece that never finishes stops responding to the pointer until the next layout.
   let hoverStopped = false;
-  // Cada carga do iframe é de uma página; a que chega atrasada é descartada.
+  // Each iframe load is for one page; one that arrives late is discarded.
   let loads = 0;
 
   const t = (en: string, pt: string) => (lang === 'pt' ? pt : en);
@@ -221,16 +222,16 @@ const __page = (() => {
 
   function failed(error: unknown): string {
     const e = error as any;
-    // O prazo de um laço já diz em qual peça foi.
+    // A loop's deadline already says which piece it was in.
     if (e?.name === 'PieceTimeout') return e.message;
     const where = typeof e?.stack === 'string' ? e.stack.split('\n').find((l: string) => l.includes('user/')) : null;
     return String(e?.name ?? 'Error') + ': ' + String(e?.message ?? e) + (where ? '\n' + where.trim() : '');
   }
 
-  /* ---------- Endereços ---------- */
+  /* ---------- Addresses ---------- */
 
-  // O HTML de um endereço: uma página do site, a página de não encontrado, ou a que diz que o
-  // navegador de bolso só abre o site de bolso.
+  // The HTML of an address: a site page, the not-found page, or the one that says the pocket
+  // browser only opens the pocket site.
   function fetchPage(address: string): string {
     const record = P.parseURL(address, null);
     if (!record || (record.scheme !== 'http' && record.scheme !== 'https') || record.host !== 'pocket.test') {
@@ -240,7 +241,7 @@ const __page = (() => {
     return pages[name] ?? pages['not-found.html'] ?? '';
   }
 
-  // Na barra, `exemplo.com` é um site, como em todo navegador; num link seria uma página vizinha.
+  // In the address bar, `exemplo.com` is a site, as in every browser; in a link it would be a sibling page.
   function open(typed: string) {
     const host = /^(?:[a-z0-9-]+\.)+([a-z]{2,})(?=[:\/?#]|$)/i.exec(typed);
     go(host && host[1].toLowerCase() !== 'html' ? 'http://' + typed : typed);
@@ -290,14 +291,15 @@ const __page = (() => {
     layout(() => (top === undefined ? scrollToFragment() : window.scrollTo(0, top)));
   }
 
-  /* ---------- Os dois lados ---------- */
+  /* ---------- The two sides ---------- */
 
   function paneWidth(): number {
     const room = document.documentElement.clientWidth;
     return Math.max(160, narrow.matches ? room - GAP * 2 : Math.floor((room - GAP * 3) / 2));
   }
 
-  // `arrive` leva a página ao lugar dela quando os dois lados têm altura; um novo layout da mesma não leva.
+  // `arrive` takes the page to its place once both sides have a height; a new layout of the same
+  // page does not.
   function layout(arrive?: () => void) {
     width = paneWidth();
     diffs = null;
@@ -341,8 +343,8 @@ const __page = (() => {
     c.fillStyle = rendered ? colorText(canvasColor(rendered.root)) : 'white';
     c.fillRect(0, 0, width, height);
     if (!rendered) return;
-    // Como o WebKit ao pintar: as bordas de um retângulo vão para o pixel inteiro (da tela) mais
-    // próximo, e a linha de base do texto também; na horizontal o texto fica onde está.
+    // Like WebKit when painting: a rectangle's edges go to the nearest whole (screen) pixel, and so
+    // does the text baseline; horizontally the text stays where it is.
     const snap = (v: number) => Math.round(v * dpr) / dpr;
     for (const item of rendered.display) {
       c.fillStyle = `rgba(${item.color[0]}, ${item.color[1]}, ${item.color[2]}, ${item.color[3]})`;
@@ -356,7 +358,7 @@ const __page = (() => {
     }
   }
 
-  // O iframe terminou: a altura, a foto do WebKit, as diferenças e os cliques do lado dele.
+  // The iframe is done: the height, the WebKit snapshot, the differences and the clicks on its side.
   function measured(arrive?: () => void) {
     const doc = frame.contentDocument;
     if (!doc) return;
@@ -412,14 +414,14 @@ const __page = (() => {
   function scrollToFragment() {
     const record = (() => { try { return P.parseURL(url, null); } catch { return null; } })();
     const id = record?.fragment;
-    // Um % solto no fragmento não se decodifica; aí vale o texto como veio.
+    // A stray % in the fragment cannot be decoded; then the text as it came is used.
     const decoded = (() => { try { return decodeURIComponent(id ?? ''); } catch { return id ?? ''; } })();
     const target = id ? frame.contentDocument?.getElementById(decoded) : null;
     const top = target ? target.getBoundingClientRect().top + truthSheet.offsetTop - 34 : 0;
     window.scrollTo(0, Math.max(0, top));
   }
 
-  /* ---------- Escolher um elemento ---------- */
+  /* ---------- Choosing an element ---------- */
 
   function pathOf(el: ElementNode): number[] {
     const out: number[] = [];
@@ -458,8 +460,8 @@ const __page = (() => {
     post();
   }
 
-  // O primeiro elemento que casa com o seletor, no lado do WebKit. Pedido antes de a página
-  // terminar de carregar, espera por ela (`-view style` na linha de comando).
+  // The first element that matches the selector, on the WebKit side. Requested before the page
+  // finishes loading, it waits for it (`-view style` on the command line).
   let pendingSelector: string | null = null;
   function selectFirst(selector: string) {
     const el = frame.contentDocument?.querySelector(selector);
@@ -467,10 +469,10 @@ const __page = (() => {
     if (el) select(pathOfDom(el));
   }
 
-  // Os retângulos de um elemento no motor: o bloco inteiro, ou, em linha, os pedaços nas linhas.
+  // The rectangles of an element in the engine: the whole block, or, when inline, the pieces on the lines.
   function rectOf(el: ElementNode): { x: number; y: number; width: number; height: number } | null {
     type Rect = { x: number; y: number; width: number; height: number };
-    // Um bloco tem a caixa dele, como no getBoundingClientRect: o texto que vaza não a alarga.
+    // A block has its box, as in getBoundingClientRect: overflowing text does not widen it.
     const blocks: Rect[] = [], parts: Rect[] = [];
     const inside = (n: DomNode | null | undefined): boolean => {
       for (let p: ParentNode | null = n?.parent ?? null; p; p = p.parent) if (p === el) return true;
@@ -503,8 +505,8 @@ const __page = (() => {
     Object.assign(mark.style, { left: r.x + 'px', top: r.y + 'px', width: Math.max(r.width, 2) + 'px', height: Math.max(r.height, 2) + 'px' });
   }
 
-  // Com uma diferença escolhida e desenhada, o contorno dela já mostra o elemento: o azul ficaria
-  // por cima.
+  // With a chosen difference drawn, its outline already shows the element: the blue one would cover
+  // it.
   function mark() {
     const shown = overlay && focused !== null ? null : selectedPath;
     const el = shown ? elementAt(shown) : null;
@@ -514,7 +516,7 @@ const __page = (() => {
     place('truth-mark', r && (r.width || r.height) ? r : null);
   }
 
-  /* ---------- As diferenças sobre a página ---------- */
+  /* ---------- The differences over the page ---------- */
 
   type Side = 'mine' | 'webkit';
   const own = (f: Finding, side: Side) => (side === 'mine' ? f.mineRects : f.webkitRects);
@@ -533,8 +535,8 @@ const __page = (() => {
     box(layer, [p[0] - POINT, p[1] - POINT, POINT * 2, POINT * 2], 'point ' + kind);
   }
 
-  // Cada região uma vez só: várias diferenças do mesmo elemento (a cor, o alinhamento, a caixa)
-  // caem no mesmo retângulo. A escolhida vem por último, por cima das outras.
+  // Each region only once: several differences of the same element (color, alignment, box) fall on
+  // the same rectangle. The chosen one comes last, on top of the others.
   function drawDiffs() {
     mineDiffs.replaceChildren();
     truthDiffs.replaceChildren();
@@ -557,8 +559,8 @@ const __page = (() => {
     }
   }
 
-  // A diferença sob um ponto de um dos lados: a de menor área, para um elemento dentro de outro
-  // que também difere ser alcançável.
+  // The difference under a point on one of the sides: the one with the smallest area, so that an
+  // element inside another that also differs can be reached.
   function differenceAt(side: Side, x: number, y: number): number | null {
     if (!overlay || !diffs) return null;
     let best: number | null = null, smallest = Infinity;
@@ -590,12 +592,12 @@ const __page = (() => {
     return el && labelOf(el);
   }
 
-  // Pedida pelo painel, a diferença escolhida vem para a vista se estiver fora dela.
+  // When requested by the panel, the chosen difference scrolls into view if it is outside it.
   function revealDifference(f: Finding) {
     reveal([...f.mineRects, ...f.webkitRects, ...(f.point ? [[f.point[0], f.point[1], 0, 0]] : [])]);
   }
 
-  // Um elemento escolhido numa árvore do painel. O que não tem caixa, como o head, só se escolhe.
+  // An element chosen in one of the panel's trees. One without a box, like head, is only selected.
   function choose(path: string) {
     select(indices(path));
     const el = elementAt(indices(path));
@@ -630,12 +632,12 @@ const __page = (() => {
     }
   });
 
-  // A mãozinha sobre um link, achado pelas peças, como o clique.
+  // The pointing hand over a link, found by the pieces, like the click.
   let hoverFrame = 0;
   canvas.addEventListener('mousemove', event => {
     cancelAnimationFrame(hoverFrame);
     hoverFrame = requestAnimationFrame(() => {
-      // Cada movimento esperaria o prazo de novo.
+      // Each movement would wait out the deadline again.
       if (!rendered || hoverStopped) return;
       const r = canvas.getBoundingClientRect();
       try {
@@ -651,7 +653,7 @@ const __page = (() => {
     });
   });
 
-  // O lado que aparece quando só cabe um.
+  // The side that shows when only one fits.
   document.getElementById('see-webkit')!.addEventListener('click', () => { panes.dataset.side = 'webkit'; });
   document.getElementById('see-mine')!.addEventListener('click', () => { panes.dataset.side = 'mine'; });
 
@@ -667,7 +669,7 @@ const __page = (() => {
     }, 120) as unknown as number;
   });
 
-  /* ---------- O que vai para o painel ---------- */
+  /* ---------- What goes to the panel ---------- */
 
   function titleOf(): string {
     const title = rendered ? elementsOf(rendered.document).find(el => el.tag === 'title') : null;
@@ -717,8 +719,7 @@ const __page = (() => {
           } });
         }
       }
-      // Na ordem da cascata, a mais forte por último. O sort é estável: no empate fica a ordem das
-      // folhas.
+      // In cascade order, the strongest last. The sort is stable: on a tie the sheet order remains.
       const rank = (m: Matched) => (m.sheet.origin === 'agent' ? 0 : 1);
       matched.sort((a, b) => rank(a) - rank(b) || a.specificity[0] - b.specificity[0] ||
         a.specificity[1] - b.specificity[1] || a.specificity[2] - b.specificity[2]);

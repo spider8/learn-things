@@ -7,16 +7,17 @@ import PieceCore
 import PieceUI
 import SwiftUI
 
-/// As telas do curso de banco de dados.
+/// The screens of the database course.
 enum Route: Hashable {
-    /// A Visão geral. A chave é "welcome", como nos outros cursos: fica no progresso e no `-route`.
+    /// The Overview. The key is "welcome", as in the other courses: it is kept in the progress and
+    /// in `-route`.
     case overview
     case pocket
-    /// A Queda de energia: um roteiro gravado, cortado em qualquer operação do disco.
+    /// The Power failure lab: a recorded script, cut at any disk operation.
     case crash
-    /// Os Desafios: o banco inteiro contra um orçamento de páginas lidas.
+    /// The Challenges: the whole database against a budget of pages read.
     case challenges
-    /// Dois processos: este motor e o sqlite3 no mesmo arquivo, com o -shm e as travas.
+    /// Two processes: this engine and sqlite3 on the same file, with the -shm and the locks.
     case processes
     case checkpoint(String)
     case reading(String)
@@ -52,22 +53,22 @@ enum Route: Hashable {
     }
 }
 
-/// Os checkpoints e as leituras de uma parte do curso.
+/// The checkpoints and readings of a part of the course.
 struct PartContent {
     let part: DatabasePart
     let book: CheckpointBook
     let readings: [Reading]
 }
 
-/// O estado do curso: o motor, os checkpoints e as leituras das quatro partes, o progresso, o
-/// idioma e a tela aberta.
+/// The course's state: the engine, the checkpoints and readings of the four parts, the progress,
+/// the language, and the open screen.
 @MainActor
 @Observable
 final class CourseModel {
     let engine: PocketEngine
     private(set) var language: AppLanguage
-    /// As partes na ordem de `DatabasePart.allCases`: o arquivo, a árvore, a consulta, a queda e
-    /// o que fica mais perto do SQLite.
+    /// The parts in the order of `DatabasePart.allCases`: the file, the tree, the query, the crash,
+    /// and what gets closer to SQLite.
     private(set) var contents: [PartContent]
     let progress: PieceProgressStore
     let study: CourseStudy
@@ -84,7 +85,7 @@ final class CourseModel {
         didSet { progress.lastRoute = route.key }
     }
 
-    /// A peça escolhida no mapa da Visão geral.
+    /// The piece chosen on the Overview map.
     var mapPiece = "varint"
     var readingJump: String?
     var confirmingReset = false
@@ -167,7 +168,7 @@ final class CourseModel {
         Task { if await confirmSolvedPieces() { await lab.refreshPieces() } }
     }
 
-    /// O laboratório lembra se está com as peças do aluno.
+    /// The lab remembers whether it is on the learner's pieces.
     static let progressDefaults: [String: JSONValue] = ["myPieces": .bool(false)]
 
     private static func load(resources: URL, sources: DatabaseSources, language: AppLanguage) throws -> [PartContent] {
@@ -178,8 +179,8 @@ final class CourseModel {
         }
     }
 
-    /// `-test starter`, `-test solution` ou `-test <arquivo.ts>` na linha de comando. No
-    /// laboratório, `-test solution` liga as peças do aluno com as soluções de todos os checkpoints.
+    /// `-test starter`, `-test solution`, or `-test <arquivo.ts>` on the command line. In the lab,
+    /// `-test solution` turns on the learner's pieces with the solutions of all the checkpoints.
     private func runAtLaunch(_ what: String) {
         switch route {
         case .checkpoint:
@@ -200,8 +201,8 @@ final class CourseModel {
         }
     }
 
-    /// `-test solution` fora de um checkpoint: as soluções de todos os checkpoints como peças do
-    /// aluno, e Minhas peças ligado.
+    /// `-test solution` outside a checkpoint: the solutions of all the checkpoints as the learner's
+    /// pieces, and My pieces on.
     private func useSolutions() {
         installSolutions()
         lab.myPieces = true
@@ -224,7 +225,7 @@ final class CourseModel {
         return checkpoint(id: id)
     }
 
-    /// A parte do checkpoint ou da leitura aberta.
+    /// The part of the open checkpoint or reading.
     var currentPart: DatabasePart? {
         switch route {
         case .checkpoint: currentCheckpoint.flatMap { DatabasePart(rawValue: $0.part) }
@@ -247,11 +248,11 @@ extension CourseModel: PieceCourse {
         let twoProcesses = PieceAction(title: t("Open Two Processes", "Abrir Dois processos"), symbol: "square.on.square.dashed") {
             self.route = .processes
         }
-        // Dentro de uma parte, cada leitura fala de um laboratório: o painel mostra o da leitura aberta.
+        // Within a part, each reading talks about a lab: the panel shows the one of the open reading.
         let readingLabs = ["leitores": lab, "tipos": lab, "alter-esquema": lab]
         let openReadingLab = currentReading.flatMap { readingLabs[$0.id] }
-        // As partes não têm ordem obrigatória: a que fecha o curso pode ser qualquer uma. `allCheckpoints`
-        // vem desta lista, então a conta sai de `contents`.
+        // The parts have no required order: the one that closes the course can be any of them.
+        // `allCheckpoints` comes from this list, so the count comes from `contents`.
         let pieces = contents.flatMap(\.book.checkpoints)
         let whole = pieces.allSatisfy { progress.progress($0.id).solved }
         return contents.map { content in
@@ -292,8 +293,8 @@ extension CourseModel: PieceCourse {
     func openCheckpoint(_ id: String) { route = .checkpoint(id) }
     func openReading(_ id: String) { route = .reading(id) }
 
-    /// Da última parte, só o `-shm` se vê em Dois processos: a afinidade e o ALTER TABLE rodam no Banco
-    /// de bolso.
+    /// From the last part, only the `-shm` can be seen in Two processes: affinity and ALTER TABLE
+    /// run in the Pocket database.
     func opensProcesses(_ checkpoint: Checkpoint) -> Bool { checkpoint.id == "shm" }
 
     func extraAction(for checkpoint: Checkpoint) -> PieceAction? {
@@ -330,7 +331,7 @@ extension CourseModel: PieceCourse {
         }
     }
 
-    /// A página por dentro, nos checkpoints que olham uma página; a árvore, nos da parte 2.
+    /// The page from the inside, in the checkpoints that look at one page; the tree, in those of part 2.
     func picture(for checkpoint: Checkpoint, run: TestResult, step: Int, scale: CGFloat) -> StepPicture? {
         guard step < run.steps.count else { return nil }
         let current = run.steps[step]
@@ -360,7 +361,7 @@ extension CourseModel: PieceCourse {
     }
 }
 
-/// A página depois do passo, com a peça do aluno e, embaixo, a da referência quando difere.
+/// The page after the step, with the learner's piece and, below, the reference one when it differs.
 private struct StepPagePicture: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale

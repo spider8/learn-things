@@ -3,7 +3,7 @@ import LearnUI
 import PieceUI
 import SwiftUI
 
-/// A câmera: medir e projetar.
+/// The camera: measuring and projecting.
 enum ViewFigures: String, FigureGroup {
     case cameraAxes = "camera-axes"
     case orthoDepth = "ortho-depth"
@@ -18,14 +18,15 @@ enum ViewFigures: String, FigureGroup {
     }
 }
 
-/// As três medidas da câmera, na mesma cor em todas as figuras.
+/// The camera's three measurements, in the same color in all figures.
 enum CameraInk {
     static let right = AxisPalette.x
     static let up = AxisPalette.z
     static let depth = AxisPalette.y
 }
 
-/// O olho anda e o ponto fica: visto de cima quem se mexe é a câmera, e na imagem é o ponto.
+/// The eye moves and the point stays: seen from above it's the camera that moves, and in the image
+/// it's the point.
 private struct CameraAxesFigure: View {
     @Environment(\.appLanguage) private var lang
     @State private var eye = 0.0
@@ -44,7 +45,7 @@ private struct CameraAxesFigure: View {
 
     private func draw(_ pen: FigurePen, _ seen: [Double]) {
         let unit = 21.0
-        // Visto de cima: a frente da câmera sobe no papel.
+        // Seen from above: the camera's forward goes up on the page.
         func above(_ x: Double, _ ahead: Double) -> CGPoint { CGPoint(x: 62 + x * unit, y: 196 - ahead * unit) }
         pen.text(lang.t("from above", "visto de cima"), CGPoint(x: 90, y: 8))
         let camera = above(eye, 0), point = above(3, 6)
@@ -65,7 +66,7 @@ private struct CameraAxesFigure: View {
         pen.line([CGPoint(x: frame.minX, y: center.y), CGPoint(x: frame.maxX, y: center.y)], Theme.tertiary, width: 1, dash: [4, 4])
         pen.line([CGPoint(x: center.x, y: frame.minY), center], Theme.tertiary, width: 1, dash: [4, 4])
         let foot = CGPoint(x: center.x + seen[0] * 18, y: center.y), spot = CGPoint(x: foot.x, y: center.y - seen[1] * 24)
-        // Perto da borda direita do quadro o nome da altura passa para dentro.
+        // Near the right edge of the frame the height's name moves inward.
         let inside = seen[0] < 0 || seen[0] > 3.5
         pen.arrow(center, foot, CameraInk.right)
         pen.arrow(foot, spot, CameraInk.up)

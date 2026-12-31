@@ -3,8 +3,8 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// As tabelas de um schema e as setas das chaves estrangeiras, com as contagens do momento. Clicar numa
-/// tabela abre o detalhe dela.
+/// A schema's tables and the foreign key arrows, with the current counts. Clicking a table opens
+/// its detail.
 struct SchemaDiagramView: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale

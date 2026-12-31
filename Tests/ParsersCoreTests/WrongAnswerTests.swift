@@ -274,8 +274,8 @@ func wrongAnswerIsRefused(_ answer: WrongAnswer) async {
     #expect(failed > 0, "\(answer): tests accepted this wrong answer")
 }
 
-/// O enunciado diz onde fica o erro de um nome desconhecido, e não se o nome é conferido antes ou
-/// depois dos argumentos: as duas ordens têm de passar.
+/// The statement says where the error for an unknown name goes, not whether the name is checked
+/// before or after the arguments: both orders have to pass.
 @Test(arguments: AppLanguage.allCases)
 func calculatorAcceptsTheNameCheckedAfterTheArguments(_ language: AppLanguage) async {
     let ex = (language == .en ? enBook : ptBook).exercise(id: "calculadora")!

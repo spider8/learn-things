@@ -143,7 +143,7 @@ private func playback(_ scenario: String, language: AppLanguage = .en) async thr
     #expect(!onWanPT.detail.contains("LAN"))
 }
 
-/// Oito DATA na mesma direção não cabem na cena um a um.
+/// Eight DATA in the same direction don't fit in the scene one by one.
 @Test func burstsBecomeOneCluster() async throws {
     let p = try await playback("desafio-rush")
     var largest = 0

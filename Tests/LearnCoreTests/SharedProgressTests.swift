@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import LearnCore
 
-/// O que foi resolvido e lido num idioma vale no outro; o código, não.
+/// What was solved and read in one language counts in the other; the code doesn't.
 @MainActor
 struct SharedProgressTests {
     struct State: BilingualProgress, Equatable {
@@ -42,7 +42,7 @@ struct SharedProgressTests {
             == State(code: ["b": "pt"], solved: ["a", "b"], read: ["fim"]))
     }
 
-    /// Desmarcar um capítulo ou zerar o progresso não pode voltar pelo arquivo do outro idioma.
+    /// Unmarking a chapter or resetting progress can't come back through the other language's file.
     @Test func whatIsUndoneStaysUndoneAndTheOtherCodeStays() throws {
         defer { try? FileManager.default.removeItem(at: root) }
         ProgressFile<State>(url: en).with(State(code: ["a": "en"], solved: ["a"], read: ["intro"]))

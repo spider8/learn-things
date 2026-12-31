@@ -1,30 +1,31 @@
 import Foundation
 
-// Os modelos por trás das figuras dos capítulos de concorrência. Cada um segue uma regra do Go, e o
-// `SketchTests` confere a regra rodando um programa no `go`.
+// The models behind the figures of the concurrency chapters. Each one follows a Go rule, and
+// `SketchTests` checks the rule by running a program with `go`.
 
-/// Um canal de números, com quem envia de um lado e quem recebe do outro. Os números enviados são
-/// 1, 2, 3…, e cada casa do buffer fica no lugar: quem anda são os índices, como na fila circular do Go.
+/// A channel of numbers, with the sender on one side and the receiver on the other. The numbers
+/// sent are 1, 2, 3…, and each buffer slot stays put: what moves are the indices, as in Go's
+/// circular queue.
 package struct ChannelSketch: Equatable, Sendable {
     package enum Event: Equatable, Sendable {
         case idle
-        /// O valor foi para uma casa do buffer.
+        /// The value went to a buffer slot.
         case stored(Int)
-        /// O valor passou de uma goroutine para a outra, sem casa.
+        /// The value passed from one goroutine to the other, without a slot.
         case handed(Int)
-        /// Quem envia parou com o valor na mão.
+        /// The sender stopped with the value in hand.
         case senderParked(Int)
         case receiverParked
         case received(Int)
-        /// O valor saiu do buffer, e a vaga foi para o envio que esperava.
+        /// The value left the buffer, and the slot went to the send that was waiting.
         case receivedAndRefilled(Int, stored: Int)
         case closed
-        /// O fechamento acordou quem esperava um valor.
+        /// Closing woke up whoever was waiting for a value.
         case closedWakingReceiver
-        /// Zero e `false`: o canal está fechado e vazio.
+        /// Zero and `false`: the channel is closed and empty.
         case drained
         case panicSendOnClosed
-        /// Fechar com alguém parado no envio: é essa goroutine que entra em pânico.
+        /// Closing with someone stopped on the send: it is that goroutine that panics.
         case panicInWaitingSend
         case panicCloseOfClosed
     }
@@ -33,7 +34,7 @@ package struct ChannelSketch: Equatable, Sendable {
     package private(set) var slots: [Int?]
     package private(set) var sendIndex = 0
     package private(set) var receiveIndex = 0
-    /// O valor na mão de quem parou no envio.
+    /// The value in the hand of whoever stopped on the send.
     package private(set) var waitingSend: Int?
     package private(set) var receiverWaits = false
     package private(set) var received: [Int] = []
@@ -50,7 +51,7 @@ package struct ChannelSketch: Equatable, Sendable {
 
     package var count: Int { slots.compactMap { $0 }.count }
 
-    /// Quem envia só tem uma goroutine: parada, ela não chega ao envio seguinte.
+    /// The sender has only one goroutine: stopped, it doesn't reach the next send.
     package var canSend: Bool { waitingSend == nil }
     package var canReceive: Bool { !receiverWaits }
 
@@ -110,15 +111,15 @@ package struct ChannelSketch: Equatable, Sendable {
     }
 }
 
-/// Um `select` com três canais: vence um dos prontos, sorteado.
+/// A `select` with three channels: one of the ready ones wins, picked at random.
 package struct SelectSketch: Sendable {
-    /// O que há além dos três canais.
+    /// What there is besides the three channels.
     package enum Fallback: CaseIterable, Sendable { case none, `default`, timeout }
     package enum Outcome: Equatable, Sendable { case channel(Int), fallback, parked }
 
     package static func run(ready: Set<Int>, fallback: Fallback, using random: inout some RandomNumberGenerator) -> Outcome {
         if let winner = ready.sorted().randomElement(using: &random) { return .channel(winner) }
-        // O prazo é mais um canal, que ainda não está pronto: quem não tem outro espera por ele.
+        // The timeout is one more channel, which isn't ready yet: with no other one, you wait for it.
         return fallback == .default ? .fallback : .parked
     }
 }

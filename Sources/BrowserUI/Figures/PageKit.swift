@@ -2,10 +2,10 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-// O que as figuras de caixas, linhas, pintura e endereços dividem: o papel branco em que a página sai,
-// com as cores que o CSS dela pede, o texto na linha de base, as cotas e os controles.
+// What the box, line, paint, and address figures share: the white paper the page comes out on, with
+// the colors its CSS asks for, text on the baseline, dimension lines, and controls.
 
-/// As quatro camadas de uma caixa, nas cores das ferramentas de desenvolvedor dos navegadores.
+/// The four layers of a box, in the colors of browser developer tools.
 enum BoxInk {
     static let margin = TokenPalette.number
     static let border = TokenPalette.keyword
@@ -13,7 +13,7 @@ enum BoxInk {
     static let content = TokenPalette.identifier
 }
 
-/// Desenha com a largura que a figura tem.
+/// Draws with the width the figure has.
 struct FigureWidth<Content: View>: View {
     @State private var width: CGFloat = 0
     @ViewBuilder let content: (CGFloat) -> Content
@@ -26,7 +26,7 @@ struct FigureWidth<Content: View>: View {
     }
 }
 
-/// Onde uma peça fica num `PageBoard`: que ponto dela cai em que ponto do desenho.
+/// Where a piece sits on a `PageBoard`: which of its points lands on which point of the drawing.
 private struct PagePin: LayoutValueKey {
     struct Value: Equatable {
         var point = CGPoint.zero
@@ -38,18 +38,18 @@ private struct PagePin: LayoutValueKey {
 }
 
 extension View {
-    /// - anchor: o ponto da peça que cai em `x`, `y`. - baseline: `y` é a linha de base do texto.
+    /// - anchor: the point of the piece that lands on `x`, `y`. - baseline: `y` is the text's baseline.
     func pinned(_ x: CGFloat, _ y: CGFloat, _ anchor: UnitPoint = .topLeading, baseline: Bool = false) -> some View {
         layoutValue(key: PagePin.self, value: .init(point: CGPoint(x: x, y: y), anchor: anchor, baseline: baseline))
     }
 
-    /// Um retângulo do desenho.
+    /// A rectangle of the drawing.
     func pinned(_ rect: CGRect) -> some View {
         frame(width: max(rect.width, 0), height: max(rect.height, 0)).pinned(rect.minX, rect.minY)
     }
 }
 
-/// Uma área de tamanho fixo em que cada peça diz o lugar dela. Mudar o lugar anima a peça até lá.
+/// A fixed-size area where each piece states its place. Changing the place animates the piece there.
 struct PageBoard: Layout {
     let size: CGSize
 
@@ -69,7 +69,7 @@ struct PageBoard: Layout {
 }
 
 extension View {
-    /// O papel da página: branco nas duas aparências, com as cores de dentro na versão clara.
+    /// The page's paper: white in both appearances, with the colors inside in their light version.
     func pagePaper(radius: CGFloat = Theme.rowRadius) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         return background(.white, in: shape)
@@ -79,7 +79,7 @@ extension View {
     }
 }
 
-/// Um texto da página, na Times de verdade. O lugar dele se dá com `pinned(x, y, baseline: true)`.
+/// A piece of the page's text, in real Times. Place it with `pinned(x, y, baseline: true)`.
 struct PageText: View {
     let text: String
     let size: CGFloat
@@ -94,7 +94,7 @@ struct PageText: View {
     }
 }
 
-/// Um texto da figura: medida, nome de uma peça, etiqueta.
+/// A text of the figure: a measurement, the name of a piece, a label.
 struct PageLabel: View {
     @Environment(\.textScale) private var scale
     let text: String
@@ -119,7 +119,7 @@ struct PageLabel: View {
     }
 }
 
-/// Riscos na diagonal: o que é espaço vazio, e não tinta.
+/// Diagonal strokes: what is empty space, not ink.
 struct PageHatch: Shape {
     var gap: CGFloat = 6
 
@@ -128,7 +128,7 @@ struct PageHatch: Shape {
             guard rect.width > 0, rect.height > 0 else { return }
             var x = rect.minX - rect.height
             while x < rect.maxX {
-                // O risco começa e termina na borda do retângulo, sem precisar de recorte.
+                // The stroke starts and ends on the rectangle's edge, with no need for clipping.
                 let start = max(x, rect.minX), end = min(x + rect.height, rect.maxX)
                 if end > start {
                     path.move(to: CGPoint(x: start, y: rect.maxY - (start - x)))
@@ -140,7 +140,7 @@ struct PageHatch: Shape {
     }
 }
 
-/// Uma cota: a linha com um traço em cada ponta.
+/// A dimension line: the line with a tick at each end.
 struct PageSpan: Shape {
     var axis = Axis.horizontal
     var tick: CGFloat = 4
@@ -166,7 +166,7 @@ struct PageSpan: Shape {
     }
 }
 
-/// Um controle com o nome e o valor dele, na cor do que ele muda no desenho.
+/// A control with its name and value, in the color of what it changes in the drawing.
 struct PageKnob: View {
     @Environment(\.textScale) private var scale
     let label: String
@@ -183,7 +183,7 @@ struct PageKnob: View {
                 .foregroundStyle(tint)
                 .fixedSize()
                 .frame(minWidth: 62 * scale.figureScale, alignment: .trailing)
-            // O `step:` do Slider desenharia uma marca por passo.
+            // The Slider's `step:` would draw one mark per step.
             Slider(value: Binding(get: { value }, set: { value = ($0 / step).rounded() * step }), in: range)
                 .frame(minWidth: 70, maxWidth: 230)
                 .accessibilityLabel(label)
@@ -199,7 +199,7 @@ struct PageKnob: View {
     }
 }
 
-/// Uma conta com cada parcela na cor do que ela mede.
+/// A sum with each term in the color of what it measures.
 struct PageSum: View {
     @Environment(\.textScale) private var scale
     let terms: [(text: String, color: Color?)]
@@ -218,15 +218,15 @@ struct PageSum: View {
 }
 
 extension AppLanguage {
-    /// Uma medida em pixels como o texto a escreve: até `digits` casas, o menos de verdade.
+    /// A measurement in pixels as the text writes it: up to `digits` decimal places, with a true minus sign.
     func pixels(_ value: Double, _ digits: Int = 2) -> String {
         let text = value.formatted(.number.locale(Locale(identifier: self == .pt ? "pt_BR" : "en_US")).grouping(.never).precision(.fractionLength(0...digits)))
         return text == "-0" ? "0" : text.replacingOccurrences(of: "-", with: "−")
     }
 }
 
-/// Um texto na Times de 16 px com a largura que o motor mede em cada palavra, junto com o espaço que vem
-/// depois dela. O teste mede tudo de novo no motor.
+/// A text in 16 px Times with the width the engine measures for each word, together with the space
+/// that follows it. The test measures everything again in the engine.
 struct MeasuredText {
     typealias Word = (text: String, width: Double)
 
@@ -238,7 +238,7 @@ struct MeasuredText {
         assert(words.count == widths.count && text.split(separator: " ").count == widths.count)
     }
 
-    /// O kerning entre o `A` e o espaço deixa o `TA` do fim da linha com 19,18, e não 20,05.
+    /// The kerning between the `A` and the space leaves the `TA` at the end of the line at 19.18, not 20.05.
     static let hanging = MeasuredText("TA TA TA", [23.1796875, 23.1796875, 20.0546875])
 
     static func paragraph(_ lang: AppLanguage) -> MeasuredText {
@@ -250,9 +250,9 @@ struct MeasuredText {
     }
 
     struct Line {
-        /// Os índices das palavras.
+        /// The word indices.
         let range: Range<Int>
-        /// Sem o espaço pendurado do fim.
+        /// Without the hanging space at the end.
         let width: Double
     }
 
@@ -261,10 +261,10 @@ struct MeasuredText {
         return Line(range: range, width: total - (range.upperBound < words.count ? Self.space : 0))
     }
 
-    /// O corte em 1/64 de pixel é o do layout.
+    /// The cutoff at 1/64 of a pixel is the layout's.
     private func fits(_ width: Double, _ limit: Double) -> Bool { (width * 64 + 1e-7).rounded(.down) / 64 <= limit }
 
-    /// Com gula: a palavra seguinte entra se cabe, e abre uma linha nova se não.
+    /// Greedy: the next word goes in if it fits, and opens a new line if not.
     func greedy(_ limit: Double) -> [Line] {
         var lines: [Line] = [], start = 0
         for index in words.indices where index > start && !fits(line(start..<index + 1).width, limit) {
@@ -274,8 +274,8 @@ struct MeasuredText {
         return lines + [line(start..<words.count)]
     }
 
-    /// O conjunto de linhas mais barato: de trás para a frente, o melhor jeito de quebrar o que falta a partir
-    /// de cada palavra.
+    /// The cheapest set of lines: from back to front, the best way to break what is left starting
+    /// at each word.
     func best(_ limit: Double) -> [Line] {
         var cost = Array(repeating: Double.infinity, count: words.count) + [0]
         var next = Array(repeating: words.count, count: words.count)
@@ -298,7 +298,7 @@ struct MeasuredText {
         return lines
     }
 
-    /// O quadrado da sobra; a última linha não paga.
+    /// The square of the leftover space; the last line doesn't pay.
     static func price(_ line: Line, _ limit: Double, last: Bool) -> Double {
         last ? 0 : pow(max(limit - line.width, 0), 2)
     }

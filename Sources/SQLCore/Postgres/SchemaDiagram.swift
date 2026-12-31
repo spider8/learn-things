@@ -1,7 +1,7 @@
 import Foundation
 
-/// O diagrama entidade-relacionamento de um schema: as tabelas, as chaves estrangeiras e onde cada coisa
-/// é desenhada. Tudo vem do catálogo, então vale também para as tabelas que o aluno criou.
+/// A schema's entity-relationship diagram: the tables, the foreign keys and where each thing is
+/// drawn. Everything comes from the catalog, so it also works for tables the learner created.
 public struct SchemaDiagram: Sendable, Hashable {
     public struct Column: Sendable, Hashable {
         public let name: String
@@ -18,12 +18,12 @@ public struct SchemaDiagram: Sendable, Hashable {
 
     public struct Table: Sendable, Hashable {
         public let name: String
-        /// `nil` na tabela de outro schema, que entra só com o nome.
+        /// `nil` for a table from another schema, which comes in by name only.
         public let rows: Int?
         public var columns: [Column] = []
     }
 
-    /// Uma chave estrangeira. Numa composta, `column` é a primeira coluna.
+    /// A foreign key. In a composite one, `column` is the first column.
     public struct Link: Sendable, Hashable {
         public let from: String
         public let column: String
@@ -34,7 +34,7 @@ public struct SchemaDiagram: Sendable, Hashable {
     public let tables: [Table]
     public let links: [Link]
 
-    /// Os nomes curtos que o próprio PostgreSQL aceita, para a coluna caber na caixa.
+    /// The short names PostgreSQL itself accepts, so the column fits in the box.
     static func shortType(_ type: String) -> String {
         type.replacingOccurrences(of: #"^timestamp(\(\d\))? with time zone"#, with: "timestamptz$1", options: .regularExpression)
             .replacingOccurrences(of: " without time zone", with: "")
@@ -42,7 +42,7 @@ public struct SchemaDiagram: Sendable, Hashable {
             .replacingOccurrences(of: "character(", with: "char(")
     }
 
-    // MARK: Posições
+    // MARK: Positions
 
     public static let gap = CGSize(width: 44, height: 20)
     public static let headerHeight: CGFloat = 25
@@ -52,12 +52,14 @@ public struct SchemaDiagram: Sendable, Hashable {
     public struct Layout: Sendable {
         public var size: CGSize = .zero
         public var boxes: [String: CGRect] = [:]
-        /// O caminho de cada chave estrangeira, da coluna que referencia até a referenciada. Os pontos vêm aos
-        /// pares: entre um par e outro a linha faz a curva no vão das colunas.
+        /// The path of each foreign key, from the referencing column to the referenced one. The
+        /// points come in pairs: between one pair and the next, the line curves in the gap between
+        /// columns.
         public var wires: [(link: Link, points: [CGPoint])] = []
     }
 
-    /// A largura de todas as caixas: a do maior par nome e tipo, em letras monoespaçadas de `character`.
+    /// The width of all boxes: that of the longest name and type pair, in monospaced characters
+    /// `character` wide.
     public func boxWidth(character: CGFloat) -> CGFloat {
         var letters = 0
         for table in tables {
@@ -67,8 +69,9 @@ public struct SchemaDiagram: Sendable, Hashable {
         return min(max(CGFloat(letters) * character + 18, 150), 250).rounded(.up)
     }
 
-    /// Quem é referenciado fica à esquerda de quem referencia, em até `columns` colunas. Cada grupo de
-    /// tabelas ligadas é arrumado à parte e posto no lugar mais alto em que cabe.
+    /// Referenced tables sit to the left of the ones referencing them, in up to `columns` columns.
+    /// Each group of linked tables is arranged on its own and placed at the highest spot where it
+    /// fits.
     public func layout(boxWidth: CGFloat, columns: Int) -> Layout {
         var out = Layout()
         let groups = groups()
@@ -98,7 +101,7 @@ public struct SchemaDiagram: Sendable, Hashable {
         return out
     }
 
-    /// O que ocupa lugar numa coluna: uma tabela, ou a passagem de uma linha que segue para a coluna seguinte.
+    /// What takes up space in a column: a table, or the passage of a line that goes on to the next column.
     private enum Item: Hashable { case table(String), passage(Link, Int) }
 
     private func height(_ item: Item) -> CGFloat {
@@ -107,7 +110,7 @@ public struct SchemaDiagram: Sendable, Hashable {
         return Self.headerHeight + (count == 0 ? 0 : CGFloat(count) * Self.rowHeight + 6)
     }
 
-    /// As tabelas ligadas entre si, cada grupo dividido em colunas; os maiores primeiro.
+    /// The tables linked to each other, each group split into columns; the largest first.
     private func groups() -> [[[Item]]] {
         var levels: [String: Int] = [:]
         func level(_ name: String, _ path: Set<String>) -> Int {
@@ -141,7 +144,8 @@ public struct SchemaDiagram: Sendable, Hashable {
         return out.enumerated().sorted { ($1.element.count, $0.offset) < ($0.element.count, $1.offset) }.map(\.element)
     }
 
-    /// Cada item na altura média dos vizinhos, algumas vezes nos dois sentidos: é o que desfaz os cruzamentos.
+    /// Each item at the average height of its neighbors, a few times in both directions: that's
+    /// what undoes the crossings.
     private func untangled(_ columns: [[Item]]) -> [[Item]] {
         var columns = columns
         func neighbors(_ item: Item, _ step: Int) -> [Item] {
@@ -181,7 +185,8 @@ public struct SchemaDiagram: Sendable, Hashable {
         for link in links {
             guard let from = slots[.table(link.from)], let to = slots[.table(link.to)] else { continue }
             let start = CGPoint(x: from.minX, y: row(link.from, link.column)), end = CGPoint(x: to.maxX, y: row(link.to, link.toColumn))
-            // Dentro da mesma coluna (a tabela que referencia a si mesma, ou um ciclo) a volta é pela direita.
+            // Within the same column (a table that references itself, or a cycle), the way back is
+            // on the right.
             guard from.minX > to.minX else {
                 out.wires.append((link, [CGPoint(x: from.maxX, y: start.y), end]))
                 continue

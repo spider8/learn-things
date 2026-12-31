@@ -4,9 +4,9 @@ import PieceCore
 import Testing
 @testable import EditorCore
 
-/// As figuras da parte 1: o que elas mostram sai das estruturas de referência.
+/// The part 1 figures: what they show comes from the reference structures.
 
-// MARK: - Bytes e caracteres
+// MARK: - Bytes and characters
 
 @Test func utf8FigureWritesTheRealBytes() {
     for scalar in "u\nç€😀\u{7FF}\u{800}\u{FFFF}\u{10FFFF}".unicodeScalars {
@@ -27,7 +27,8 @@ import Testing
     for count in counts { #expect(count.owners.count == count.units.count) }
 }
 
-/// `x` com o cursor no meio do emoji: o editor do curso apaga uma unidade e deixa meio par.
+/// `x` with the cursor in the middle of the emoji: the course's editor deletes one unit and leaves
+/// half a pair.
 @Test func deletingHalfAnEmojiMatchesTheEngine() async throws {
     struct Run: Decodable { let units: [Int] }
     for text in ["😀", "👍🏽", "🇧🇷"] {
@@ -44,7 +45,7 @@ import Testing
     }
 }
 
-// MARK: - Gap buffer, piece table e índice
+// MARK: - Gap buffer, piece table and index
 
 @Test func gapFigureWorksLikeThePiece() async throws {
     struct Shot: Decodable { let chars: [String]; let gapStart: Int; let gapEnd: Int }
@@ -65,7 +66,7 @@ import Testing
         sketch.type(char)
         mine.append(sketch)
     }
-    // Na figura o apagar tira a letra antes do buraco, sem ir até ela.
+    // In the figure, deleting removes the letter before the gap, without going to it.
     sketch.move(to: 5)
     sketch.erase()
     #expect(sketch.copied == 0)
@@ -106,7 +107,7 @@ import Testing
             edits.append((at, count, ""))
             length -= count
         } else {
-            // Metade das vezes continua onde a última inserção parou.
+            // Half the time it continues where the last insert stopped.
             let follows = random.next() % 2 == 0 ? edits.last.flatMap { $0.2.isEmpty ? nil : $0.0 + $0.2.count } : nil
             edits.append((follows ?? at, 0, "xy"))
             length += 2
@@ -183,7 +184,7 @@ private struct SplitMix: RandomNumberGenerator {
     }
 }
 
-/// O `GapBuffer` da peça 2 começa com 16 casas e dobra: digitar nele dá as mesmas cópias.
+/// Piece 2's `GapBuffer` starts with 16 slots and doubles: typing into it gives the same copies.
 @Test func growthFigureMatchesThePiece() async throws {
     let copied = try await evaluate("""
     const gap = new GapBuffer('');
@@ -220,7 +221,7 @@ private struct SplitMix: RandomNumberGenerator {
     #expect(RowSearchSketch(100).turns.map(\.mid) == [8, 12, 10, 9])
 }
 
-/// Arredondando para baixo, a busca que não termina é a que a figura diz que não termina.
+/// Rounding down, the search that doesn't finish is the one the figure says doesn't finish.
 @Test func roundingDownGetsStuck() {
     let stuck = RowSearchSketch(100, roundsUp: false)
     #expect(stuck.row == nil && stuck.turns.last?.lo == stuck.turns.last?.mid)
@@ -230,8 +231,8 @@ private struct SplitMix: RandomNumberGenerator {
     }
 }
 
-/// As fórmulas do `costs` contra as peças de referência, num texto de 10.000 caracteres: conta as casas
-/// que cada uma lê para achar o lugar e escreve para mudar.
+/// The formulas in `costs` against the reference pieces, on a 10,000-character text: counts the
+/// slots each one reads to find the place and writes to make the change.
 @Test func costFigureMatchesThePieces() async throws {
     struct Counts: Decodable { let linesFound: Int; let linesMoved: Int; let gapNear: Int; let gapFar: Int; let compared: Int; let shifted: Int; let pieces: [Int] }
     let n = 10_000
@@ -280,13 +281,13 @@ private struct SplitMix: RandomNumberGenerator {
     near(run.gapFar, CostSketch(.gap, .travel, characters: n).change, "viagem do buraco")
     near(run.compared, CostSketch(.index, .letter, characters: n).find, "busca binária")
     near(run.shifted, CostSketch(.index, .letter, characters: n).change, "começos somados")
-    // Cada edição num lugar novo soma dois pedaços, e a seguinte anda por todos os que vieram antes dela.
+    // Each edit in a new place adds two pieces, and the next one walks through all that came before it.
     #expect(run.pieces.last == 201)
     let walked = run.pieces.reduce(0) { $0 + $1 - 2 }
     near(walked, CostSketch(.pieces, .everywhere, characters: n).find, "pedaços percorridos")
 }
 
-/// Os números que a leitura cita, num arquivo de 1 MB.
+/// The numbers the reading cites, in a 1 MB file.
 @Test func costsAreTheNumbersOfTheText() {
     let mega = 1_000_000
     #expect(CostSketch(.string, .everywhere, characters: mega).change == 10_000_000_000)
@@ -297,7 +298,7 @@ private struct SplitMix: RandomNumberGenerator {
     #expect(CostSketch(.index, .letter, characters: mega).find == 15)
 }
 
-// MARK: - Árvores
+// MARK: - Trees
 
 @Test func pieceTreeFigureFindsTheSamePlaceAsTheList() {
     var tree = PieceTreeSketch()

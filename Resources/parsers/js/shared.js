@@ -1,4 +1,4 @@
-/* Compartilhado entre a página e o worker: formatação, igualdade e montagem do código do worker. */
+/* Shared between the page and the worker: formatting, equality and assembly of the worker code. */
 function __fmt(v, pretty, depth, seen) {
   depth = depth || 0;
   seen = seen || new Set();
@@ -51,7 +51,7 @@ function __eq(a, b) {
   return ka.every(k => Object.prototype.hasOwnProperty.call(b, k) && __eq(a[k], b[k]));
 }
 
-/* Funções declaradas no topo (coluna 0) viram regras rastreadas. */
+/* Functions declared at the top level (column 0) become traced rules. */
 function __wrapNames(code) {
   const re = /^(?:async\s+)?function\s*\*?\s*([\p{L}_$][\p{L}\p{N}_$]*)\s*\(/gmu;
   const set = new Set();
@@ -60,8 +60,8 @@ function __wrapNames(code) {
   return [...set];
 }
 
-/* Monta o código-fonte do worker: runtime + prelúdio + fábrica com o código do usuário + harness.
-   offset = quantas linhas vêm antes da linha 1 do usuário. */
+/* Builds the worker's source code: runtime + prelude + factory with the user's code + harness.
+   offset = how many lines come before the user's line 1. */
 function __buildWorkerSrc(code, parts, ex) {
   const userLines = code.split('\n').length;
   const head = parts.shared + '\n' + parts.runtime + '\n' + parts.scanner + '\n' + (ex.prelude || '') + '\n';

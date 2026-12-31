@@ -1,19 +1,19 @@
 import LearnCore
 
-/// Um texto lido por um `Read` de cada vez, com um balde de tamanho fixo e uma fonte que entrega aos pedaços.
+/// A text read one `Read` at a time, with a fixed-size bucket and a source that delivers in pieces.
 package struct ReadWalk: Sendable, Equatable {
     package struct Step: Sendable, Equatable {
-        /// De onde a leitura começou na fonte.
+        /// Where the read started in the source.
         package let start: Int
         package let count: Int
-        /// O balde depois da leitura; nulo onde nunca caiu nada.
+        /// The bucket after the read; nil where nothing ever landed.
         package let bucket: [Character?]
         package let ended: Bool
     }
 
     package let text: String
     package let bucket: Int
-    /// Quantos bytes chegam de cada vez.
+    /// How many bytes arrive each time.
     package let delivery: Int
     package let steps: [Step]
 
@@ -35,7 +35,7 @@ package struct ReadWalk: Sendable, Equatable {
         self.steps = steps
     }
 
-    /// O que o programa escreve depois de tantas leituras.
+    /// What the program prints after that many reads.
     package func output(after count: Int) -> String {
         let all = Array(text)
         return steps.prefix(count).map { "\($0.count) \"\(String(all[$0.start..<$0.start + $0.count]))\"" }.joined(separator: "\n")
@@ -79,7 +79,7 @@ package struct ReadWalk: Sendable, Equatable {
     }
 }
 
-/// Um campo de struct e o que o `encoding/json` faz com ele.
+/// A struct field and what `encoding/json` does with it.
 package struct JSONField: Sendable, Equatable {
     package enum Form: CaseIterable, Sendable { case plain, tagged, hidden }
 
@@ -94,7 +94,7 @@ package struct JSONField: Sendable, Equatable {
         return "\(name) \(type)" + (form == .tagged ? " `json:\"\(key)\"`" : "")
     }
 
-    /// A chave que sai no JSON; nula quando o campo não sai.
+    /// The key that comes out in the JSON; nil when the field doesn't come out.
     package var written: String? {
         switch form {
         case .plain: name

@@ -1,5 +1,5 @@
-// O que check.mjs e wrong.mjs dividem: a solução de cada checkpoint (o trecho dela em pieces.ts,
-// como o app corta) e a rodada dos testes de um checkpoint com um arquivo no lugar do aluno.
+// What check.mjs and wrong.mjs share: each checkpoint's solution (its snippet in pieces.ts, as the
+// app cuts it) and the run of a checkpoint's tests with a file in place of the learner's.
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -55,7 +55,7 @@ export function suite(dir, lang, meta, code) {
 }
 
 
-/* Os checkpoints do conteúdo, na ordem das partes: { part, id, meta, dir(lang) }. */
+/* The content's checkpoints, in the order of the parts: { part, id, meta, dir(lang) }. */
 export function checkpoints() {
   const out = [];
   for (const part of PARTS) {

@@ -4,8 +4,8 @@ import PieceCore
 import Testing
 @testable import DatabaseCore
 
-/// O ALTER TABLE no Banco de bolso: o sqlite3 lê o arquivo depois de cada forma, com as mesmas
-/// linhas, as linhas antigas leem o DEFAULT, e uma recusa não muda o arquivo.
+/// ALTER TABLE in the pocket database: sqlite3 reads the file after each form, with the same rows,
+/// old rows read the DEFAULT, and a refusal doesn't change the file.
 
 private func run(_ engine: PocketEngine, _ sql: String, language: AppLanguage = .en) async throws -> CommandResult {
     switch await engine.exec(sql, language: language) {
@@ -22,7 +22,7 @@ private func opened(mine: [MinePiece] = [], language: AppLanguage = .en) async -
     return engine
 }
 
-/// O roteiro das quatro formas, numa tabela com índice e várias folhas.
+/// The script of the four forms, on a table with an index and several leaves.
 private let script = [
     "CREATE TABLE customer (id INTEGER PRIMARY KEY, name TEXT, balance REAL)",
     ".fill customer 400",
@@ -65,8 +65,8 @@ private let script = [
     #expect(SQLiteCheck.sameRows(ours.rows ?? [], theirs, ordered: true), "\(ours.rows ?? []) × \(theirs)")
 }
 
-/// Uma recusa vem no idioma do aluno e deixa o arquivo como estava. A tabela é STRICT: sem ela, o
-/// DEFAULT de outro tipo seria aceito, como no SQLite.
+/// A refusal comes in the learner's language and leaves the file as it was. The table is STRICT:
+/// without that, a DEFAULT of another type would be accepted, as in SQLite.
 @Test func refusedAlterChangesNothing() async throws {
     let engine = await opened(language: .pt)
     #expect(try await run(engine, "CREATE TABLE t (id INTEGER PRIMARY KEY, a TEXT, b TEXT) STRICT", language: .pt).ok)
@@ -86,8 +86,9 @@ private let script = [
     #expect(await engine.bytes() == before)
 }
 
-/// Um UNIQUE no texto do esquema promete ao SQLite um índice que o banco de bolso não cria, e o
-/// arquivo abria como "malformed". As outras restrições ficariam escritas sem valer.
+/// A UNIQUE in the schema text promises SQLite an index that the pocket database doesn't create,
+/// and the file opened as "malformed". The other constraints would be written down without being
+/// enforced.
 @Test(arguments: ["CREATE TABLE t (a TEXT %)", "ALTER TABLE t ADD COLUMN b TEXT %"])
 func constraintsAreRefused(form: String) async throws {
     let engine = await opened(language: .pt)
@@ -106,7 +107,7 @@ func constraintsAreRefused(form: String) async throws {
     #expect(await engine.bytes() == before)
 }
 
-/// Um arquivo que o sqlite3 criou com restrições continua abrindo.
+/// A file that sqlite3 created with constraints still opens.
 @Test func aFileWithConstraintsStillOpens() async throws {
     let file = FileManager.default.temporaryDirectory.appendingPathComponent("restricoes-\(UUID().uuidString).db")
     defer { try? FileManager.default.removeItem(at: file) }
@@ -120,7 +121,7 @@ func constraintsAreRefused(form: String) async throws {
     #expect(try await run(engine, "SELECT a FROM t").rows == [[.string("um")]])
 }
 
-/// Com as soluções como peças do aluno, o arquivo sai igual ao da referência, byte a byte.
+/// With the solutions as the learner's pieces, the file comes out the same as the reference's, byte for byte.
 @Test func studentAlterMakesTheSameFile() async throws {
     let reference = await opened()
     let mine = await opened(mine: allCheckpoints(.pt).map { MinePiece(file: SourceFile(name: $0.id, code: $0.solution), names: $0.pieces) }, language: .pt)

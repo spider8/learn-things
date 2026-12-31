@@ -1,15 +1,15 @@
-/// As folhas de um índice de 100 mil inteiros depois de um `DELETE` numa faixa (10.001 a 90.000) ou espalhado (nove em cada
-/// dez), do `VACUUM`, de 50 mil chaves novas no fim e do `REINDEX`.
+/// The leaves of an index of 100 thousand integers after a `DELETE` in a range (10,001 to 90,000)
+/// or a scattered one (nine out of ten), `VACUUM`, 50 thousand new keys at the end, and `REINDEX`.
 package struct IndexLife: Hashable, Sendable {
     package enum Pattern: CaseIterable, Sendable { case range, scattered }
     package enum Stage: Int, CaseIterable, Sendable { case built, deleted, vacuumed, inserted, reindexed }
 
-    /// Quantas entradas o `nbtree` deixa numa folha que cresce pelo fim, com `fillfactor` 90.
+    /// How many entries `nbtree` leaves in a leaf that grows at the end, with `fillfactor` 90.
     package static let perLeaf = 366
 
-    /// Quantas entradas há em cada folha, na ordem do arquivo; `nil` é uma página apagada, à espera de uso.
+    /// How many entries there are in each leaf, in file order; `nil` is a deleted page, waiting to be used.
     package let leaves: [Int?]
-    /// As mortas que continuam lá até o `VACUUM`.
+    /// The dead ones that stay there until `VACUUM`.
     package let dead: Int
     package let filePages: Int
 
@@ -26,7 +26,8 @@ package struct IndexLife: Hashable, Sendable {
             }
         }
         if stage == .inserted {
-            // A última folha enche primeiro. As seguintes ocupam as páginas apagadas e, sem nenhuma, esticam o arquivo.
+            // The last leaf fills up first. The following ones take the deleted pages and, when
+            // there are none, extend the file.
             var left = 50_000
             let room = Self.perLeaf - 100_000 % Self.perLeaf
             leaves[leaves.count - 1]! += room
@@ -37,7 +38,7 @@ package struct IndexLife: Hashable, Sendable {
         }
         if stage == .reindexed { leaves = packed(kept + 50_000) }
         self.leaves = leaves
-        // Mais a metapage e a raiz; acima de 407 folhas, dois nós internos embaixo de uma raiz nova.
+        // Plus the metapage and the root; above 407 leaves, two internal nodes under a new root.
         filePages = leaves.count + (leaves.count > IntIndex.capacity ? 4 : 2)
     }
 

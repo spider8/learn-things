@@ -3,7 +3,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// As contas dos projetos: uma expressão, uma transferência e uma divisão de trabalho.
+/// The calculations of the projects: an expression, a transfer, and a division of work.
 enum ProjectFigures: String, FigureGroup {
     case expression = "expression-eval"
     case transfer = "atomic-transfer"
@@ -18,13 +18,13 @@ enum ProjectFigures: String, FigureGroup {
     }
 }
 
-// MARK: Uma função para cada nível de precedência
+// MARK: One function for each precedence level
 
-/// A avaliação de uma expressão por três funções que se chamam, passo a passo.
+/// The evaluation of an expression by three functions that call one another, step by step.
 nonisolated struct Evaluation: Sendable {
     enum Sample: String, CaseIterable, Sendable {
         case minus
-        /// A mesma, com `expressao` chamando a si mesma para o resto.
+        /// The same, with `expressao` calling itself for the rest.
         case minusFromTheRight
         case times, parentheses
 
@@ -47,14 +47,14 @@ nonisolated struct Evaluation: Sendable {
     }
 
     struct Step: Sendable {
-        /// Quantas peças já foram lidas.
+        /// How many pieces have already been read.
         let read: Int
-        /// Os nós que já estão na árvore, pelo índice da peça.
+        /// The nodes already in the tree, by the index of the piece.
         let nodes: Set<Int>
         let edges: [Edge]
         let values: [Int: String]
         let frames: [Frame]
-        /// O nó que este passo pôs ou calculou.
+        /// The node this step placed or computed.
         let lit: Int?
         let note: String
     }
@@ -66,7 +66,7 @@ nonisolated struct Evaluation: Sendable {
 
     let tokens: [String]
     let steps: [Step]
-    /// A altura de cada nó na árvore pronta: a raiz é 0.
+    /// The height of each node in the finished tree: the root is 0.
     let depth: [Int: Int]
     let result: String
 
@@ -98,7 +98,7 @@ nonisolated struct Evaluation: Sendable {
         self.depth = depth
     }
 
-    /// O avaliador de verdade, que anota cada passo.
+    /// The real evaluator, which records each step.
     private struct Walk {
         let tokens: [String]
         let fromTheRight: Bool
@@ -126,7 +126,7 @@ nonisolated struct Evaluation: Sendable {
             return body(&self)
         }
 
-        /// O primeiro quadro, o de `expressao`, já está na pilha quando ela começa.
+        /// The first frame, that of `expressao`, is already on the stack when it starts.
         mutating func expression() -> Part {
             let part = operators(["+", "-"], level: .expression) { walk in
                 walk.fromTheRight ? walk.call(.expression) { $0.expression() } : walk.call(.term) { $0.term() }
@@ -237,7 +237,7 @@ private struct ExpressionStage: View {
         .accessibilityLabel(run.tokens.joined(separator: " ") + ". " + step.values.sorted { $0.key < $1.key }.map { "\(run.tokens[$0.key]) = \($0.value)" }.joined(separator: ", "))
     }
 
-    /// Cada nó fica embaixo da sua peça, e a altura é a que ele terá na árvore pronta.
+    /// Each node sits below its piece, and the height is the one it will have in the finished tree.
     private var tree: some View {
         let levels = (run.depth.values.max() ?? 0) + 1
         return ZStack(alignment: .topLeading) {
@@ -270,7 +270,7 @@ private struct ExpressionStage: View {
         .frame(minWidth: 24 * scale.figureScale)
         .padding(.horizontal, 5)
         .padding(.vertical, 3)
-        // Um fundo opaco por baixo, para a aresta não atravessar o texto.
+        // An opaque background underneath, so the edge doesn't cross the text.
         .background(tint.opacity(lit ? 0.3 : 0.14), in: RoundedRectangle(cornerRadius: Theme.chipRadius))
         .background(Theme.panel, in: RoundedRectangle(cornerRadius: Theme.chipRadius))
         .overlay(RoundedRectangle(cornerRadius: Theme.chipRadius).strokeBorder(tint.opacity(lit ? 1 : 0.5), lineWidth: lit ? 2 : 1))
@@ -305,9 +305,9 @@ private struct ExpressionStage: View {
     }
 }
 
-// MARK: Uma transferência inteira ou nenhuma
+// MARK: A whole transfer or none
 
-/// R$ 30 da conta da Ana para outra, em centavos, conferindo o destino antes ou não.
+/// R$ 30 from Ana's account to another, in cents, checking the destination first or not.
 nonisolated struct Transfer: Sendable {
     enum Mark: Sendable { case passed, failed, changed }
 
@@ -324,7 +324,7 @@ nonisolated struct Transfer: Sendable {
     static let names = ["Ana", "Bia"]
 
     let steps: [Step]
-    /// As linhas do programa, na ordem em que rodam.
+    /// The lines of the program, in the order they run.
     let lines: [String]
 
     init(checksTarget: Bool, targetExists: Bool, _ lang: AppLanguage) {
@@ -380,7 +380,7 @@ private struct TransferStage: View {
         VStack(spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
                 ForEach(Array(run.lines.enumerated()), id: \.offset) { index, line in row(index, line) }
-                // Quatro linhas sempre, para a conferência não mudar a altura da figura.
+                // Always four lines, so the check doesn't change the height of the figure.
                 if run.lines.count == 3 { row(-1, " ").hidden().accessibilityHidden(true) }
             }
             HStack(spacing: 12) {
@@ -419,9 +419,9 @@ private struct TransferStage: View {
     }
 }
 
-// MARK: Lotes e threads
+// MARK: Batches and threads
 
-/// Os lotes que `chunks` faz quando o tamanho é o teto de arquivos por thread.
+/// The batches `chunks` makes when the size is the ceiling of files per thread.
 nonisolated struct Batches: Sendable {
     let files: Int
     let threads: Int

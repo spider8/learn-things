@@ -3,7 +3,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-// Parte 2, leitura da tela: a janela sobre o texto, as tabulações e o que precisa ser repintado.
+// Part 2, the screen reading: the window over the text, the tabs and what needs repainting.
 
 enum ScreenFigure: String, FigureGroup {
     case viewport, tabStops = "tab-stops", repaintDiff = "repaint-diff"
@@ -19,7 +19,7 @@ enum ScreenFigure: String, FigureGroup {
 
 // MARK: - viewport
 
-/// Doze linhas e uma janela de quatro, que só anda quando o cursor sai dela.
+/// Twelve lines and a window of four, which only moves when the cursor leaves it.
 private struct ViewportFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -122,7 +122,7 @@ private struct ViewportFigure: View {
 
 // MARK: - tab-stops
 
-/// Uma linha com duas tabulações: cada caractere do texto e as colunas da tela que ele ocupa.
+/// A line with two tabs: each character of the text and the screen columns it takes up.
 private struct TabStopsFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -148,7 +148,7 @@ private struct TabStopsFigure: View {
         .motionSafeAnimation(.snappy, value: cursor)
     }
 
-    /// As letras entram e saem antes da tabulação: o caractere escolhido é empurrado junto.
+    /// Letters go in and out before the tab: the chosen character gets pushed along.
     private func retype(_ by: Int) {
         if cursor >= letters { cursor += by }
         letters += by
@@ -162,7 +162,7 @@ private struct TabStopsFigure: View {
         return VStack(alignment: .leading, spacing: 6) {
             LabelText(lang.t("In the text: one cell each", "No texto: uma célula cada um"))
             ZStack(alignment: .topLeading) {
-                // As paradas: de 4 em 4 colunas.
+                // The stops: every 4 columns.
                 ForEach(0...Self.columns, id: \.self) { column in
                     let stop = column % TabSketch.stop == 0
                     Rectangle().fill(stop ? FigureInk.motion.opacity(0.7) : Theme.hairline)
@@ -221,7 +221,7 @@ private struct TabStopsFigure: View {
 
 // MARK: - repaint-diff
 
-/// A tela que está lá e a que deveria estar, com as linhas que precisam ser escritas.
+/// The screen that is there and the one that should be, with the lines that need to be written.
 private struct RepaintDiffFigure: View {
     @Environment(\.appLanguage) private var lang
     @State private var before = Self.start

@@ -2,10 +2,10 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-// O que as figuras do curso dividem: a área de desenho, o traço e os controles.
+// What the course figures share: the drawing area, the stroke and the controls.
 
-/// Um desenho de tamanho natural fixo que cabe na largura que houver. `onDrag` recebe o lugar do
-/// ponteiro em unidades do desenho; `onRelease` avisa que ele soltou.
+/// A drawing of fixed natural size that fits whatever width there is. `onDrag` receives the
+/// pointer's position in drawing units; `onRelease` says it let go.
 struct FigureScene: View {
     @Environment(\.textScale) private var scale
     let natural: CGSize
@@ -24,7 +24,7 @@ struct FigureScene: View {
 
     var body: some View {
         let full = natural.width * scale.figureScale
-        // O texto do desenho tem 12 pt: nesta escala ele ainda chega a 10.
+        // The drawing's text is 12 pt: at this scale it still reaches 10.
         FitDiagram(natural: natural, readable: 10 / 12, upTo: scale.figureScale) { zoom in
             Canvas { context, _ in draw(FigurePen(context: context, zoom: zoom)) }
                 .contentShape(Rectangle())
@@ -37,7 +37,7 @@ struct FigureScene: View {
     }
 }
 
-/// O traço de uma figura, em unidades do desenho: a escala entra aqui e em mais lugar nenhum.
+/// A figure's stroke, in drawing units: the scale comes in here and nowhere else.
 struct FigurePen {
     let context: GraphicsContext
     let zoom: CGFloat
@@ -54,14 +54,14 @@ struct FigurePen {
         context.fill(Path { $0.addLines(points.map(at)); $0.closeSubpath() }, with: .color(color))
     }
 
-    /// O mesmo traço, só dentro de um contorno.
+    /// The same stroke, only inside an outline.
     func inside(_ points: [CGPoint]) -> FigurePen {
         var clipped = context
         clipped.clip(to: Path { $0.addLines(points.map(at)); $0.closeSubpath() })
         return FigurePen(context: clipped, zoom: zoom)
     }
 
-    /// Uma área riscada na diagonal, para o erro se ler também sem a cor.
+    /// A diagonally hatched area, so the error reads without color too.
     func hatch(_ points: [CGPoint], _ color: Color) {
         guard let left = points.map(\.x).min(), let right = points.map(\.x).max(), let top = points.map(\.y).min(), let bottom = points.map(\.y).max() else { return }
         let pen = inside(points), height = bottom - top
@@ -78,7 +78,7 @@ struct FigurePen {
         fill([to] + [-0.45, 0.45].map { CGPoint(x: to.x - head * cos(angle + $0), y: to.y - head * sin(angle + $0)) }, color)
     }
 
-    /// Um trecho de contorno com uma ponta na fração `spot` dele: para onde a lista de cantos anda.
+    /// A stretch of outline with a tip at fraction `spot` of it: where the corner list is heading.
     func track(_ a: CGPoint, _ b: CGPoint, _ color: Color, at spot: CGFloat = 0.5) {
         line([a, b], color, width: 2.5)
         let length = hypot(b.x - a.x, b.y - a.y)
@@ -99,7 +99,7 @@ struct FigurePen {
         context.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: width * zoom, dash: dash.map { $0 * zoom }))
     }
 
-    /// O arco de um ângulo medido como na tela: zero para a direita, crescendo para baixo.
+    /// The arc of an angle measured as on screen: zero to the right, growing downward.
     func arc(_ center: CGPoint, radius: CGFloat, from start: Double, to end: Double, _ color: Color) {
         let steps = max(Int(abs(end - start) / 4), 1)
         line((0...steps).map { i in
@@ -114,7 +114,7 @@ struct FigurePen {
     }
 }
 
-/// Um controle com o nome e o valor dele. O `step:` do `Slider` desenharia uma marca por passo.
+/// A control with its name and value. The `Slider`'s `step:` would draw a tick per step.
 struct FigureSlider: View {
     @Environment(\.textScale) private var scale
     let label: String
@@ -144,26 +144,28 @@ struct FigureSlider: View {
 }
 
 extension AppLanguage {
-    /// Um número no desenho e nas notas, como o texto da leitura o escreve.
+    /// A number in the drawing and notes, as the reading's text writes it.
     func number(_ value: Double, _ digits: Int = 6) -> String {
         let text = codeNumber(value, digits).replacingOccurrences(of: "-", with: "−")
         return self == .pt ? text.replacingOccurrences(of: ".", with: ",") : text
     }
 
-    /// O mesmo número de casas em todas as linhas de uma coluna; o zero, a menos do erro da conta, sai como "0".
+    /// The same number of places on every line of a column; zero, give or take the calculation
+    /// error, comes out as "0".
     func fixed(_ value: Double, _ digits: Int) -> String {
         guard abs(value) > 1e-9 else { return "0" }
         let text = value.formatted(.number.locale(locale).grouping(.never).precision(.fractionLength(digits)))
         return text.replacingOccurrences(of: "-", with: "−")
     }
 
-    /// Um lugar da tela como o texto o escreve: em português o ponto e vírgula separa o que já tem vírgula.
+    /// A screen position as the text writes it: in Portuguese the semicolon separates what already
+    /// has a comma.
     func point(_ values: [Double], _ digits: Int = 2) -> String {
         "(" + values.map { number($0, digits) }.joined(separator: self == .pt ? "; " : ", ") + ")"
     }
 }
 
-/// Um número como se escreve em TypeScript, com até `digits` casas.
+/// A number as written in TypeScript, with up to `digits` places.
 func codeNumber(_ value: Double, _ digits: Int = 6) -> String {
     let text = value.formatted(.number.locale(Locale(identifier: "en_US_POSIX")).grouping(.never).precision(.fractionLength(0...digits)))
     return text == "-0" ? "0" : text

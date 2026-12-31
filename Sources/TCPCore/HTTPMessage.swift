@@ -94,16 +94,17 @@ public struct HTTPMessage: Hashable, Sendable {
         case .shortBody(let expected, let got):
             language.t("the Content-Length says \(expected) and the body has \(got), so web is still waiting for \(Self.count(expected - got, language)).",
                        "o Content-Length diz \(expected) e o corpo tem \(got), e web ainda espera \(Self.count(expected - got, language)).")
-        // web só lê corpo com Content-Length: a um pedido em chunks ele responde.
+        // web only reads a body with Content-Length: it does answer a chunked request.
         case .unfinishedChunks, .longBody, .badChunk, .bodyAfterHead, nil:
             nil
         }
     }
 
-    /// Quantas linhas o `/stream/<n>` de web manda, por mais que se peça: o mesmo número que está no `net.ts`.
+    /// How many lines web's `/stream/<n>` sends, however many are asked for: the same number as in `net.ts`.
     static let streamLimit = 50
 
-    /// O que a resposta sozinha não explica: por que web recusou este pedido, ou mandou menos do que ele pedia.
+    /// What the response alone doesn't explain: why web rejected this request, or sent less than it
+    /// asked for.
     public func remark(on response: HTTPMessage, language: AppLanguage) -> String? {
         if case .longBody(let expected, let got) = problem, response.statusCode == 400 {
             return language.t("The request's Content-Length says \(expected) and its body has \(Self.count(got, language)), so web refused it.",

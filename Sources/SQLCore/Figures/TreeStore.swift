@@ -1,16 +1,16 @@
-/// As 15 categorias do curso guardadas de quatro jeitos, e o que cada operação lê e grava em cada um (capítulo 12).
-/// `ModelingFigureTests` roda as mesmas operações no servidor.
+/// The 15 categories of the course stored in four ways, and what each operation reads and writes in
+/// each one (chapter 12). `ModelingFigureTests` runs the same operations in the server.
 public struct TreeStore: Sendable {
     public enum Shape: String, CaseIterable, Sendable { case adjacency, path, nested, closure }
     public enum Operation: String, CaseIterable, Sendable { case subtree, ancestors, insert, move }
 
-    /// Um valor guardado: na linha da categoria, ou um par da closure table.
+    /// A stored value: in the category's row, or a pair of the closure table.
     public enum Cell: Hashable, Sendable {
         case node(Int)
         case pair(ancestor: Int, Int)
     }
 
-    /// Uma categoria com tudo que os quatro jeitos guardam dela.
+    /// A category with everything the four ways store about it.
     public struct Row: Identifiable, Equatable, Sendable {
         public let id: Int
         public let name: String
@@ -18,29 +18,29 @@ public struct TreeStore: Sendable {
         public let depth: Int
         public let path: String
         public let left, right: Int
-        /// Da raiz até ela mesma.
+        /// From the root to itself.
         public let ancestors: [Int]
     }
 
     public struct Stage: Sendable {
         public let rows: [Row]
         public var read: Set<Cell> = []
-        /// Lidas à toa.
+        /// Read for nothing.
         public var discarded: Set<Cell> = []
         public var written: Set<Cell> = []
         public var erased: Set<Cell> = []
-        /// O trecho da régua de `lft` que a consulta pede.
+        /// The part of the `lft` scale that the query asks for.
         public var band: ClosedRange<Int>?
         public var sql = ""
     }
 
     public let shape: Shape
     public let operation: Operation
-    /// O primeiro passo é a árvore guardada, antes de qualquer coisa.
+    /// The first step is the stored tree, before anything.
     public let stages: [Stage]
 
-    /// Quantas buscas no índice (nas leituras) ou linhas gravadas (nas escritas). O segundo número, na closure table, é o
-    /// da tabela `categories`, onde estão os nomes.
+    /// How many index lookups (for reads) or rows written (for writes). The second number, in the
+    /// closure table, is that of the `categories` table, where the names are.
     public var cost: (main: Int, names: Int) {
         switch (operation, shape) {
         case (.subtree, .adjacency): (7, 0)
@@ -87,7 +87,7 @@ public struct TreeStore: Sendable {
         func pairs(_ rows: [Row], _ fits: (_ ancestor: Int, _ node: Int) -> Bool) -> Set<Cell> {
             Set(rows.flatMap { row in row.ancestors.filter { fits($0, row.id) }.map { Cell.pair(ancestor: $0, row.id) } })
         }
-        /// As linhas em que a numeração mudou de uma árvore para a outra.
+        /// The rows whose numbering changed from one tree to the other.
         func renumbered(_ after: [Row]) -> [Int] {
             after.filter { row in before.first { $0.id == row.id }.map { ($0.left, $0.right) != (row.left, row.right) } ?? false }.map(\.id)
         }

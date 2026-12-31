@@ -15,9 +15,10 @@ enum ArgumentFigures: String, FigureGroup {
     }
 }
 
-// MARK: "$@" e $*
+// MARK: "$@" and $*
 
-/// As quatro formas de repassar os argumentos. O teste compara com o bash, com e sem o `IFS` trocado.
+/// The four ways of passing the arguments on. The test compares against bash, with and without a
+/// changed `IFS`.
 nonisolated struct StarSketch: Sendable {
     enum Form: String, CaseIterable, Sendable { case quotedAt = "\"$@\"", quotedStar = "\"$*\"", at = "$@", star = "$*" }
 
@@ -121,27 +122,27 @@ private struct StarFigure: View {
     }
 }
 
-// MARK: O laço das opções
+// MARK: The option loop
 
-/// O laço `while`, `case` e `shift` sobre uma lista de argumentos. O teste roda o mesmo código.
+/// The `while` loop, `case` and `shift` over an argument list. The test runs the same code.
 nonisolated struct OptionsSketch: Sendable {
     enum Branch: Int, Sendable { case number = 4, detail = 6, dashes = 7, unknown = 8, other = 9 }
     struct State: Sendable {
-        /// Quantos argumentos já foram consumidos.
+        /// How many arguments have been consumed.
         var consumed = 0
         var lines = "10"
         var detail = "0"
-        /// A linha do código que está rodando.
+        /// The line of code that is running.
         var line = 1
         var branch: Branch?
-        /// O argumento que o ramo olhou.
+        /// The argument the branch looked at.
         var looked: Int?
         var exit = false
     }
 
     let args: [String]
     let states: [State]
-    /// O código de saída, quando o laço desiste.
+    /// The exit code, when the loop gives up.
     let failed: Bool
 
     static let program = """
@@ -218,7 +219,7 @@ private struct OptionsFigure: View {
         }
     }
 
-    /// Todos os argumentos, com os já consumidos apagados e o `$1` marcado.
+    /// All the arguments, with the consumed ones faded out and `$1` marked.
     private func strip(_ sketch: OptionsSketch, _ state: OptionsSketch.State) -> some View {
         FlowLayout(spacing: 6) {
             ForEach(Array(sketch.args.enumerated()), id: \.offset) { index, arg in

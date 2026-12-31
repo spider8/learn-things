@@ -3,15 +3,15 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// "A pilha de recuos": cinco linhas de Python cujo começo se arrasta. Ao lado, a pilha depois de
-/// cada linha e as fichas que o lexer põe antes dela.
+/// "The indentation stack": five lines of Python whose start can be dragged. Beside them, the stack
+/// after each line and the tokens the lexer puts before it.
 struct IndentDemo: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     @Environment(\.demoRoom) private var room
     @Environment(\.accessibilityReduceMotion) private var still
     @State private var lines = IndentStack.sample
-    /// O recuo da linha quando o arrasto começou.
+    /// The line's indentation when the drag started.
     @State private var grabbed: Int?
 
     private static let deepest = 10
@@ -101,7 +101,8 @@ struct IndentDemo: View {
         }
     }
 
-    /// A linha com o recuo como barra: arrastar a linha, ou as setas do leitor de tela, muda o recuo.
+    /// The line with the indentation as a bar: dragging the line, or the screen reader's arrows,
+    /// changes the indentation.
     private func code(_ i: Int, isError: Bool) -> some View {
         let line = lines[i]
         return HStack(spacing: 0) {

@@ -1,16 +1,16 @@
 import LearnCore
 import SwiftUI
 
-/// Os números em que o texto dos guias do SQL e do Parsers difere. Cada curso guarda o seu em
-/// `Theme.richText`.
+/// The numbers in which the text of the SQL and Parsers guides differs. Each course keeps its own
+/// in `Theme.richText`.
 public struct RichTextStyle: Sendable {
-    /// Espaço entre blocos, entrelinha e espaço entre itens de lista, em frações do corpo.
+    /// Space between blocks, line spacing and space between list items, as fractions of the font size.
     public var paragraphGap: CGFloat
     public var leading: CGFloat
     public var itemGap: CGFloat
-    /// O peso de `<b>`.
+    /// The weight of `<b>`.
     public var bold: Font.Weight
-    /// O marcador da lista no corpo e na fonte do texto; sem isso, na fonte herdada.
+    /// The list bullet at the text's size and font; without this, in the inherited font.
     public var sizedBullet: Bool
 
     public init(paragraphGap: CGFloat, leading: CGFloat, itemGap: CGFloat, bold: Font.Weight, sizedBullet: Bool) {
@@ -22,17 +22,17 @@ public struct RichTextStyle: Sendable {
     }
 }
 
-/// Os blocos de `RichText` (o HTML dos guias do SQL e do Parsers) com a tipografia do painel
-/// de leitura: serifa para o texto, monoespaçada para código. O bloco de código é de cada
-/// curso, com o realce dele; cada curso tem um `init` sem `code:` que o passa.
+/// The `RichText` blocks (the HTML of the SQL and Parsers guides) with the reading panel's
+/// typography: serif for text, monospace for code. The code block belongs to each course, with its
+/// highlighting; each course has an `init` without `code:` that passes it.
 public struct RichTextView: View {
     @Environment(\.searchHighlight) private var highlight
     let blocks: [RichBlock]
     let size: CGFloat
     let color: Color
-    /// Serifa no texto corrido; a fonte do sistema em legendas e notas de interface.
+    /// Serif for running text; the system font for legends and interface notes.
     let design: Font.Design
-    /// O lide do capítulo: tudo em itálico, menos as listas.
+    /// The chapter's lede: all in italics, except lists.
     let italic: Bool
     let style: RichTextStyle
     let code: (String) -> AnyView
@@ -107,8 +107,8 @@ public struct RichTextView: View {
                 a.underlineStyle = .single
                 out += scriptsInSystemFont(a, size: size, design: design)
             case .script(let script, let inner):
-                // Os marcadores do texto puro vão junto, sem tamanho nem cor: o que se copia da tela
-                // e o que o VoiceOver lê é `e^(−kn/m)`, e não `e−kn/m`.
+                // The plain text's markers go along, with no size or color: what is copied from the
+                // screen and what VoiceOver reads is `e^(−kn/m)`, not `e−kn/m`.
                 let marks = script.marks(around: RichText.plain(inner))
                 var raised = attributed(inner, size: size * 0.7, design: design, italic: allItalic, bold: bold)
                 raised.baselineOffset = script == .sup ? size * 0.28 : size * -0.1
@@ -118,7 +118,7 @@ public struct RichTextView: View {
         return out
     }
 
-    /// A serifa desenha `¹⁸` e `⁺` desiguais e com um vão depois; a fonte do sistema os tem certos.
+    /// The serif draws `¹⁸` and `⁺` uneven and with a gap after; the system font has them right.
     private static func scriptsInSystemFont(_ text: AttributedString, size: CGFloat, design: Font.Design, weight: Font.Weight = .regular) -> AttributedString {
         guard design == .serif else { return text }
         var out = text

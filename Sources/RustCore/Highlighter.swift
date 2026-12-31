@@ -1,7 +1,7 @@
 import Foundation
 import LearnCore
 
-/// Realce léxico de Rust: lê o texto inteiro uma vez, sem analisar a gramática.
+/// Lexical Rust highlighting: reads the whole text once, without parsing the grammar.
 public enum Highlighter {
     static let keywords: Set<String> = [
         "as", "async", "await", "break", "const", "continue", "crate", "dyn", "else", "enum", "extern",
@@ -26,7 +26,7 @@ public enum Highlighter {
         while i < u.count {
             let c = u[i]
             let start = i
-            // Comentários: `//` até o fim da linha, `/* */` aninhados.
+            // Comments: `//` to the end of the line, nested `/* */`.
             if c == 0x2F, at(i + 1) == 0x2F {
                 while i < u.count, u[i] != 0x0A { i += 1 }
                 add(start, i, .comment)
@@ -42,7 +42,7 @@ public enum Highlighter {
                 add(start, min(i, u.count), .comment)
                 continue
             }
-            // Atributos: `#[...]` e `#![...]`.
+            // Attributes: `#[...]` and `#![...]`.
             if c == 0x23, at(i + 1) == 0x5B || (at(i + 1) == 0x21 && at(i + 2) == 0x5B) {
                 var depth = 0
                 while i < u.count {
@@ -54,13 +54,13 @@ public enum Highlighter {
                 add(start, i, .attribute)
                 continue
             }
-            // Strings brutas: r"...", r#"..."#, br"...".
+            // Raw strings: r"...", r#"..."#, br"...".
             if (c == 0x72 || (c == 0x62 && at(i + 1) == 0x72)), let end = rawString(u, from: c == 0x62 ? i + 1 : i) {
                 i = end
                 add(start, i, .string)
                 continue
             }
-            // Strings: "..." e b"...".
+            // Strings: "..." and b"...".
             if c == 0x22 || (c == 0x62 && at(i + 1) == 0x22) {
                 i += c == 0x62 ? 2 : 1
                 while i < u.count, u[i] != 0x22 {
@@ -71,7 +71,7 @@ public enum Highlighter {
                 add(start, i, .string)
                 continue
             }
-            // Aspas simples: caractere ('a', '\n', '\u{1F980}') ou tempo de vida ('a, 'static).
+            // Single quotes: a character ('a', '\n', '\u{1F980}') or a lifetime ('a, 'static).
             if c == 0x27 {
                 if at(i + 1) == 0x5C {
                     var j = i + 2
@@ -100,7 +100,7 @@ public enum Highlighter {
             if isIdentStart(c) {
                 while i < u.count, isIdentPart(u[i]) { i += 1 }
                 let word = String(utf16CodeUnits: Array(u[start..<i]), count: i - start)
-                if at(i) == 0x21, at(i + 1) != 0x3D { // name! (mas não name != …)
+                if at(i) == 0x21, at(i + 1) != 0x3D { // name! (but not name != …)
                     i += 1
                     add(start, i, .macro)
                 } else if keywords.contains(word) {
@@ -112,7 +112,7 @@ public enum Highlighter {
                 } else {
                     var j = i
                     while j < u.count, u[j] == 0x20 { j += 1 }
-                    // `f(` e `f::<T>(` são chamadas.
+                    // `f(` and `f::<T>(` are calls.
                     if at(j) == 0x28 || (at(j) == 0x3A && at(j + 1) == 0x3A && at(j + 2) == 0x3C) { add(start, i, .function) }
                 }
                 continue
@@ -125,7 +125,7 @@ public enum Highlighter {
         return spans
     }
 
-    /// O fim de uma string bruta que começa em `r`, ou nil se não for uma.
+    /// The end of a raw string that starts at `r`, or nil if it isn't one.
     private static func rawString(_ u: [UInt16], from r: Int) -> Int? {
         var j = r + 1
         var hashes = 0

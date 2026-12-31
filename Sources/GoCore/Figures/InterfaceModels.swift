@@ -1,6 +1,6 @@
 import LearnCore
 
-/// As duas metades de uma variável de interface depois de cada atribuição.
+/// The two halves of an interface variable after each assignment.
 package enum InterfacePair: CaseIterable, Sendable {
     case empty, rectangle, circle, nilPointer, cleared
 
@@ -14,7 +14,7 @@ package enum InterfacePair: CaseIterable, Sendable {
         }
     }
 
-    /// O nome do tipo guardado, como o `%T` escreve; nulo quando não há nenhum.
+    /// The name of the stored type, as `%T` writes it; nil when there is none.
     package var type: String? {
         switch self {
         case .empty, .cleared: nil
@@ -24,7 +24,7 @@ package enum InterfacePair: CaseIterable, Sendable {
         }
     }
 
-    /// A cópia para a qual a segunda metade aponta.
+    /// The copy the second half points to.
     package var value: String? {
         switch self {
         case .rectangle: "{2 5}"
@@ -73,7 +73,7 @@ package enum InterfacePair: CaseIterable, Sendable {
         """
 }
 
-/// O laço em que a mesma linha chama duas funções.
+/// The loop in which the same line calls two functions.
 package enum Dispatch {
     package static let program = CheckedProgram("""
         shapes := []Shape{Rectangle{2, 5}, Circle{1}}
@@ -85,7 +85,7 @@ package enum Dispatch {
         """, setup: InterfacePair.types, output: "13.14")
 }
 
-/// O valor entregue a `Describe`, o caso que o pega e o tipo que `x` tem ali dentro.
+/// The value handed to `Describe`, the case that takes it and the type `x` has inside it.
 package enum TypeSwitch: CaseIterable, Sendable {
     case int, string, float, bool, `nil`, function
 
@@ -100,7 +100,7 @@ package enum TypeSwitch: CaseIterable, Sendable {
         }
     }
 
-    /// A linha do caso, em `code`.
+    /// The case's line, in `code`.
     package var line: Int {
         switch self {
         case .int: 3

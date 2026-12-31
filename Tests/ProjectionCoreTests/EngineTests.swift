@@ -4,8 +4,9 @@ import PieceCore
 import Testing
 @testable import ProjectionCore
 
-/// As contas do motor, conferidas contra valores feitos à mão e contra propriedades que valem
-/// para qualquer câmera. Nenhum esperado aqui sai da referência: a referência é que é posta à prova.
+/// The engine's math, checked against hand-made values and against properties that hold for any
+/// camera. No expected value here comes from the reference: the reference is what is put to the
+/// test.
 
 private let tolerance = 1e-9
 
@@ -24,7 +25,7 @@ private func mistaken(_ id: String, _ find: String, _ replace: String) throws ->
     return [MinePiece(file: SourceFile(name: id, code: checkpoint.solution.replacingOccurrences(of: find, with: replace)), names: checkpoint.pieces)]
 }
 
-// MARK: Isométrica e caixa
+// MARK: Isometric and box
 
 @Test func isometricUnitExampleAndHeightOnlyMovesV() async throws {
     #expect(close(try await numbers("projectIso([40, 40, 15])"), [0, 25]))
@@ -49,10 +50,10 @@ private func mistaken(_ id: String, _ find: String, _ replace: String) throws ->
     #expect(separate, "\(apart)")
 }
 
-// MARK: Câmera
+// MARK: Camera
 
-/// A câmera isométrica do curso reproduz o desenho da parte 2: 45° de órbita, asin(1/√3) de
-/// elevação e a ampliação de √1,5.
+/// The course's isometric camera reproduces the part 2 drawing: 45° of orbit, asin(1/√3) of
+/// elevation and a magnification of √1.5.
 @Test func isometricCameraReproducesTheIsometricDrawing() async throws {
     let points = "[[40, 40, 15], [100, 0, 0], [-30, 55, 70], [0, 0, 100]]"
     let drawn = try await numbers("\(points).map(p => projectIso(p)).flat()")
@@ -71,7 +72,7 @@ private func mistaken(_ id: String, _ find: String, _ replace: String) throws ->
             """)
         #expect(close(grams, [1, 0, 0, 0, 1, 0, 0, 0, 1]), "azimute \(azimuth), elevação \(elevation)")
     }
-    // De cima, a direita continua sendo uma direção de verdade: a base não degenera.
+    // From above, right is still a real direction: the basis doesn't degenerate.
     #expect(close(try await numbers("cameraBasis(0, 90).right"), [1, 0, 0]))
     #expect(close(try await numbers("cameraBasis(0, 90).forward"), [0, 0, -1]))
 }
@@ -88,7 +89,7 @@ private func mistaken(_ id: String, _ find: String, _ replace: String) throws ->
     #expect(front.count == 3 && back.count == 3)
     #expect(front.intersection(back) == [1], "só a tampa aparece dos dois lados")
 
-    // As distâncias entre pontos no espaço da câmera são as do mundo, para qualquer câmera.
+    // The distances between points in camera space are those of the world, for any camera.
     let world = try await numbers("lengthOf(subtract([70, -20, 35], [-10, 40, 5]))")
     for (azimuth, elevation) in [(45.0, 35.0), (200, 80), (-75, 5)] {
         let seen = try await numbers("""
@@ -99,7 +100,7 @@ private func mistaken(_ id: String, _ find: String, _ replace: String) throws ->
     }
 }
 
-// MARK: Perspectiva e recorte
+// MARK: Perspective and clipping
 
 @Test func doublingDepthHalvesTheOffsetOnlyInPerspective() async throws {
     let focal = try await numbers("focalLength(400, radians(90))")
@@ -114,19 +115,19 @@ private func mistaken(_ id: String, _ find: String, _ replace: String) throws ->
 }
 
 @Test func anEdgeThroughTheNearPlaneEndsAtTheCrossing() async throws {
-    // De profundidade −2 a 6 com o plano em 2: metade do caminho.
+    // From depth −2 to 6 with the plane at 2: halfway.
     let cut = try await numbers("clipSegment([0, 0, -2], [8, 4, 6], 2).flat()")
     #expect(close(cut, [4, 2, 2, 8, 4, 6]))
     #expect(try await engine.evaluate("clipSegment([0, 0, -2], [8, 4, 1], 2)") == .null)
-    // Um triângulo com um canto atrás vira um quadrilátero, e nenhum canto fica atrás do plano.
+    // A triangle with one corner behind becomes a quadrilateral, and no corner is left behind the plane.
     let kept = try await numbers("clipPolygon([[0, 0, -2], [8, 0, 6], [0, 8, 6]], 2).flat()")
     #expect(kept.count == 12)
     let inFront = stride(from: 2, to: 12, by: 3).allSatisfy { kept[$0] >= 2 - tolerance }
     #expect(inFront, "\(kept)")
 }
 
-/// Com a câmera dentro da placa, tudo o que chega ao desenho passou pelo recorte: nenhuma
-/// coordenada fora da validação, e o SVG exportado é um XML que abre.
+/// With the camera inside the board, everything that reaches the drawing went through clipping: no
+/// coordinate escapes validation, and the exported SVG is XML that opens.
 @Test func noInvalidCoordinateReachesTheDrawingOrTheSVG() async throws {
     var scene = LabScene.board
     scene.camera.perspective = true
@@ -151,12 +152,12 @@ private func mistaken(_ id: String, _ find: String, _ replace: String) throws ->
     #expect(try !drawing(#"{"kind":"area","points":[[1,2],[3,4]],"fill":255}"#).isValid)
     #expect(try !drawing(#"{"kind":"line","points":[[1,2],[3]],"stroke":255}"#).isValid)
     #expect(try !drawing(#"{"kind":"text","points":[[1,2]],"fill":255}"#).isValid)
-    // NaN vira null no JSON, e null não é um número: o quadro inteiro não decodifica.
+    // NaN becomes null in JSON, and null isn't a number: the whole frame fails to decode.
     #expect(throws: (any Error).self) { try drawing(#"{"kind":"dot","points":[[null,2]],"fill":255,"radius":4}"#) }
 }
 
-/// Uma peça que divide antes de recortar manda um canto para o infinito: nada é desenhado, e a
-/// tela diz por quê.
+/// A piece that divides before clipping sends a corner to infinity: nothing is drawn, and the
+/// screen says why.
 @Test func aPieceThatBreaksGeometryStopsTheFrame() async throws {
     let mine = try mistaken("perspective", "const depth = p[2];", "const depth = 0;")
     var scene = LabScene.board
@@ -171,7 +172,7 @@ private func mistaken(_ id: String, _ find: String, _ replace: String) throws ->
     }
 }
 
-/// O aviso diz qual peça quebrou, com o título dela, em cada jeito de quebrar.
+/// The notice says which piece broke, with its title, in each way of breaking.
 @Test(arguments: [
     ("light", "const size = lengthOf(v);", "const size = lengthOf(v); throw new Error('boom');", "boom"),
     ("light", "const size = lengthOf(v);", "const size = lengthOf(v); nada();", "não existe nada com o nome \"nada\""),
@@ -184,7 +185,7 @@ func theWarningNamesThePiece(id: String, find: String, replace: String, reason: 
     let piece = try #require(checkpoint(id, .pt))
     let code = piece.solution.replacingOccurrences(of: find, with: replace)
     #expect(code != piece.solution)
-    // Uma peça certa antes da quebrada: o aviso não pode culpar a primeira da lista.
+    // A correct piece before the broken one: the notice can't blame the first on the list.
     let right = try #require(checkpoint("axes", .pt))
     let mine = [MinePiece(file: SourceFile(name: right.id, code: right.solution), names: right.pieces, title: right.title),
                 MinePiece(file: SourceFile(name: id, code: code), names: piece.pieces, title: piece.title)]
@@ -199,12 +200,12 @@ func theWarningNamesThePiece(id: String, find: String, replace: String, reason: 
         #expect(!words.contains(right.title), "\(words)")
         #expect(words.contains(reason.replacingOccurrences(of: "`", with: "")), "\(words)")
     }
-    // Consertada a peça, o desenho volta.
+    // With the piece fixed, the drawing comes back.
     let fixed = [MinePiece(file: SourceFile(name: id, code: piece.solution), names: piece.pieces, title: piece.title)]
     #expect(try await engine.frame(scene, mine: fixed, language: .pt).isValid)
 }
 
-// MARK: Onde a primeira diferença aparece
+// MARK: Where the first difference shows up
 
 @Test func theFirstDivergencePointsAtTheTransformation() async throws {
     var scene = LabScene()
@@ -213,25 +214,25 @@ func theWarningNamesThePiece(id: String, find: String, replace: String, reason: 
     let expected = try await engine.frame(scene, mine: [], language: .en)
     #expect(expected.firstDivergence(from: expected) == nil)
 
-    // Z com o sinal trocado: Local e Mundo batem, a conta que diverge é o v da isométrica.
+    // Z with the sign flipped: Local and World match, and the calculation that diverges is the isometric v.
     let sign = try await engine.frame(scene, mine: try mistaken("iso", "/ 2 - z]", "/ 2 + z]"), language: .en)
     let first = try #require(sign.firstDivergence(from: expected))
     #expect(first.section == "Isometric" && first.label == "v")
-    // A sobreposição mostra só o que a referência desenha e o aluno não.
+    // The overlay shows only what the reference draws and the learner doesn't.
     #expect(expected.shapes(missingFrom: expected).isEmpty)
     #expect(!expected.shapes(missingFrom: sign).isEmpty)
 
-    // Na câmera, graus tratados como radianos estragam a base antes de tudo o mais.
+    // In the camera, degrees treated as radians wreck the basis before anything else.
     scene.enter(10)
     let reference = try await engine.frame(scene, mine: [], language: .en)
     let degrees = try await engine.frame(scene, mine: try mistaken("axes", "const angle = radians(degrees);", "const angle = degrees;"), language: .en)
     #expect(try #require(degrees.firstDivergence(from: reference)).section == "Camera")
 }
 
-// MARK: Sinal
+// MARK: Sign
 
-/// `g * (π / 180)` passa nos testes da peça e difere da referência na última casa: a tela tem de
-/// dizer que o desenho é o mesmo, em qualquer ângulo.
+/// `g * (π / 180)` passes the piece's tests and differs from the reference in the last decimal
+/// place: the screen has to say the drawing is the same, at any angle.
 @Test func roundingIsNotADifferentDrawing() async throws {
     let mine = try mistaken("axes", "(degrees * Math.PI) / 180", "degrees * (Math.PI / 180)")
     var scene = LabScene.board
@@ -254,8 +255,8 @@ func theWarningNamesThePiece(id: String, find: String, replace: String, reason: 
     #expect(try await !engine.frame(scene, mine: [], language: .en).looksLike(reference))
 }
 
-/// Na isométrica as três faces visíveis empatam em profundidade, e a última casa decimal decidia a
-/// ordem de pintura: uma peça certa, escrita em outra ordem, era acusada de desenhar outra coisa.
+/// In isometric the three visible faces tie in depth, and the last decimal place decided the paint
+/// order: a correct piece, written in another order, was accused of drawing something else.
 @Test(arguments: [
     ("axes", "(degrees * Math.PI) / 180", "degrees * (Math.PI / 180)"),
     ("axes", "(degrees * Math.PI) / 180", "(degrees / 360) * 2 * Math.PI"),
@@ -280,7 +281,7 @@ func anotherOrderOfTheSameMathDrawsTheSame(id: String, find: String, replace: St
     }
 }
 
-/// A folga é a do arredondamento, e não a de um erro: cada conta errada continua acusada na etapa 11.
+/// The slack is for rounding, not for a mistake: each wrong calculation is still flagged at step 11.
 @Test(arguments: [
     ("axes", "(degrees * Math.PI) / 180", "degrees"),
     ("axes", "(degrees * Math.PI) / 180", "(degrees * Math.PI) / 360"),
@@ -310,12 +311,12 @@ func wrongMathStillDrawsSomethingElse(id: String, find: String, replace: String)
         let position = try await numbers("signal(ROUTE, SIGNAL_SPEED, \(time)).position")
         return (try #require(rows.last).value, position)
     }
-    // A chegada é em 137 / 32 = 4,28125 s, com qualquer câmera.
+    // Arrival is at 137 / 32 = 4.28125 s, with any camera.
     for edit: (inout LabScene) -> Void in [{ _ in }, { $0.camera.azimuth = -120; $0.camera.elevation = 8 }, { $0.camera.perspective = true; $0.camera.distance = 90 }] {
         #expect(try await lit(4.28, edit).0 == "CPU")
         #expect(try await lit(4.29, edit).0 == "RAM")
     }
-    // Voltar ao mesmo instante devolve o mesmo estado, e o mesmo quadro.
+    // Going back to the same instant returns the same state, and the same frame.
     var scene = LabScene.board
     scene.time = 2
     let before = try await engine.frame(scene, mine: [], language: .en)
@@ -351,7 +352,7 @@ func everyStepAndStageDraws(language: AppLanguage) async throws {
     }
 }
 
-/// O percurso começa com a área de desenho vazia: só a grade, e nenhuma conta.
+/// The path starts with the drawing area empty: only the grid, and no math.
 @Test func theGuidedPathStartsEmpty() async throws {
     var scene = LabScene()
     let start = try await engine.frame(scene, mine: [], language: .pt)
@@ -369,7 +370,7 @@ func everyStepAndStageDraws(language: AppLanguage) async throws {
         let reference = try await engine.frame(scene, mine: [], language: .en)
         #expect(mine == reference)
     }
-    // Um arquivo sem a função que o checkpoint declara não leva o crédito da referência.
+    // A file without the function the checkpoint declares doesn't get the reference's credit.
     let missing = [MinePiece(file: SourceFile(name: "iso", code: "function projectIso(p) { return [0, 0]; }"), names: ["projectIso", "isoToScreen"])]
     await #expect(throws: (any Error).self) { try await engine.frame(.board, mine: missing, language: .en) }
 }
@@ -399,15 +400,15 @@ func everyStepAndStageDraws(language: AppLanguage) async throws {
     }
 }
 
-// MARK: Os números sobre o desenho
+// MARK: The numbers over the drawing
 
-/// O lugar de um texto na tela, com a mesma medida que o motor usa.
+/// A text's place on screen, with the same measurement the engine uses.
 private func place(_ mark: Mark) -> CGRect {
     let half = Double((mark.text ?? "").count) * 3.6
     return CGRect(x: mark.points[0][0] - half, y: mark.points[0][1] - 6, width: half * 2, height: 12)
 }
 
-/// Com duas peças na cena, só a escolhida mostra os números dela, uma vez cada um.
+/// With two pieces in the scene, only the chosen one shows its numbers, once each.
 @Test(arguments: [false, true])
 func onlyThePickedPieceShowsItsNumbers(split: Bool) async throws {
     var scene = LabScene()
@@ -419,18 +420,18 @@ func onlyThePickedPieceShowsItsNumbers(split: Bool) async throws {
     scene.layers.grid = false
     let frame = try await engine.frame(scene, mine: [], language: .pt)
     let badges = split ? 5 : 2
-    // Os selos da ordem vêm antes dos números dos vértices.
+    // The order badges come before the vertex numbers.
     let numbers = frame.shapes.filter { $0.kind == .text }.compactMap(\.text).dropFirst(badges)
     #expect(!numbers.isEmpty && Set(numbers).count == numbers.count, "\(numbers)")
 
-    // Sem esconder as faces de costas, uma face pintada esconde do mesmo jeito o que está atrás dela.
+    // Without hiding back faces, a painted face still hides what is behind it just the same.
     scene.volume.cull = false
     let whole = try await engine.frame(scene, mine: [], language: .pt)
     let corners = { (frame: Drawing) in frame.shapes.filter { $0.pick?.kind == .vertex }.count }
     #expect(corners(whole) == corners(frame))
 }
 
-/// O brilho de uma face e o número de um canto nunca se encostam: "7" ao lado de "0,35" se lia 70,35.
+/// A face's brightness and a corner's number never touch: "7" next to "0.35" read as 70.35.
 @Test func noNumberTouchesAnotherInTheLightStep() async throws {
     var scene = LabScene()
     scene.enter(9)
@@ -447,7 +448,7 @@ func onlyThePickedPieceShowsItsNumbers(split: Bool) async throws {
     }
 }
 
-/// Da etapa 9 em diante também há mais de uma peça: os números de 0 a 7 não podem aparecer duas vezes.
+/// From step 9 on there is also more than one piece: the numbers 0 to 7 can't appear twice.
 @Test(arguments: 9...11)
 func laterStepsNumberOnlyThePickedPiece(step: Int) async throws {
     var scene = LabScene()
@@ -457,7 +458,7 @@ func laterStepsNumberOnlyThePickedPiece(step: Int) async throws {
     #expect(numbers.count > 5 && Set(numbers).count == numbers.count, "\(numbers)")
 }
 
-/// A placa quase encosta na borda de baixo: os números dos cantos dela ficam inteiros no desenho.
+/// The board almost touches the bottom edge: its corner numbers stay whole in the drawing.
 @Test(arguments: [-1, 2, 6])
 func theBoardNumbersStayInsideTheDrawing(vertex: Int) async throws {
     var scene = LabScene.board
@@ -472,7 +473,8 @@ func theBoardNumbersStayInsideTheDrawing(vertex: Int) async throws {
     }
 }
 
-/// O canto A cabe no quadro da vista de lado em toda a faixa do controle, e os nomes não se cobrem.
+/// Corner A fits in the side view's frame across the control's whole range, and the names don't
+/// cover each other.
 @Test(arguments: [-2.0, -1.2, 0.5, 4])
 func theClippedCornerStaysInItsFrame(depth: Double) async throws {
     var scene = LabScene()
@@ -486,7 +488,7 @@ func theClippedCornerStaysInItsFrame(depth: Double) async throws {
     }
 }
 
-/// Um número negativo depois de um sinal vai entre parênteses: 23 − (−66,9), e não 23 − −66,9.
+/// A negative number after a sign goes in parentheses: 23 − (−66.9), not 23 − −66.9.
 @Test func theMathNeverPutsTwoSignsTogether() async throws {
     var scenes: [LabScene] = []
     for step in 1...13 {
@@ -514,7 +516,7 @@ func theClippedCornerStaysInItsFrame(depth: Double) async throws {
     }
 }
 
-/// As miniaturas da etapa da câmera saem da frente da caixa quando ela anda para um lado.
+/// The camera step's thumbnails leave the front of the box when it moves to one side.
 @Test(arguments: [0.0, 60, 100, 140, -60, -100, -140])
 func theSmallViewsStayClearOfTheBox(pan: Double) async throws {
     var scene = LabScene()
@@ -531,7 +533,7 @@ func theSmallViewsStayClearOfTheBox(pan: Double) async throws {
     }
 }
 
-/// Na miniatura vista de cima, o nome do olho não cobre o ponto dele, nenhuma das duas setas nem a caixa.
+/// In the top-view thumbnail, the eye's name doesn't cover its point, either of the two arrows or the box.
 @Test(arguments: [0.0, 40, 80, 140, -40, -80, -140])
 func theEyeNameLeavesItsArrowsInSight(pan: Double) async throws {
     for (azimuth, elevation) in [(45.0, 35.3), (0, 10), (120, 60), (200, 20), (300, 45)] {
@@ -554,7 +556,7 @@ func theEyeNameLeavesItsArrowsInSight(pan: Double) async throws {
     }
 }
 
-/// A etapa 11 herda a câmera da 10. Com ela deslocada, a vista de lado ia para cima da caixa da pergunta.
+/// Step 11 inherits step 10's camera. With it offset, the side view went on top of the question box.
 @Test(arguments: [0.0, 40, 82, 120, -40, -82, -120])
 func theSideViewLeavesTheFarBoxInSight(pan: Double) async throws {
     var scene = LabScene()
@@ -569,8 +571,8 @@ func theSideViewLeavesTheFarBoxInSight(pan: Double) async throws {
     #expect(corners.filter { view.contains($0) }.isEmpty, "deslocamento \(pan)")
 }
 
-/// Sem o recorte, as contas dizem que um canto atrás do olho foi dividido, e não chamam de visível
-/// a aresta inteira.
+/// Without clipping, the math says that a corner behind the eye was divided, and doesn't call the
+/// whole edge visible.
 @Test func theMathWarnsAboutACornerBehindTheEye() async throws {
     var scene = LabScene()
     scene.enter(12)

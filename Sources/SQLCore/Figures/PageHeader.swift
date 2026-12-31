@@ -1,5 +1,5 @@
-/// Os limites de uma página de heap: onde acabam os ponteiros, onde começam as tuplas e o que sobra no meio.
-/// As medidas são as da tabela `accounts`, em que cada tupla ocupa 48 bytes.
+/// The limits of a heap page: where the pointers end, where the tuples start, and what is left in
+/// the middle. The measurements are those of the `accounts` table, where each tuple takes 48 bytes.
 public struct PageHeader: Sendable, Equatable {
     public static let size = 8_192
     public static let bytes = 24
@@ -18,7 +18,7 @@ public struct PageHeader: Sendable, Equatable {
     public var free: Int { upper - lower }
     public var fits: Bool { free >= Self.pointer + Self.tuple }
 
-    /// A primeira tupla fica no fim da página; as outras, logo antes dela.
+    /// The first tuple sits at the end of the page; the others, right before it.
     public func offset(ofTuple number: Int) -> Int { Self.size - number * Self.tuple }
 
     public mutating func insert() { if fits { pointers += 1 } }

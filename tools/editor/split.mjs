@@ -1,17 +1,17 @@
-// O conteúdo do curso é escrito em tools/editor/content/<parte>/, e este script grava o que o
-// app lê em Resources/editor/<idioma>/<parte>/.
+// The course content is written in tools/editor/content/<parte>/, and this script writes what the
+// app reads to Resources/editor/<idioma>/<parte>/.
 //
-// Cada checkpoint, em <id>/:
-//   meta.json                  { number, chapter, pieces, view? }, igual nos dois idiomas
-//   en.md, pt.md               o texto (formato em parseCheckpoint, abaixo)
-//   starter.ts, tests.ts       escritos uma vez nos dois idiomas:
-//     T('english', 'português')  vira a string do idioma (aspas simples ou crases);
-//     // en: ... e // pt: ...     ficam só no idioma deles, sem o prefixo.
+// Each checkpoint, in <id>/:
+//   meta.json                  { number, chapter, pieces, view? }, the same in both languages
+//   en.md, pt.md               the text (format in parseCheckpoint, below)
+//   starter.ts, tests.ts       written once for both languages:
+//     T('english', 'português')  becomes the language's string (single quotes or backticks);
+//     // en: ... and // pt: ...  stay only in their language, without the prefix.
 //
-// Cada leitura, em readings/<n>-<id>.<idioma>.md: "# Título", "summary: ...", e o texto.
+// Each reading, in readings/<n>-<id>.<idioma>.md: "# Title", "summary: ...", and the text.
 //
-//   node tools/editor/split.mjs          grava tudo
-//   node tools/editor/split.mjs --check  só confere que os arquivos gravados estão em dia
+//   node tools/editor/split.mjs          writes everything
+//   node tools/editor/split.mjs --check  only checks that the written files are up to date
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -36,22 +36,22 @@ export function localize(source, lang) {
     .join('\n');
 }
 
-/* en.md e pt.md:
+/* en.md and pt.md:
 
-     # Título
-     concept: o conceito, uma linha
-     role: o papel no mapa das peças
+       # Title
+       concept: the concept, one line
+       role: the role in the map of the pieces
 
-     O enunciado, em parágrafos.
+       The statement, in paragraphs.
 
-     ## Hints
-     - uma dica por item, numa linha
+       ## Hints
+       - one hint per item, on one line
 
-     ## Reading: título da leitura do painel
-     O texto.
+       ## Reading: title of the reading in the panel
+       The text.
 
-     ## Rules
-     - uma regra por item
+       ## Rules
+       - one rule per item
 */
 function parseCheckpoint(markdown, meta, file) {
   const lines = markdown.replace(/\s+$/, '').split('\n');

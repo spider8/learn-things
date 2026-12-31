@@ -3,8 +3,8 @@ import LearnUI
 import SwiftUI
 import CodeCore
 
-/// Embaixo do programa num exercício de previsão: as respostas possíveis e, depois de
-/// responder, o veredito, a explicação e o que o programa fez de verdade.
+/// Below the program in a prediction exercise: the possible answers and, after answering, the
+/// verdict, the explanation, and what the program really did.
 struct PredictPanel: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -125,8 +125,8 @@ struct PredictPanel: View {
     }
 }
 
-/// Uma resposta possível. Antes de responder, marca a escolha; depois, a certa em verde e a
-/// errada escolhida em vermelho. A revisão do dia usa a mesma.
+/// A possible answer. Before answering, it marks the choice; after, the right one in green and the
+/// wrong one chosen in red. The day's review uses the same.
 struct OptionRow: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale

@@ -5,10 +5,10 @@ import Observation
 import PieceCore
 import PieceUI
 
-/// O que a página manda depois de cada navegação, clique ou comparação: o estado que a barra de
-/// endereço e o painel mostram.
+/// What the page sends after each navigation, click, or comparison: the state that the address bar
+/// and the panel show.
 struct PageState: Decodable, Equatable {
-    /// Um nó do DOM: o nome da tag, o texto entre aspas ou o comentário.
+    /// A DOM node: the tag name, the text in quotes, or the comment.
     struct DOMRow: Decodable, Equatable {
         struct Attribute: Decodable, Equatable {
             let name: String
@@ -19,11 +19,11 @@ struct PageState: Decodable, Equatable {
         let kind: String
         let text: String
         let attrs: [Attribute]
-        /// O elemento que um clique na linha escolhe: o caminho de índices desde o html ("1.0.2").
+        /// The element that a click on the row picks: the path of indices from html ("1.0.2").
         let path: String?
     }
 
-    /// Uma caixa do layout. Só as de bloco e as anônimas têm lugar próprio; as outras moram nas linhas.
+    /// A layout box. Only block and anonymous ones have a place of their own; the others live in the lines.
     struct BoxRow: Decodable, Equatable {
         struct Frame: Decodable, Equatable {
             let x, y, width, height: String
@@ -48,14 +48,14 @@ struct PageState: Decodable, Equatable {
         let declarations: [String]
     }
 
-    /// Uma diferença do WebKit: o texto do juiz, o que difere e o valor de cada lado.
+    /// A difference from WebKit: the judge's text, what differs, and the value on each side.
     struct Difference: Decodable, Equatable {
         let text: String
         let subject: String
         let mineValue: String
         let webkitValue: String
 
-        /// Os começos que o juiz escreve em inglês, e o que a tela mostra em cada idioma.
+        /// The openings the judge writes in English, and what the screen shows in each language.
         private static let kinds: [(prefix: String, en: String, pt: String)] = [
             ("style ", "style of ", "estilo de "),
             ("box ", "box of ", "caixa de "),
@@ -75,7 +75,8 @@ struct PageState: Decodable, Equatable {
             return language.t(kind.en, kind.pt) + subject.dropFirst(kind.prefix.count)
         }
 
-        /// O valor de um lado. Numa quebra o juiz diz se ela existe; num clique, `null` é nenhum elemento.
+        /// One side's value. For a break, the judge says whether it exists; for a click, `null` is
+        /// no element.
         func shown(_ value: String, _ language: AppLanguage) -> String {
             switch value {
             case "true": language.t("yes", "sim")
@@ -97,32 +98,32 @@ struct PageState: Decodable, Equatable {
     let title: String
     let canBack: Bool
     let canForward: Bool
-    /// A exceção de uma peça, ou um endereço que não abriu.
+    /// A piece's exception, or an address that didn't open.
     let crash: String?
     let tokens: [String]
     let dom: [DOMRow]
     let boxes: [BoxRow]
     let lines: [BlockLines]
-    /// nil enquanto o lado do WebKit não terminou de carregar.
+    /// nil while the WebKit side hasn't finished loading.
     let diffs: [Difference]?
-    /// A diferença escolhida na página ou no painel, pelo índice em `diffs`.
+    /// The difference chosen on the page or in the panel, by its index in `diffs`.
     let focus: Int?
-    /// Se a página está desenhando as diferenças sobre os dois lados.
+    /// Whether the page is drawing the differences over both sides.
     let overlay: Bool
     let selected: Selected?
-    /// O motor parou antes de montar a página: sem árvore, as abas não têm o que mostrar.
+    /// The engine stopped before building the page: with no tree, the tabs have nothing to show.
     var isUnbuilt: Bool { crash != nil && dom.isEmpty }
-    /// A linha do elemento escolhido em `dom` e em `boxes`.
+    /// The chosen element's row in `dom` and in `boxes`.
     let domRow: Int?
     let boxRow: Int?
 }
 
-/// O laboratório Navegador de bolso: a página roda o motor do curso e o WebKit lado a lado; aqui
-/// fica o que ela precisa (o HTML, o site, o primeiro endereço) e o que ela conta.
+/// The pocket browser lab: the page runs the course's engine and WebKit side by side; here are what
+/// it needs (the HTML, the site, the first address) and what it reports.
 @MainActor
 @Observable
 final class PocketLab {
-    /// As abas do painel.
+    /// The panel's tabs.
     enum Tab: String, CaseIterable, Hashable {
         case tokens, dom, style, boxes, lines
     }
@@ -134,24 +135,24 @@ final class PocketLab {
     weak var course: CourseModel?
 
     private(set) var page: BrowserPage?
-    /// Muda a cada página nova, para a vista recarregar mesmo com o mesmo HTML.
+    /// Changes with each new page, so that the view reloads even with the same HTML.
     private(set) var generation = 0
     private(set) var failure: String?
     private(set) var state: PageState?
     private var building = false
-    /// As peças do aluno com que a página foi montada. Resolver uma peça de novo não remonta a
-    /// página na hora: a próxima vez que o laboratório aparece, ele compara e remonta.
+    /// The learner's pieces the page was built with. Solving a piece again doesn't rebuild the page
+    /// right away: the next time the lab appears, it compares and rebuilds.
     @ObservationIgnored private var builtWith: [MinePiece] = []
 
-    /// O que está escrito na barra de endereço; segue a página até o aluno digitar.
+    /// What is written in the address bar; it follows the page until the learner types.
     var address = ""
     var tab: Tab = .dom
-    /// O elemento a selecionar quando a página contar que está de pé (`-view style`).
+    /// The element to select when the page reports that it is up (`-view style`).
     @ObservationIgnored var selectAtLaunch: String?
-    /// Escolher a primeira diferença assim que a comparação terminar (`-test mistake`).
+    /// Choose the first difference as soon as the comparison finishes (`-test mistake`).
     @ObservationIgnored var focusAtLaunch = false
 
-    /// Os comandos que a vista manda à página.
+    /// The commands the view sends to the page.
     @ObservationIgnored var send: ((String) -> Void)?
 
     init(engine: BrowserEngine, progress: PieceProgressStore, resources: URL, language: AppLanguage) {
@@ -165,8 +166,8 @@ final class PocketLab {
 
     var refused: CompileError? { page?.refused }
 
-    /// Com as peças do aluno que passaram em tudo no lugar das de referência. Trocar monta a
-    /// página de novo, no mesmo endereço.
+    /// With the learner's pieces that passed everything in place of the reference ones. Switching
+    /// builds the page again, at the same address.
     var myPieces: Bool {
         get { progress.extra("myPieces")?.bool ?? false }
         set {
@@ -178,7 +179,7 @@ final class PocketLab {
 
     var minePieces: [MinePiece] { myPieces ? (course?.minePieces ?? []) : [] }
 
-    /// As diferenças do WebKit desenhadas sobre a página. O laboratório lembra a escolha.
+    /// The differences from WebKit drawn over the page. The lab remembers the choice.
     var showsDifferences: Bool {
         get { progress.extra("overlay")?.bool ?? true }
         set {
@@ -187,10 +188,10 @@ final class PocketLab {
         }
     }
 
-    /// O último endereço aberto, para o laboratório voltar a ele.
+    /// The last address opened, for the lab to go back to it.
     private var savedURL: String? { progress.extra("url")?.string }
 
-    // MARK: A página
+    // MARK: The page
 
     func loadIfNeeded() async {
         guard page == nil else { return await refreshPieces() }
@@ -198,7 +199,7 @@ final class PocketLab {
         await rebuild()
     }
 
-    /// Remonta a página se as peças do aluno mudaram desde a última montagem.
+    /// Rebuilds the page if the learner's pieces changed since the last build.
     func refreshPieces() async {
         guard page != nil, !building, minePieces != builtWith else { return }
         await rebuild()
@@ -232,7 +233,7 @@ final class PocketLab {
         }
     }
 
-    // MARK: O que a página conta
+    // MARK: What the page reports
 
     func received(_ message: [String: Any]) {
         guard JSONSerialization.isValidJSONObject(message),
@@ -245,7 +246,7 @@ final class PocketLab {
             }
         }
         state = next
-        // Cada página nova começa com a sobreposição ligada; a escolha do aluno vale para todas.
+        // Each new page starts with the overlay on; the learner's choice applies to all of them.
         if next.overlay != showsDifferences {
             send?("__page.setOverlay(\(showsDifferences))")
         }
@@ -259,7 +260,7 @@ final class PocketLab {
         }
     }
 
-    // MARK: Ações
+    // MARK: Actions
 
     func go() {
         let typed = address.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -271,8 +272,8 @@ final class PocketLab {
     func forward() { send?("__page.forward()") }
     func reloadPage() { send?("__page.reload()") }
     func home() { send?("__page.home()") }
-    /// Escolhe uma diferença: a página seleciona o elemento dela e a traz para a vista.
+    /// Chooses a difference: the page selects its element and brings it into view.
     func focus(_ index: Int) { send?("__page.focus(\(index))") }
-    /// Escolhe o elemento de uma linha das árvores e o traz para a vista.
+    /// Chooses the element of a tree row and brings it into view.
     func choose(_ path: String) { send?("__page.choose(\(PieceRunner.jsString(path)))") }
 }

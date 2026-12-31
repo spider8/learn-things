@@ -3,8 +3,8 @@ import Testing
 @testable import ParsersCore
 import LearnCore
 
-/// Os exercícios de "Tabelas e autômatos" pedem ao aluno a mesma conta que as figuras fazem. O esperado
-/// de cada teste sai aqui do motor da figura, e não da solução.
+/// The "Tables and automata" exercises ask the learner for the same math the figures do. Each
+/// test's expected value comes here from the figure's engine, not from the solution.
 private func exercise(_ id: String, _ language: AppLanguage) throws -> Exercise {
     try #require(try ExerciseBook.load(from: ResourceLocator.directory(for: language)).exercise(id: id))
 }
@@ -20,7 +20,7 @@ private func expect(_ test: ExerciseTest, errorAt position: Int, _ id: String) {
     #expect(test.reject && test.pos == position, "\(id): \(test.input)")
 }
 
-/// Os símbolos de um texto e onde cada um começa; `num` é uma palavra só.
+/// The symbols of a text and where each one starts; `num` is a single word.
 private func symbols(_ text: String) -> [(text: String, at: Int)] {
     text.matches(of: /num|\S/).map { (String($0.output), text.distance(from: text.startIndex, to: $0.range.lowerBound)) }
 }
@@ -56,7 +56,7 @@ func ll1ExerciseAgreesWithTheFigure(_ language: AppLanguage) throws {
     for test in try exercise("ll1-laco", language).tests {
         let trace = try engine.ll1Trace(test.input), last = try #require(trace.steps.last)
         if trace.ok {
-            // O motor conta as produções do 0, e o enunciado, do 1.
+            // The engine counts productions from 0, and the statement, from 1.
             expect(test, value: list(last.out.map { String($0 + 1) }), "ll1-laco")
         } else {
             expect(test, errorAt: trace.tokens[last.pos].start, "ll1-laco")
@@ -98,8 +98,8 @@ func shiftReduceExerciseAgreesWithTheFigure(_ language: AppLanguage) throws {
     }
 }
 
-/// O rastro da figura lê um caractere por token: cada número entra como um algarismo só, e a posição
-/// final volta a contar todos.
+/// The figure's trace reads one character per token: each number goes in as a single digit, and the
+/// final position counts them all again.
 @Test(arguments: AppLanguage.allCases)
 func packratExerciseAgreesWithTheFigure(_ language: AppLanguage) throws {
     for test in try exercise("packrat", language).tests {
@@ -113,8 +113,8 @@ func packratExerciseAgreesWithTheFigure(_ language: AppLanguage) throws {
     }
 }
 
-/// `EngineEarley`, e não `EarleyTrace`, que corta a entrada na sétima palavra. `FigureTraceTests` garante que
-/// os dois concordam.
+/// `EngineEarley`, not `EarleyTrace`, which cuts the input at the seventh word. `FigureTraceTests`
+/// guarantees that the two agree.
 @MainActor
 @Test(arguments: AppLanguage.allCases)
 func earleyExerciseAgreesWithTheFigure(_ language: AppLanguage) throws {
@@ -130,7 +130,7 @@ func earleyExerciseAgreesWithTheFigure(_ language: AppLanguage) throws {
     }
 }
 
-/// A tabela que o aluno recebe pronta é a da figura, célula por célula.
+/// The table the learner gets ready-made is the figure's, cell by cell.
 @MainActor
 @Test(arguments: AppLanguage.allCases)
 func preludesCarryTheTablesOfTheFigures(_ language: AppLanguage) throws {

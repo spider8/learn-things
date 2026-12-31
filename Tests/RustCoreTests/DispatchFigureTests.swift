@@ -3,7 +3,7 @@ import Testing
 @testable import RustUI
 
 @Suite(.enabled(if: toolchain != nil)) struct DispatchFigureTests {
-    /// Lê as duas tabelas na memória, como o rustc do curso as monta.
+    /// Reads the two tables from memory, as the course's rustc lays them out.
     @Test(arguments: AppLanguage.allCases)
     func theTableHasTheRowsOfTheFigure(_ lang: AppLanguage) async throws {
         let shapes = DynShape.all(lang)

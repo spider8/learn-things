@@ -1,11 +1,12 @@
-/// O caminho de um valor de `docs.body` até o disco: fica como está, comprime e fica, ou vai para a tabela TOAST.
+/// The path of a `docs.body` value to disk: it stays as is, is compressed and stays, or goes to the
+/// TOAST table.
 public struct ToastPath: Sendable, Equatable {
     public struct Document: Hashable, Sendable {
         public let id: Int
-        /// Bytes do título e do corpo, sem os cabeçalhos.
+        /// Bytes of the title and body, without the headers.
         public let title: Int
         public let body: Int
-        /// O corpo depois do `pglz`, com o cabeçalho; sem valor quando ele desiste por não ganhar 25%.
+        /// The body after `pglz`, with the header; no value when it gives up for not gaining 25%.
         public let compressed: Int?
     }
 
@@ -17,7 +18,7 @@ public struct ToastPath: Sendable, Equatable {
         Document(id: 3, title: 16, body: 10_000, compressed: 135), Document(id: 4, title: 17, body: 1_920, compressed: nil),
         Document(id: 5, title: 15, body: 6_400, compressed: nil), Document(id: 6, title: 16, body: 64_000, compressed: nil),
     ]
-    /// `TOAST_TUPLE_THRESHOLD`, e o alvo de `MAIN`, que é a página inteira.
+    /// `TOAST_TUPLE_THRESHOLD`, and the `MAIN` target, which is the whole page.
     public static let threshold = 2_032
     public static let pageLimit = 8_160
     public static let chunk = 1_996
@@ -26,16 +27,16 @@ public struct ToastPath: Sendable, Equatable {
     public let document: Document
     public let strategy: Strategy
     public let ending: Ending
-    /// O tamanho da tupla antes e depois.
+    /// The size of the tuple before and after.
     public let raw: Int
     public let tuple: Int
-    /// O que `pg_column_size` diz do corpo.
+    /// What `pg_column_size` says about the body.
     public let stored: Int
 
     public init(_ document: Document, strategy: Strategy) {
         self.document = document
         self.strategy = strategy
-        // Cabeçalho, `id` e o título com o cabeçalho curto de 1 byte.
+        // Header, `id`, and the title with the short 1-byte header.
         let front = 24 + 4 + 1 + document.title
         let whole = document.body <= 126 ? document.body + 1 : document.body + 4
         raw = document.body <= 126 ? front + whole : Self.tuple(front, whole)
@@ -56,14 +57,14 @@ public struct ToastPath: Sendable, Equatable {
         }
     }
 
-    /// Um valor comprimido tem o cabeçalho de 4 bytes, por menor que seja.
+    /// A compressed value has the 4-byte header, however small it is.
     private static func tuple(_ front: Int, _ body: Int) -> Int { TupleLayout.aligned(front, to: 4) + body }
 
     public var chunks: Int { ending == .outside ? (document.body + Self.chunk - 1) / Self.chunk : 0 }
 
     public enum Query: CaseIterable, Sendable { case title, everything, start }
 
-    /// Quantos pedaços a consulta lê. Um valor sem compressão pode ser lido só até onde interessa.
+    /// How many chunks the query reads. An uncompressed value can be read only as far as needed.
     public func chunksRead(by query: Query) -> Int {
         switch query {
         case .title: 0

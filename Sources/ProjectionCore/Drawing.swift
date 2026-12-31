@@ -1,11 +1,11 @@
 import Foundation
 
-/// Uma forma do desenho, como `draw.ts` a descreve. Vem do JavaScript e só chega à tela e ao SVG
-/// depois de `isValid`: nenhum número que não seja uma coordenada de verdade passa daqui.
+/// A shape in the drawing, as `draw.ts` describes it. It comes from JavaScript and only reaches the
+/// screen and the SVG after `isValid`: no number that isn't a real coordinate gets past here.
 package struct Mark: Decodable, Equatable, Sendable {
     package enum Kind: String, Decodable, Sendable { case line, area, dot, text }
 
-    /// O que o clique escolhe: um vértice ou uma face de uma peça, ou um lugar do globo.
+    /// What a click selects: a vertex or a face of a part, or a place on the globe.
     package struct Pick: Decodable, Equatable, Sendable {
         package enum Kind: String, Decodable, Sendable { case vertex, face, site }
         package let kind: Kind
@@ -20,7 +20,7 @@ package struct Mark: Decodable, Equatable, Sendable {
     package let width: Double?
     package let radius: Double?
     package let text: String?
-    /// Onde o texto se apoia no ponto: 0 começa nele, 1 fica centrado, 2 termina nele.
+    /// Where the text rests on the point: 0 starts at it, 1 is centered, 2 ends at it.
     package let anchor: Int?
     package let dashed: Bool?
     package let pick: Pick?
@@ -39,8 +39,8 @@ package struct Mark: Decodable, Equatable, Sendable {
             && (pick.map { (0...40).contains($0.part) && (0...2000).contains($0.index) } ?? true)
     }
 
-    /// O mesmo traço, a menos do que se perde no arredondamento: `g * (π / 180)` e `(g * π) / 180`
-    /// diferem na última casa, e o desenho é o mesmo. Um centésimo de ponto não se vê.
+    /// The same stroke, apart from what's lost in rounding: `g * (π / 180)` and `(g * π) / 180`
+    /// differ in the last digit, and the drawing is the same. A hundredth of a point can't be seen.
     func looksLike(_ other: Mark) -> Bool {
         func close(_ a: Double?, _ b: Double?) -> Bool { a == b || abs((a ?? .infinity) - (b ?? .infinity)) < 0.01 }
         func close(_ a: UInt32?, _ b: UInt32?) -> Bool {
@@ -75,27 +75,27 @@ package struct Mark: Decodable, Equatable, Sendable {
                 .replacingOccurrences(of: "<", with: "&lt;")
                 .replacingOccurrences(of: ">", with: "&gt;")
             let place = "x=\"\(number(points[0][0]))\" y=\"\(number(points[0][1] + 4.5))\" text-anchor=\"\(["start", "middle", "end"][anchor ?? 0])\""
-            // Duas vezes: o contorno na cor do papel por baixo mantém a letra legível sobre o desenho.
+            // Twice: the outline in the paper color underneath keeps the letter readable over the drawing.
             return "<text \(place) fill=\"none\" stroke=\"\(hex(paper))\" stroke-width=\"3\">\(safe)</text>\n"
                 + "<text \(place) fill=\"\(hex(fill))\">\(safe)</text>"
         }
     }
 }
 
-/// Uma linha das contas: o que foi calculado e quanto deu. `focus` marca a do ponto escolhido.
+/// A line of the calculations: what was computed and what it came to. `focus` marks the chosen point's.
 package struct TraceRow: Decodable, Equatable, Sendable {
     package let label: String
     package let value: String
     package let focus: Bool?
 }
 
-/// Uma transformação do caminho de um ponto: Local, Mundo, Câmera, Projeção, Tela, Painel.
+/// A transformation along a point's path: Local, World, Camera, Projection, Screen, Panel.
 package struct TraceSection: Decodable, Equatable, Sendable {
     package let title: String
     package let rows: [TraceRow]
 }
 
-/// A primeira conta em que as peças do aluno e as de referência deram valores diferentes.
+/// The first calculation in which the learner's pieces and the reference ones gave different values.
 package struct Divergence: Equatable, Sendable {
     package let section: String
     package let label: String
@@ -103,7 +103,7 @@ package struct Divergence: Equatable, Sendable {
     package let expected: String
 }
 
-/// Um quadro: as formas, na ordem em que são pintadas, e as contas que o acompanham.
+/// A frame: the shapes, in the order they're painted, and the calculations that go with it.
 package struct Drawing: Decodable, Equatable, Sendable {
     package let paper: UInt32
     package let shapes: [Mark]
@@ -117,19 +117,21 @@ package struct Drawing: Decodable, Equatable, Sendable {
             }
     }
 
-    /// As formas deste quadro que o outro não tem. Com este sendo o de referência, é o que falta
-    /// no desenho do aluno: a sobreposição mostra só isso, e some quando os dois batem.
+    /// This frame's shapes that the other one lacks. With this one being the reference, it's what's
+    /// missing in the learner's drawing: the overlay shows only that, and disappears when the two
+    /// match.
     package func shapes(missingFrom other: Drawing) -> [Mark] {
         shapes.filter { mark in mark.kind != .text && !other.shapes.contains { $0.looksLike(mark) } }
     }
 
-    /// As mesmas formas, na mesma ordem de pintura.
+    /// The same shapes, in the same painting order.
     package func looksLike(_ other: Drawing) -> Bool {
         shapes.count == other.shapes.count && zip(shapes, other.shapes).allSatisfy { $0.looksLike($1) }
     }
 
-    /// Em que transformação este quadro, feito com as peças do aluno, se afasta do de referência.
-    /// As contas vêm na ordem do caminho do ponto, então a primeira diferença aponta a peça.
+    /// At which transformation this frame, made with the learner's pieces, departs from the
+    /// reference one. The calculations come in the order of the point's path, so the first
+    /// difference points to the piece.
     package func firstDivergence(from expected: Drawing) -> Divergence? {
         for (mine, reference) in zip(trace, expected.trace) {
             guard mine.title == reference.title else {
@@ -154,7 +156,7 @@ package struct Drawing: Decodable, Equatable, Sendable {
         return nil
     }
 
-    /// O quadro como um arquivo SVG que abre sozinho em qualquer navegador.
+    /// The frame as an SVG file that opens on its own in any browser.
     package var svg: String {
         """
         <?xml version="1.0" encoding="UTF-8"?>

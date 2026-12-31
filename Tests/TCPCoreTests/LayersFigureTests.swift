@@ -3,7 +3,7 @@ import Testing
 @testable import TCPCore
 @testable import TCPUI
 
-/// O que as figuras das camadas e da conexão mostram, contra o que a rede de bolso faz.
+/// What the layer and connection figures show, against what the pocket network does.
 
 private func simulate(_ scenario: String, _ language: AppLanguage = .en) async throws -> Simulation {
     let runner = NetworkRunner(sources: try StackSources.load(from: StackSources.resourceDirectory))

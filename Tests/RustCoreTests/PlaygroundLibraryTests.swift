@@ -3,8 +3,8 @@ import Testing
 @testable import RustCore
 import LearnCore
 
-/// Os experimentos do Rascunho, lidos de `Resources/rust/<idioma>/playground`. Que cada um
-/// compila e roda está em `Runner.everyExperimentRunsCleanly`.
+/// The Playground experiments, read from `Resources/rust/<idioma>/playground`. That each one
+/// compiles and runs is in `Runner.everyExperimentRunsCleanly`.
 @Suite struct PlaygroundLibrary {
     @Test(arguments: AppLanguage.allCases) func loadsEveryExperiment(_ language: AppLanguage) throws {
         let experiments = try PlaygroundExperiment.load(language)
@@ -15,13 +15,14 @@ import LearnCore
             #expect(exp.workspace.files.first?.name == "main.rs", "\(exp.id)")
             #expect(exp.workspace.activeFile == "main.rs", "\(exp.id)")
         }
-        // O Rascunho começa pelo primeiro: um main.rs sozinho, compilado pelo rustc.
+        // The Playground starts with the first one: a lone main.rs, compiled by rustc.
         let first = try #require(experiments.first)
         #expect(first.workspace == .single(first.workspace.mainCode))
     }
 
-    /// Os mesmos experimentos, na mesma ordem e com a mesma forma. Os módulos podem ter o nome
-    /// traduzido (`estatisticas.rs` e `stats.rs`); `main.rs`, `lib.rs` e `Cargo.toml` não.
+    /// The same experiments, in the same order and with the same shape. Modules may have a
+    /// translated name (`estatisticas.rs` and `stats.rs`); `main.rs`, `lib.rs` and `Cargo.toml` may
+    /// not.
     @Test func languagesHaveParity() throws {
         let pt = try PlaygroundExperiment.load(.pt)
         let en = try PlaygroundExperiment.load(.en)
@@ -39,8 +40,8 @@ import LearnCore
         }
     }
 
-    /// Um `Cargo.toml` igual ao padrão sai do projeto quando o aluno troca para o rustc; com outra
-    /// edição, ficaria para trás.
+    /// A `Cargo.toml` equal to the default leaves the project when the learner switches to rustc;
+    /// with any other edit, it would be left behind.
     @Test(arguments: AppLanguage.allCases) func manifestsAreTheDefault(_ language: AppLanguage) throws {
         for exp in try PlaygroundExperiment.load(language) where exp.workspace.engine == .cargo {
             #expect(exp.workspace.cargoToml == PlaygroundWorkspace.defaultCargoToml, "\(language.rawValue)/\(exp.id)")
@@ -76,7 +77,7 @@ import LearnCore
         #expect(throws: PlaygroundExperiment.LoadError.self) { try PlaygroundExperiment.load(.pt, from: stray) }
     }
 
-    /// Uma pasta de curso com um experimento só, `teste`, em português.
+    /// A course folder with a single experiment, `teste`, in Portuguese.
     private func project(_ files: [String: String], profile: String? = nil) throws -> URL {
         let root = LearnResources.temporary("playground-tests/\(UUID().uuidString)")
         let folder = root.appendingPathComponent("pt/playground/teste")

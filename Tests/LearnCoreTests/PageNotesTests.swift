@@ -36,7 +36,7 @@ struct PageNotesTests {
         #expect(locks.modified == locks.created + 60)
         let rust = try #require(second.note(.rust, "exercise:variaveis1"))
         #expect(!rust.bookmarked)
-        // A mais recente primeiro; a rota com ":" volta inteira.
+        // Most recent first; a route with ":" comes back whole.
         #expect(second.all.map(\.route) == ["exercise:variaveis1", "chapter:c20"])
         #expect(second.all.first?.course == .rust)
     }
@@ -86,13 +86,13 @@ struct PageNotesTests {
         #expect(locks.sections == ["c20-5", "c20-2"])
         #expect(!locks.bookmarked)
         #expect(locks.hasBookmark)
-        // Desmarcada a única seção, a tela sem mais nada sai do arquivo.
+        // With the only section unmarked, a screen with nothing else leaves the file.
         #expect(second.note(.rust, "chapter:ownership") == nil)
         #expect(second.bookmarkedRoutes(.sql) == ["chapter:c20"])
         #expect(second.bookmarkedRoutes(.rust).isEmpty)
     }
 
-    /// Só a anotação não conta como marcador na barra lateral.
+    /// A note alone doesn't count as a bookmark in the sidebar.
     @Test func bookmarkedRoutesLeaveNotesOut() throws {
         let notes = notes(try folder(), Clock())
         notes.setText("só texto", .go, "chapter:goroutines")
@@ -102,7 +102,7 @@ struct PageNotesTests {
         #expect(notes.bookmarkedRoutes(.go) == ["exercise:canais1", "chapter:erros"])
     }
 
-    /// Um arquivo de antes das seções continua abrindo igual.
+    /// A file from before sections still opens the same.
     @Test func aFileWithoutSectionsStillLoads() throws {
         let root = try folder()
         let json = #"{"pages":{"tcp/reading:camadas":{"bookmarked":true,"text":"","created":787000000,"modified":787000000}}}"#

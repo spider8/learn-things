@@ -1,4 +1,4 @@
-/// Que partes de um capítulo já passaram pela tela, em frações dele (0 a 1).
+/// Which parts of a chapter have been on screen, in fractions of it (0 to 1).
 public struct ReadingCoverage: Equatable, Sendable {
     private var seen: [ClosedRange<Double>] = []
 
@@ -14,7 +14,7 @@ public struct ReadingCoverage: Equatable, Sendable {
         seen.append(merged)
     }
 
-    /// As mesmas partes numa página que passou a ter outra altura.
+    /// The same parts on a page that now has another height.
     mutating func scale(by factor: Double) {
         let old = seen
         seen = []
@@ -24,7 +24,7 @@ public struct ReadingCoverage: Equatable, Sendable {
     public var fraction: Double { seen.reduce(0) { $0 + $1.upperBound - $1.lowerBound } }
 }
 
-/// Uma linha da página e a que distância do topo visível ela começa; negativa quando o começo já passou.
+/// A line of the page and how far from the visible top it starts; negative when the start is already past.
 public struct ReadingAnchor: Equatable, Sendable {
     public let row: String
     public let y: Double
@@ -37,14 +37,14 @@ public struct ReadingAnchor: Equatable, Sendable {
     }
 }
 
-/// Onde a leitura de um capítulo ficou, e quanto dele já foi visto.
+/// Where a chapter's reading stopped, and how much of it has been seen.
 public struct ReadingSpot: Equatable, Sendable {
-    /// A rolagem, em pontos a partir do topo.
+    /// The scroll, in points from the top.
     public var offset = 0.0
-    /// Numa página que só mede as linhas quando passa por elas, a primeira linha à vista.
+    /// On a page that only measures lines as it passes them, the first line in view.
     public var row: String?
-    /// Na página que desenha tudo, a linha no alto e onde ela estava: a rolagem em pontos é outra seção depois de
-    /// mudar a janela ou o tamanho do texto.
+    /// On the page that draws everything, the line at the top and where it was: the scroll in
+    /// points is a different section after the window or text size changes.
     public var anchor: ReadingAnchor?
     private var coverage = ReadingCoverage()
     private var finished = false
@@ -52,24 +52,25 @@ public struct ReadingSpot: Equatable, Sendable {
 
     public init() {}
 
-    /// O mesmo em pontos, numa página de `height` pontos. A página cresce logo depois de abrir, quando
-    /// as figuras ganham largura: o que se viu nela vale os pontos vistos, e não a fração que eles eram
-    /// da página ainda baixa, que contava como lido um capítulo aberto e pulado até o fim.
+    /// The same in points, on a page `height` points tall. The page grows right after opening, when
+    /// the figures get their width: what was seen on it counts as the points seen, and not the
+    /// fraction they were of the still short page, which counted as read a chapter opened and
+    /// skipped to the end.
     public mutating func see(_ range: ClosedRange<Double>, height: Double, atEnd: Bool) -> Bool {
         if let old = self.height, old != height { coverage.scale(by: old / height) }
         self.height = height
         return see(range.lowerBound / height...range.upperBound / height, atEnd: atEnd)
     }
 
-    /// A mesma página com outra largura ou outro tamanho de texto: o que já foi visto é a mesma parte dela.
+    /// The same page with another width or text size: what was already seen is the same part of it.
     public mutating func reflow(height: Double) {
         self.height = height
     }
 
-    /// O que está à vista agora, e se o fim do capítulo está. Devolve `true` na hora em que o
-    /// capítulo passa a contar como lido: o fim à vista e pelo menos metade do texto vista, porque
-    /// chegar ao fim por um salto não é ler. Uma vez só: quem desmarca o capítulo não o vê marcado
-    /// de novo ao rolar.
+    /// What is in view now, and whether the end of the chapter is. Returns `true` at the moment the
+    /// chapter starts counting as read: the end in view and at least half the text seen, because
+    /// reaching the end by a jump isn't reading. Only once: someone who unmarks the chapter doesn't
+    /// see it marked again on scrolling.
     public mutating func see(_ range: ClosedRange<Double>, atEnd: Bool) -> Bool {
         coverage.see(range)
         guard atEnd, !finished, coverage.fraction >= 0.5 else { return false }
@@ -78,8 +79,8 @@ public struct ReadingSpot: Equatable, Sendable {
     }
 }
 
-/// Onde o aluno parou em cada capítulo de um curso, enquanto o app está aberto: voltar a um
-/// capítulo o reabre nesse ponto.
+/// Where the learner stopped in each chapter of a course, while the app is open: going back to a
+/// chapter reopens it at that point.
 @MainActor
 public final class ReadingPlaces {
     private var spots: [String: ReadingSpot] = [:]

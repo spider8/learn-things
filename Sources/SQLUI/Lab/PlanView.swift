@@ -3,8 +3,8 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// "Plano de execução": uma consulta medida com EXPLAIN (ANALYZE, BUFFERS), a árvore do plano e
-/// a leitura dela. Os controles do painel lateral medem de novo sozinhos.
+/// "Execution plan": a query measured with EXPLAIN (ANALYZE, BUFFERS), the plan tree and its
+/// reading. The side panel's controls measure again on their own.
 struct PlanView: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -31,8 +31,8 @@ struct PlanView: View {
                         "O EXPLAIN ANALYZE da consulta, nó a nó. Desligue índices e mude o planner no painel: tudo roda numa transação desfeita ao final."
                     )
                 )
-                // Na janela larga a consulta e a leitura ficam ao lado da árvore, e não acima e
-                // abaixo: dá para mexer no SQL olhando o plano.
+                // In a wide window the query and the reading sit beside the tree, not above and
+                // below it: you can edit the SQL while looking at the plan.
                 LabColumns(leading: 0.36, splitsAt: 1180) {
                     queryCard
                     planCard.inTrailingColumn()
@@ -220,7 +220,7 @@ struct PlanView: View {
     }
 }
 
-/// O painel lateral do plano: índices das tabelas lidas e os parâmetros do planner.
+/// The plan's side panel: indexes of the tables read and the planner settings.
 struct PlanInspector: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale

@@ -14,7 +14,7 @@ enum LayersFigures: String, FigureGroup {
         }
     }
 
-    /// Um salto do datagrama de ana até web: quem põe o quadro no fio, para quem, e com que TTL.
+    /// A hop of the datagram from ana to web: who puts the frame on the wire, for whom, and with what TTL.
     struct Hop {
         let from: String
         let fromMAC: String
@@ -31,7 +31,7 @@ enum LayersFigures: String, FigureGroup {
     static func data(_ language: AppLanguage) -> String { language.t("Anyone who wants to lear", "Quem quer aprender TCP m") }
 }
 
-/// Uma cor por camada, a mesma em todas as figuras delas.
+/// One color per layer, the same in all their figures.
 enum LayerInk {
     static let application = TokenPalette.identifier
     static let tcp = TokenPalette.type
@@ -39,7 +39,7 @@ enum LayerInk {
     static let ethernet = TokenPalette.keyword
 }
 
-/// O quadro por fora, os bytes da aplicação no fundo; o seletor troca o enlace.
+/// The frame on the outside, the application bytes innermost; the picker switches the link.
 private struct EnvelopesFigure: View {
     @Environment(\.appLanguage) private var lang
     @State private var hop = 0
@@ -112,13 +112,14 @@ private struct Envelope<Header: View, Inside: View>: View {
     }
 }
 
-/// Um ponto do caminho dos 24 bytes: em que máquina e camada estão, e quantos envelopes têm em volta.
+/// A point on the path of the 24 bytes: which machine and layer they are in, and how many envelopes
+/// are around them.
 nonisolated struct LayerStop: Hashable {
     enum Layer: Int, CaseIterable { case ethernet, ip, tcp, application }
 
     let machine: Int
     let layer: Layer
-    /// Os envelopes que estão postos: 0 são só os bytes, 3 é o quadro inteiro.
+    /// The envelopes that are on: 0 is just the bytes, 3 is the whole frame.
     let wraps: Int
     var ttl: Int?
 
@@ -153,7 +154,7 @@ nonisolated struct LayerStop: Hashable {
     }
 }
 
-/// As três máquinas lado a lado, uma camada por linha, e os 24 bytes descendo e subindo por elas.
+/// The three machines side by side, one layer per row, and the 24 bytes going down and up through them.
 private struct MachinesFigure: View {
     var body: some View {
         FigureSteps(notes: LayerStop.notes(lang), pace: .milliseconds(2200)) { step in
@@ -241,7 +242,7 @@ private struct MachinesDrawing: View {
     }
 }
 
-/// Os 24 bytes com os envelopes que têm em volta naquele ponto.
+/// The 24 bytes with the envelopes around them at that point.
 private struct Parcel: View {
     let wraps: Int
     let scale: CGFloat

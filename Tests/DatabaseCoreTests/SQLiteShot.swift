@@ -1,7 +1,7 @@
 import Foundation
 import SQLite3
 
-/// Uma conexão com o SQLite do sistema, para os testes conferirem o que as figuras dizem dele.
+/// A connection to the system's SQLite, so the tests can check what the figures say about it.
 final class SQLiteConnection {
     private var db: OpaquePointer?
 
@@ -12,11 +12,11 @@ final class SQLiteConnection {
 
     deinit { sqlite3_close_v2(db) }
 
-    /// O código estendido do SQLite: `SQLITE_OK`, ou o erro.
+    /// SQLite's extended code: `SQLITE_OK`, or the error.
     @discardableResult
     func run(_ sql: String) -> Int32 { sqlite3_exec(db, sql, nil, nil, nil) }
 
-    /// A coluna de cada linha, a primeira se não disser qual.
+    /// The column of each row, the first one if not specified.
     func column(_ sql: String, _ index: Int32 = 0) -> [String] {
         var statement: OpaquePointer?
         guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK else { return [] }
@@ -26,7 +26,7 @@ final class SQLiteConnection {
         return values
     }
 
-    /// Quantas páginas vieram do arquivo para responder a consulta, a partir de um cache vazio.
+    /// How many pages came from the file to answer the query, starting from an empty cache.
     func pagesRead(_ sql: String) -> Int {
         var now: Int32 = 0, most: Int32 = 0
         sqlite3_db_release_memory(db)
@@ -39,7 +39,7 @@ final class SQLiteConnection {
     func ints(_ sql: String) -> [Int] { column(sql).compactMap(Int.init) }
 }
 
-/// Uma pasta só do teste, apagada no fim.
+/// A folder just for the test, deleted at the end.
 func withDatabaseFolder<T>(_ body: (URL) throws -> T) throws -> T {
     let folder = FileManager.default.temporaryDirectory.appending(path: "database-\(UUID().uuidString)")
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

@@ -3,8 +3,8 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// A Biblioteca do Scanner: a aba Guia do playground original, que traduz gramática em código e
-/// explica Scanner, TokenStream e ParseError método a método.
+/// The Scanner Library: the Guide tab of the original playground, which translates grammar into
+/// code and explains Scanner, TokenStream and ParseError method by method.
 struct LibraryView: View {
     @Environment(CourseModel.self) private var app
     @Environment(Navigator.self) private var nav
@@ -13,7 +13,7 @@ struct LibraryView: View {
     @State private var sourceKey: SourceKey?
     @State private var place = ReadingPlace()
 
-    /// O trecho do scanner.ts que a folha de código abre.
+    /// The snippet of scanner.ts that the code sheet opens.
     struct SourceKey: Identifiable {
         let key: String
         var id: String { key }
@@ -23,7 +23,7 @@ struct LibraryView: View {
         let lib = app.library
         let page = lib.page
         ScrollView {
-            // Como num capítulo, a coluna e a página crescem com o texto (⌘+).
+            // As in a chapter, the column and the page grow with the text (⌘+).
             VStack(spacing: 20 * scale) {
                 header(page).pageRow("top").id("top")
 
@@ -95,7 +95,8 @@ struct LibraryView: View {
             .padding(.bottom, 60)
             .frame(maxWidth: .infinity)
         }
-        // Sem animação: depois de um salto animado, a primeira rolagem fora do trackpad voltava à seção.
+        // No animation: after an animated jump, the first scroll with something other than a
+        // trackpad went back to the section.
         .tracksReading("library", in: app.study.readingPlaces,
                        jump: nav.route == .library ? nav.anchor : nil, jumped: { nav.anchor = nil }) {}
         .environment(\.readingPlace, place)
@@ -105,7 +106,7 @@ struct LibraryView: View {
         }
     }
 
-    /// Dois cartões por linha quando cada um ainda tem a largura que teria sozinho numa janela pequena.
+    /// Two cards per row when each one still has the width it would have alone in a small window.
     private var cardWidth: CGFloat { 460 * min(scale, 1.5) }
 
     private func header(_ page: LibraryPage) -> some View {
@@ -172,7 +173,7 @@ private struct ReferenceCard: View {
     }
 
     @ViewBuilder private var diagram: some View {
-        // A tabela só tem EBNF válido; a mensagem de erro, em qualquer idioma, nunca aparece.
+        // The table only has valid EBNF; the error message, in any language, never shows up.
         if let rule = try? EBNF.parse("x = \(row.ebnf) ;", language: .en).first {
             FittedRailroad(diagram: Railroad.diagram(for: rule.expr, maxWidth: 340), ebnf: row.ebnf, limit: 1.15 * min(scale, 1.5))
                 .frame(minWidth: 220 * min(scale, 1.5))
@@ -189,7 +190,7 @@ private struct ReferenceCard: View {
     }
 }
 
-/// Tabela simples com células em HTML curto (código, negrito, quebras de linha).
+/// A simple table with cells in short HTML (code, bold, line breaks).
 private struct LibraryTable: View {
     @Environment(\.textScale) private var scale
     let head: [String]
@@ -215,7 +216,7 @@ private struct LibraryTable: View {
     }
 }
 
-/// Gramática, situação e código. O código nunca rola dentro da célula: é a situação que quebra.
+/// Grammar, situation and code. The code never scrolls inside the cell: it's the situation that wraps.
 private struct PickTable: View {
     @Environment(\.textScale) private var scale
     let rows: [ScannerLibrary.Pick]
@@ -261,7 +262,7 @@ private struct MistakeCard: View {
     }
 }
 
-/// A etiqueta de cada método: olha, consome, lança ou cria.
+/// Each method's tag: looks, consumes, throws or creates.
 private struct KindTag: View {
     @Environment(\.textScale) private var scale
     let kind: String
@@ -417,7 +418,7 @@ private struct CursorLabView: View {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(entry.call).foregroundStyle(Theme.text)
                     Text("→").foregroundStyle(Theme.tertiary)
-                    // A mensagem do ParseError quebra a linha: ela é o ponto da demonstração.
+                    // The ParseError message wraps: it's the point of the demonstration.
                     Text(entry.result(app.language)).foregroundStyle(entry.isError ? Theme.fail : TokenPalette.string)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Text(entry.to != entry.from

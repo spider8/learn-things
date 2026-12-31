@@ -3,20 +3,20 @@ import JavaScriptCore
 import LearnCore
 import PieceCore
 
-/// O que a página do Editor de bolso recebe: o HTML inteiro, com o script e o estilo dentro.
+/// What the pocket editor's page receives: the whole HTML, with the script and the style inside.
 public struct EditorPage: Sendable, Hashable {
     public let html: String
-    /// Uma peça do aluno que não carregou: a página segue com a referência no lugar dela.
+    /// A learner piece that did not load: the page goes on with the reference in its place.
     public let refused: CompileError?
 }
 
-/// Monta a página do Editor de bolso e roda os testes das peças. O editor em si roda na página,
-/// no WebKit; aqui as peças do aluno só são compiladas e conferidas num contexto do
-/// JavaScriptCore antes de irem para lá, para um erro aparecer como erro de compilação.
+/// Builds the pocket editor's page and runs the piece tests. The editor itself runs in the page, in
+/// WebKit; here the learner's pieces are only compiled and checked in a JavaScriptCore context
+/// before they go there, so an error shows up as a compile error.
 public final class EditorEngine: @unchecked Sendable {
-    /// Prazo para um arquivo do aluno carregar, sem contar os testes. É tempo de CPU da thread
-    /// do JavaScript, como o `Watchdog` mede: com a máquina carregada, o corte chega mais tarde
-    /// no relógio de parede.
+    /// Time limit for a learner's file to load, not counting the tests. It is CPU time of the
+    /// JavaScript thread, as `Watchdog` measures it: with the machine under load, the cutoff comes
+    /// later in wall-clock time.
     private let loadLimit: TimeInterval
 
     public let pieces: PieceRunner
@@ -39,9 +39,9 @@ public final class EditorEngine: @unchecked Sendable {
                              harness: sources.harness)
     }
 
-    /// A página com as peças de referência e, no lugar delas, as do aluno em `mine`. `title` vai
-    /// para o `<title>`, `text` é o que o editor abre e `buffer` a estrutura que guarda o texto
-    /// (`lines`, `gap` ou `pieces`).
+    /// The page with the reference pieces and, in their place, the learner's in `mine`. `title`
+    /// goes into `<title>`, `text` is what the editor opens and `buffer` the structure that holds
+    /// the text (`lines`, `gap` or `pieces`).
     public func page(mine: [MinePiece], text: String, buffer: String, title: String, language: AppLanguage) async -> Result<EditorPage, EngineFailure> {
         await pieces.perform { self.build(mine: mine, text: text, buffer: buffer, title: title, language: language) }
     }

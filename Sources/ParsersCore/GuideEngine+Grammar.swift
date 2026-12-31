@@ -1,19 +1,19 @@
 import Foundation
 import LearnCore
 
-/// A mesma entrada como árvore concreta (a gramática expr / term / factor ao pé da letra) e
-/// como árvore abstrata.
+/// The same input as a concrete tree (the expr / term / factor grammar taken literally) and as an
+/// abstract tree.
 public struct SyntaxTreePair: Decodable, Sendable {
     public let cst: GuideTree
     public let ast: GuideTree
 }
 
-/// Uma das leituras de um texto ambíguo `a o1 b o2 c`.
+/// One of the readings of an ambiguous text `a o1 b o2 c`.
 public struct AmbiguousReading: Decodable, Sendable {
-    /// O texto com os parênteses que essa leitura põe.
+    /// The text with the parentheses this reading implies.
     public let text: String
     public let tree: GuideTree
-    /// O valor já formatado em pt-BR.
+    /// The value already formatted in pt-BR.
     public let value: String
 }
 
@@ -23,7 +23,7 @@ extension GuideEngine {
         return try evaluate("__syntaxTrees(\(Self.literal(source)))")
     }
 
-    /// As duas leituras de `a o1 b o2 c`: agrupando à esquerda e agrupando à direita.
+    /// The two readings of `a o1 b o2 c`: grouping to the left and grouping to the right.
     public func readings(_ a: Int, _ o1: String, _ b: Int, _ o2: String, _ c: Int) throws -> [AmbiguousReading] {
         define(Self.grammarBridge)
         let args = [Self.literal(a), Self.literal(o1), Self.literal(b), Self.literal(o2), Self.literal(c)]
@@ -36,7 +36,7 @@ extension GuideEngine {
         return try evaluate("__journeyTree")
     }
 
-    // A árvore fixa é criada uma vez só, para manter os mesmos ids entre chamadas.
+    // The fixed tree is created only once, to keep the same ids across calls.
     private static let grammarBridge = """
     const __journeyTree = (() => {
       const id = (name) => ({ tag: 'Identifier', label: name, kind: 'id' });

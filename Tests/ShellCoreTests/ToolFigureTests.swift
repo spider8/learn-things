@@ -5,7 +5,7 @@ import Testing
 @testable import ShellCore
 @testable import ShellUI
 
-/// Sorteio que se repete: a mesma semente dá os mesmos casos.
+/// A repeatable draw: the same seed gives the same cases.
 private struct Dice: RandomNumberGenerator {
     var state: UInt64
     init(seed: UInt64) { state = seed &* 0x9E37_79B9_7F4A_7C15 | 1 }
@@ -18,20 +18,20 @@ private struct Dice: RandomNumberGenerator {
     }
 }
 
-/// As figuras dos guias calculam o que `grep`, `sed`, `awk`, `sort` e companhia fariam. Aqui as ferramentas do Mac rodam com a
-/// mesma entrada, e os dois têm de concordar.
+/// The guide figures compute what `grep`, `sed`, `awk`, `sort` and company would do. Here the Mac's
+/// tools run with the same input, and the two have to agree.
 @Suite struct ToolFigureFacts {
     static let runner = ShellRunner(language: .pt)
 
-    /// Roda o script e devolve o que ele imprimiu, qualquer que seja o código.
+    /// Runs the script and returns what it printed, whatever the code.
     static func shell(_ code: String, files: [String: String] = [:], _ location: Testing.SourceLocation = #_sourceLocation) async throws -> String {
         let outcome = await runner.run(code, fileName: "figura.sh", files: files)
         return try #require(outcome.process, "não rodou: \(outcome.errors.map(\.message))", sourceLocation: location).stdout
     }
 
-    /// Roda uma lista de comandos num script só, e devolve a saída de cada um seguida do código dele.
+    /// Runs a list of commands in a single script, and returns each one's output followed by its code.
     static func answers(_ commands: [String], files: [String: String] = [:], _ location: Testing.SourceLocation = #_sourceLocation) async throws -> [String] {
-        // Em levas: um script só com todos os comandos passaria do limite de tempo de uma rodada.
+        // In batches: a single script with all the commands would exceed the time limit of one run.
         var all: [String] = []
         for start in stride(from: 0, to: commands.count, by: 100) {
             let batch = commands[start..<min(start + 100, commands.count)]
@@ -63,7 +63,8 @@ private struct Dice: RandomNumberGenerator {
         }
     }
 
-    /// Qualquer coisa digitada no campo: ou a figura acerta a saída e o código do `grep`, ou diz que não conhece.
+    /// Anything typed in the field: either the figure gets `grep`'s output and code right, or it
+    /// says it doesn't know it.
     @Test func typedPatternsMatchGrep() async throws {
         let lines = Array(LogSample.lines.prefix(9)), file = ["app.log": lines.map { $0 + "\n" }.joined()]
         var random = Dice(seed: 8)
@@ -104,7 +105,7 @@ private struct Dice: RandomNumberGenerator {
         }
     }
 
-    /// Padrões e linhas ao acaso. O `sed` com `g` marca também os casamentos vazios, que o `grep -o` não imprime.
+    /// Random patterns and lines. `sed` with `g` also marks the empty matches, which `grep -o` doesn't print.
     @Test(arguments: [true, false])
     func anyPatternMatchesLikeSed(_ extended: Bool) async throws {
         var random = Dice(seed: extended ? 11 : 12)
@@ -127,10 +128,11 @@ private struct Dice: RandomNumberGenerator {
             }
             return String(chars)
         }
-        // Só o primeiro casamento: o que vem depois de um vazio muda de um programa para outro.
+        // Only the first match: what comes after an empty one differs from one program to another.
         let answers = try await Self.answers(cases.map { "printf '%s\\n' \(Self.quoted($0.1)) | sed \(extended ? "-E " : "")\(Self.quoted("s/\($0.0)/<&>/"))" })
-        // O `sed` e o `grep` do macOS erram um caso raro: em `baabca`, `a[^a]*[a-z]a*` tem de começar no primeiro `a`, e eles
-        // começam no segundo. O `awk`, com outro motor, acerta, e desempata.
+        // macOS `sed` and `grep` get a rare case wrong: in `baabca`, `a[^a]*[a-z]a*` has to start
+        // at the first `a`, and they start at the second. `awk`, with another engine, gets it
+        // right, and breaks the tie.
         var odd: [Int] = []
         for (index, ((pattern, line), answer)) in zip(cases, answers).enumerated() where answer != Self.answer([marked(pattern, line)], 0) { odd.append(index) }
         #expect(odd.count <= 3, "\(odd.map { cases[$0] })")
@@ -154,7 +156,8 @@ private struct Dice: RandomNumberGenerator {
                 let chosen = reading.regex.problem == nil ? names.filter { reading.hit(way, $0) != nil } : []
                 #expect(out == Self.answer(chosen, reading.regex.problem != nil ? 2 : chosen.isEmpty ? 1 : 0), "grep \(flags) \(pattern)")
             }
-            // A tradução acha os mesmos nomes que o glob. Ela só falta onde o intervalo depende da ordem do idioma.
+            // The translation finds the same names as the glob. It is only missing where the range
+            // depends on the language's order.
             guard let translation = reading.translation else {
                 #expect(pattern.contains("-"), "\(pattern)")
                 continue
@@ -188,7 +191,7 @@ private struct Dice: RandomNumberGenerator {
         for example in SedSketch.examples { #expect(SedSketch(example.script, quiet: example.quiet, input: GradeSample.lines).problem == nil, "\(example)") }
     }
 
-    /// Scripts ao acaso com tudo o que o desenho entende.
+    /// Random scripts with everything the drawing understands.
     @Test func anySedScriptMatchesSed() async throws {
         var random = Dice(seed: 21)
         let addresses = ["", "", "1", "2", "3", "$", "/a/", "/^b/", "1,2", "2,3", "3,1", "/a/,/o/", "2,/a/", "/r/,$", "2,2", "1!", "$!", "/a/!", "2,3!", "/n/,3!"]
@@ -196,7 +199,7 @@ private struct Dice: RandomNumberGenerator {
         var cases = SedSketch.examples.map { ($0.script, $0.quiet) } + [("2q", false), ("$!N;s/\\n/ /", false), ("G;h", true), ("/bruno/,/bruno/p", true)]
         while cases.count < 500 {
             let script = (0..<Int.random(in: 1...3, using: &random)).map { _ in addresses.randomElement(using: &random)! + commands.randomElement(using: &random)! }.joined(separator: ";")
-            // O `=` do macOS não aceita faixa.
+            // macOS `=` doesn't accept a range.
             if !script.contains(/,[^;]*=/) { cases.append((script, Bool.random(using: &random))) }
         }
         let sketches = cases.map { SedSketch($0.0, quiet: $0.1, input: GradeSample.lines) }
@@ -264,13 +267,14 @@ private struct Dice: RandomNumberGenerator {
         }
     }
 
-    // MARK: sort, uniq e comm
+    // MARK: sort, uniq and comm
 
     @Test(arguments: AppLanguage.allCases)
     func keysSortLikeSort(_ language: AppLanguage) async throws {
         let sales = try Self.data(language, "sales.csv").split(separator: "\n").dropFirst().map(String.init), lines = KeySort.sample(language)
         #expect(lines == sales.filter { sale in lines.contains(sale) })
-        // No arquivo inteiro em inglês há `pencil,` e `pencil-case`: a ordem do hífen e da vírgula é a do idioma do sistema.
+        // The whole English file has `pencil,` and `pencil-case`: the order of hyphen and comma
+        // follows the system language.
         for all in language == .pt ? [lines, sales] : [lines] {
             let sketches = KeySort.First.allCases.flatMap { first in KeySort.Second.allCases.map { KeySort(all, first: first, second: $0) } }
             let answers = try await Self.answers(sketches.map { "sort -t, \($0.flags) linhas.csv" }, files: ["linhas.csv": all.map { $0 + "\n" }.joined()])
@@ -300,9 +304,9 @@ private struct Dice: RandomNumberGenerator {
         for (sketch, answer) in zip(sketches, answers) { #expect(answer == Self.answer(sketch.output, 0), "\(sketch)") }
     }
 
-    // MARK: find e xargs
+    // MARK: find and xargs
 
-    /// A pasta da figura, criada como nos exemplos do guia.
+    /// The figure's folder, created as in the guide examples.
     static func folder(_ entries: [FindSketch.Entry]) -> String {
         entries.map { $0.isFolder ? "mkdir -p \(quoted($0.path))" : "head -c \($0.size) /dev/zero > \(quoted($0.path))" }.joined(separator: "\n") + "\n"
     }
@@ -313,7 +317,7 @@ private struct Dice: RandomNumberGenerator {
             let sketch = FindSketch(command)
             let lines = try await Self.shell(setup + FindSketch.text(command)).split(separator: "\n").map(String.init)
             #expect(Set(lines) == Set(zip(sketch.entries, sketch.visits).filter { $1 == .printed }.map(\.0.path)), "\(command)")
-            // Um `-print` antes de tudo mostra por onde ele passa.
+            // A `-print` ahead of everything shows where it goes.
             let visit = switch command {
             case .shallow: "-maxdepth 1 -print"
             case .prune, .pruneOnly: "-print -path \(trash) -prune"
@@ -324,7 +328,7 @@ private struct Dice: RandomNumberGenerator {
         }
     }
 
-    /// A pasta desenhada é a que o guia cria nas linhas escondidas.
+    /// The folder drawn is the one the guide creates in the hidden lines.
     @Test(arguments: AppLanguage.allCases)
     func walkUsesTheFolderOfTheGuide(_ language: AppLanguage) async throws {
         let chapter = try #require(courses[language]?.chapter(id: "find-xargs")), root = "photos"
@@ -357,7 +361,7 @@ private struct Dice: RandomNumberGenerator {
         }
     }
 
-    // MARK: cut, join, tr, head e tail
+    // MARK: cut, join, tr, head and tail
 
     @Test func fieldsMatchTheTools() async throws {
         var random = Dice(seed: 23)
@@ -413,14 +417,14 @@ private struct Dice: RandomNumberGenerator {
     }
 }
 
-/// Numa coluna estreita a linha do `grep` é cortada, e o corte não pode levar o que ela achou.
+/// In a narrow column the `grep` line is clipped, and the clipping can't take away what it found.
 @Test func aClippedLineStillShowsWhatWasFound() {
     for pattern in ["on", "timeout", "action=[a-z]*", "2026"] {
         let sketch = GrepSketch(pattern, [], lines: LogSample.lines)
         for (line, hits) in zip(sketch.lines, sketch.hits) {
             guard let hit = hits.first else { continue }
             for per in [24, 34, 60] {
-                // Quando há corte de um lado, a letra da ponta vira reticências.
+                // When one side is clipped, the letter at that end turns into an ellipsis.
                 let start = TextRail.start(of: hit, in: line.count, per: per), end = min(start + per, line.count)
                 let first = start == 0 ? 0 : start + 1, last = end < line.count ? end - 1 : end
                 #expect(start >= 0 && first <= hit.lowerBound && hit.upperBound <= last, "\(pattern), \(per): \(line)")

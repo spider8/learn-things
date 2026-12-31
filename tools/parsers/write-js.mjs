@@ -1,9 +1,9 @@
-// Grava um arquivo de Resources/parsers/js e aplica nele a tradução para o inglês das mensagens que o
-// runtime mostra (tools/parsers/bilingual/<arquivo>.patch). O original só fala português; o patch
-// acrescenta o ramo em inglês, escolhido em tempo de execução por __LANG ou Engine.setLang.
-// Se o original mudar e o patch não encaixar, o patch falha e nada fica pela metade.
+// Writes a file of Resources/parsers/js and applies to it the English translation of the messages
+// the runtime shows (tools/parsers/bilingual/<arquivo>.patch). The original only speaks Portuguese;
+// the patch adds the English branch, chosen at run time by __LANG or Engine.setLang. If the
+// original changes and the patch doesn't fit, the patch fails and nothing is left half done.
 //
-// Para mudar uma mensagem: edite Resources/parsers/js/<arquivo> e regenere o patch com
+// To change a message: edit Resources/parsers/js/<arquivo> and regenerate the patch with
 //   node tools/parsers/write-js.mjs --diff <arquivo>
 import { writeFileSync, existsSync, mkdtempSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -11,12 +11,12 @@ import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
-// As ferramentas ficam em tools/parsers; o conteúdo do curso, em Resources/parsers.
+// The tools live in tools/parsers; the course content, in Resources/parsers.
 const tools = dirname(fileURLToPath(import.meta.url));
 const course = join(tools, '../../Resources/parsers');
 
 export function writeJs(name, original) {
-  // Modo --diff: só guarda o original, sem tocar no arquivo que está sendo editado.
+  // --diff mode: only saves the original, without touching the file being edited.
   if (process.env.ORIGINAL_JS_DIR) {
     writeFileSync(join(process.env.ORIGINAL_JS_DIR, name), original);
     return;
@@ -27,7 +27,7 @@ export function writeJs(name, original) {
   if (existsSync(patch)) execFileSync('patch', ['-s', '--no-backup-if-mismatch', target, patch], { stdio: 'inherit' });
 }
 
-// `--diff <arquivo>`: refaz o patch comparando o original extraído com o arquivo atual.
+// `--diff <arquivo>`: remakes the patch by comparing the extracted original with the current file.
 if (process.argv[2] === '--diff') {
   const name = process.argv[3];
   const extractor = name === 'guide-engine.js' ? 'extract-guide.mjs' : 'extract-playground.mjs';

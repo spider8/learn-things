@@ -1,21 +1,23 @@
-// Extrai do artefato "Playground de descida recursiva" os exercícios e o runtime JS
-// que o app roda no JavaScriptCore.
+// Extracts from the "Playground de descida recursiva" artifact the exercises and the JS runtime the
+// app runs in JavaScriptCore.
 //   node tools/parsers/extract-playground.mjs
-// Lê tools/parsers/sources/playground-descida-recursiva.html e grava o conteúdo em Resources/parsers/pt/ e
-// o runtime em Resources/parsers/js/. Os arquivos de en/ são a tradução, mantida à mão.
+// Reads tools/parsers/sources/playground-descida-recursiva.html and writes the content to
+// Resources/parsers/pt/ and the runtime to Resources/parsers/js/. The files in en/ are the
+// translation, maintained by hand.
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { writeJs } from './write-js.mjs';
 
-// As ferramentas ficam em tools/parsers; o conteúdo do curso, em Resources/parsers.
+// The tools live in tools/parsers; the course content, in Resources/parsers.
 const tools = dirname(fileURLToPath(import.meta.url));
 const course = join(tools, '../../Resources/parsers');
 const source = readFileSync(join(tools, 'sources/playground-descida-recursiva.html'), 'utf8');
 
-// O original é um playground web, com editor que confere tipos e sugere métodos. O editor do
-// app sugere os métodos, mas não confere tipos, e a biblioteca fica numa tela própria.
+// The original is a web playground, with an editor that checks types and suggests methods. The
+// app's editor suggests the methods but doesn't check types, and the library has a screen of its
+// own.
 const WEB_WORDING = [
   [' Se uma função devolver o tipo errado, o editor sublinha.', ' Os tipos são só documentação: o app os remove antes de rodar e não confere se batem.'],
   ['O botão <b>Biblioteca</b>, acima do editor, abre o código-fonte inteiro, e a aba <b>Guia da biblioteca</b>, aqui em cima, explica método por método. Ao digitar <code>s.</code> no editor, ele sugere os métodos com a explicação de cada um.',
@@ -50,11 +52,11 @@ for (const [id, file] of [
 ]) {
   writeJs(file, script(id).replace(/^\n/, ''));
 }
-// A biblioteca em TypeScript só é lida na tela Biblioteca; os comentários são traduzidos.
+// The TypeScript library is only read on the Biblioteca screen; the comments are translated.
 for (const [id, file] of [['src-scanner-ts', 'scanner.ts'], ['src-dts', 'scanner.d.ts']]) {
   writeFileSync(join(out, 'pt', file), script(id).replace(/^\n/, ''));
 }
-// O TCP usa o mesmo sucrase; fica uma cópia só, em Resources/shared.
+// TCP uses the same sucrase; there is only one copy, in Resources/shared.
 copyFileSync(join(tools, 'sources/sucrase.js'), join(course, '../shared/js/sucrase.js'));
 
 const ctx = { module: { exports: {} } };
@@ -62,12 +64,12 @@ vm.createContext(ctx);
 vm.runInContext(script('src-exercises'), ctx);
 vm.runInContext(script('src-shared'), ctx);
 const { EXERCISES, MODULES, REF } = ctx.module.exports;
-// O esperado já formatado pelo mesmo __fmt que formata o obtido: assim os dois saem com a
-// mesma ordem de chaves e as mesmas quebras de linha.
+// The expected value is formatted by the same __fmt that formats the actual one: that way both come
+// out with the same key order and the same line breaks.
 const fmt = (v, pretty) => vm.runInContext('__fmt', ctx)(v, pretty);
 
-// `marks` é uma função no artefato. Todas as que existem só leem um campo de números
-// do resultado; guardamos o nome do campo.
+// `marks` is a function in the artifact. All the existing ones only read a numeric field of the
+// result; we keep the field name.
 const exercises = EXERCISES.map((ex) => {
   const copy = { ...ex };
   copy.tests = ex.tests.map((t) => ('out' in t ? { ...t, outShort: fmt(t.out, false), outPretty: fmt(t.out, true) } : t));
@@ -84,7 +86,7 @@ const exercises = EXERCISES.map((ex) => {
 });
 
 const json = JSON.stringify({ modules: MODULES, reference: REF, exercises }, null, 1);
-// Confere que nada se perdeu na ida e volta (NaN, Infinity e undefined somem no JSON).
+// Checks that nothing was lost in the round trip (NaN, Infinity and undefined vanish in JSON).
 const back = JSON.parse(json);
 for (const [i, ex] of exercises.entries()) {
   if (JSON.stringify(ex.tests.map((t) => t.out)) !== JSON.stringify(back.exercises[i].tests.map((t) => t.out))) {
@@ -93,8 +95,8 @@ for (const [i, ex] of exercises.entries()) {
 }
 writeFileSync(join(out, 'pt/exercises.json'), json);
 
-// As tabelas da aba Guia do artefato (a Biblioteca do Scanner no app) ficam no script
-// principal, entre PICK e codeBlock; rodam sozinhas porque são só dados.
+// The tables of the artifact's Guia tab (the Scanner's Library in the app) are in the main script,
+// between PICK and codeBlock; they run on their own because they are just data.
 const guideStart = html.indexOf('const PICK = [');
 const guideEnd = html.indexOf('const codeBlock', guideStart);
 if (guideStart < 0 || guideEnd < 0) throw new Error('tabelas do guia da biblioteca não encontradas');

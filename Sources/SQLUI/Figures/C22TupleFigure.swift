@@ -3,8 +3,8 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Uma linha da tabela `bad`, oito bytes por fileira, que é o passo do alinhamento. A pessoa troca a ordem
-/// das colunas e vê os buracos abrirem e fecharem.
+/// A row of the `bad` table, eight bytes per line, which is the alignment step. The user changes
+/// the column order and watches the holes open and close.
 struct TupleLayoutFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -14,7 +14,7 @@ struct TupleLayoutFigure: View {
     @Namespace private var space
 
     private static let ninth = TupleLayout.Column.bool("i")
-    /// A tupla mais comprida: as nove colunas na pior ordem.
+    /// The longest tuple: the nine columns in the worst order.
     private static let tallest = 9
 
     var body: some View {
@@ -41,7 +41,7 @@ struct TupleLayoutFigure: View {
         }
     }
 
-    // MARK: a ordem
+    // MARK: the order
 
     private enum Order { case bad, good, own }
 
@@ -97,13 +97,13 @@ struct TupleLayoutFigure: View {
         .frame(width: 282 * s)
     }
 
-    // MARK: os bytes
+    // MARK: the bytes
 
     private func bytes(_ layout: TupleLayout) -> some View {
         let s = scale.figureScale, cell = CGSize(width: 27 * s, height: 19 * s), gap: CGFloat = 2
         let row = cell.height + gap, width = cell.width * 8 + gap * 7
         func origin(_ byte: Int) -> CGPoint {
-            // O cabeçalho ocupa uma fileira só, e os dados começam na segunda.
+            // The header takes a single line, and the data starts on the second.
             let data = byte - layout.header
             return CGPoint(x: CGFloat(data % 8) * (cell.width + gap), y: CGFloat(data / 8 + 1) * row + 4 * s)
         }
@@ -152,7 +152,7 @@ struct TupleLayoutFigure: View {
             .transition(.opacity)
     }
 
-    /// A cor é a do alinhamento, não a do tipo.
+    /// The color is that of the alignment, not of the type.
     private static func tint(_ column: TupleLayout.Column) -> Color {
         switch column.alignment {
         case 8: TokenPalette.identifier

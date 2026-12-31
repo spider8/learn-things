@@ -3,8 +3,8 @@ import CodeCore
 import LearnCore
 import RustCore
 
-/// As Boas-vindas contam os exercícios pelo índice e leem só o título do próximo: tem de dar o
-/// mesmo que o curso carregado.
+/// The Welcome screen counts exercises from the index and reads only the title of the next one: it
+/// must give the same as the loaded course.
 @Test(arguments: AppLanguage.allCases)
 func exerciseIDsAndTitlesMatchTheLoadedCourse(_ language: AppLanguage) throws {
     let format = RustLanguage().format

@@ -8,13 +8,13 @@ import Testing
 @testable import PieceUI
 @testable import TCPUI
 
-/// Em Minhas peças, o laboratório usa de cada peça a última versão que passou em todos os testes,
-/// e não o código do editor. Antes, bastava a peça ter passado uma vez: depois disso o laboratório
-/// rodava o que estivesse no editor, e mexer na peça quebrava o laboratório no meio do caminho.
+/// In My pieces, the lab uses the last version of each piece that passed every test, not the code
+/// in the editor. Before, it was enough for the piece to have passed once: after that the lab ran
+/// whatever was in the editor, and editing the piece broke the lab halfway.
 @MainActor
 struct LabPiecesTests {
-    /// `-test solution` no laboratório: as soluções como peças do aluno e Minhas peças ligado, com o
-    /// progresso num arquivo temporário.
+    /// `-test solution` in the lab: the solutions as the learner's pieces and My pieces on, with
+    /// progress in a temporary file.
     static func withSolutions<T>(_ make: (LaunchOptions) throws -> T) throws -> T {
         let suite = NSTemporaryDirectory() + "LabPiecesTests-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
@@ -23,12 +23,12 @@ struct LabPiecesTests {
         return try make(LaunchOptions(defaults: defaults))
     }
 
-    /// Roda os testes da peça com `code` pelo mesmo caminho da tela do checkpoint.
+    /// Runs the piece's tests with `code` along the same path as the checkpoint screen.
     private static func run(_ code: String, in session: CheckpointSession) async throws {
         session.code = code
         session.runTests()
-        // Sem prazo de relógio: com todas as suítes na máquina a rodada só demora mais, e quem corta um
-        // laço sem fim é o Watchdog do rodador.
+        // No wall-clock deadline: with every suite on the machine the run just takes longer, and
+        // what cuts off an endless loop is the runner's Watchdog.
         while session.running { try await Task.sleep(for: .milliseconds(50)) }
     }
 
@@ -36,7 +36,7 @@ struct LabPiecesTests {
         pieces.first { $0.file.name == id }?.file.code
     }
 
-    /// Resolver, quebrar no editor e resolver de outro jeito, numa peça do curso.
+    /// Solving, breaking in the editor and solving another way, on a piece of the course.
     private static func breakAndFix(_ course: any PieceCourse, piece id: String? = nil, lab: () -> [MinePiece]) async throws {
         let piece = try #require(course.allCheckpoints.first { id == nil || $0.id == id })
         let session = CheckpointSession(checkpoint: piece, app: course)
@@ -45,14 +45,14 @@ struct LabPiecesTests {
         #expect(session.allPassed)
         #expect(labCode(piece.id, lab()) == piece.solution)
 
-        // O código inicial compila e falha: o laboratório segue com a versão que passou.
+        // The starter code compiles and fails: the lab keeps the version that passed.
         try await run(piece.starter, in: session)
         #expect(!session.allPassed, "\(piece.id): o código inicial passou nos testes")
         #expect(course.progress.progress(piece.id).code == piece.starter)
         #expect(labCode(piece.id, lab()) == piece.solution, "\(piece.id): o laboratório pegou o código que falha")
         #expect(course.progress.progress(piece.id).solved)
 
-        // Outra versão que passa entra no lugar da anterior.
+        // Another version that passes replaces the previous one.
         let other = piece.solution + "\n// outra versão\n"
         try await run(other, in: session)
         #expect(session.allPassed)
@@ -90,8 +90,8 @@ struct LabPiecesTests {
         #expect(model.lab.isMine(try #require(first.pieces.first)))
     }
 
-    /// Um progresso de antes de `passingCode`: a peça resolvida entra no laboratório se o código
-    /// gravado passa agora; se não passa, fica a referência até passar de novo.
+    /// Progress from before `passingCode`: a solved piece goes into the lab if the saved code
+    /// passes now; if it doesn't, the reference stays until it passes again.
     @Test func solvedPiecesFromOldProgressAreConfirmedByTheirTests() async throws {
         let model = try Self.withSolutions {
             try DatabaseUI.CourseModel(language: .en, route: "pocket", launch: $0, study: .none(.database))
@@ -114,7 +114,7 @@ struct LabPiecesTests {
         #expect(await model.confirmSolvedPieces() == false, "a que passou não roda de novo")
     }
 
-    /// Resolver em português e abrir os Desafios em inglês: a tela dizia que nenhuma peça tinha passado.
+    /// Solving in Portuguese and opening Challenges in English: the screen said no piece had passed.
     @Test func challengesSayWhereThePiecesSolvedInTheOtherLanguageAre() throws {
         let model = try Self.withSolutions {
             try TCPUI.CourseModel(language: .en, route: "challenges", launch: $0, study: .none(.tcp))
@@ -127,7 +127,7 @@ struct LabPiecesTests {
         #expect(ChallengesView.note(mine: [], elsewhere: 1, .pt).hasPrefix("A peça que você resolveu está guardada em inglês"))
         #expect(LabPieces.note(mine: [], of: 16, elsewhere: 8, split: "2 in the stack, 5 in HTTP, 1 optional", lab: "the network", .en)
             .hasPrefix("The 8 pieces you solved (2 in the stack, 5 in HTTP, 1 optional) are saved in Portuguese"))
-        // Os desafios vencidos lá só entram na frase quando há algum.
+        // The challenges beaten over there only go into the sentence when there are some.
         for language in AppLanguage.allCases {
             let clause = language.t("the challenges you won", "os desafios que venceu")
             #expect(!ChallengesView.note(mine: [], elsewhere: 2, language).contains(clause))

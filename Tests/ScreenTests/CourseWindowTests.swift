@@ -7,14 +7,14 @@ import Testing
 @testable import SQLUI
 
 extension CourseHost {
-    /// O curso sem ligar o servidor dele, para as telas abrirem sem PostgreSQL.
+    /// The course without starting its server, so the screens open without PostgreSQL.
     @MainActor var withoutServer: any CourseHost {
         (self as? SQLHost).map { SQLHost(app: $0.app, navigator: $0.navigator, startsServer: false) } ?? self
     }
 }
 
-/// Um split view por curso derrubava o app: numa troca que começava antes de a anterior acabar, o AppKit tirava da barra
-/// de ferramentas uma divisória que não chegou a registrar.
+/// One split view per course crashed the app: in a switch that started before the previous one
+/// finished, AppKit removed from the toolbar a divider it never got to register.
 @Suite(.serialized) @MainActor struct CourseWindowTests {
     @Observable final class Shown {
         var host: (any CourseHost)?
@@ -73,7 +73,7 @@ extension CourseHost {
         splits(in: view).compactMap { $0.delegate as? NSSplitViewController }.flatMap(\.splitViewItems).first { $0.behavior == .inspector }
     }
 
-    /// Os split views da moldura. O curso pode ter os dele dentro da tela.
+    /// The split views of the frame. The course may have its own inside the screen.
     private static func splits(in view: NSView) -> [NSSplitView] {
         if let split = view as? NSSplitView, split.delegate is NSSplitViewController { return [split] + split.arrangedSubviews.flatMap(splits) }
         return view.subviews.flatMap(splits)

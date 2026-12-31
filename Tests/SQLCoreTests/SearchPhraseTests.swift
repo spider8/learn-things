@@ -2,7 +2,8 @@ import LearnCore
 import SQLCore
 import Testing
 
-/// Quem busca uma construção pelo nome quer a seção que a ensina, e não a que tem as duas palavras soltas.
+/// Someone who searches for a construct by name wants the section that teaches it, not the one that
+/// has the two words apart.
 @Test(arguments: AppLanguage.allCases) func aConstructionIsFoundWhereItIsTaught(_ language: AppLanguage) {
     let index = SearchIndex([(.sql, SQLSearch.documents(language))])
     let sections = index.search(SearchQuery("DISTINCT ON")).filter { $0.document.kind == .section }.map(\.document.target.route)

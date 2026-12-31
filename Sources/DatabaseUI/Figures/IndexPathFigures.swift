@@ -3,7 +3,7 @@ import LearnUI
 import PieceUI
 import SwiftUI
 
-/// Por onde uma consulta passa quando há um índice, e quando ele serve.
+/// Where a query goes through when there is an index, and when the index helps.
 enum IndexPathFigures: String, FigureGroup {
     case descents = "index-descents"
     case composite = "composite-order"
@@ -16,7 +16,7 @@ enum IndexPathFigures: String, FigureGroup {
     }
 }
 
-/// Seis clientes, num índice pelo nome e na tabela, e o caminho de cada consulta por eles.
+/// Six customers, in an index by name and in the table, and each query's path through them.
 nonisolated enum IndexRoute: CaseIterable, Sendable {
     case both, covering, scan
 
@@ -28,7 +28,7 @@ nonisolated enum IndexRoute: CaseIterable, Sendable {
     struct Page: Sendable {
         let number: Int
         var rows: [Row] = []
-        /// As chaves de uma página interna de tabela.
+        /// The keys of a table interior page.
         var keys: [Int] = []
     }
 
@@ -45,7 +45,7 @@ nonisolated enum IndexRoute: CaseIterable, Sendable {
     ]
 
     enum Step: Equatable, Sendable {
-        /// O índice, da raiz à folha, até a primeira `'ana'`.
+        /// The index, from root to leaf, down to the first `'ana'`.
         case indexRoot, indexLeaf
         case entry(Int)
         case tableRoot(Int)
@@ -55,7 +55,7 @@ nonisolated enum IndexRoute: CaseIterable, Sendable {
         case scanLeaf(Int, finds: Int?)
         case end
 
-        /// A página que o passo lê; os outros usam uma que já está na mão.
+        /// The page the step reads; the other steps use one already in hand.
         var visit: Int? {
             switch self {
             case .indexRoot: 3
@@ -95,7 +95,8 @@ private struct IndexDescentsFigure: View {
             FigureSteps(notes: route.steps.map(note), pace: .milliseconds(1900)) { step in
                 VStack(spacing: 12) {
                     ViewThatFits(in: .horizontal) {
-                        // A largura ideal fixa: a da cena cresceria com a altura, e ela pareceria não caber.
+                        // The ideal width is fixed: the scene's would grow with the height, and it
+                        // would seem not to fit.
                         stage(step, wide: true).frame(minWidth: 600, idealWidth: 600)
                         stage(step, wide: false)
                     }
@@ -146,8 +147,8 @@ private struct IndexDescentsFigure: View {
     }
 }
 
-/// O índice e a tabela numa cena só, lado a lado ou um em cima do outro. O rowid achado no índice anda até
-/// a linha na tabela.
+/// The index and the table in a single scene, side by side or one above the other. The rowid found
+/// in the index walks to the row in the table.
 private struct RouteStaging {
     let route: IndexRoute
     let step: Int
@@ -186,7 +187,7 @@ private struct RouteStaging {
         return scene
     }
 
-    /// A página que este passo lê ou tem na mão.
+    /// The page this step reads or has in hand.
     private var here: Int? {
         switch current {
         case .entry, .past: 5
@@ -232,7 +233,7 @@ private struct RouteStaging {
         }
     }
 
-    /// A ligação só acende quando o passo acabou de descer por ela.
+    /// The link only lights up when the step has just gone down it.
     private var descended: Bool {
         switch current {
         case .indexLeaf, .row, .scanLeaf: true
@@ -283,7 +284,7 @@ private struct RouteStaging {
     }
 }
 
-/// O que uma consulta lê de um índice em `(city, name)`.
+/// What a query reads from an index on `(city, name)`.
 nonisolated enum CompositeQuery: CaseIterable, Sendable {
     case city, cityAndName, name, cityRange
 
@@ -305,7 +306,7 @@ nonisolated enum CompositeQuery: CaseIterable, Sendable {
         }
     }
 
-    /// As entradas da faixa que o índice lê; nulo quando ele não serve.
+    /// The entries in the range the index reads; nil when it doesn't help.
     var band: Range<Int>? {
         switch self {
         case .city: 0..<3
@@ -369,7 +370,7 @@ private struct CompositeOrderFigure: View {
         .frame(maxWidth: 380 * scale.figureScale)
     }
 
-    /// O pedaço do índice que a consulta lê, uma barra que escorrega ao lado das entradas.
+    /// The piece of the index the query reads, a bar that slides beside the entries.
     private func band(_ height: CGFloat) -> some View {
         let range = query.band ?? 0..<0, pitch = height + 3
         return ZStack(alignment: .top) {

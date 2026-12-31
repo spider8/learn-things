@@ -1,4 +1,4 @@
-/// Três clientes, um PgBouncer e duas conexões reais: o que um comando do cliente A deixa para trás.
+/// Three clients, a PgBouncer, and two real connections: what a statement from client A leaves behind.
 package struct PoolRun: Sendable {
     package enum Mode: CaseIterable, Sendable { case transaction, session }
 
@@ -17,7 +17,7 @@ package struct PoolRun: Sendable {
             }
         }
 
-        /// O que a conexão real passa a carregar.
+        /// What the real connection now carries.
         package var state: String {
             switch self {
             case .set, .setLocal: "work_mem = 256MB"
@@ -31,7 +31,7 @@ package struct PoolRun: Sendable {
 
         package var survivesCommit: Bool { self != .setLocal && self != .xactLock }
 
-        /// O que o cliente A tenta na transação seguinte, contando com o que fez na primeira.
+        /// What client A tries in the next transaction, counting on what it did in the first.
         package var next: String {
             switch self {
             case .set, .setLocal: "SHOW work_mem"
@@ -43,7 +43,7 @@ package struct PoolRun: Sendable {
             }
         }
 
-        /// O que a outra conexão responde: um valor ou um SQLSTATE.
+        /// What the other connection answers: a value or a SQLSTATE.
         package var answer: String {
             switch self {
             case .set, .setLocal: "4MB"
@@ -57,11 +57,11 @@ package struct PoolRun: Sendable {
     }
 
     package struct Frame: Hashable, Sendable {
-        /// O cliente em cada conexão real; clientes são 0, 1 e 2.
+        /// The client on each real connection; clients are 0, 1, and 2.
         package var holders: [Int?] = [nil, nil]
         package var waiting: Set<Int> = []
         package var carried: String?
-        /// A conexão carrega algo que o cliente dela não pôs.
+        /// The connection carries something its client didn't put there.
         package var foreign = false
         package var phase: Phase = .idle
     }

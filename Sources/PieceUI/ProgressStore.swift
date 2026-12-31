@@ -3,12 +3,12 @@ import LearnCore
 import Observation
 import PieceCore
 
-/// O progresso de um curso de peças, um arquivo por idioma em
-/// `~/Library/Application Support/LearnThings/<curso>/`: `progress-en.json` em inglês e
-/// `progresso.json` em português. O que foi resolvido e lido vale nos dois (`SharedProgress`).
+/// A piece course's progress, one file per language in `~/Library/Application
+/// Support/LearnThings/<curso>/`: `progress-en.json` in English and `progresso.json` in Portuguese.
+/// What was solved and read counts in both (`SharedProgress`).
 ///
-/// O curso guarda o que é só dele em `extras`, com chaves próprias e um valor inicial para cada
-/// uma (`defaults`), e lê pelo nome numa extensão desta classe.
+/// The course keeps what's only its own in `extras`, with its own keys and an initial value for
+/// each (`defaults`), and reads it by name in an extension of this class.
 @MainActor
 @Observable
 package final class PieceProgressStore {
@@ -26,15 +26,16 @@ package final class PieceProgressStore {
         ProgressFile<PieceState>.url(for: course, language: language)
     }
 
-    /// O que falta no arquivo fica com o valor inicial, e assim toda gravação tem as mesmas chaves.
+    /// Whatever is missing in the file keeps the initial value, so every save has the same keys.
     private static func loaded(from file: BilingualProgressFile<PieceState>, defaults: [String: JSONValue]) -> PieceState {
         var state = file.load(orElse: PieceState())
         state.extras.merge(defaults) { saved, _ in saved }
         return state
     }
 
-    /// Grava o que estiver pendente e passa a usar outro arquivo de progresso. `keeping` são os campos que não
-    /// são de um idioma, como as peças em uso e a página aberta: valem como estão na tela.
+    /// Writes whatever is pending and switches to another progress file. `keeping` are the fields
+    /// that don't belong to a language, like the pieces in use and the open page: they stay as they
+    /// are on screen.
     package func switchFile(to nextURL: URL, keeping keys: [String] = []) {
         let kept = state.extras.filter { keys.contains($0.key) }
         file.move(to: nextURL)
@@ -56,13 +57,13 @@ package final class PieceProgressStore {
         scheduleSave()
     }
 
-    /// As peças do aluno que o laboratório usa em Minhas peças, na ordem dos checkpoints: a última
-    /// versão de cada uma que passou em todos os testes.
+    /// The learner's pieces that the lab uses in My pieces, in checkpoint order: the last version
+    /// of each one that passed all tests.
     package func minePieces(_ checkpoints: [Checkpoint]) -> [MinePiece] {
         checkpoints.compactMap { $0.minePiece(progress($0.id)) }
     }
 
-    /// Já há algo feito no curso: uma peça mexida ou uma leitura terminada.
+    /// Something has already been done in the course: a piece worked on or a reading finished.
     package var hasStarted: Bool { !state.checkpoints.isEmpty || !state.readings.isEmpty }
 
     package var lastRoute: String? {
@@ -90,10 +91,10 @@ package final class PieceProgressStore {
         scheduleSave()
     }
 
-    /// Um campo do curso, pelo nome.
+    /// A course field, by name.
     package func extra(_ key: String) -> JSONValue? { state.extras[key] }
 
-    /// O mesmo campo no arquivo do outro idioma.
+    /// The same field in the other language's file.
     package func extraInOtherLanguage(_ key: String) -> JSONValue? { file.inOtherLanguage?.extras[key] }
 
     package func setExtra(_ key: String, _ value: JSONValue) {

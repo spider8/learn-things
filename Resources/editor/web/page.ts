@@ -1,9 +1,10 @@
-/* A página do Editor de bolso: desenha a tela com a peça layoutScreen, lê o teclado com a keyName
-   e manda cada tecla ao editor. Roda no WebKit, dentro do app ou sozinha num navegador, depois do
-   núcleo, das peças e de `__pieces`, que é a referência com as peças do aluno no lugar.
+/* The pocket Editor page: draws the screen with the layoutScreen piece, reads the keyboard with
+   keyName and sends each key to the editor. Runs in WebKit, inside the app or alone in a browser,
+   after the core, the pieces and `__pieces`, which is the reference with the learner's pieces in
+   their place.
 
-   No app, o estado depois de cada tecla vai para o painel por `webkit.messageHandlers.editor`;
-   fora dele, a página funciona igual e só não tem com quem falar. */
+   In the app, the state after each key goes to the panel through `webkit.messageHandlers.editor`;
+   outside it, the page works the same and just has nobody to talk to. */
 
 type BufferPicture =
   | { kind: 'lines'; lines: number }
@@ -27,21 +28,22 @@ type PageState = {
   redo: number;
   dot: string | null;
   keys: { key: string; mode: string; pending: string; beep: boolean }[];
-  /* O trecho do último operador entre as teclas da fita, e a tecla que o fechou. */
+  /* The range of the last operator among the keys on the tape, and the key that closed it. */
   range: (Range & { at: number }) | null;
-  /* A tecla da fita cuja tela está à mostra, ou null para a de agora. */
+  /* The tape key whose screen is showing, or null for the current one. */
   peek: number | null;
 };
 
-/* A tela logo depois de uma tecla, para voltar a ela na fita. */
+/* The screen right after a key, to go back to it on the tape. */
 type Snapshot = { text: string; cursor: Pos; mode: string } | null;
 
-/* A fita guarda as últimas 40 teclas; um texto maior que este não é guardado a cada tecla. */
+/* The tape keeps the last 40 keys; a text larger than this one is not stored at every key. */
 const TAPE = 40;
 const SNAPSHOT_LIMIT = 200_000;
 
-/* O editor como estava, para voltar a ele: outra página com outras peças, ou o fim do desafio. Os textos
-   do desfazer se repetem (o depois de uma mudança é o antes da seguinte), e cada um vai uma vez só. */
+/* The editor as it was, to go back to it: another page with other pieces, or the end of the
+   challenge. The undo texts repeat (the after of one change is the before of the next), and each
+   one is stored only once. */
 type Session = {
   text: string;
   cursor: Pos;
@@ -50,19 +52,19 @@ type Session = {
   lastFind: { key: string; ch: string } | null;
   lastChange: Change | null;
   modified: boolean;
-  /* O texto gravado, em `texts`. */
+  /* The saved text, in `texts`. */
   saved: number;
   texts: string[];
   done: [number, number, Pos][];
   undone: [number, number, Pos][];
 };
 
-/* Quantos caracteres de histórico uma sessão leva: num texto grande, as mudanças mais antigas ficam. */
+/* How many characters of history a session carries: with a large text, the oldest changes are left behind. */
 const HISTORY_LIMIT = 20_000_000;
 
-/* O que o Vim tem e este editor não: o fim da frase da linha de status, e o que mais o comando leria.
-   Essas teclas são engolidas, para não virarem outros comandos: a linha inteira de uma busca, o
-   registrador depois de ", o movimento depois de >. */
+/* What Vim has and this editor does not: the end of the status line sentence, and what else the
+   command would read. Those keys are swallowed, so they do not turn into other commands: the whole
+   line of a search, the register after ", the motion after >. */
 type Missing = { en: string; pt: string; takes?: 'line' | 'text' | 'key' | 'motion' };
 
 const MISSING: Record<string, Missing> = {
@@ -90,7 +92,7 @@ const MISSING: Record<string, Missing> = {
   '=': { en: 'does not indent lines', pt: 'não recua linhas', takes: 'motion' },
 };
 
-/* As primeiras ou as últimas `n` unidades UTF-16, ou uma a menos quando o corte partiria um emoji. */
+/* The first or last `n` UTF-16 units, or one less when the cut would split an emoji. */
 function firstUnits(text: string, n: number): string {
   return text.codePointAt(n - 1)! > 0xffff ? text.slice(0, n - 1) : text.slice(0, n);
 }
@@ -100,8 +102,8 @@ function lastUnits(text: string, n: number): string {
   return from > 0 && text.codePointAt(from - 1)! > 0xffff ? text.slice(from + 1) : text.slice(from);
 }
 
-/* Um `x` num emoji deixa meio par no texto, e o app recusa o estado inteiro por causa dele: meio par
-   viaja como o caractere �. */
+/* An `x` on an emoji leaves half a pair in the text, and the app rejects the whole state because of
+   it: half a pair travels as the � character. */
 function wellFormed<T>(value: T): T {
   return JSON.parse(JSON.stringify(value), (_, v) => (typeof v === 'string' ? (v as any).toWellFormed() : v));
 }
@@ -126,9 +128,9 @@ var __page = (() => {
   let flashTimer = 0;
   let snaps: Snapshot[] = [];
   let peek: number | null = null;
-  /* Um comando que não existe aqui e ainda lê teclas, com as que já engoliu. */
+  /* A command that does not exist here and is still reading keys, with the ones it has already swallowed. */
   let skipping: { key: string; missing: Missing; typed: string[] } | null = null;
-  /* O aviso da última tecla, na linha de status. */
+  /* The last key's notice, on the status line. */
   let notice = '';
 
   const t = (en: string, pt: string) => (lang === 'pt' ? pt : en);
@@ -167,15 +169,16 @@ var __page = (() => {
   }
 
   function describe(e: any): string {
-    // O prazo de um laço já diz em qual peça foi.
+    // A loop's deadline already says which piece it was in.
     if (e?.name === 'PieceTimeout') return e.message;
     const where = /user\/([^:)\s]+)\.ts:(\d+)/.exec(String(e?.stack ?? ''));
     const place = where ? ` (${where[1]}.ts, ${t('line', 'linha')} ${where[2]})` : '';
     return `${e?.name ?? 'Error'}: ${e?.message ?? e}${place}`;
   }
 
-  /* Quantas linhas e colunas cabem: mede uma letra e divide a área da tela. Fora da janela a página não tem
-     tamanho: rolar para caber em nada deixaria o texto escondido quando ela voltasse. */
+  /* How many rows and columns fit: measures a letter and divides the screen area. Outside the
+     window the page has no size: scrolling to fit into nothing would leave the text hidden when it
+     came back. */
   function measure(): { width: number; height: number } | null {
     if (screen.clientWidth === 0 || screen.clientHeight === 0) return null;
     const probe = document.createElement('span');
@@ -191,7 +194,7 @@ var __page = (() => {
     return { width: Math.max(10, Math.floor(width / Math.max(cell, 1))), height: Math.max(3, Math.floor(height / line)) };
   }
 
-  /* Numa tela que cresceu, a vista volta o que der sem deixar espaço vazio no fim. */
+  /* On a screen that grew, the view moves back as far as it can without leaving empty space at the end. */
   function pullBack(size: { width: number; height: number }): void {
     const top = Math.min(view.top, Math.max(0, ed.doc.lineCount() - size.height));
     let widest = 0;
@@ -249,7 +252,7 @@ var __page = (() => {
     status();
   }
 
-  /* Uma linha da tela: o texto, o cursor e, logo depois de um y, o trecho copiado. */
+  /* A screen row: the text, the cursor and, right after a y, the copied passage. */
   function paintRow(row: HTMLElement, text: string, docRow: number, cursorCol: number, mode: string, lit: Range | null): void {
     const marked = flashColumns(lit, docRow, text.length);
     const width = Math.max(text.length, cursorCol + 1);
@@ -315,19 +318,19 @@ var __page = (() => {
       write(lineBox, error ?? (ed?.mode === 'command' ? ':' + ed.cmdline : searching || notice || (ed?.message ?? '')));
       whereBox.textContent = ed ? `${waiting()}   ${ed.modified ? '[+] ' : ''}${ed.cursor.row + 1},${ed.cursor.col + 1}` : '';
     }
-    // A mensagem que não cabe entre o modo e a posição desce para uma linha só dela, inteira.
+    // The message that does not fit between the mode and the position moves down to a line of its own, whole.
     statusBox.classList.remove('long');
     statusBox.classList.toggle('long', lineBox.scrollWidth > lineBox.clientWidth);
     hint.textContent = document.activeElement === reader ? '' : t('Click the editor to type.', 'Clique no editor para digitar.');
     post({ state: wellFormed(state()) });
   }
 
-  /* Só muda o que mudou: o VoiceOver lê de novo tudo o que é escrito numa região viva. */
+  /* Only changes what changed: VoiceOver reads again everything written into a live region. */
   function write(box: HTMLElement, text: string): void {
     if (box.textContent !== text) box.textContent = text;
   }
 
-  /* A cópia do texto que o VoiceOver lê, com o cursor no mesmo lugar. */
+  /* The copy of the text that VoiceOver reads, with the cursor in the same place. */
   function mirror(doc: Doc, cursor: Pos): void {
     const text = doc.length > SNAPSHOT_LIMIT ? t('The text is too long to be read here.', 'O texto é longo demais para ser lido aqui.') : doc.text();
     if (reader.value !== text) reader.value = text;
@@ -419,7 +422,7 @@ var __page = (() => {
     const text = ed.doc.text();
     snaps.push(text.length <= SNAPSHOT_LIMIT ? { text, cursor: ed.cursor, mode: ed.mode } : null);
     if (snaps.length > TAPE) snaps.shift();
-    // Depois de um y, o trecho copiado acende por um instante.
+    // After a y, the copied passage highlights for a moment.
     clearTimeout(flashTimer);
     flash = ed.lastRange && ed.mode === 'normal' && ed.doc.text() === before ? ed.lastRange : null;
     if (flash) {
@@ -431,12 +434,13 @@ var __page = (() => {
     render();
   }
 
-  /* Engole a tecla se ela começa ou continua um comando que o Vim tem e este editor não. */
+  /* Swallows the key if it starts or continues a command that Vim has and this editor does not. */
   function skip(k: string): boolean {
     if (!skipping) {
       const missing = Object.hasOwn(MISSING, k) ? MISSING[k] : undefined;
       const before = ed.pending[ed.pending.length - 1] ?? '';
-      // Depois de g, i ou a, a tecla completa outro comando; depois de f ou t, é o caractere procurado.
+      // After g, i or a, the key completes another command; after f or t, it is the character being
+      // searched for.
       if (!missing || ed.mode !== 'normal' || 'gia'.includes(before || '-')) return false;
       if (P.parseCommand([...ed.pending, k]).status !== 'invalid') return false;
       ed.pending = [];
@@ -455,27 +459,27 @@ var __page = (() => {
     return t(`${key}: this editor ${missing.en}`, `${key}: este editor ${missing.pt}`);
   }
 
-  /* As teclas que ainda esperam o resto do comando. */
+  /* The keys still waiting for the rest of the command. */
   function waiting(): string {
     return skipping ? skipping.key + skipping.typed.join('') : ed.pending.join('');
   }
 
-  /* O comando engolido ainda espera teclas depois de k? */
+  /* Does the swallowed command still expect keys after k? */
   function reads({ key, missing, typed }: { key: string; missing: Missing; typed: string[] }, k: string): boolean {
     if (k === '<Esc>') return false;
     if (missing.takes === 'line') {
-      // Apagar além do começo sai da busca, como no Vim.
+      // Deleting past the start leaves the search, as in Vim.
       if (k === '<BS>') return typed.splice(-2).length > 1;
       return k !== '<CR>';
     }
     if (missing.takes === 'text') return true;
-    // O operador que falta lê o mesmo que o d; dobrado (>>), ele pega a linha.
+    // The missing operator reads the same as d; doubled (>>), it takes the line.
     return missing.takes === 'motion' && k !== key && __reference.parseCommand(['d', ...typed]).status === 'pending';
   }
 
-  /* A tecla engolida também aparece na fita. */
+  /* The swallowed key also shows up on the tape. */
   function record(k: string, beep: boolean): true {
-    // Só o Esc acaba com o R, e o aluno precisa saber disso antes.
+    // Only Esc ends R, and the learner needs to know that beforehand.
     if (skipping?.missing.takes === 'text') notice = `${lacks(skipping)}. ${t('Esc leaves it.', 'O Esc sai dele.')}`;
     ed.beeped = beep;
     ed.lastRange = null;
@@ -484,7 +488,7 @@ var __page = (() => {
     return true;
   }
 
-  /* No meio de uma inserção, o Esc a termina antes: ela vira uma mudança como as outras. */
+  /* In the middle of an insertion, Esc ends it first: it becomes a change like the others. */
   function save(): Session | null {
     if (!ed) return null;
     if (ed.mode === 'insert') ed.key('<Esc>');
@@ -543,7 +547,7 @@ var __page = (() => {
     }
     if (k === null) return;
     e.preventDefault();
-    // Com uma tela antiga à mostra, a tecla só volta para a de agora.
+    // With an old screen showing, the key only goes back to the current one.
     if (peek !== null) {
       peek = null;
       render();
@@ -569,8 +573,8 @@ var __page = (() => {
       open(text);
       reader.focus();
     },
-    /* Troca a estrutura do buffer no meio da edição: o texto passa para a outra, e o resto do editor
-       (cursor, desfazer, registrador, uma inserção aberta) nem percebe. */
+    /* Swaps the buffer structure in the middle of editing: the text moves to the other one, and the
+       rest of the editor (cursor, undo, register, an open insertion) does not even notice. */
     setBuffer(next: BufferKind): void {
       try {
         if (ed) ed.doc = new Doc(ed.doc.text(), P, next);
@@ -583,7 +587,7 @@ var __page = (() => {
     reset(text: string): void {
       open(text);
     },
-    /* O editor inteiro, em JSON, para o restore desta página ou de outra. */
+    /* The whole editor, in JSON, for the restore of this page or another. */
     save(): string {
       return JSON.stringify(save());
     },
@@ -591,12 +595,12 @@ var __page = (() => {
       const saved = JSON.parse(session);
       if (saved) restore(saved);
     },
-    /* O arquivo como :w gravaria. */
+    /* The file as :w would write it. */
     content(): string {
       return ed ? ed.content() : '';
     },
-    /* Mostra a tela logo depois da tecla `index` da fita (contada como em `keys`); null volta
-       para a de agora. */
+    /* Shows the screen right after tape key `index` (counted as in `keys`); null goes back to the
+       current one. */
     peek(index: number | null): void {
       peek = index === null || !snaps[index] ? null : index;
       render();

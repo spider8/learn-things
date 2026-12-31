@@ -15,19 +15,22 @@ import Testing
 @testable import SQLUI
 @testable import TCPUI
 
-/// Todas as telas de todos os cursos, inteiras, com a barra lateral e o painel, na janela mínima e em
-/// cada tamanho de texto. O Navegador de bolso caía ao aumentar o texto, e nenhum teste montava uma tela.
+/// Every screen of every course, whole, with the sidebar and the panel, in the minimum window and
+/// at each text size. The pocket Browser crashed when the text was enlarged, and no test built a
+/// screen.
 ///
-/// Cada curso roda num processo só dele. Uma `precondition` do SwiftUI derruba o processo, e um processo que
-/// some no meio não deixa resumo: aqui a queda, ou um fim antes da hora com código 0, é a falha do curso, com
-/// a última tela aberta. `COURSE=`, `ROUTE=` e `SCREENS=<pasta>` restringem e fotografam.
+/// Each course runs in a process of its own. A SwiftUI `precondition` takes the process down, and a
+/// process that vanishes midway leaves no summary: here the crash, or an early end with code 0, is
+/// the course's failure, with the last screen opened. `COURSE=`, `ROUTE=` and `SCREENS=<pasta>`
+/// restrict and take pictures.
 @Suite(.serialized) struct ScreenTests {
     static let courses = [TCPCourse.entry, SQLCourse.entry, ParsersCourse.entry, RustCourse.entry, GoCourse.entry, ShellCourse.entry,
                           DatabaseCourse.entry, EditorCourse.entry, BrowserCourse.entry, ProjectionCourse.entry]
     static let ids = courses.map(\.id.rawValue).filter {
         ProcessInfo.processInfo.environment["COURSE"]?.split(separator: ",").map(String.init).contains($0) ?? true
     }
-    /// O que o processo devolve quando chega ao fim. Não é 0: um laço de eventos que para também sai com 0.
+    /// What the process returns when it reaches the end. It isn't 0: an event loop that stops also
+    /// exits with 0.
     static let finished: Int32 = 33
 
     @Test(.timeLimit(.minutes(30)), arguments: ids)
@@ -79,8 +82,9 @@ import Testing
         let photos = ProcessInfo.processInfo.environment["SCREENS"]
         var launch = LaunchOptions(defaults: UserDefaults())
         launch.test = "nenhum"
-        // O painel da direita sempre aberto: foi nele que o app caiu, e uma largura de passagem o fecharia para o resto
-        // da rodada, e das seguintes, nas preferências do processo de testes.
+        // The right panel always open: that's where the app crashed, and a passing width would
+        // close it for the rest of the run, and of the following ones, in the test process's
+        // preferences.
         let suite = NSTemporaryDirectory() + "telas-\(UUID().uuidString)", settings = UserDefaults(suiteName: suite)!
         defer { settings.removePersistentDomain(forName: suite) }
         var opened = 0
@@ -102,7 +106,7 @@ import Testing
                 let name = "\(id)-\(route)-\(language.rawValue)-\(scale).png".replacing(":", with: "_").replacing("/", with: "_")
                 try? image.representation(using: .png, properties: [:])?.write(to: URL(filePath: photos).appending(path: name))
             }
-            // Uma vez com cada tamanho já escolhido, e outra trocando o tamanho com a tela aberta.
+            // Once with each size already chosen, and again changing the size with the screen open.
             for scales in [[1, 1.3, 1.25, 1.5, 2, 1], [1.25], [1.5], [2]] as [[CGFloat]] {
                 let letter = Letter()
                 letter.scale = scales[0]
@@ -110,7 +114,8 @@ import Testing
                 window.setContentSize(NSSize(width: 1060, height: 732))
                 for place in entry.places(language) where only?.contains(place.route) ?? true {
                     let read = place.route.hasPrefix("chapter:") || place.route.hasPrefix("reading:") || place.route.hasPrefix("exercise:") || place.route.hasPrefix("checkpoint:")
-                    // Os capítulos e os exercícios são centenas e têm a mesma moldura: abrem uma vez, trocando de tamanho.
+                    // Chapters and exercises number in the hundreds and share the same frame: they
+                    // open once, changing size.
                     if read, scales.count == 1 { continue }
                     let clock = ContinuousClock.now
                     say("\(language.rawValue) \(place.route) a \(letter.scale)×, ao abrir")
@@ -134,8 +139,8 @@ import Testing
     }
 }
 
-/// Encerra o processo quando a thread principal passa um minuto sem dizer nada: um layout que gira para sempre não termina
-/// sozinho, e o teste esperaria com ele.
+/// Ends the process when the main thread goes a minute without saying anything: a layout that spins
+/// forever doesn't finish on its own, and the test would wait along with it.
 final class Watchdog: @unchecked Sendable {
     static let shared = Watchdog()
     static let stuck: Int32 = 34

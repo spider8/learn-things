@@ -2,7 +2,7 @@ import Foundation
 @testable import LearnCore
 import Testing
 
-/// O autocomplete por texto e posição: `|` é o cursor.
+/// Autocomplete from text and position: `|` is the cursor.
 struct TypeScriptCompleterTests {
     private static let scanner = """
     /** Percorre um texto. */
@@ -29,14 +29,14 @@ struct TypeScriptCompleterTests {
     private let completer = TypeScriptCompleter(language: .pt, libraries: [.init(scanner, showsDocs: true)])
 
     private func list(_ marked: String, requested: Bool = false) -> CompletionList? {
-        // O último `|`: os de antes podem ser de uma união.
+        // The last `|`: earlier ones may belong to a union.
         let cursor = (marked as NSString).range(of: "|", options: .backwards)
         return completer.complete((marked as NSString).replacingCharacters(in: cursor, with: ""), at: cursor.location, requested: requested)
     }
 
     private func names(_ marked: String, requested: Bool = false) -> [String] { list(marked, requested: requested)?.items.map(\.name) ?? [] }
 
-    /// O caso que o usuário relatou: o código inicial do primeiro exercício de Parsers.
+    /// The case the user reported: the starter code of the first Parsers exercise.
     @Test func dotAfterTheScannerListsItsMethods() throws {
         let found = try #require(list("let s: Scanner;\nfunction digit(): void {\n  s.|\n}\n"))
         #expect(found.items.map(\.name) == ["src", "peek", "eof", "match"])
@@ -71,7 +71,7 @@ struct TypeScriptCompleterTests {
         #expect(names("class P { get size(): number { return 1 } set size(v: number) {} } new P().|") == ["size"])
     }
 
-    /// Trocar o nome de uma chamada que já existe não duplica os parênteses.
+    /// Replacing the name of an existing call doesn't duplicate the parentheses.
     @Test func keepsTheParenthesesAlreadyThere() throws {
         #expect(try #require(list("let s: Scanner; s.pe|(1)")).items[0].insertion == "peek")
     }
@@ -129,7 +129,8 @@ struct TypeScriptCompleterTests {
         #expect(names("let x: Shape; x.|") == ["kind", "radius", "side"])
     }
 
-    /// Com o método aberto, a classe vai até o fim do arquivo, e o que vem depois não é membro dela.
+    /// With the method open, the class runs to the end of the file, and what comes after isn't a
+    /// member of it.
     @Test func anOpenMethodDoesNotTurnTheRestOfTheFileIntoMembers() {
         let open = "class S {\n  pos = 0;\n  peek() {\n    return this.|\n\n  eof() { return true; }\n}\n"
         for rest in ["function parse(s: string) { let x = 1; return x; }", "async function parse() {}", "let a = 1;", "const a = 1;",
@@ -138,7 +139,7 @@ struct TypeScriptCompleterTests {
         }
     }
 
-    /// `type`, `let` e as outras também são nomes de campo e de método.
+    /// `type`, `let` and the others are also field and method names.
     @Test func aMemberNamedLikeADeclarationKeepsTheClassGoing() {
         let methods = "class P { type() { return 1 } function(): void {} static class() {} fim = 1; go() { this.| } }"
         #expect(names(methods) == ["type", "function", "fim", "go"])
@@ -147,7 +148,7 @@ struct TypeScriptCompleterTests {
         #expect(names("interface T { type: string; let: number; fim: number } let t: T; t.|") == ["type", "let", "fim"])
     }
 
-    /// O nome mais de dentro esconde o de fora, como no JavaScript.
+    /// The innermost name hides the outer one, as in JavaScript.
     @Test func innerNamesWin() {
         #expect(names("let s: Scanner; function f(s: Token) { s.| }").contains("start"))
         #expect(names("let s: Scanner; function f(s: Token) {} s.|").contains("peek"))
@@ -166,14 +167,14 @@ struct TypeScriptCompleterTests {
         #expect(names("let total = 0; to|", requested: true).first == "total")
     }
 
-    /// Código pela metade, em qualquer ponto do corte, não pode travar nem derrubar o editor.
+    /// Half-written code, cut at any point, can't hang or crash the editor.
     @Test func survivesEveryPrefix() {
         let code = Self.scanner + "\nconst f = <T>(x: T[], g = (a, b) => a ? `x${b.c[0]}y` : { a, ...b }) => x.map(({ q: [w] }) => w as Map<string, T>);\nclass A<T> extends B<T> { get x() { return this.y } static { } }"
         let ns = code as NSString
         for length in 0...ns.length { _ = completer.complete(ns.substring(to: length), at: length, requested: true) }
     }
 
-    /// As declarações da linguagem são as mesmas nos dois idiomas, todas com explicação.
+    /// The language's declarations are the same in both languages, all with an explanation.
     @Test func builtinsMatchAcrossLanguages() throws {
         let read = try AppLanguage.allCases.map {
             TSSource(id: 0, text: try String(contentsOf: LearnResources.typeScriptBuiltins($0), encoding: .utf8), isLibrary: true)

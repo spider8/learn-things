@@ -5,7 +5,7 @@ import Testing
 @Suite(.enabled(if: toolchain != nil)) struct PointerFigureTests {
     @Test(arguments: AppLanguage.allCases) func theCountsAreThoseOfRc(_ lang: AppLanguage) async throws {
         let run = RcCounts(lang), n = run.names
-        // Depois de cada linha acesa, as contagens lidas por alguém que ainda existe.
+        // After each highlighted line, the counts read by someone who still exists.
         let probe: (RcCounts.Step) -> String = { step in
             let owner = step.handles.first { !$0.isWeak }?.name
             return owner.map { "eprintln!(\"{} {}\", Rc::strong_count(&\($0)), Rc::weak_count(&\($0)));" }

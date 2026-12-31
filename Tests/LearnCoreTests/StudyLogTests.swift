@@ -4,7 +4,7 @@ import Testing
 
 @MainActor
 struct StudyLogTests {
-    /// Um relógio que o teste avança à mão.
+    /// A clock the test advances by hand.
     final class Clock {
         var date: Date
         init(_ text: String) { date = ISO8601DateFormatter().date(from: text)! }
@@ -47,14 +47,14 @@ struct StudyLogTests {
         #expect(first.step == 0 && first.due == StudyDay(year: 2026, month: 12, day: 15))
         #expect(!first.isWeak)
 
-        // Os testes passam a cada rodada; só o primeiro acerto conta.
+        // The tests pass on every run; only the first success counts.
         clock.advance(days: 2)
         study.record(.solved, item: "lifetimes", course: .rust)
         #expect(study.entry(.rust, "lifetimes") == first)
     }
 
-    /// Esconder as dicas zera `hintsShown` no progresso; o diário guarda que elas foram vistas.
-    /// A solução aberta depois de acertar, só para comparar, não é ajuda.
+    /// Hiding the hints resets `hintsShown` in progress; the journal keeps that they were seen. The
+    /// solution opened after succeeding, just to compare, isn't help.
     @Test func helpCountsOnlyBeforeTheFirstSolve() throws {
         let root = try folder()
         defer { try? FileManager.default.removeItem(at: root) }
@@ -77,7 +77,7 @@ struct StudyLogTests {
         #expect(study.entry(.go, "c")?.isWeak == false)
     }
 
-    /// Uma previsão errada nunca fica resolvida no curso, e mesmo assim volta na revisão.
+    /// A wrong prediction never counts as solved in the course, and still comes back in review.
     @Test func aMissEntersTheQueueAndMarksTheItemWeak() throws {
         let root = try folder()
         defer { try? FileManager.default.removeItem(at: root) }
@@ -99,7 +99,7 @@ struct StudyLogTests {
         study.flush()
         #expect(log(root, clock: clock).entries == study.entries)
 
-        // Um arquivo de uma versão anterior, com menos campos, continua valendo.
+        // A file from an earlier version, with fewer fields, is still valid.
         let old = #"{"entries":{"tcp/checksum":{"solved":true}}}"#
         try Data(old.utf8).write(to: root.appendingPathComponent("study-log.json"))
         let reloaded = log(root, clock: clock)
@@ -115,7 +115,7 @@ struct StudyLogTests {
             [StudySeed(id: "old", solved: true, help: .hints), StudySeed(id: "live", solved: true), StudySeed(id: "wrong", solved: false, missed: 1)]
         }
         let study = log(root, clock: clock, seeders: [.shell: seeds])
-        // O aluno abriu uma dica antes de a leitura terminar.
+        // The learner opened a hint before the reading finished.
         study.record(.solution, item: "live", course: .shell)
 
         await study.seedIfNeeded()
@@ -125,7 +125,7 @@ struct StudyLogTests {
         #expect(study.entry(.shell, "live")?.solved == true)
         #expect(study.entry(.shell, "wrong")?.missed == 1)
 
-        // Na segunda abertura, nada é lido de novo.
+        // On the second opening, nothing is read again.
         study.flush()
         let counted = Counter()
         let again = log(root, clock: clock, seeders: [.shell: { counted.hit(); return [] }])
@@ -144,7 +144,7 @@ struct StudyLogTests {
         study.courseWasReset(.rust)
         #expect(study.entry(.rust, "a") == nil)
         #expect(study.entry(.go, "b") != nil)
-        // A releitura do curso zerado roda fora da thread principal.
+        // Rereading the reset course runs off the main thread.
         for _ in 0..<100 where study.entry(.rust, "still-solved-in-english") == nil {
             try await Task.sleep(for: .milliseconds(10))
         }

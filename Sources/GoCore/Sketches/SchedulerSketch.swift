@@ -1,24 +1,24 @@
-/// Onde cada goroutine está enquanto o agendador trabalha: rodando numa vaga, na fila de uma vaga, na
-/// fila geral, parada ou terminada. A `main` é a 0.
+/// Where each goroutine is while the scheduler works: running in a slot, in a slot's queue, in the
+/// global queue, stopped or finished. `main` is 0.
 package struct SchedulerSketch: Sendable {
     package enum Move: Equatable, Sendable {
         case start
         case launchSix
-        /// Uma vaga vazia leva metade da fila da outra.
+        /// An empty slot takes half of the other one's queue.
         case steal
         case mainWaits
         case receiveFromEmpty(Int)
         case sendWakes(sender: Int, receiver: Int)
-        /// Dez milissegundos sem parar sozinha: vai para o fim da fila geral.
+        /// Ten milliseconds without stopping on its own: it goes to the end of the global queue.
         case preempt(Int)
         case allDone
     }
 
     package struct Step: Equatable, Sendable {
         package let move: Move
-        /// Uma por vaga: quem roda nela.
+        /// One per slot: who runs in it.
         package let running: [Int?]
-        /// Uma por vaga, a próxima primeiro.
+        /// One per slot, the next one first.
         package let queues: [[Int]]
         package let global: [Int]
         package let parked: [Int]
@@ -27,8 +27,8 @@ package struct SchedulerSketch: Sendable {
 
     package static let goroutines = 0...6
 
-    /// O roteiro com uma ou duas vagas. A última lançada passa na frente das outras na fila da vaga: é o
-    /// `runnext` do `runtime/proc.go`.
+    /// The script with one or two slots. The last one launched jumps ahead of the others in the
+    /// slot's queue: it's the `runnext` of `runtime/proc.go`.
     package static func steps(slots: Int) -> [Step] {
         slots == 1 ? [
             Step(move: .start, running: [0], queues: [[]], global: [], parked: [], done: []),

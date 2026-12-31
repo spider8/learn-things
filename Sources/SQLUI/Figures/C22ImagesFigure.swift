@@ -3,8 +3,9 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// As 13 páginas de `accounts` e o WAL embaixo. A primeira mudança de cada página depois de um checkpoint põe a
-/// página inteira no WAL; as seguintes, um risco. Cortar a energia no meio de uma gravação mostra para que ela serve.
+/// The 13 pages of `accounts` and the WAL below. The first change to each page after a checkpoint
+/// puts the whole page in the WAL; the following ones, a tick. Cutting the power in the middle of a
+/// write shows what it's for.
 struct PageImagesFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -41,7 +42,7 @@ struct PageImagesFigure: View {
 
     private func change(_ edit: (inout PageImages) -> Void) { withAnimation(still ? nil : .smooth(duration: 0.35)) { edit(&story) } }
 
-    // MARK: as páginas
+    // MARK: the pages
 
     private var pages: some View {
         VStack(spacing: 8) {
@@ -85,9 +86,9 @@ struct PageImagesFigure: View {
         .accessibilityValue(hurt ? lang.t("torn", "rasgada") : mended ? lang.t("repaired", "consertada") : changed ? lang.t("changed in memory", "mudada na memória") : lang.t("equal to the file", "igual à do arquivo"))
     }
 
-    // MARK: o WAL
+    // MARK: the WAL
 
-    /// Quantos registros cabem na faixa: os mais antigos saem pela esquerda.
+    /// How many records fit in the strip: the oldest leave on the left.
     private static let visible = 44
 
     private var wal: some View {
@@ -121,7 +122,7 @@ struct PageImagesFigure: View {
         bytes < 1_024 ? "\(bytes) B" : "\(lang.number(Int((Double(bytes) / 1_024).rounded()))) kB"
     }
 
-    // MARK: textos
+    // MARK: text
 
     private var longest: [String] {
         [opening, torn(12), repaired(12), refused(12), first, again, without]

@@ -2,8 +2,8 @@ import Foundation
 import Testing
 @testable import CodeCore
 
-/// O Parar do Rascunho cancela a tarefa da execução: o processo dela morre na hora, com o que já
-/// tinha impresso, e os outros seguem.
+/// The Playground's Stop cancels the run's task: its process dies right away, keeping what it had
+/// already printed, and the others carry on.
 @Suite struct CancelTests {
     private let bash = URL(fileURLWithPath: "/bin/bash")
 
@@ -13,7 +13,7 @@ import Testing
         let bash = bash
         let other = Task { try await ProcessRunner.run(bash, arguments: ["-c", "sleep 2; echo fim"], timeout: .seconds(30)) }
         let stopped = Task {
-            // Ignora o SIGTERM e deixa um filho: o SIGKILL no grupo leva os dois.
+            // Ignores SIGTERM and leaves a child behind: SIGKILL to the group takes both.
             try await ProcessRunner.run(bash, arguments: ["-c", "trap '' TERM; echo oi; touch '\(file.path)'; sleep 40 & wait; sleep 40"], timeout: .seconds(50))
         }
         while !FileManager.default.fileExists(atPath: file.path) { try await Task.sleep(for: .milliseconds(10)) }
@@ -37,7 +37,7 @@ import Testing
         #expect(!FileManager.default.fileExists(atPath: file.path))
     }
 
-    /// Cancelar perto do fim, muitas vezes: a rodada sempre termina.
+    /// Canceling near the end, many times: the run always finishes.
     @Test(.timeLimit(.minutes(1))) func cancellingAsItEndsStillFinishes() async throws {
         let bash = bash
         for i in 0..<60 {

@@ -1,7 +1,7 @@
 import LearnUI
 import SwiftUI
 
-/// Capítulo 31: dialetos.
+/// Chapter 31: dialects.
 enum C31Figures: String, FigureGroup {
     case engines = "one-insert-four-engines"
     case replace = "replace-deletes-children"

@@ -1,17 +1,18 @@
 import Foundation
 
-/// Descobre o tipo do que vem antes do ponto. O arquivo 0 é o do aluno; os outros são o que o curso
-/// e a linguagem já declaram. O que o aluno declara com o mesmo nome vence, como ao rodar.
+/// Figures out the type of what comes before the dot. File 0 is the learner's; the others are what
+/// the course and the language already declare. What the learner declares with the same name wins,
+/// as at run time.
 struct TSResolver {
     let files: [TSSource]
-    /// Tipos que apontam para si mesmos não podem prender o editor.
+    /// Types that point to themselves can't hang the editor.
     private static let maxDepth = 40
 
     private var user: TSSource { files[0] }
 
-    // MARK: Membros
+    // MARK: Members
 
-    /// O que cabe depois do ponto. `inside` diz se quem pergunta está dentro da classe.
+    /// What fits after the dot. `inside` says whether the one asking is inside the class.
     func members(of type: TSType, inside: Bool, depth: Int = 0) -> [TSMember] {
         guard depth < Self.maxDepth else { return [] }
         switch resolve(type, depth) {
@@ -19,7 +20,7 @@ struct TSResolver {
             guard let found = declaration(name) else { return [] }
             let map = arguments(of: found, args)
             var list = found.members.filter { !$0.isStatic && (inside || !$0.isPrivate) }
-            // A classe do aluno enquanto ele a escreve pode declarar menos que os pais.
+            // The learner's class, while it is being written, may declare less than its parents.
             for parent in found.parents {
                 let inherited = members(of: parent, inside: inside, depth: depth + 1)
                 list += inherited.filter { new in !list.contains { $0.name == new.name } }
@@ -33,8 +34,8 @@ struct TSResolver {
                 list += members(of: part, inside: inside, depth: depth + 1).filter { new in !list.contains { $0.name == new.name } }
             }
         case .union(let parts):
-            // Um texto ou um número só tem o que é comum a todos; entre objetos, cada variante
-            // contribui com os seus campos, que o aluno alcança depois de conferir qual é.
+            // A string or a number only has what is common to all; among objects, each variant
+            // contributes its fields, which the learner reaches after checking which one it is.
             let lists = parts.map { members(of: $0, inside: inside, depth: depth + 1) }
             guard let first = lists.first, !lists.contains(where: \.isEmpty) else { return [] }
             let shared = first.filter { m in lists.allSatisfy { $0.contains { $0.name == m.name } } }
@@ -53,7 +54,7 @@ struct TSResolver {
         if let found = members(of: type, inside: true, depth: depth + 1).first(where: { $0.name == name || ($0.isQuoted && $0.name.dropFirst().dropLast() == name) }) {
             return found.type
         }
-        // `attrs.class`, quando `attrs` aceita qualquer nome.
+        // `attrs.class`, when `attrs` accepts any name.
         return switch resolve(type, depth + 1) {
         case .named("Record", let args): args.last
         case .object(_, let index): index
@@ -74,10 +75,10 @@ struct TSResolver {
         Dictionary(declaration.parameters.enumerated().map { ($1, $0 < args.count ? args[$0] : .unknown) }, uniquingKeysWith: { a, _ in a })
     }
 
-    // MARK: Tipos
+    // MARK: Types
 
-    /// Tira as camadas de um tipo até sobrar algo com membros: segue os `type`, calcula os valores,
-    /// e esquece o `null` e o `undefined` das uniões.
+    /// Peels a type's layers until something with members is left: follows the `type`s, computes
+    /// the values, and forgets the `null` and `undefined` in unions.
     func resolve(_ type: TSType, _ depth: Int = 0) -> TSType {
         guard depth < Self.maxDepth else { return .unknown }
         switch type {
@@ -99,7 +100,7 @@ struct TSResolver {
         case .value(let file, let range): return resolve(value(files[file], range, depth + 1), depth + 1)
         case .returned(let file, let body): return resolve(returned(files[file], body, depth + 1), depth + 1)
         case .typeOf(let name):
-            // `typeof breakLines`, o tipo de uma função ou de um valor, e não o de uma classe.
+            // `typeof breakLines`, the type of a function or a value, and not of a class.
             if declaration(name)?.isClass == true { return type }
             guard let found = files.lazy.compactMap({ file in file.bindings.last { $0.name == name } }).first else { return .unknown }
             return resolve(found.type, depth + 1)
@@ -113,7 +114,7 @@ struct TSResolver {
         }
     }
 
-    /// O que um laço ou um índice tira de uma coleção.
+    /// What a loop or an index takes out of a collection.
     private func element(of list: TSType, _ depth: Int) -> TSType {
         switch resolve(list, depth) {
         case .named(let name, let args):
@@ -123,7 +124,8 @@ struct TSResolver {
             case "Record": return args.count > 1 ? args[1] : .unknown
             default:
                 if let first = args.first { return first }
-                // `Uint8Array` e quem estende `Array<…>` dizem o que guardam no índice ou no pai.
+                // `Uint8Array` and whatever extends `Array<…>` say what they hold in the index or
+                // in the parent.
                 guard let found = declaration(name) else { return .unknown }
                 return found.index ?? found.parents.first.map { .element($0) } ?? (name.hasSuffix("Array") ? .number : .unknown)
             }
@@ -139,15 +141,15 @@ struct TSResolver {
         var i = body + 1
         while i < tokens.pair[body] {
             if tokens.isWord(i, "return") { return .value(file: file.id, i + 1..<max(i + 1, tokens.expressionEnd(from: i + 1))) }
-            // O `return` de uma função de dentro não é o desta.
+            // An inner function's `return` isn't this one's.
             i = tokens.isMark(i, "=>") && tokens.isMark(i + 1, "{") ? tokens.pair[i + 1] + 1 : i + 1
         }
         return .unknown
     }
 
-    // MARK: Valores
+    // MARK: Values
 
-    /// O tipo de uma expressão inteira. Procura o operador de menor precedência fora de parênteses.
+    /// The type of a whole expression. Looks for the lowest-precedence operator outside parentheses.
     private func value(_ file: TSSource, _ range: Range<Int>, _ depth: Int) -> TSType {
         let tokens = file.tokens
         guard depth < Self.maxDepth, !range.isEmpty, let first = tokens[range.lowerBound], range.upperBound <= tokens.count else { return .unknown }
@@ -214,7 +216,7 @@ struct TSResolver {
         return .object(members, index: nil)
     }
 
-    /// O tipo do valor que termina no símbolo `i`: `s`, `this.campo`, `f(x)`, `lista[0]`, `x!`…
+    /// The type of the value that ends at symbol `i`: `s`, `this.campo`, `f(x)`, `lista[0]`, `x!`…
     func ending(_ file: TSSource, at i: Int, _ depth: Int = 0) -> TSType {
         let tokens = file.tokens
         guard depth < Self.maxDepth, let token = tokens[i] else { return .unknown }
@@ -260,8 +262,8 @@ struct TSResolver {
         }
     }
 
-    /// O último símbolo de quem é chamado pelo `(` em `open`, sem os argumentos de tipo; nil quando
-    /// os parênteses só agrupam.
+    /// The last symbol of what is called by the `(` at `open`, without the type arguments; nil when
+    /// the parentheses only group.
     private func callee(_ tokens: TSTokens, _ open: Int) -> Int? {
         var i = open - 1
         if tokens.isMark(i, "?.") { i -= 1 }
@@ -283,7 +285,7 @@ struct TSResolver {
         if tokens.isWord(i - 1, "new") {
             let name = tokens[i]!.text
             if !given.isEmpty { return .named(name, given) }
-            // `new Set(lista)` guarda o que a lista guarda.
+            // `new Set(lista)` holds what the list holds.
             if name == "Set", tokens[open + 1]?.isMark(")") == false {
                 return .named(name, [.element(.value(file: file.id, open + 1..<max(open + 1, tokens.expressionEnd(from: open + 1))))])
             }
@@ -305,7 +307,7 @@ struct TSResolver {
         return function.result.replacing(map)
     }
 
-    /// Descobre os parâmetros de tipo pelos argumentos: o `U` de `map` pelo que a função devolve.
+    /// Figures out the type parameters from the arguments: `map`'s `U` from what the function returns.
     private func bind(_ parameter: TSType, _ argument: TSType, _ names: [String], _ map: inout [String: TSType], _ depth: Int) {
         guard depth < Self.maxDepth else { return }
         switch parameter {
@@ -323,7 +325,7 @@ struct TSResolver {
         }
     }
 
-    /// O parâmetro de uma função passada a uma chamada tem o tipo que a chamada espera.
+    /// The parameter of a function passed to a call has the type the call expects.
     private func argument(_ file: TSSource, _ arrow: Int, _ parameter: Int, _ depth: Int) -> TSType {
         let tokens = file.tokens
         let open = tokens.parent[arrow]
@@ -333,7 +335,7 @@ struct TSResolver {
         guard case .function(let function) = resolve(ending(file, at: callee, depth + 1), depth + 1), position < function.parameters.count,
               let expected = function.parameters[position].type, case .function(let shape) = resolve(expected, depth + 1),
               parameter < shape.parameters.count, let type = shape.parameters[parameter].type else { return .unknown }
-        // O `U` do `reduce` vem do valor inicial.
+        // The `U` of `reduce` comes from the initial value.
         var map: [String: TSType] = [:]
         if !function.typeParameters.isEmpty {
             var k = open + 1
@@ -346,7 +348,7 @@ struct TSResolver {
         return type.replacing(map)
     }
 
-    // MARK: Nomes
+    // MARK: Names
 
     private func name(_ name: String, in file: TSSource, at i: Int) -> TSType {
         if name == "this" { return enclosingClass(file, i).map { .named($0, (file.types[$0]?.parameters ?? []).map { .named($0, []) }) } ?? .unknown }
@@ -362,7 +364,7 @@ struct TSResolver {
         return .unknown
     }
 
-    /// O nome declarado no bloco mais de dentro; entre dois no mesmo bloco, o último antes de `i`.
+    /// The name declared in the innermost block; between two in the same block, the last one before `i`.
     private func binding(_ name: String, in file: TSSource, at i: Int) -> TSBinding? {
         file.bindings.filter { $0.name == name && $0.scope.contains(i) }.max {
             ($0.scope.lowerBound, $0.declaredAt < i ? 1 : 0, $0.declaredAt) < ($1.scope.lowerBound, $1.declaredAt < i ? 1 : 0, $1.declaredAt)
@@ -379,14 +381,14 @@ struct TSResolver {
         return nil
     }
 
-    /// Tudo o que tem nome depois do símbolo `i` do código do aluno, do mais perto ao mais longe.
+    /// Everything that has a name after symbol `i` of the learner's code, from nearest to farthest.
     func names(after i: Int) -> [(name: String, type: TSType?, binding: TSBinding?, declaration: TSDeclaration?)] {
         var seen: Set<String> = []
         var found: [(String, TSType?, TSBinding?, TSDeclaration?)] = []
         func add(_ name: String, _ type: TSType?, _ binding: TSBinding?, _ declaration: TSDeclaration?) {
             if !name.hasPrefix("__"), seen.insert(name).inserted { found.append((name, type, binding, declaration)) }
         }
-        // O nome que o aluno está declarando agora não se sugere a si mesmo.
+        // The name the learner is declaring now doesn't suggest itself.
         for b in user.bindings.filter({ $0.scope.contains(max(0, i)) && $0.declaredAt != i + 1 }).sorted(by: { ($0.scope.lowerBound, $1.declaredAt) > ($1.scope.lowerBound, $0.declaredAt) }) {
             add(b.name, b.type, b, nil)
         }

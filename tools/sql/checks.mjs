@@ -1,18 +1,18 @@
-// O que a correção dos exercícios do guia cobra além do HTML de origem: tools/sql/checks/cNN.json,
-// um arquivo por capítulo, { "<id>": { … } }.
-//   cases     cenários extras: { pt, en, setup?, verify? }. A resposta e a solução rodam em cada um,
-//             depois de `setup`, e têm de bater. `pt`/`en` completam "Fizemos também um teste …, e nele ela falha.".
-//             `says` troca essa mensagem por uma frase pronta: lista de { column?, pt, en }. Vale a
-//             primeira cuja `column` do verify diferiu (sem `column`, qualquer diferença), e `{coluna}`
-//             no texto vira o valor que saiu para o aluno. Use quando o verify mede a resposta: ele
-//             nunca viu as colunas, e a comparação das linhas não diz nada.
-//   expectOn  (check error) expressão regular que a mensagem ou o detalhe do erro precisa conter
-//   expectIn  (check error) lista de expressões regulares que o comando que falhou precisa conter, em
-//             qualquer caixa: a mensagem não separa um INSERT de um UPDATE
-//   set       troca um campo de correção do exercício (só os de SETTABLE)
-//   rejects   respostas erradas que a correção tem de recusar
-//   accepts   respostas certas, diferentes da solução, que ela tem de aceitar
-// `rejects` e `accepts` não vão para o app: são lidos pelos testes.
+// What the grading of the guide exercises requires beyond the source HTML:
+// tools/sql/checks/cNN.json, one file per chapter, { "<id>": { … } }.
+//   cases     extra scenarios: { pt, en, setup?, verify? }. The answer and the solution run in each one,
+//             after `setup`, and have to match. `pt`/`en` complete "Fizemos também um teste …, e nele ela falha.".
+//             `says` swaps that message for a ready sentence: a list of { column?, pt, en }. The first one
+//             whose verify `column` differed applies (without `column`, any difference), and `{coluna}`
+//             in the text becomes the value the learner got. Use it when verify measures the answer: the learner
+//             never saw the columns, and comparing the rows says nothing.
+//   expectOn  (check error) regular expression that the error message or detail must contain
+//   expectIn  (check error) list of regular expressions that the failed command must contain, in
+//             any case: the message doesn't tell an INSERT from an UPDATE
+//   set       replaces a grading field of the exercise (only the SETTABLE ones)
+//   rejects   wrong answers the grading has to reject
+//   accepts   right answers, different from the solution, that it has to accept
+// `rejects` and `accepts` don't go into the app: the tests read them.
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

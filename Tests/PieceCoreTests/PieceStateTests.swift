@@ -3,8 +3,8 @@ import Testing
 import PieceCore
 import LearnCore
 
-/// O arquivo de progresso do TCP como ele era gravado antes de a mecânica sair do TCP: tem de
-/// abrir e ser gravado de volta com as mesmas chaves e os mesmos valores.
+/// TCP's progress file as it was saved before the mechanics left TCP: it has to open and be saved
+/// back with the same keys and the same values.
 private let savedByTCP = """
 {"checkpoints":{"bytestream":{"code":"class ByteStream {}\\n","solved":true,"passed":11,"total":11,"hintsShown":2,"sawSolution":false},
 "reassembler":{"solved":false,"passed":3,"total":12,"hintsShown":0,"sawSolution":true}},
@@ -37,15 +37,15 @@ private func object(_ data: Data) throws -> NSDictionary {
     #expect(state.checkpoints["x"]?.total == 0)
 }
 
-/// Sem `lastRoute`, a chave não aparece, como no `Codable` que o TCP tinha.
+/// Without `lastRoute`, the key doesn't appear, as in the `Codable` TCP had.
 @Test func freshStateWritesTheSameKeys() throws {
     let state = PieceState(extras: ["myPieces": .bool(false), "challenges": .array([])])
     let keys = try object(JSONEncoder().encode(state)).allKeys.compactMap { $0 as? String }
     #expect(Set(keys) == ["checkpoints", "readings", "myPieces", "challenges"])
 }
 
-/// O laboratório usa a última versão que passou em todos os testes: uma rodada que falha muda a
-/// contagem, mas não tira a peça resolvida nem a versão que passou.
+/// The lab uses the last version that passed every test: a failing run changes the count, but
+/// doesn't remove the solved piece or the version that passed.
 @Test func aFailingRunKeepsTheLastPassingVersion() {
     var saved = CheckpointProgress()
     saved.record(run: "v1", passed: 5, total: 5, allPassed: true)
@@ -62,8 +62,8 @@ private func object(_ data: Data) throws -> NSDictionary {
     #expect(saved.passingCode == "v3")
 }
 
-/// Um progresso gravado antes de `passingCode` abre sem ele, e a peça resolvida espera a conferência
-/// dos testes antes de entrar no laboratório. A versão que passou vai e volta no arquivo.
+/// Progress saved before `passingCode` opens without it, and the solved piece waits for its tests
+/// to confirm it before going into the lab. The version that passed round-trips through the file.
 @Test func solvedPiecesFromOldFilesWaitForTheirTests() throws {
     let state = try JSONDecoder().decode(PieceState.self, from: Data(savedByTCP.utf8))
     let solved = try #require(state.checkpoints["bytestream"])

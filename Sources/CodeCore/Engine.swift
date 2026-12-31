@@ -1,37 +1,36 @@
 import Foundation
 import LearnCore
 
-/// Uma linguagem de um curso de programação: como os arquivos dela são guardados, como o código
-/// é pintado e editado, como os exemplos dos capítulos se montam e como os erros são explicados.
-/// O que precisa da ferramenta instalada (compilar, rodar, testar) vem do `CodeToolchain` que
-/// `findToolchain` encontra.
+/// A language of a programming course: how its files are stored, how the code is colored and
+/// edited, how the chapter examples are built, and how errors are explained. What needs the
+/// installed tool (compile, run, test) comes from the `CodeToolchain` that `findToolchain` finds.
 public protocol CodeLanguage: Sendable {
     var format: CourseFormat { get }
     var editing: EditingStyle { get }
-    /// As linguagens dos blocos de capítulo que são desta linguagem, e são pintados como ela:
-    /// `rust`; `bash` e `sh`.
+    /// The languages of chapter blocks that belong to this language, and are colored as it: `rust`;
+    /// `bash` and `sh`.
     var codeTags: Set<String> { get }
-    /// O arquivo em que um exemplo de capítulo roda, e cujo nome aparece nas mensagens.
+    /// The file a chapter example runs in, whose name shows in the messages.
     var exampleFile: String { get }
     func highlight(_ code: String) -> [HighlightSpan]
-    /// Um bloco de código de capítulo: `info` é o que vem depois das crases.
+    /// A chapter code block: `info` is what comes after the backticks.
     func example(info: String, body: String) -> CodeExample
-    /// O nome de cada tipo de exercício, como aparece na barra lateral e no enunciado.
+    /// The name of each exercise kind, as it shows in the sidebar and in the statement.
     func kindLabel(_ kind: Exercise.Kind, in language: AppLanguage) -> String
-    /// O título curto de uma mensagem: `erro[E0382]`, `go vet · main.go:4`, `ShellCheck`.
+    /// A message's short title: `erro[E0382]`, `go vet · main.go:4`, `ShellCheck`.
     func heading(for diagnostic: Diagnostic, in language: AppLanguage) -> String
-    /// A explicação curta de uma mensagem do compilador, se ela é uma das conhecidas.
+    /// The short explanation of a compiler message, if it is one of the known ones.
     func glossary(for diagnostic: Diagnostic, in language: AppLanguage) -> GlossaryEntry?
-    /// A explicação curta de um pânico conhecido.
+    /// The short explanation of a known panic.
     func glossary(forPanic message: String, in language: AppLanguage) -> GlossaryEntry?
-    /// As explicações das reclamações conhecidas numa saída de erro inteira.
+    /// The explanations of the known complaints in a whole standard error output.
     func glossary(inOutput stderr: String, in language: AppLanguage) -> [GlossaryEntry]
-    /// Um link para a explicação de um aviso na documentação da ferramenta (a wiki do ShellCheck).
+    /// A link to the explanation of a warning in the tool's documentation (the ShellCheck wiki).
     func documentation(for diagnostic: Diagnostic) -> URL?
-    /// O arquivo em que ficam os testes de um exercício, como aparece nas mensagens de falha.
+    /// The file that holds an exercise's tests, as it shows in failure messages.
     func testFile(for exercise: Exercise) -> String?
-    /// Procura a ferramenta instalada. Um app aberto pelo Finder não herda o PATH do terminal,
-    /// então cada linguagem sabe onde procurar.
+    /// Looks for the installed tool. An app opened from Finder doesn't inherit the terminal's PATH,
+    /// so each language knows where to look.
     func findToolchain() async -> ToolchainSearch
 }
 
@@ -47,13 +46,13 @@ public extension CodeLanguage {
         try Course.load(format, from: resources ?? format.resources, language: language)
     }
 
-    /// Os blocos de código de um capítulo, na ordem.
+    /// A chapter's code blocks, in order.
     func examples(in markdown: String) -> [CodeExample] {
         Course.fencedBlocks(in: markdown).map { example(info: $0.info, body: $0.body) }
     }
 
-    /// O código com comentários e textos entre aspas trocados por espaços, mantendo as quebras de
-    /// linha no lugar: o que sobra é o que conta numa palavra proibida.
+    /// The code with comments and quoted text replaced by spaces, keeping the line breaks in place:
+    /// what is left is what counts for a forbidden word.
     func withoutCommentsAndStrings(_ code: String) -> String {
         var units = Array(code.utf16)
         for span in highlight(code) where span.kind == .comment || span.kind == .string {
@@ -64,13 +63,13 @@ public extension CodeLanguage {
         return String(decoding: units, as: UTF16.self)
     }
 
-    /// As palavras proibidas que o código usa, fora de comentários e textos.
+    /// The forbidden words the code uses, outside comments and strings.
     func violations(of exercise: Exercise, in code: String) -> [Exercise.Violation] {
         exercise.forbidden.isEmpty ? [] : exercise.violations(inCleaned: withoutCommentsAndStrings(code))
     }
 
-    /// Uma rodada em que tudo passou ainda é recusada quando falta uma palavra obrigatória. Isso vem
-    /// depois dos testes para o aluno ver primeiro o erro do compilador ou o teste que falha.
+    /// A run in which everything passed is still refused when a required word is missing. This
+    /// comes after the tests so that the learner first sees the compiler error or the failing test.
     func requiring(_ exercise: Exercise, in code: String, _ outcome: SuiteOutcome) -> SuiteOutcome {
         guard !exercise.required.isEmpty, case .ran(let results, _) = outcome, results.allSatisfy(\.passed) else { return outcome }
         let missing = exercise.missing(inCleaned: withoutCommentsAndStrings(code))
@@ -78,38 +77,38 @@ public extension CodeLanguage {
     }
 }
 
-/// O resultado da procura pela ferramenta da linguagem.
+/// The result of searching for the language's tool.
 public enum ToolchainSearch: Sendable {
     case found(any CodeToolchain)
-    /// Não achou nenhuma, ou achou uma velha demais para o curso.
+    /// Found none, or found one too old for the course.
     case missing(outdated: (any CodeToolchain)?)
 }
 
-/// A ferramenta instalada (o `rustc`, o `go`, o `bash`), pronta para criar quem roda o código.
+/// The installed tool (`rustc`, `go`, `bash`), ready to create whoever runs the code.
 public protocol CodeToolchain: Sendable {
-    /// A versão inteira, como a ferramenta diz: "rustc 1.100.1 (20ddd0171 2026-11-25)".
+    /// The full version, as the tool reports it: "rustc 1.100.1 (20ddd0171 2026-11-25)".
     var version: String { get }
-    /// A linha curta no topo da barra lateral: "rustc 1.100.1 · edição 2024", "Go 1.25.4".
+    /// The short line at the top of the sidebar: "rustc 1.100.1 · 2024 edition", "Go 1.25.4".
     func summary(in language: AppLanguage) -> String
-    /// O nome e a versão curta, nas Boas-vindas: "rustc 1.100.1", "Go 1.25.4", "bash 3.2.57".
+    /// The name and short version, on the Welcome screen: "rustc 1.100.1", "Go 1.25.4", "bash 3.2.57".
     var title: String { get }
-    /// O caminho da ferramenta principal.
+    /// The path of the main tool.
     var location: String { get }
-    /// Uma linha sobre como o app a usa: "Edição 2024, em modo de depuração."
+    /// One line about how the app uses it: "2024 edition, in debug mode."
     func note(in language: AppLanguage) -> String
     func runner(language: AppLanguage) -> any CodeRunner
 }
 
-/// Um programa para rodar: o código, o nome do arquivo (que aparece nas mensagens) e o que mais
-/// a linguagem aceitar.
+/// A program to run: the code, the file name (which shows in messages), and whatever else the
+/// language accepts.
 public struct Program: Sendable {
     public let code: String
     public let fileName: String
     public let stdin: String?
     public let arguments: [String]
-    /// Arquivos criados na pasta da rodada.
+    /// Files created in the run's folder.
     public let files: [String: String]
-    /// Passa também o verificador (o ShellCheck), cujas queixas voltam como avisos.
+    /// Also runs the checker (ShellCheck), whose complaints come back as warnings.
     public let lint: Bool
 
     public init(code: String, fileName: String, stdin: String? = nil, arguments: [String] = [], files: [String: String] = [:],
@@ -123,20 +122,20 @@ public struct Program: Sendable {
     }
 }
 
-/// Quem compila, roda e testa o código do aluno. Cada rodada usa uma pasta temporária própria,
-/// apagada no fim.
+/// Whoever compiles, runs, and tests the learner's code. Each run uses its own temporary folder,
+/// deleted at the end.
 public protocol CodeRunner: Sendable {
-    /// Prazo de cada teste e de cada programa: um laço sem fim é interrompido aqui.
+    /// Time limit for each test and each program: an endless loop is interrupted here.
     var testTimeLimit: Duration { get }
     var runTimeLimit: Duration { get }
-    /// Roda os testes do exercício com o código do aluno.
+    /// Runs the exercise's tests with the learner's code.
     func test(_ exercise: Exercise, code: String, course: Course) async -> SuiteOutcome
     func run(_ program: Program) async -> RunOutcome
-    /// Um exemplo de capítulo, com as mensagens vistas como estão no bloco.
+    /// A chapter example, with the messages seen as they are in the block.
     func run(example: CodeExample, course: Course) async -> RunOutcome
-    /// O programa de um exercício de previsão, rodado de verdade depois da resposta.
+    /// The program of a prediction exercise, really run after the answer.
     func reveal(_ exercise: Exercise, course: Course) async -> RunOutcome
-    /// Cada prefixo de um pipeline: só a primeira etapa, as duas primeiras, e assim por diante.
+    /// Each prefix of a pipeline: only the first stage, the first two, and so on.
     func stages(_ trace: PipelineTrace, course: Course) async -> [StageResult]
 }
 

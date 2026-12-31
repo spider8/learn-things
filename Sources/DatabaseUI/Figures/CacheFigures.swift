@@ -3,7 +3,7 @@ import LearnUI
 import PieceUI
 import SwiftUI
 
-/// O que o pager guarda na memória, o que tira dela e as páginas que ninguém usa.
+/// What the pager keeps in memory, what it evicts, and the pages nobody uses.
 enum CacheFigures: String, FigureGroup {
     case pages = "page-cache"
     case scan = "cache-vs-scan"
@@ -18,18 +18,18 @@ enum CacheFigures: String, FigureGroup {
     }
 }
 
-/// O cache do pager: sai a página usada há mais tempo, e uma suja espera o `flush`.
+/// The pager's cache: the least recently used page leaves, and a dirty one waits for `flush`.
 nonisolated struct PageCache: Equatable, Sendable {
     enum Request: Equatable, Sendable { case page(Int), change(Int), flush }
     enum Outcome: Equatable, Sendable {
         case hit
-        /// - evicted: a página que saiu. - spared: a mais antiga, que ficou porque está suja.
+        /// - evicted: the page that left. - spared: the oldest one, which stayed because it is dirty.
         case read(evicted: Int?, spared: Int?)
         case written([Int])
     }
 
     let capacity: Int
-    /// Da usada há mais tempo para a mais recente.
+    /// From least recently used to most recent.
     private(set) var pages: [Int] = []
     private(set) var dirty: Set<Int> = []
     private(set) var reads = 0
@@ -45,7 +45,7 @@ nonisolated struct PageCache: Equatable, Sendable {
             dirty.insert(n)
             return outcome
         case .flush:
-            // A página 1 guarda o contador de mudanças, então todo flush a grava também.
+            // Page 1 holds the change counter, so every flush writes it too.
             _ = touch(1)
             let written = dirty.union([1]).sorted()
             writes += written.count
@@ -68,7 +68,7 @@ nonisolated struct PageCache: Equatable, Sendable {
 
     static let story: [Request] = [.page(2), .page(5), .page(2), .page(6), .change(2), .page(7), .page(8), .page(5), .flush, .page(3)]
 
-    /// O cache antes e depois de cada pedido da história.
+    /// The cache before and after each request in the story.
     static let frames: [(request: Request?, outcome: Outcome?, cache: PageCache)] = {
         var cache = PageCache(capacity: 3)
         return [(nil, nil, cache)] + story.map { request in
@@ -120,7 +120,8 @@ private struct PageCacheFigure: View {
         ]
         for i in 0..<3 { scene.boxes.append(.init(id: "slot\(i)", rect: slot(i).insetBy(dx: -4, dy: -4), tint: Theme.tertiary, look: .empty)) }
         for page in 1...8 {
-            // A cópia que o disco tem é a mesma forma que sobe quando a página é lida; outra fica no lugar dela.
+            // The copy the disk has is the same shape that comes up when the page is read; another
+            // one takes its place.
             let loads = loads(of: page, upTo: step), dirty = cache.dirty.contains(page), slotted = cache.pages.firstIndex(of: page)
             scene.chips.append(.init(id: "page\(page)-\(loads + 1)", text: "\(page)", rect: shelf(page), tint: PagePalette.cells, look: dirty ? .dim : .plain))
             if let slotted {
@@ -134,7 +135,7 @@ private struct PageCacheFigure: View {
         return scene
     }
 
-    /// Quantas vezes a página já veio do disco: cada leitura é uma cópia nova, que sai do lugar dela.
+    /// How many times the page has come from disk: each read is a new copy, which leaves from its place.
     private func loads(of page: Int, upTo step: Int) -> Int {
         (1..<max(step + 1, 1)).filter { i in
             PageCache.frames[i].cache.pages.contains(page) && !PageCache.frames[i - 1].cache.pages.contains(page)
@@ -176,7 +177,7 @@ private struct PageCacheFigure: View {
     }
 }
 
-/// Uma tabela de quatro páginas varrida duas vezes, com o cache depois de cada pedido.
+/// A four-page table scanned twice, with the cache after each request.
 nonisolated enum RepeatedScan {
     static let requests = [2, 3, 4, 5, 2, 3, 4, 5]
     static let capacities = 2...4
@@ -273,7 +274,7 @@ private struct ScanFigure: View {
     }
 }
 
-/// A lista de livres de brinquedo, com 3 folhas por tronco no lugar das 1.016 de uma página de verdade.
+/// The toy freelist, with 3 leaves per trunk instead of the 1,016 of a real page.
 nonisolated struct ToyFreelist: Equatable, Sendable {
     struct Trunk: Equatable, Identifiable, Sendable {
         let id: Int
@@ -291,7 +292,7 @@ nonisolated struct ToyFreelist: Equatable, Sendable {
 
     static let order = [5, 9, 4, 7, 6, 10, 3, 8]
 
-    /// O primeiro é o que o cabeçalho do arquivo aponta.
+    /// The first one is what the file header points to.
     private(set) var trunks: [Trunk] = []
     private(set) var pageCount: Int
     let leavesPerTrunk: Int
@@ -303,7 +304,7 @@ nonisolated struct ToyFreelist: Equatable, Sendable {
     }
 
     var count: Int { trunks.reduce(0) { $0 + 1 + $1.leaves.count } }
-    /// A próxima página a liberar, na ordem do exemplo.
+    /// The next page to free, in the example's order.
     var candidate: Int? { Self.order.first { page in !trunks.contains { $0.id == page || $0.leaves.contains(page) } } }
 
     mutating func free(_ n: Int) {
@@ -331,7 +332,7 @@ nonisolated struct ToyFreelist: Equatable, Sendable {
         return first.id
     }
 
-    /// Depois de liberar as primeiras páginas do exemplo.
+    /// After freeing the first pages of the example.
     static func freed(_ count: Int) -> ToyFreelist {
         var list = ToyFreelist()
         for page in order.prefix(count) { list.free(page) }
@@ -339,7 +340,7 @@ nonisolated struct ToyFreelist: Equatable, Sendable {
     }
 
     static let full = freed(order.count)
-    /// Um tronco cheio e outro na frente dele: a figura começa com a corrente à vista.
+    /// A full trunk and another in front of it: the figure starts with the chain in view.
     static let example: ToyFreelist = {
         var list = freed(5)
         list.last = .start

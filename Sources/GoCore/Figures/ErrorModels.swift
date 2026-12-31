@@ -1,11 +1,11 @@
 import LearnCore
 
-/// Um erro embrulhado duas vezes, da camada de fora para a de dentro. Com um `%v` no meio, a corrente acaba
-/// na segunda camada.
+/// An error wrapped twice, from the outer layer to the inner one. With a `%v` in the middle, the
+/// chain ends at the second layer.
 package struct ErrorChain: Sendable, Equatable {
     package struct Layer: Sendable, Equatable {
         package let type: String
-        /// O que esta camada acrescenta à mensagem.
+        /// What this layer adds to the message.
         package let text: String
     }
 
@@ -43,7 +43,7 @@ package enum ErrorQuestion: CaseIterable, Sendable {
         }
     }
 
-    /// A camada que responde sim, e quantas foram olhadas até a resposta.
+    /// The layer that answers yes, and how many were looked at until the answer.
     package func search(_ chain: ErrorChain) -> (found: Int?, looked: Int) {
         let wanted: Int? = switch self {
         case .isSyntax: 3
@@ -57,7 +57,7 @@ package enum ErrorQuestion: CaseIterable, Sendable {
 
     package func program(broken: Bool, _ lang: AppLanguage) -> CheckedProgram {
         let chain = ErrorChain(broken: broken, lang)
-        // O programa também escreve o tipo de cada camada: é a coluna que a figura mostra.
+        // The program also writes each layer's type: that's the column the figure shows.
         return CheckedProgram("""
             \(ErrorChain.build(broken: broken, lang))
             var num *strconv.NumError
@@ -70,7 +70,7 @@ package enum ErrorQuestion: CaseIterable, Sendable {
     }
 }
 
-/// O pânico que desce a pilha, com e sem alguém para segurá-lo.
+/// The panic that goes down the stack, with and without someone to catch it.
 package enum PanicPrograms {
     package static func recovered(_ lang: AppLanguage) -> CheckedProgram {
         program(lang, deferred: """

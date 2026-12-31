@@ -18,7 +18,7 @@ struct TestResultsView: View {
     var body: some View {
         VStack(spacing: 0) {
             summary
-            // O erro rola junto com a lista: a explicação dele pode passar da altura do painel.
+            // The error scrolls along with the list: its explanation can be taller than the panel.
             ScrollViewReader { proxy in
                 ScrollView {
                     if let e = session.compileError {
@@ -59,8 +59,8 @@ struct TestResultsView: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { availableWidth = $0 }
     }
 
-    /// A entrada e o esperado com a largura que os testes deste exercício pedem, e não uma fixa que
-    /// corta o texto com a linha vazia ao lado. Nulo quando três colunas não cabem.
+    /// The input and the expected value at the width this exercise's tests call for, not a fixed
+    /// one that cuts the text with the empty row beside it. Nil when three columns don't fit.
     private var columns: TestColumns? {
         let width = availableWidth == 0 ? 840 : availableWidth
         guard width >= 700 * scale else { return nil }
@@ -196,9 +196,9 @@ private struct TestColumns: Equatable {
     let input: CGFloat, expected: CGFloat, got: CGFloat
 }
 
-/// Em larguras estreitas ou com texto ampliado, mostra a entrada inteira na primeira linha e
-/// Esperado/Obtido logo abaixo para que a entrada nunca vire reticências. Em janelas largas, três
-/// colunas próximas, e o esperado e o obtido do detalhe lado a lado.
+/// At narrow widths or with magnified text, shows the whole input on the first line and
+/// Expected/Got right below so the input never turns into an ellipsis. In wide windows, three close
+/// columns, and the detail's expected and got side by side.
 private struct TestRow: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -380,7 +380,7 @@ private struct TestRow: View {
                 }
             }
             .controlSize(.small)
-            // Uma rodada automática pode ter consertado o teste: a explicação do erro sai junto.
+            // An automatic run may have fixed the test: the error's explanation goes away with it.
             if outcome?.passed == false {
                 ExplanationCard(key: explainKey)
             }
@@ -420,7 +420,7 @@ private struct TestRow: View {
 private struct DetailField<Content: View>: View {
     @Environment(\.textScale) private var scale
     let title: String
-    /// O título em cima, para dois campos lado a lado.
+    /// The title on top, for two fields side by side.
     var stacked = false
     @ViewBuilder let content: Content
 
@@ -442,7 +442,7 @@ struct ValueText: View {
 
     var body: some View {
         if let other = highlightAgainst, other != text {
-            // Linhas que não existem no esperado ficam marcadas.
+            // Lines that don't exist in the expected output are marked.
             let expected = Set(other.split(separator: "\n").map { $0.trimmingCharacters(in: CharacterSet(charactersIn: ", ")) })
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(text.split(separator: "\n", omittingEmptySubsequences: false).enumerated()), id: \.offset) { _, line in

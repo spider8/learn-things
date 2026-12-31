@@ -3,7 +3,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// A tela de abertura: por onde continuar, o mapa das partes e os recentes.
+/// The opening screen: where to continue, the map of the parts and the recent ones.
 struct OverviewView: View {
     @Environment(CourseModel.self) private var app
     @Environment(Navigator.self) private var nav
@@ -12,7 +12,7 @@ struct OverviewView: View {
 
     var body: some View {
         let chapters = Catalog.chapters(for: app.language)
-        // São três cartões: uma grade adaptável abriria colunas vazias na janela larga.
+        // There are three cards: an adaptive grid would open empty columns in a wide window.
         let card = 196 * min(scale, 1.25) + 12
         let columns = min(3, max(1, Int((pane.width(upTo: Theme.overviewGridMaxWidth, margins: 56) + 12) / card)))
         ScrollView {
@@ -235,7 +235,7 @@ private struct RecentRow: View {
     }
 }
 
-/// O painel da Visão geral: o progresso e o que é de quem no curso.
+/// The Overview panel: the progress and what belongs to whom in the course.
 struct OverviewInspector: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale

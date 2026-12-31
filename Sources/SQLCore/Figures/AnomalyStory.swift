@@ -1,11 +1,12 @@
-/// As mesmas duas sessões, comando a comando, em qualquer nível. O que cada uma lê, quem espera e quem cai
-/// não se escreve: sai das fotos, das versões e das dependências, como no servidor.
+/// The same two sessions, statement by statement, at any level. What each one reads, who waits, and
+/// who fails is not written down: it comes from the snapshots, versions, and dependencies, as in
+/// the server.
 public struct AnomalyStory: Sendable {
     public enum Anomaly: String, CaseIterable, Sendable { case changingRead, phantom, readSkew, lostUpdate, writeSkew }
 
     public enum Verdict: Sendable, Equatable {
         case happens, prevented
-        /// Uma das transações cai com `40001`.
+        /// One of the transactions fails with `40001`.
         case refused
     }
 
@@ -28,19 +29,19 @@ public struct AnomalyStory: Sendable {
     enum Act: Sendable {
         case one(String), total, onDuty
         case set(String, Int), add(String, Int)
-        /// Fora de `BEGIN`: confirma sozinho.
+        /// Outside `BEGIN`: commits by itself.
         case insert(Row)
         case commit
     }
 
     public struct Moment: Sendable {
-        /// O que está confirmado.
+        /// What is committed.
         public let table: [Row]
-        /// A última foto de cada sessão.
+        /// The last snapshot of each session.
         public let photos: [String: [Row]]
-        /// O passo em que cada foto foi tirada. Sai com a transação.
+        /// The step at which each snapshot was taken. It goes away with the transaction.
         public let taken: [String: Int]
-        /// O resultado de cada passo até aqui. Um que esperava muda quando a espera termina.
+        /// The result of each step so far. One that was waiting changes when the wait ends.
         public let outcomes: [Outcome]
         public let open: Set<String>
     }
@@ -51,7 +52,7 @@ public struct AnomalyStory: Sendable {
     public let moments: [Moment]
     public let verdict: Verdict
 
-    /// As duas sessões leem antes de decidir, e as duas fotos importam.
+    /// Both sessions read before deciding, and both snapshots matter.
     public var bothRead: Bool { anomaly == .lostUpdate || anomaly == .writeSkew }
 
     public init(_ anomaly: Anomaly, at level: IsolationLevel) {
@@ -110,10 +111,10 @@ public struct AnomalyStory: Sendable {
         var photos: [String: [Row]] = [:], taken: [String: Int] = [:], pending: [String: [String: Int]] = [:]
         var open: Set<String> = [], dead: Set<String> = [], outcomes: [Outcome] = [], moments: [Moment] = []
         var reads: [String: Set<String>] = [:], writes: [String: Set<String>] = [:], ended: [String: Int] = [:]
-        /// O comando que espera, de quem e em que passo.
+        /// The statement that is waiting, whose it is, and at which step.
         var blocked: (session: String, name: String, value: (Int) -> Int, step: Int)?
 
-        /// `false` quando a linha mudou depois da foto, num nível que promete uma foto só.
+        /// `false` when the row changed after the snapshot, at a level that promises a single snapshot.
         func write(_ session: String, _ name: String, _ value: (Int) -> Int) -> Bool {
             if level != .readCommitted, let at = changed[name], at > taken[session] ?? 0 { return false }
             let now = table.first { $0.name == name }?.value ?? 0
@@ -125,7 +126,7 @@ public struct AnomalyStory: Sendable {
             dead.insert(session)
             pending[session] = nil
         }
-        /// Uma transação com uma seta entrando e outra saindo, e a outra ponta já confirmada.
+        /// A transaction with one arrow coming in and another going out, and the other end already committed.
         func pivot(_ session: String) -> Bool {
             guard level == .serializable, let other = ended.keys.first(where: { $0 != session }), ended[other]! > taken[session] ?? 0 else { return false }
             let out = !(reads[session] ?? []).isDisjoint(with: writes[other] ?? []), into = !(reads[other] ?? []).isDisjoint(with: writes[session] ?? [])
@@ -214,12 +215,13 @@ public struct AnomalyStory: Sendable {
         }
     }
 
-    /// O `BEGIN` das duas sessões, e as linhas de antes.
+    /// The `BEGIN` of the two sessions, and the previous rows.
     public let begin: String
     public let start: [Row]
 
-    /// Os passos que cada foto cobre: os do comando em `READ COMMITTED`, com a espera; do primeiro comando
-    /// ao fim da transação, ou ao erro, nos outros.
+    /// The steps each snapshot covers: those of the statement in `READ COMMITTED`, including the
+    /// wait; from the first statement to the end of the transaction, or to the error, in the
+    /// others.
     public func bands(of session: String) -> [ClosedRange<Int>] {
         func end(_ step: Int) -> Int { moments.indices.first { $0 >= step && moments[$0].outcomes[step] != .waits } ?? step }
         let mine = steps.indices.filter { steps[$0].session == session }

@@ -1,14 +1,14 @@
 import LearnCore
 import SwiftUI
 
-/// A lista de testes numa linha só, para um painel estreito ou com letra grande: a lista ao lado
-/// deixava o detalhe do teste numa coluna em que quase nada se lia.
+/// The test list on a single line, for a narrow panel or large text: the list at the side left the
+/// test detail in a column where almost nothing could be read.
 public struct CompactTestPicker<ID: Hashable>: View {
     public struct Item {
         let id: ID
         let title: String
         let symbol: String
-        /// O resultado, para o VoiceOver.
+        /// The result, for VoiceOver.
         let state: String
 
         public init(id: ID, title: String, symbol: String, state: String) {
@@ -29,7 +29,7 @@ public struct CompactTestPicker<ID: Hashable>: View {
         _selection = selection
     }
 
-    /// Abaixo desta largura do painel, a lista e o detalhe não cabem lado a lado.
+    /// Below this panel width, the list and the detail don't fit side by side.
     public static func isNeeded(width: CGFloat, scale: CGFloat) -> Bool { width < 560 * min(scale, 1.6) }
 
     public var body: some View {

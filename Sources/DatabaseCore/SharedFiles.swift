@@ -4,21 +4,23 @@ import JavaScriptCore
 import LearnCore
 import Synchronization
 
-/// Uma trava de byte do POSIX, como o `fcntl` a vê.
+/// A POSIX byte-range lock, as `fcntl` sees it.
 public enum ByteLock: Int, Sendable, Hashable {
     case shared = 1, exclusive = 2
 }
 
-/// Os três arquivos de um banco no modo WAL, abertos por este processo do jeito que o SQLite os
-/// abre no Unix: o banco com a trava SHARED (que impede o último a sair de apagar o log dos
-/// outros), o `-wal`, e o `-shm` mapeado na memória, com as travas de byte nos bytes 120 a 128.
+/// The three files of a database in WAL mode, opened by this process the way SQLite opens them on
+/// Unix: the database with the SHARED lock (which keeps the last one to leave from deleting the
+/// others' log), the `-wal`, and the `-shm` mapped into memory, with byte locks on bytes 120 to
+/// 128.
 ///
-/// As travas do `fcntl` são do processo, e não do descritor: fechar *qualquer* descritor do
-/// arquivo solta todas. Por isso cada arquivo é aberto uma vez só, e o SQLite do lado de cá
-/// (`import SQLite3`) nunca abre estes arquivos; o outro processo é o `/usr/bin/sqlite3`.
+/// `fcntl` locks belong to the process, not to the descriptor: closing *any* descriptor of the file
+/// releases them all. So each file is opened only once, and the SQLite on this side (`import
+/// SQLite3`) never opens these files; the other process is `/usr/bin/sqlite3`.
 public final class SharedFiles: @unchecked Sendable {
     public let database: URL
-    /// Este processo foi o primeiro a abrir o `-shm` e o zerou: o índice será refeito do `-wal`.
+    /// This process was the first to open the `-shm` and zeroed it: the index will be rebuilt from
+    /// the `-wal`.
     public let first: Bool
     private let db: Int32
     private let wal: Int32
@@ -28,7 +30,7 @@ public final class SharedFiles: @unchecked Sendable {
     private var closed = false
     private let lock = NSLock()
 
-    /// Onde o SQLite põe as travas no `-shm` e no arquivo do banco (os.c e os_unix.c).
+    /// Where SQLite puts the locks in the `-shm` and in the database file (os.c and os_unix.c).
     public static let shmLocks = 120
     public static let deadMansSwitch = 128
     static let pendingByte: off_t = 0x4000_0000
@@ -58,16 +60,16 @@ public final class SharedFiles: @unchecked Sendable {
         db = try open(database.path)
         wal = try open(database.path + "-wal")
         shm = try open(database.path + "-shm")
-        // A trava SHARED do arquivo do banco, como o unixLock: o byte PENDING compartilhado na
-        // passagem, para não entrar enquanto alguém espera uma trava EXCLUSIVE.
+        // The database file's SHARED lock, like unixLock: the PENDING byte shared on the way
+        // through, so as not to get in while someone waits for an EXCLUSIVE lock.
         guard Self.setLock(db, Int16(F_RDLCK), Self.pendingByte, 1),
               Self.setLock(db, Int16(F_RDLCK), Self.sharedFirst, Self.sharedSize) else {
             [db, wal, shm].forEach { Darwin.close($0) }
             throw Failure.busy(AppLanguage.current.t("the database file is locked by another process", "outro processo travou o arquivo do banco"))
         }
         _ = Self.setLock(db, Int16(F_UNLCK), Self.pendingByte, 1)
-        // A trava do "há alguém aqui" (DMS), como o unixLockSharedMemory: sem ninguém, este é o
-        // primeiro, toma a trava sozinho e zera o -shm; com alguém, só a compartilha.
+        // The "someone is here" lock (DMS), like unixLockSharedMemory: with nobody, this one is the
+        // first, takes the lock alone and zeroes the -shm; with someone, only shares it.
         var probe = flock(l_start: off_t(Self.deadMansSwitch), l_len: 1, l_pid: 0, l_type: Int16(F_WRLCK), l_whence: Int16(SEEK_SET))
         _ = fcntl(shm, F_GETLK, &probe)
         var first = false
@@ -89,7 +91,7 @@ public final class SharedFiles: @unchecked Sendable {
 
     deinit { close() }
 
-    /// Solta tudo: desmapeia o `-shm` e fecha os três arquivos, o que solta as travas.
+    /// Releases everything: unmaps the `-shm` and closes the three files, which releases the locks.
     public func close() {
         lock.lock()
         defer { lock.unlock() }
@@ -101,9 +103,9 @@ public final class SharedFiles: @unchecked Sendable {
         [db, wal, shm].forEach { Darwin.close($0) }
     }
 
-    // MARK: O que a tela pergunta
+    // MARK: What the screen asks
 
-    /// A trava que este processo segura no byte `byte` do `-shm`.
+    /// The lock this process holds on byte `byte` of the `-shm`.
     public func ours(_ byte: Int) -> ByteLock? {
         lock.lock()
         defer { lock.unlock() }
@@ -111,8 +113,8 @@ public final class SharedFiles: @unchecked Sendable {
         return held[byte - Self.shmLocks]
     }
 
-    /// A trava que outro processo segura no byte `byte` do `-shm`, pelo `F_GETLK`. Ele conta uma
-    /// trava só: com dois outros processos, uma das duas.
+    /// The lock another process holds on byte `byte` of the `-shm`, through `F_GETLK`. It reports a
+    /// single lock: with two other processes, one of the two.
     public func theirs(_ byte: Int) -> (lock: ByteLock, pid: Int32)? {
         lock.lock()
         defer { lock.unlock() }
@@ -122,10 +124,10 @@ public final class SharedFiles: @unchecked Sendable {
         return (probe.l_type == Int16(F_WRLCK) ? .exclusive : .shared, probe.l_pid)
     }
 
-    // MARK: O que o JavaScript chama
+    // MARK: What JavaScript calls
 
-    /// Põe `__host` no contexto: `db` e `wal` como arquivos de bytes, `shm` com os blocos e as
-    /// travas, e `first`.
+    /// Puts `__host` in the context: `db` and `wal` as byte files, `shm` with the blocks and the
+    /// locks, and `first`.
     func install(into ctx: JSContext) {
         let host = JSValue(newObjectIn: ctx)!
         host.setObject(file(db, in: ctx), forKeyedSubscript: "db" as NSString)
@@ -142,7 +144,7 @@ public final class SharedFiles: @unchecked Sendable {
         host.setObject(unlock, forKeyedSubscript: "unlock" as NSString)
         host.setObject(first, forKeyedSubscript: "first" as NSString)
         ctx.setObject(host, forKeyedSubscript: "__host" as NSString)
-        // Os blocos ficam guardados do lado do JavaScript: o mesmo Uint8Array a cada pedido.
+        // The blocks are kept on the JavaScript side: the same Uint8Array on every request.
         ctx.evaluateScript("""
             __host.shm = {
               blocks: [],
@@ -182,8 +184,8 @@ public final class SharedFiles: @unchecked Sendable {
         return object
     }
 
-    /// O bloco `i` do `-shm` mapeado na memória, como o xShmMap do SQLite: um Uint8Array que
-    /// enxerga os mesmos bytes que o sqlite3 enxerga, sem cópia.
+    /// Block `i` of the `-shm` mapped into memory, like SQLite's xShmMap: a Uint8Array that sees
+    /// the same bytes sqlite3 sees, with no copy.
     private func region(_ i: Int, in ctx: JSContext?) -> JSValue? {
         guard let ctx, i >= 0 else { return nil }
         lock.lock()
@@ -224,13 +226,13 @@ public final class SharedFiles: @unchecked Sendable {
         held[i] = nil
     }
 
-    /// `F_SETLK`: nunca espera. Falso quando outro processo não deixa.
+    /// `F_SETLK`: never waits. False when another process doesn't allow it.
     private static func setLock(_ fd: Int32, _ type: Int16, _ start: off_t, _ length: off_t) -> Bool {
         var request = flock(l_start: start, l_len: length, l_pid: 0, l_type: type, l_whence: Int16(SEEK_SET))
         return fcntl(fd, F_SETLK, &request) == 0
     }
 
-    // MARK: Bytes entre o Swift e o JavaScript
+    // MARK: Bytes between Swift and JavaScript
 
     static func array(_ bytes: [UInt8], in ctx: JSContext?) -> JSValue? {
         guard let ctx else { return nil }

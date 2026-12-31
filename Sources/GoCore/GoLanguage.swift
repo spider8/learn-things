@@ -2,8 +2,8 @@ import CodeCore
 import Foundation
 import LearnCore
 
-/// O curso de Go para o motor comum: arquivos `.go`, testes num `main_test.go`, o realce, o
-/// glossário de erros e pânicos, e os exemplos de capítulo sem `package` nem `import`.
+/// The Go course for the common engine: `.go` files, tests in a `main_test.go`, highlighting, the
+/// glossary of errors and panics, and chapter examples without `package` or `import`.
 public struct GoLanguage: CodeLanguage {
     public init() {}
 
@@ -30,7 +30,7 @@ public struct GoLanguage: CodeLanguage {
         }
     }
 
-    /// O erro do compilador leva o lugar (`double.go:6`); o do `go vet`, o nome dele.
+    /// The compiler error carries the place (`double.go:6`); `go vet`'s, its name.
     public func heading(for diagnostic: Diagnostic, in language: AppLanguage) -> String {
         let place = diagnostic.line.map { "\(diagnostic.file ?? ""):\($0)" }
         switch (diagnostic.level, diagnostic.source) {
@@ -49,27 +49,27 @@ public struct GoLanguage: CodeLanguage {
         ErrorGlossary.match(message, in: language)
     }
 
-    /// Os pânicos têm explicação própria; na saída de erro crua, só o relatório do `-race`.
+    /// Panics have their own explanation; in the raw error output, only the `-race` report.
     public func glossary(inOutput stderr: String, in language: AppLanguage) -> [GlossaryEntry] {
         stderr.contains("WARNING: DATA RACE") ? [ErrorGlossary.entry(id: "corrida", in: language)].compactMap(\.self) : []
     }
 
     public func testFile(for exercise: Exercise) -> String? { Self.testFileName(exercise) }
 
-    /// `dobro_test.go`: o nome que o Go mostra quando um teste reclama.
+    /// `dobro_test.go`: the name Go shows when a test complains.
     public static func testFileName(_ exercise: Exercise) -> String {
         String(exercise.fileName.dropLast(3)) + "_test.go"
     }
 
-    /// Um go mais velho que o `go.mod` do app aceita conta como faltando.
+    /// A go older than what the app's `go.mod` accepts counts as missing.
     public func findToolchain() async -> ToolchainSearch {
         guard let found = await GoToolchain.locate() else { return .missing(outdated: nil) }
         return found.isSupported ? .found(found) : .missing(outdated: found)
     }
 
-    // MARK: Testes
+    // MARK: Tests
 
-    /// Os `func TestX(t *testing.T)` do arquivo, na ordem, com o comentário logo acima como título.
+    /// The file's `func TestX(t *testing.T)`, in order, with the comment right above as the title.
     public static func parseTests(_ tests: String) -> [TestCase] {
         var out: [TestCase] = []
         var doc: [String] = []
@@ -89,24 +89,24 @@ public struct GoLanguage: CodeLanguage {
         return out
     }
 
-    // MARK: Exemplos
+    // MARK: Examples
 
-    /// Um programa que começa com esta linha roda com o detector de corridas, como o
-    /// `// rustc --test` do Rust: é o jeito de ligar o `-race` no Rascunho.
+    /// A program that starts with this line runs with the race detector, like Rust's `// rustc
+    /// --test`: it's the way to turn on `-race` in the Playground.
     static let raceMarker = "// go run -race"
 
     static func usesRaceDetector(_ code: String) -> Bool {
         code.prefix { !$0.isNewline }.trimmingCharacters(in: .whitespaces) == raceMarker
     }
 
-    /// Um bloco de código de capítulo. `go` roda, `go,compile_fail` (ou `go,erro:<trecho>`)
-    /// mostra o erro, `go,should_panic` espera um pânico, `go,aviso` um aviso do `go vet`,
-    /// `go,corrida` roda com `-race` e espera uma corrida de dados, e `go,ignore` e as outras
-    /// linguagens só aparecem. Linhas com `# ` na frente rodam, mas não aparecem.
+    /// A chapter code block. `go` runs, `go,compile_fail` (or `go,erro:<trecho>`) shows the error,
+    /// `go,should_panic` expects a panic, `go,aviso` a `go vet` warning, `go,corrida` runs with
+    /// `-race` and expects a data race, and `go,ignore` and the other languages are only shown.
+    /// Lines with `# ` in front run, but aren't shown.
     ///
-    /// Um exemplo não precisa de `package` nem de `import`: o app acrescenta `package main` e os
-    /// pacotes da biblioteca padrão que o código usa, na mesma linha do começo, para os números
-    /// de linha dos erros baterem com os do bloco. Sem `func main`, os comandos vão dentro de uma.
+    /// An example needs neither `package` nor `import`: the app adds `package main` and the
+    /// standard library packages the code uses, on the same first line, so the errors' line numbers
+    /// match the block's. Without `func main`, the statements go inside one.
     public func example(info: String, body: String) -> CodeExample {
         let tags = CodeExample.tags(info)
         let lower = tags.map { $0.lowercased() }
@@ -151,7 +151,7 @@ public struct GoLanguage: CodeLanguage {
         return trimmed == "#" || trimmed.hasPrefix("# ")
     }
 
-    /// Os pacotes que um exemplo pode usar sem `import`, pelo nome com que aparecem no código.
+    /// The packages an example can use without `import`, by the name they appear with in the code.
     static let knownPackages: [String: String] = [
         "fmt": "fmt", "strings": "strings", "strconv": "strconv", "errors": "errors", "time": "time",
         "sync": "sync", "os": "os", "sort": "sort", "slices": "slices", "maps": "maps", "math": "math",
@@ -160,20 +160,19 @@ public struct GoLanguage: CodeLanguage {
         "reflect": "reflect", "cmp": "cmp", "iter": "iter", "json": "encoding/json",
     ]
 
-    /// Um arquivo `package main` completo a partir do código de um bloco.
+    /// A complete `package main` file from a block's code.
     public static func program(_ code: String) -> String { assemble(code).source }
 
     typealias Assembled = (source: String, header: String, editable: String, origin: [Int?])
 
-    /// O programa de um bloco em duas formas. `source` vai para o compilador: o cabeçalho
-    /// (`header`) fica na mesma linha do começo, para os números de linha dos erros baterem com
-    /// os do bloco. `editable` é o mesmo programa escrito como uma pessoa escreveria, para o
-    /// Rascunho.
+    /// A block's program in two forms. `source` goes to the compiler: the header (`header`) stays
+    /// on the same first line, so the errors' line numbers match the block's. `editable` is the
+    /// same program written as a person would write it, for the Playground.
     ///
-    /// Sem `func main`, os comandos soltos vão dentro de uma, no lugar em que estão. Funções e
-    /// tipos declarados no meio deles não podem ficar dentro do `main` (um método, por exemplo,
-    /// só existe no nível do pacote): vão para depois dele, e só essas linhas mudam de número.
-    /// `origin` diz, para cada linha de `source`, de que linha de `code` ela veio.
+    /// Without `func main`, the loose statements go inside one, at the place where they are.
+    /// Functions and types declared among them can't stay inside `main` (a method, for example,
+    /// only exists at package level): they go after it, and only those lines change number.
+    /// `origin` says, for each line of `source`, which line of `code` it came from.
     static func assemble(_ code: String) -> Assembled {
         let code = code.trimmingSuffixNewline
         let blanked = GoLanguage().withoutCommentsAndStrings(code)
@@ -198,8 +197,8 @@ public struct GoLanguage: CodeLanguage {
         if plain.contains(where: { $0.range(of: #"^func\s+main\s*\("#, options: .regularExpression) != nil }) {
             return (header + code + "\n", header, editableHeader + code + "\n", same)
         }
-        // Marca as linhas que pertencem a uma declaração de função, de tipo ou de constante. As
-        // constantes saem do main junto com as funções, que podem usá-las (um enum com `String`).
+        // Marks the lines that belong to a function, type or constant declaration. Constants leave
+        // main along with the functions, which may use them (an enum with `String`).
         var declaration = [Bool](repeating: false, count: lines.count)
         var depth = 0
         for (i, line) in plain.enumerated() {
@@ -217,7 +216,7 @@ public struct GoLanguage: CodeLanguage {
                 || plain[$0].range(of: #"^(var|const)\b|^\s|^[)}]"#, options: .regularExpression) != nil
         }
         if onlyDeclarations {
-            // Só declarações: compila e roda um main vazio.
+            // Only declarations: compile and run an empty main.
             return (header + code + "\nfunc main() {}\n", header, editableHeader + code + "\n\nfunc main() {}\n", same + [nil])
         }
         let body = lines.indices.map { declaration[$0] ? "" : lines[$0] }.joined(separator: "\n")
@@ -226,7 +225,7 @@ public struct GoLanguage: CodeLanguage {
         let source = header + body + "\n}\n" + (moved.isEmpty ? "" : moved + "\n")
         let origin = same + [nil] + lines.indices.filter { declaration[$0] }
 
-        // No Rascunho: declarações primeiro, separadas por uma linha em branco, e o main recuado.
+        // In the Playground: declarations first, separated by a blank line, and main indented.
         var groups: [String] = []
         for i in lines.indices where declaration[i] {
             if i > 0, declaration[i - 1], !groups.isEmpty { groups[groups.count - 1] += "\n" + lines[i] } else { groups.append(lines[i]) }
@@ -241,17 +240,17 @@ public struct GoLanguage: CodeLanguage {
 }
 
 extension CodeExample {
-    /// Os erros e o pânico de um exemplo vistos como estão no bloco: sem o cabeçalho que o app
-    /// pôs na primeira linha, e com o trecho apontado tirado do código que aparece.
+    /// An example's errors and panic as seen in the block: without the header the app put on the
+    /// first line, and with the snippet pointed at taken from the code that is shown.
     func localize(_ outcome: RunOutcome) -> RunOutcome {
         guard !shownLine.isEmpty else { return outcome }
         let width = header.utf8.count
-        // A linha do bloco, e a coluna sem o cabeçalho, de uma linha:coluna de `main.go`.
+        // The block's line, and the column without the header, of a `main.go` line:column.
         func shown(_ line: Int, _ column: Int?) -> (line: Int, column: Int?)? {
             guard line >= 1, line <= shownLine.count, let shown = shownLine[line - 1] else { return nil }
             return (shown + 1, line == 1 ? column.map { max($0 - width, 1) } : column)
         }
-        // Uma mensagem pode citar outra linha: `./main.go:14:3: inner declaration of var total int`.
+        // A message can cite another line: `./main.go:14:3: inner declaration of var total int`.
         func renumbered(_ message: String) -> String {
             message.replacing(/(?:\.\/)?main\.go:(\d+)(?::(\d+))?/) { match in
                 guard let place = Int(match.output.1).flatMap({ shown($0, match.output.2.flatMap { Int($0) }) }) else { return "main.go" }

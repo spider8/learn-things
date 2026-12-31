@@ -3,8 +3,8 @@ import Testing
 @testable import DatabaseCore
 @testable import DatabaseUI
 
-/// Um arquivo feito pelas peças: sem os 12 bytes que o SQLite da Apple reserva no fim de cada página
-/// dos arquivos que ele cria, e que mudariam todas as contas.
+/// A file made by the pieces: without the 12 bytes that Apple's SQLite reserves at the end of each
+/// page in the files it creates, which would change all the math.
 private func pocketFile(_ script: String, at url: URL) async throws {
     let base64 = try await engineShot("""
     const db = new Database(new Disk(), 5000);
@@ -31,7 +31,7 @@ private func pocketFile(_ script: String, at url: URL) async throws {
         let split = OverflowSplit(payload: payload)
         let file = folder.appending(path: "\(payload).db")
         try FileManager.default.copyItem(at: empty, to: file)
-        // O registro é o tamanho do cabeçalho, o tipo serial e o texto; o tipo é 2n + 13.
+        // The record is the header size, the serial type and the text; the type is 2n + 13.
         let text = try #require((payload - 4..<payload).first { n in 1 + varint(2 * n + 13).count + n == payload })
         do {
             let db = try SQLiteConnection(file)
@@ -41,7 +41,7 @@ private func pocketFile(_ script: String, at url: URL) async throws {
         let page = { (n: Int) in Array(bytes[(n - 1) * 4_096..<n * 4_096]) }
         let number = { (b: ArraySlice<UInt8>) in b.reduce(0) { $0 << 8 | Int($1) } }
         let leaf = page(OverflowSplit.leaf)
-        // A célula: o tamanho do registro, o rowid 1 e os bytes que ficaram.
+        // The cell: the record size, rowid 1 and the bytes that stayed.
         let cell = number(leaf[8..<10]), start = cell + varint(payload).count + 1
         #expect(Array(leaf[cell..<start]) == varint(payload) + [1])
         guard !split.chain.isEmpty else {

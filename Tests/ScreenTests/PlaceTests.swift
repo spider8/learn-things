@@ -6,9 +6,10 @@ import Testing
 @testable import LearnUI
 @testable import SQLUI
 
-/// A linha da leitura fica no lugar em cada quadro, e não só no fim, com a tela inteira do curso: fechar o painel ou a
-/// barra lateral, alargar a janela aos poucos, mudar a letra e trocar o idioma. A página ia parar noutra seção, ou
-/// passava por outra antes de voltar.
+/// The reading line stays in place on every frame, and not just at the end, with the course's whole
+/// screen: closing the panel or the sidebar, widening the window bit by bit, changing the type size
+/// and switching language. The page ended up in another section, or passed through another before
+/// coming back.
 @MainActor @Suite(.serialized) struct PlaceTests {
     @Observable final class Shown { var scale: CGFloat = 1; var language = AppLanguage.en }
 
@@ -36,7 +37,7 @@ import Testing
         private let suite = NSTemporaryDirectory() + "lugar-\(UUID().uuidString)"
         private let settings: UserDefaults
         private var observer: CFRunLoopObserver?
-        /// O que cada quadro mostrou da linha seguida.
+        /// What each frame showed of the tracked line.
         private(set) var frames: [Frame] = []
         private var followed: String?
 
@@ -51,7 +52,8 @@ import Testing
             window.contentView = NSHostingView(rootView: Root(content: root, shown: shown, settings: settings))
             window.setContentSize(NSSize(width: 1060, height: 732))
             window.orderBack(nil)
-            // Depois da entrega do Core Animation, que é na volta 2.000.000 do mesmo aviso: cada chamada é um quadro.
+            // After Core Animation's commit, which is at order 2,000,000 of the same notification:
+            // each call is a frame.
             observer = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.beforeWaiting.rawValue, true, 3_000_000) { [weak self] _, _ in
                 MainActor.assumeIsolated {
                     guard let self, let followed = self.followed, let line = self.rows.first(where: { $0.row == followed }) else { return }
@@ -80,7 +82,7 @@ import Testing
         var page: NSScrollView? { window.contentView.flatMap { scrolls($0).filter { !markers($0).isEmpty }.first } }
         var pageHeight: CGFloat { page?.documentView?.frame.height ?? 0 }
 
-        /// Medidas nas vistas do AppKit, sem passar pelo que o app diz que leu.
+        /// Measured on the AppKit views, without going through what the app says it read.
         var rows: [Line] {
             guard let page else { return [] }
             let clip = page.contentView
@@ -105,8 +107,8 @@ import Testing
             frames = []
         }
 
-        /// A coluna da barra lateral ou a do painel. Fechada aqui sem animação: com a janela fora da tela, a animação do
-        /// `NSSplitViewItem` não anda.
+        /// The sidebar column or the panel column. Closed here without animation: with the window
+        /// off screen, the `NSSplitViewItem` animation doesn't move.
         func item(_ behavior: NSSplitViewItem.Behavior) -> NSSplitViewItem? {
             func all(_ view: NSView) -> [NSSplitViewController] {
                 (((view as? NSSplitView)?.delegate as? NSSplitViewController).map { [$0] } ?? []) + view.subviews.flatMap(all)
@@ -115,7 +117,8 @@ import Testing
         }
     }
 
-    /// Onde a linha tem de estar: a mesma altura ou, de um texto que já tinha passado em parte, a mesma fração dele.
+    /// Where the line has to be: the same height or, for a text that had already partly gone past,
+    /// the same fraction of it.
     private func off(_ now: Line, from before: Line) -> CGFloat {
         let wanted = before.y >= 0 ? before.y : before.y * now.height / before.height
         return min(abs(now.y - wanted), abs(now.y - before.y))
@@ -140,7 +143,7 @@ import Testing
                     try await stage.settle(wait)
                     let last = try #require(stage.frames.last, "\(route), \(what): a linha \(line.row) sumiu")
                     #expect(off(last.line, from: line) < 2, "\(route), \(what): \(line.row) estava em \(line.y) e parou em \(last.line.y)")
-                    // A pilha preguiçosa leva algumas passadas; as outras páginas, nenhuma.
+                    // The lazy stack takes a few passes; the other pages, none.
                     if course != "sql" {
                         let far = stage.frames.map { off($0.line, from: line) }.max() ?? 0
                         #expect(far < 2, "\(route), \(what): \(line.row) passou a \(far) pontos do lugar, com \(stage.frames.map(\.top)) no alto")
@@ -163,7 +166,7 @@ import Testing
                 try await change("a janela de volta") { stage.window.setContentSize(NSSize(width: 1060, height: 732)) }
                 for scale in [1.1, 1.5, 2, 1] as [CGFloat] { try await change("letra a \(scale)") { stage.shown.scale = scale } }
                 if course != "sql" {
-                    // Quem rola logo depois do ⌘+ anda a partir da linha certa.
+                    // Someone who scrolls right after ⌘+ moves from the correct line.
                     stage.shown.scale = 1.2
                     try await stage.settle(16)
                     let start = try #require(stage.rows.first { $0.row == line.row })

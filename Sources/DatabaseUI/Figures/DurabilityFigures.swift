@@ -14,32 +14,33 @@ enum DurabilityFigures: String, FigureGroup {
     }
 }
 
-// MARK: Do programa ao disco
+// MARK: From the program to the disk
 
-/// Três páginas e até onde cada uma desceu. As chamadas levam para baixo tudo o que está acima do
-/// andar delas; o corte apaga o que não chegou ao disco.
+/// Three pages and how far down each one went. The calls take down everything above their level;
+/// the cut erases whatever didn't reach the disk.
 nonisolated struct WritePath: Equatable, Sendable {
     enum Floor: Int, CaseIterable, Sendable { case program, system, drive, disk }
     enum Action: Sendable { case write, fsync, full, system, cut }
 
     static let pages = [7, 3, 9]
-    /// Medido num Mac com SSD: 1 µs o `write` de 4 KB, 31 com um `fsync` depois, 3,8 ms com um `F_FULLFSYNC`.
+    /// Measured on a Mac with an SSD: 1 µs for a 4 KB `write`, 31 with an `fsync` after it, 3.8 ms
+    /// with an `F_FULLFSYNC`.
     static let cost: [Action: Int] = [.write: 1, .fsync: 30, .full: 3_799]
 
     private(set) var floors: [Floor] = [.program, .program, .program]
     private(set) var microseconds = 0
     private(set) var last: Action?
-    /// A página que a última ação moveu, quando foi uma só.
+    /// The page the last action moved, when it was only one.
     private(set) var moved: Int?
 
     var dark: Bool { last == .cut }
     var safe: [Int] { Self.pages.indices.filter { floors[$0] == .disk }.map { Self.pages[$0] } }
-    /// As gravadas antes da última que desceu e que ainda não estão no disco: as que ela ultrapassou.
+    /// Those written before the last one that went down and that aren't on disk yet: the ones it overtook.
     var overtaken: [Int] {
         guard let moved, let i = Self.pages.firstIndex(of: moved) else { return [] }
         return Self.pages.indices.prefix(i).filter { floors[$0] != .disk }.map { Self.pages[$0] }
     }
-    /// As que o programa gravou e a queda levou.
+    /// Those the program wrote and the crash took away.
     var lost: [Int] { Self.pages.indices.filter { floors[$0] == .system || floors[$0] == .drive }.map { Self.pages[$0] } }
 
     func can(_ action: Action) -> Bool {
@@ -63,7 +64,7 @@ nonisolated struct WritePath: Equatable, Sendable {
         case .fsync: floors = floors.map { $0 == .system ? .drive : $0 }
         case .full: floors = floors.map { $0 == .program ? $0 : .disk }
         case .system:
-            // O sistema escolhe a ordem: aqui, a gravada por último desce antes das outras.
+            // The system picks the order: here, the one written last goes down before the others.
             let i = floors.lastIndex(of: .system)!
             floors[i] = .disk
             moved = Self.pages[i]
@@ -148,7 +149,7 @@ private struct WritePathFigure: View {
         .background(tint.opacity(disk ? 0.16 : path.dark ? 0.08 : 0.06), in: shape)
         .overlay(shape.strokeBorder(tint.opacity(disk ? 0.8 : 0.45), style: StrokeStyle(lineWidth: disk ? 1.5 : 1, dash: disk ? [] : [5, 4])))
         .accessibilityElement(children: .ignore)
-        // No nome, e não no valor: o valor de um grupo não chega ao leitor de tela.
+        // In the name, not in the value: a group's value doesn't reach the screen reader.
         .accessibilityLabel(name(floor) + ": " + (inside.isEmpty ? lang.t("empty", "vazio") : list(inside.map { WritePath.pages[$0] })))
     }
 
@@ -237,19 +238,19 @@ private struct WritePathFigure: View {
     }
 }
 
-// MARK: Uma queda em cada passo de um commit
+// MARK: A crash at each step of a commit
 
-/// A transferência de 30 de Ana (página 2) para Bia (página 5), do primeiro byte gravado ao último, em
-/// cada modo: o que o disco tem depois de cada passo, e o que se lê ao abrir o arquivo de novo.
-/// O teste monta cada um desses discos com arquivos do SQLite e deixa o SQLite recuperar.
+/// The transfer of 30 from Ana (page 2) to Bia (page 5), from the first byte written to the last,
+/// in each mode: what the disk has after each step, and what is read when the file is opened again.
+/// The test builds each of these disks with SQLite files and lets SQLite recover.
 nonisolated struct CommitWalk: Sendable {
     enum Mode: CaseIterable, Sendable { case journal, wal }
     enum Held: Sendable {
         case none
-        /// Gravado e sem sync: numa queda, pode estar no disco ou não.
+        /// Written and not synced: in a crash, it may or may not be on disk.
         case loose
         case safe
-        /// O journal apagado, com o diretório ainda sem sync: pode reaparecer.
+        /// The journal deleted, with the directory not yet synced: it may reappear.
         case leaving
     }
     enum Outcome: Sendable { case before, after }
@@ -259,12 +260,13 @@ nonisolated struct CommitWalk: Sendable {
     }
     struct Step: Sendable {
         let action: Action
-        /// No journal: as versões velhas das páginas 2 e 5 e a contagem no cabeçalho. No WAL: os quadros 1 e 2.
+        /// In the journal: the old versions of pages 2 and 5 and the count in the header. In the
+        /// WAL: frames 1 and 2.
         let side: [Held]
-        /// As versões novas das páginas 2 e 5 no arquivo do banco.
+        /// The new versions of pages 2 and 5 in the database file.
         let database: [Held]
         let syncs: Int
-        /// Páginas gravadas, em qualquer dos dois arquivos.
+        /// Pages written, in either of the two files.
         let pages: Int
         let outcomes: Set<Outcome>
     }
@@ -294,7 +296,7 @@ nonisolated struct CommitWalk: Sendable {
         }
     }
 
-    /// O passo do commit: o primeiro depois do qual a transação já não pode ser só desfeita.
+    /// The commit step: the first one after which the transaction can no longer be just undone.
     static func commit(_ mode: Mode) -> Int { mode == .journal ? 7 : 3 }
 }
 
@@ -330,9 +332,9 @@ private struct CrashPointsFigure: View {
         }
     }
 
-    // MARK: A linha do commit
+    // MARK: The commit line
 
-    /// Um traço por passo: laranja enquanto uma queda desfaz, verde depois do commit.
+    /// One stroke per step: orange while a crash undoes it, green after the commit.
     private func track(_ count: Int, _ step: Int) -> some View {
         let commit = CommitWalk.commit(mode)
         return VStack(spacing: 8) {
@@ -369,7 +371,7 @@ private struct CrashPointsFigure: View {
         .background(Theme.panel, in: Capsule())
     }
 
-    // MARK: Os dois arquivos
+    // MARK: The two files
 
     private enum File { case side, database }
 
@@ -425,7 +427,7 @@ private struct CrashPointsFigure: View {
                 if commit { Image(systemName: "checkmark.seal.fill").font(Theme.scaled(12, scale: scale, maxFactor: 1.4)).foregroundStyle(Theme.pass).accessibilityLabel("commit") }
             }
         }
-        // O lugar do que ainda não foi gravado, ou já foi apagado, fica guardado.
+        // The place of what hasn't been written yet, or has already been deleted, stays reserved.
         .opacity(held == .none ? 0 : held == .leaving ? 0.6 : 1)
         .accessibilityHidden(held == .none)
     }
@@ -438,7 +440,7 @@ private struct CrashPointsFigure: View {
             .lineLimit(1)
     }
 
-    // MARK: A queda
+    // MARK: The crash
 
     private func crash(_ step: CommitWalk.Step, _ steps: [CommitWalk.Step]) -> some View {
         FigureVerdict(kind: step.outcomes == [.after] ? .good : .wait, text: outcome(step), reserving: steps.map(outcome))

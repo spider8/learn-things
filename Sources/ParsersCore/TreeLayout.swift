@@ -1,12 +1,12 @@
 import LearnCore
 import CoreGraphics
 
-/// Posições dos nós de uma floresta, como `layoutForest` do guia: cada nó fica centrado sobre
-/// os filhos, e cada subárvore ocupa a largura do que for maior, ela ou os filhos.
+/// Positions of a forest's nodes, like the guide's `layoutForest`: each node is centered over its
+/// children, and each subtree takes the width of whichever is larger, it or its children.
 public struct TreeLayout: Sendable {
     public struct Node: Sendable, Identifiable {
         public let tree: GuideTree
-        /// Centro horizontal e topo.
+        /// Horizontal center and top.
         public let x: CGFloat
         public let y: CGFloat
         public let width: CGFloat
@@ -20,7 +20,7 @@ public struct TreeLayout: Sendable {
         public let child: Int
         public let from: CGPoint
         public let to: CGPoint
-        /// A aresta leva a um nó fantasma (tracejado).
+        /// The edge leads to a ghost node (dashed).
         public let dashed: Bool
     }
 
@@ -29,10 +29,10 @@ public struct TreeLayout: Sendable {
     public let size: CGSize
     public let nodeHeight: CGFloat
 
-    /// O centro da raiz mais recente: a única, na árvore pronta.
+    /// The center of the most recent root: the only one, in the finished tree.
     public var rootX: CGFloat? { nodes.last { $0.y == 0 }?.x }
 
-    /// Onde parar uma rolagem para `x` ficar no meio da janela, de 0 (começo) a 1 (fim).
+    /// Where to stop a scroll so `x` lands in the middle of the window, from 0 (start) to 1 (end).
     public static func scrollAnchor(centering x: CGFloat, content: CGFloat, viewport: CGFloat) -> CGFloat {
         guard content > viewport else { return 0.5 }
         return min(max((x - viewport / 2) / (content - viewport), 0), 1)

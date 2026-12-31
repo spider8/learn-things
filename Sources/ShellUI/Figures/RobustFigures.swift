@@ -16,13 +16,14 @@ enum RobustFigures: String, FigureGroup {
     }
 }
 
-// MARK: set -e para ou não para?
+// MARK: set -e: stop or not?
 
-/// Doze linhas com `set -e` em cima e um `echo` embaixo. O teste roda as doze, com e sem `pipefail`.
+/// Twelve lines with `set -e` above and an `echo` below. The test runs all twelve, with and without
+/// `pipefail`.
 nonisolated struct ErrexitCase: Sendable {
     let code: String
     let stops: Bool
-    /// Só a terceira muda com o `pipefail`.
+    /// Only the third one changes with `pipefail`.
     var stopsWithPipefail: Bool?
     let why: String
 
@@ -54,7 +55,7 @@ private struct ErrexitFigure: View {
     @Environment(\.figureStep) private var photographed
     @State private var index = 0
     @State private var pipefail = false
-    /// A aposta em cada linha: o script para?
+    /// The bet on each line: does the script stop?
     @State private var bets: [Int: Bool] = [:]
 
     var body: some View {
@@ -80,7 +81,7 @@ private struct ErrexitFigure: View {
             }
             .figureControls()
         }
-        // Mudar o `pipefail` muda a resposta da terceira: a aposta dela volta a ficar aberta.
+        // Changing `pipefail` changes the third one's answer: its bet is open again.
         .onChange(of: pipefail) { self.bets[2] = nil }
     }
 
@@ -123,21 +124,21 @@ private struct ErrexitFigure: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        // `disabled` apagaria a resposta certa junto.
+        // `disabled` would dim the right answer along with it.
         .allowsHitTesting(!answered)
     }
 }
 
-// MARK: Temporário e mv
+// MARK: Temporary file and mv
 
-/// O que um leitor de fora vê enquanto o script grava. O teste roda o mesmo script com um leitor em
-/// cada passo.
+/// What an outside reader sees while the script writes. The test runs the same script with a reader
+/// at each step.
 nonisolated struct RenameSketch: Sendable {
     struct State: Equatable, Sendable {
         var target: [String]
-        /// O temporário; nulo se ele não existe.
+        /// The temporary file; nil if it doesn't exist.
         var temp: [String]?
-        /// O alvo já é o arquivo novo, o que nasceu temporário.
+        /// The target is already the new file, the one born as temporary.
         var renamed = false
     }
 
@@ -185,9 +186,9 @@ private struct RenameFigure: View {
         return PinBoard(wide, low + card.height + line) {
             SmallText(lang.t("on the disk", "no disco"), strong: true).pin(card.width / 2, 0, .top)
             SmallText(lang.t("who reads it now sees", "quem lê agora vê"), strong: true).pin(wide - card.width / 2, 0, .top)
-            // O arquivo velho; quando o novo toma o nome dele, ele some.
+            // The old file; when the new one takes its name, it disappears.
             if !state.renamed { file(name, state.target, tint: ShellInk.program).pin(CGRect(origin: CGPoint(x: 0, y: line), size: card)) }
-            // O temporário nasce embaixo e sobe para o lugar do alvo no `mv`.
+            // The temporary file is born below and moves up to the target's place on `mv`.
             file(state.renamed ? name : name + ".q7Xw2L", state.renamed ? state.target : state.temp ?? [], tint: state.renamed ? ShellInk.program : ShellInk.value)
                 .opacity(state.renamed || state.temp != nil ? 1 : 0)
                 .pin(CGRect(origin: CGPoint(x: 0, y: state.renamed ? line : low + line), size: card))
@@ -219,7 +220,7 @@ private struct RenameFigure: View {
         ForEach(lines, id: \.self) { Mono($0, size: 11) }
     }
 
-    /// Inteiro, vazio ou pela metade: o veredito de quem está lendo.
+    /// Whole, empty or half done: the verdict of whoever is reading.
     private func reader(_ lines: [String]) -> some View {
         let (old, new) = RenameSketch.versions
         let word = lines == old ? lang.t("the old one, whole", "a velha, inteira") : lines == new ? lang.t("the new one, whole", "a nova, inteira") : lines.isEmpty ? lang.t("nothing", "nada") : lang.t("half a file", "meio arquivo")

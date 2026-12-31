@@ -1,18 +1,19 @@
-/// As folhas de uma B-tree conforme as chaves chegam, em ordem ou ao acaso (capítulo 12). Uma simulação com as
-/// capacidades das páginas de 8 kB; `ModelingFigureTests` a compara com os índices de verdade.
+/// The leaves of a B-tree as keys arrive, in order or at random (chapter 12). A simulation with the
+/// capacities of 8 kB pages; `ModelingFigureTests` compares it with the real indexes.
 public struct LeafGrowth: Sendable {
     public enum Key: String, CaseIterable, Sendable {
         case bigint, v4 = "uuid v4", v7 = "uuid v7"
 
-        /// Quantas chaves cabem numa folha, e quantas ficam na que se divide no fim do índice (`fillfactor` 90).
+        /// How many keys fit in a leaf, and how many stay in the one that splits at the end of the
+        /// index (`fillfactor` 90).
         var capacity: (full: Int, packed: Int) { self == .bigint ? (406, 366) : (290, 261) }
     }
 
     public struct Moment: Sendable {
         public let rows: Int
-        /// O quanto cada folha está cheia, da esquerda para a direita.
+        /// How full each leaf is, from left to right.
         public let fill: [Double]
-        /// As folhas em que caíram as últimas 100 chaves.
+        /// The leaves where the last 100 keys landed.
         public let touched: Set<Int>
         public var average: Double { fill.reduce(0, +) / Double(fill.count) }
     }
@@ -20,7 +21,7 @@ public struct LeafGrowth: Sendable {
     public static let step = 2_500
     public static let last = 50_000
     public let key: Key
-    /// Um a cada 2.500 inserções.
+    /// One every 2,500 inserts.
     public let moments: [Moment]
 
     public init(_ key: Key) {

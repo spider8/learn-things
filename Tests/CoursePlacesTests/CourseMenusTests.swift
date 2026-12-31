@@ -4,8 +4,8 @@ import LearnUI
 import SwiftUI
 import Testing
 
-/// A barra de menus lê o curso aberto, e não o foco da janela: o menu Exercício e o ⌘] têm de estar
-/// certos sem tela nenhuma montada, e seguir a rota assim que ela muda.
+/// The menu bar reads the open course, not the window's focus: the Exercise menu and ⌘] have to be
+/// right with no screen mounted at all, and follow the route as soon as it changes.
 @MainActor @Suite(.serialized) struct CourseMenusTests {
     static func host(_ index: Int) -> any CourseHost {
         var launch = LaunchOptions(defaults: UserDefaults())
@@ -30,7 +30,7 @@ import Testing
 
         let isPage: (String) -> Bool = { $0.hasPrefix("chapter:") || $0.hasPrefix("reading:") }
         let isExercise: (String) -> Bool = { $0.hasPrefix("exercise:") || $0.hasPrefix("checkpoint:") }
-        // Fora do caminho, ⌘[ volta no histórico só nos cursos que já faziam isso.
+        // Off the path, ⌘[ goes back in history only in the courses that already did that.
         final class Count { var went = 0 }
         let count = Count()
         let library = LibraryActions(open: { _ in }, back: .init(title: "") { MainActor.assumeIsolated { count.went += 1 } })
@@ -41,7 +41,7 @@ import Testing
 
         let routes = CoursePlacesTests.courses[index].entry.places(.pt).map(\.route)
         let pages = routes.filter(isPage), exercises = routes.filter(isExercise)
-        // Quatro páginas longe umas das outras, duas vezes cada: o ⌘] não pode lembrar a anterior.
+        // Four pages far from each other, twice each: ⌘] can't remember the previous one.
         for route in [pages[1], exercises[2], pages[pages.count - 2], exercises[1], pages[1]] {
             host.open(route: route, anchor: nil)
             #expect(host.location == route)
@@ -52,11 +52,12 @@ import Testing
             #expect(next != route, "\(host.course): ⌘] não saiu de \(route)")
             Self.press(.previous, in: host)
             #expect(host.location == route, "\(host.course): ⌘[ depois de ⌘] em \(route)")
-            // O ⌘[ e o ⌘] são dois itens fixos do app: um segundo dono da tecla traria de volta o item velho.
+            // ⌘[ and ⌘] are two fixed items of the app: a second owner of the key would bring back
+            // the old item.
             let menus = [menu] + host.courseMenus(Self.noHistory)
             #expect(!menus.flatMap(\.items).contains { $0.shortcut == .previous || $0.shortcut == .next }, "\(host.course): \(route)")
         }
-        // Nas pontas, a tecla não faz nada.
+        // At the ends, the key does nothing.
         for (end, direction) in [(host.path.first, CourseSteps.Direction.previous), (host.path.last, .next)] {
             let end = try #require(end)
             host.open(step: end.key)
@@ -78,7 +79,7 @@ import Testing
         #expect(off.current(old.items[0]) == nil)
     }
 
-    /// Um valor de foco só chega à barra de menus com o app na frente.
+    /// A focus value only reaches the menu bar when the app is frontmost.
     @Test func noMenuDependsOnFocus() throws {
         let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("Sources")

@@ -3,7 +3,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Um futuro por dentro, o que ele guarda, quem o acorda e o que faz duas esperas correrem juntas.
+/// A future from the inside, what it keeps, who wakes it, and what makes two waits run together.
 enum AsyncFigures: String, FigureGroup {
     case machine = "async-state-machine"
     case size = "future-size"
@@ -20,11 +20,12 @@ enum AsyncFigures: String, FigureGroup {
     }
 }
 
-// MARK: A função que para no meio
+// MARK: The function that stops midway
 
-/// O programa de `double`, do capítulo, e o que cada linha muda no futuro, na pilha e na saída.
+/// The `double` program from the chapter, and what each line changes in the future, on the stack,
+/// and in the output.
 nonisolated struct ParkedCall: Sendable {
-    /// As variantes do enum que o compilador monta para a `async fn`.
+    /// The variants of the enum the compiler builds for the `async fn`.
     enum Stage: Int, CaseIterable, Sendable { case start, parked, done }
 
     struct Step: Sendable {
@@ -37,7 +38,7 @@ nonisolated struct ParkedCall: Sendable {
 
     let program: String
     let steps: [Step]
-    /// O tamanho de `double(3)`, que o teste mede com o rustc.
+    /// The size of `double(3)`, which the test measures with rustc.
     static let bytes = 12
 
     init(_ lang: AppLanguage) {
@@ -86,7 +87,7 @@ nonisolated struct ParkedCall: Sendable {
         ]
     }
 
-    /// O que vem antes do programa: os nomes usados e a pausa que espera uma vez.
+    /// What comes before the program: the names it uses and the pause that waits once.
     static var preamble: String {
         return """
         use std::future::Future;
@@ -141,7 +142,7 @@ private struct ParkedCallFigure: View {
     }
 }
 
-/// O valor de uma `async fn`: um enum com uma variante por lugar em que ela pode estar parada.
+/// The value of an `async fn`: an enum with one variant per place where it can be suspended.
 private struct FutureBox: View {
     @Environment(\.textScale) private var scale
     @Namespace private var band
@@ -193,13 +194,13 @@ private struct FutureBox: View {
     }
 }
 
-// MARK: O que atravessa o .await
+// MARK: What crosses the .await
 
-/// Quatro corpos quase iguais e o tamanho do futuro de cada um, que o teste mede com o rustc.
+/// Four almost identical bodies and the size of each one's future, which the test measures with rustc.
 nonisolated enum FutureSize: String, CaseIterable, Sendable {
     case small, across, closed, heap
 
-    /// 64 bits, com o rustc que o curso usa.
+    /// 64 bits, with the rustc the course uses.
     var bytes: Int {
         switch self {
         case .small, .closed: 12
@@ -218,7 +219,7 @@ nonisolated enum FutureSize: String, CaseIterable, Sendable {
         return (["async fn work(n: i32) -> i32 {"] + lines.map { "    " + $0 } + ["}"]).joined(separator: "\n")
     }
 
-    /// A linha do `.await`, a contar de 1.
+    /// The line of the `.await`, counting from 1.
     var awaitLine: Int { code.components(separatedBy: "\n").firstIndex { $0.contains(".await") }! + 1 }
 }
 
@@ -259,7 +260,7 @@ private struct FutureSizeFigure: View {
         }
     }
 
-    /// Uma barra em escala: 1.000 bytes ocupam a largura inteira.
+    /// A bar to scale: 1,000 bytes take up the full width.
     private func bar(_ name: String, _ bytes: Int, _ tint: Color) -> some View {
         let full = 300 * scale.figureScale
         return VStack(alignment: .leading, spacing: 4) {
@@ -290,9 +291,9 @@ private struct FutureSizeFigure: View {
     }
 }
 
-// MARK: Quem acorda a tarefa
+// MARK: Who wakes the task
 
-/// Duas tarefas que esperam 120 e 80 ms numa thread só, com o aviso do sistema ou sem ele.
+/// Two tasks that wait 120 and 80 ms on a single thread, with the system's notification or without it.
 nonisolated struct WakerRun: Sendable {
     enum Mode: String, CaseIterable, Sendable { case woken, spinning }
     enum Lane: Int, Sendable { case executor, a, b, system }
@@ -307,7 +308,7 @@ nonisolated struct WakerRun: Sendable {
     }
 
     struct Step: Sendable {
-        /// Quantos acontecimentos já passaram.
+        /// How many events have already happened.
         let reached: Int
         let queue: [String]
         let running: Bool
@@ -316,7 +317,7 @@ nonisolated struct WakerRun: Sendable {
 
     let events: [Event]
     let steps: [Step]
-    /// Quantos acontecimentos vêm antes do primeiro que passa dos 0 ms.
+    /// How many events come before the first one past 0 ms.
     var firstPart: Int { events.firstIndex { ($0.ms ?? 0) > 0 } ?? events.count }
 
     init(_ mode: Mode, _ lang: AppLanguage) {
@@ -371,7 +372,7 @@ nonisolated struct WakerRun: Sendable {
         }
     }
 
-    /// Cada consulta com a hora e a resposta dela, como o programa do teste as escreve.
+    /// Each poll with its time and its answer, as the test program writes them.
     var polls: [String] {
         var now = 0
         return events.indices.compactMap { index in
@@ -399,7 +400,8 @@ private struct WakerFigure: View {
                     let step = run.steps[index]
                     VStack(spacing: 14) {
                         ExecutorState(queue: step.queue, running: step.running, busy: mode == .spinning)
-                        // Os doze acontecimentos de uma vez não cabem na janela: primeiro as primeiras consultas, depois o resto.
+                        // The twelve events don't fit in the window all at once: first the first
+                        // polls, then the rest.
                         let later = step.reached > run.firstPart
                         ZStack(alignment: .top) {
                             diagram(run, later: !later, reached: 0).hidden().accessibilityHidden(true)
@@ -421,7 +423,7 @@ private struct WakerFigure: View {
         run.events.enumerated().map { index, event in
             let tint = event.bad ? Theme.warn : event.title == "Ready" ? Theme.pass : event.title == "Pending" ? Theme.secondary
                 : event.from == .system || event.to == .system ? RoleInk.exclusive : nil
-            // A hora vai no título, e não numa coluna: numa janela estreita as raias precisam da largura.
+            // The time goes in the title, not in a column: in a narrow window the lanes need the width.
             let title = event.ms.map { $0 > 0 ? "\($0) ms · \(event.title)" : event.title } ?? event.title
             return event.from == event.to
                 ? .note(index, at: event.from.rawValue, title, detail: event.detail, tint: tint)
@@ -430,7 +432,7 @@ private struct WakerFigure: View {
     }
 }
 
-/// A fila do executor e o que a thread dele está fazendo.
+/// The executor's queue and what its thread is doing.
 private struct ExecutorState: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -465,9 +467,9 @@ private struct ExecutorState: View {
     }
 }
 
-// MARK: Esperar junto
+// MARK: Waiting together
 
-/// Quando cada espera começa e acaba, em milissegundos, conforme o jeito de esperar as duas.
+/// When each wait starts and ends, in milliseconds, depending on how the two are awaited.
 nonisolated struct JoinPlan: Equatable, Sendable {
     enum Mode: String, CaseIterable, Sendable { case sequence, created, join, spawn }
 
@@ -475,7 +477,7 @@ nonisolated struct JoinPlan: Equatable, Sendable {
     let a: Int
     let b: Int
 
-    /// Um futuro só começa a contar no primeiro `poll`.
+    /// A future only starts counting on the first `poll`.
     var startOfB: Int { mode == .sequence || mode == .created ? a : 0 }
     var total: Int { startOfB == 0 ? max(a, b) : a + b }
 
@@ -527,7 +529,7 @@ private struct JoinFigure: View {
         .animation(still ? nil : .smooth(duration: 0.4), value: plan)
     }
 
-    /// 400 ms ocupam a pista inteira, e um passo do controle é sempre o mesmo pedaço dela.
+    /// 400 ms take up the whole track, and one step of the control is always the same slice of it.
     private func row(_ name: String, start: Int, length: Int, _ plan: JoinPlan, tint: Color) -> some View {
         let track = 296 * scale.figureScale, unit = track / 400, height = 26 * scale.figureScale
         return HStack(spacing: 8) {

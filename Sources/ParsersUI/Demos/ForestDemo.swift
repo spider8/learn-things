@@ -3,8 +3,9 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// "Muitas árvores, poucos nós": à esquerda, cada árvore de `n + n + … + n` em miniatura; à direita,
-/// a floresta que guarda todas. Cada barra de um nó é um jeito de montá-lo, dividida no `+` do corte.
+/// "Many trees, few nodes": on the left, each tree of `n + n + … + n` in miniature; on the right,
+/// the forest that holds them all. Each bar of a node is one way of building it, divided at the `+`
+/// of the split.
 struct ForestDemo: View {
     typealias Span = ParseForest.Span
 
@@ -99,7 +100,7 @@ struct ForestDemo: View {
     }
 }
 
-/// Uma árvore pequena demais para ter texto: só a forma dela.
+/// A tree too small to have text: just its shape.
 private struct MiniTree: View {
     let tree: ParseForest.Tree
     let operands: Int
@@ -132,7 +133,7 @@ private struct MiniTree: View {
     }
 }
 
-/// Os nós por tamanho do trecho, da raiz aos `n`, cada um em cima do trecho dele.
+/// The nodes by span length, from the root to the `n`s, each above its span.
 private struct ForestDrawing: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -145,7 +146,7 @@ private struct ForestDrawing: View {
     private var title: CGFloat { 15 * scale }
     private var gap: CGFloat { 20 * scale }
 
-    /// A altura de um nó de `size` operandos: o título e uma barra por corte.
+    /// The height of a node with `size` operands: the title and one bar per split.
     private func height(_ size: Int) -> CGFloat { size == 1 ? 24 * scale : title + CGFloat(size - 1) * bar + 5 * scale }
 
     private func top(_ size: Int) -> CGFloat {
@@ -184,7 +185,7 @@ private struct ForestDrawing: View {
         (CGFloat(span.start + span.end - 1) / 4 + 0.5) * column
     }
 
-    /// Todas as ligações apagadas, e por cima as da árvore escolhida.
+    /// All links dimmed, and on top those of the chosen tree.
     private func edges(column: CGFloat, node: CGFloat) -> some View {
         let links = forest.levels.joined().flatMap { span in
             forest.cuts(of: span).enumerated().flatMap { i, cut in
@@ -244,7 +245,7 @@ private struct ForestDrawing: View {
         }
     }
 
-    /// Uma barra cortada no `+`: o pedaço da esquerda e o da direita na proporção dos operandos.
+    /// A bar cut at the `+`: the left and right parts in proportion to the operands.
     private func alternative(_ span: ParseForest.Span, _ cut: ParseForest.Cut, isChosen: Bool) -> some View {
         GeometryReader { proxy in
             let room = proxy.size.width - 10 * scale - 8

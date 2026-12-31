@@ -4,7 +4,7 @@ import Foundation
 import LearnCore
 import Testing
 
-/// Cada explicação nova, provocada com um programa de verdade: a mensagem é a que o Go instalado escreve hoje.
+/// Each new explanation, triggered by a real program: the message is the one the installed Go writes today.
 @Suite struct GlossaryProgramTests {
     static let provoked: [(id: String, code: String)] = [
         ("atribuicao-como-valor", "x := 1\nif x = 2 {\n\tfmt.Println(x)\n}"),
@@ -99,7 +99,7 @@ import Testing
         }
     }
 
-    /// O `while` ganha a explicação dele, e a linha certa que o compilador acusa depois não aparece.
+    /// `while` gets its own explanation, and the correct line the compiler flags afterwards doesn't show up.
     @Test(.enabled(if: toolchain != nil), arguments: [
         "x := 1\nwhile x < 3 {\n\tx++\n}\nfmt.Println(x)",
         "x := 1\nwhile (x < 3) {\n\tx++\n}",
@@ -120,26 +120,27 @@ import Testing
         #expect(until.count == 2 && until.allSatisfy { !$0.readsWhile })
     }
 
-    /// O compilador lê `do {` como um literal composto e se queixa antes do que está certo dentro dele.
+    /// The compiler reads `do {` as a composite literal and complains first about what is right inside it.
     @Test(.enabled(if: toolchain != nil), arguments: [
         "do {\n\tx++\n} while (x < 3)", "do {\n\tx++\n} while x < 3", "do { x++ } while x < 3", "do {\n\tx += 1\n}\nwhile x < 3",
         "do {\n\tif x > 2 { break }\n\tx++\n} while x < 3", "do {\n\tprintln(x)\n\tx++\n} while x < 3",
     ]) func doWhileIsTheOnlyComplaint(_ loop: String) async throws {
         let errors = try await FigureProgramTests.run("x := 1\n" + loop).errors
         #expect(errors.count == 1 && errors.first?.readsWhile == true, "\(errors.map(\.message))")
-        // Um erro de verdade fora do laço continua na lista.
+        // A real error outside the loop stays on the list.
         let other = try await FigureProgramTests.run("x := 1\nx = = 2\n" + loop).errors
         #expect(other.contains { !$0.readsWhile && $0.message.contains("unexpected =") }, "\(other.map(\.message))")
     }
 
-    /// O erro de dentro do app (`SpawnError`) nunca chega ao aluno, nem no Rascunho nem num exercício.
+    /// The app's internal error (`SpawnError`) never reaches the learner, neither in the Playground
+    /// nor in an exercise.
     @Test(.enabled(if: toolchain != nil)) func anotherPackageIsExplained() async throws {
         let code = "// Contas.\n\npackage util\n\nfunc Dobro(n int) int { return n * 2 }\n"
         let outcome = await GoRunner(toolchain: toolchain!, language: .pt).run(code)
         let error = try #require(outcome.errors.first)
         #expect(!outcome.ran && error.line == 3 && error.message == "package util is not a main package", "\(error)")
         #expect(ErrorGlossary.match(error.message, in: .en)?.id == "pacote-nao-main")
-        // Quem não compila ouve primeiro o que impede de compilar.
+        // Code that doesn't compile is first told what keeps it from compiling.
         #expect(await GoRunner(toolchain: toolchain!, language: .pt).run("package util\n\nvar x int = \"a\"\n").errors.first?.message.contains("cannot use") == true)
 
         let exercise = try #require(course.exercise(id: "remover"))
@@ -157,7 +158,8 @@ import Testing
         #expect(TestOutput.withoutFolder(dir, result).stderr == "package exercise: build constraints exclude all Go files\nmain.go:9 +0x3c")
     }
 
-    /// No Rascunho e nos exemplos, a corrida vem lida antes do relatório, com as linhas do bloco.
+    /// In the Playground and in the examples, the race comes already parsed ahead of the report,
+    /// with the block's line numbers.
     @Test(.enabled(if: toolchain != nil)) func aRaceInAProgramIsRead() async throws {
         let example = GoLanguage().example(info: "go,corrida", body: "n := 0\nvar wg sync.WaitGroup\nfor range 50 {\n\twg.Go(func() { n++ })\n}\nwg.Wait()\nfmt.Println(n)")
         let runner = GoRunner(toolchain: toolchain!, language: .pt)
@@ -168,7 +170,7 @@ import Testing
         #expect(await runner.run("package main\n\nfunc main() {}\n", race: true).finding == nil)
     }
 
-    /// Dois erros comparados aparecem pelo texto; com o mesmo texto, pelo que os distingue.
+    /// Two compared errors show up by their text; with the same text, by what tells them apart.
     @Test(.enabled(if: toolchain != nil), arguments: AppLanguage.allCases) func comparedErrorsShowTheirText(_ language: AppLanguage) async throws {
         let tests = """
         package main

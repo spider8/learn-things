@@ -2,7 +2,7 @@ import LearnUI
 import SwiftUI
 
 enum Route: Hashable {
-    /// A Visão geral. A chave continua "welcome": é a gravada no progresso e a do `-route`.
+    /// The Overview. The key is still "welcome": it is the one stored in progress and the one for `-route`.
     case overview
     case chapter(String)
     case exercise(String)
@@ -12,8 +12,8 @@ enum Route: Hashable {
 }
 
 extension Route {
-    /// Forma em texto, para salvar a última tela e abrir uma tela pela linha de comando
-    /// (`--route exercise:hora`).
+    /// Text form, to save the last screen and open a screen from the command line (`--route
+    /// exercise:hora`).
     var key: String {
         switch self {
         case .overview: "welcome"
@@ -50,13 +50,14 @@ struct NavSection: Identifiable {
     let title: String
     let color: Color
     let items: [NavItem]
-    /// A primeira tela, que não muda com o idioma: pelo título, trocar de idioma refazia a lista toda, e a `NSOutlineView` caía.
+    /// The first screen, which doesn't change with the language: by title, switching languages
+    /// rebuilt the whole list, and the `NSOutlineView` crashed.
     var id: Route? { items.first?.route }
 }
 
 typealias Navigator = RouteNavigator<Route>
 
 extension RouteNavigator<Route> {
-    /// Abre a tela vizinha que as setas e o ⌘[ ⌘] escolheram.
+    /// Opens the neighboring screen chosen by the arrows and ⌘[ ⌘].
     func open(step key: String) { Route(key: key).map { go($0) } }
 }

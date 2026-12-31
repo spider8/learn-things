@@ -1,22 +1,22 @@
 import Foundation
 import LearnCore
 
-/// O desafio final do Editor de bolso: um texto e uma sequência de comandos, cada um com uma
-/// pergunta de previsão. `tools/editor/challenge.mjs` confere as respostas no Vim.
+/// The pocket editor's final challenge: a text and a sequence of commands, each with a prediction
+/// question. `tools/editor/challenge.mjs` checks the answers in Vim.
 public struct Challenge: Decodable, Sendable, Equatable {
     public enum Subject: String, Decodable, Sendable {
-        /// O que diz a linha `row`.
+        /// What line `row` says.
         case line
-        /// Em quantos pedaços está a piece table.
+        /// How many pieces the piece table is in.
         case pieces
     }
 
     public struct Step: Decodable, Sendable, Equatable {
-        /// As teclas na notação dos testes (`2wcwazul<Esc>`).
+        /// The keys in the test notation (`2wcwazul<Esc>`).
         public let keys: String
-        /// Sem ele no arquivo, a pergunta é sobre a linha.
+        /// Without it in the file, the question is about the line.
         public let asks: Subject?
-        /// A linha perguntada, contada de 1.
+        /// The line asked about, counted from 1.
         public let row: Int
         public let choices: [String]
         public let answer: Int

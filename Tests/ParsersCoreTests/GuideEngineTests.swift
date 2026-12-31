@@ -27,7 +27,7 @@ import LearnCore
     #expect(OperatorTable.standard.bindingPower("^")! == (31, 30))
 }
 
-/// Um número entre parênteses é lido uma vez só: a chamada de fora não o lê de novo.
+/// A number in parentheses is read only once: the outer call doesn't read it again.
 @MainActor
 @Test func prattTraceReadsEachOperandOnce() throws {
     let log = try GuideEngine(language: .en).pratt("((1)) + 2").log
@@ -51,7 +51,7 @@ func prattReportsWhereTheErrorIs(_ language: AppLanguage) throws {
     #expect(trace.ok)
     #expect(trace.steps.first?.type == .start)
     #expect(trace.steps.last?.type == .accept)
-    // A folha "1" nasce num passo e continua com o mesmo id nos seguintes.
+    // The "1" leaf is born at one step and keeps the same id in the following ones.
     let born = try #require(trace.steps.first { $0.fresh?.label == "1" })
     let last = try #require(trace.steps.last?.roots.first)
     #expect(last.children.first?.id == born.fresh?.id)
@@ -81,7 +81,7 @@ func anOverflowIsNotAnInfiniteResult(_ language: AppLanguage) throws {
     #expect(runs.map(\.value) == [nil, nil, nil, "2"])
 }
 
-/// O laboratório de precedência e a bancada escrevem o mesmo número: com ponto, que os dois sabem ler de volta.
+/// The precedence lab and the bench write the same number: with a point, which both know how to read back.
 @MainActor
 @Test(arguments: AppLanguage.allCases)
 func theLabWritesNumbersLikeTheBench(_ language: AppLanguage) throws {

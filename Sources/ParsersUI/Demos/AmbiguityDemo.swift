@@ -3,8 +3,8 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// "Um texto, duas leituras": as duas árvores que a gramática ingênua E → E op E | num aceita,
-/// com o valor de cada uma e qual delas a convenção escolhe.
+/// "One text, two readings": the two trees that the naive grammar E → E op E | num accepts, with
+/// the value of each and which one the convention picks.
 struct AmbiguityDemo: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -12,7 +12,7 @@ struct AmbiguityDemo: View {
 
     private struct Example {
         let a: Int, o1: String, b: Int, o2: String, c: Int
-        /// Qual leitura vale: a que agrupa à esquerda ou a que agrupa à direita.
+        /// Which reading wins: the one that groups to the left or the one that groups to the right.
         let leftWins: Bool
         let noteEn: String
         let notePt: String
@@ -57,7 +57,7 @@ struct AmbiguityDemo: View {
                     ReadingView(reading: readings[1], name: app.t("Right-grouped reading", "Leitura agrupando à direita"), chosen: !example.leftWins)
                 }
             }
-            // O original põe esta nota na legenda da figura, que muda com o exemplo.
+            // The original puts this note in the figure's caption, which changes with the example.
             Text(example.note(for: app.language))
                 .font(.system(size: 13 * scale))
                 .foregroundStyle(Theme.secondary)
@@ -91,7 +91,7 @@ private struct ReadingView: View {
     }
 }
 
-/// Selo em caixa alta com contorno, como `.pill` do guia.
+/// Outlined all-caps badge, like the guide's `.pill`.
 private struct Pill: View {
     @Environment(\.textScale) private var scale
     let text: String

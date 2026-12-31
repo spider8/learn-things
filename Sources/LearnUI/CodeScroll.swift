@@ -2,14 +2,15 @@ import AppKit
 import LearnCore
 import SwiftUI
 
-/// O código só de leitura de uma caixa: a letra encolhe até a linha mais longa caber e, só abaixo do
-/// piso (`CodeFit`), a caixa rola de lado, com a borda esmaecida enquanto há mais código para lá. A
-/// largura ideal é a do código no corpo cheio, que o `wideBlock` usa. O fundo fica por conta da caixa.
+/// A box's read-only code: the font shrinks until the longest line fits and, only below the floor
+/// (`CodeFit`), the box scrolls sideways, with the edge faded while there is more code over there.
+/// The ideal width is that of the code at full size, which `wideBlock` uses. The background is up
+/// to the box.
 public struct CodeScroll: View {
     @Environment(\.searchHighlight) private var highlight
     @State private var width: CGFloat = 0
     let code: String
-    /// O corpo do código quando ele cabe, já na escala.
+    /// The code font size when it fits, already scaled.
     let size: CGFloat
     var padding: CGFloat = 12
     var centered = false

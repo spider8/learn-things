@@ -3,8 +3,8 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// O resultado de Verificar: faixa verde ou vermelha com o motivo, o plano obtido nos exercícios
-/// de plano e, quando o resultado não bate, a tabela esperada sob demanda.
+/// The result of Verificar: green or red banner with the reason, the plan obtained in plan
+/// exercises and, when the result doesn't match, the expected table on demand.
 struct GuideVerdictBanner: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -85,7 +85,7 @@ struct GuideVerdictBanner: View {
         .motionSafeAnimation(.smooth, value: showExpected)
     }
 
-    /// Só uma resposta errada do aluno: "escreva sua resposta antes" não tem erro a explicar.
+    /// Only a wrong answer from the learner: "escreva sua resposta antes" has no error to explain.
     private var canExplain: Bool { !verdict.ok && verdict.user != nil }
 
     private var canShowExpected: Bool {
@@ -105,15 +105,16 @@ struct GuideVerdictBanner: View {
         return verdict.reason.isEmpty ? lang.t("Not quite yet.", "Ainda não.") : verdict.reason
     }
 
-    /// De onde o nó lê: a tabela e o índice. Entre crases, para um `_` do nome não virar itálico, e
-    /// com um espaço de largura zero depois dele, para um nome longo quebrar ali.
+    /// Where the node reads from: the table and the index. In backticks, so a `_` in the name
+    /// doesn't turn into italics, and with a zero-width space after it, so a long name can wrap
+    /// there.
     private func source(of node: PlanNode) -> String? {
         guard node.relation != nil || node.indexName != nil else { return nil }
         return "`\(node.subtitle.replacingOccurrences(of: "_", with: "_\u{200B}"))`"
     }
 }
 
-/// O que falta ao motivo do veredito para contar o erro inteiro: o código, o comando, o detalhe e a dica.
+/// What the verdict's reason lacks to tell the whole error: the code, the command, the detail and the hint.
 private struct ErrorFacts: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale

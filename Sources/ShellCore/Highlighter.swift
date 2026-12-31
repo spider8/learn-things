@@ -1,8 +1,8 @@
 import Foundation
 import LearnCore
 
-/// Realce léxico de shell (bash): lê o texto uma vez, sem analisar a gramática. Sabe o bastante
-/// para não pintar o que está entre aspas, num comentário ou num here-document como código.
+/// Lexical highlighting for shell (bash): reads the text once, without parsing the grammar. It
+/// knows enough not to paint what is in quotes, in a comment or in a here-document as code.
 public enum Highlighter {
     static let keywords: Set<String> = [
         "if", "then", "elif", "else", "fi", "for", "while", "until", "do", "done", "case", "esac",
@@ -21,7 +21,7 @@ public enum Highlighter {
     }
 
     static func isWordChar(_ c: UInt16) -> Bool {
-        // Tudo o que não é espaço nem metacaractere do shell.
+        // Everything that isn't a space or a shell metacharacter.
         !(c == 0x20 || c == 0x09 || c == 0x0A || c == 0x0D || "|&;<>()`'\"$".utf16.contains(c))
     }
 
@@ -35,12 +35,12 @@ public enum Highlighter {
         let u: [UInt16]
         var i = 0
         var spans: [HighlightSpan] = []
-        /// O próximo nome é um comando: começo de linha, depois de `;`, `|`, `&&`, `then`…
+        /// The next name is a command: start of line, after `;`, `|`, `&&`, `then`…
         var commandPosition = true
-        /// As duas palavras anteriores, para reconhecer o `in` de `for x in` e `case x in`.
+        /// The two previous words, to recognize the `in` of `for x in` and `case x in`.
         var recent: [String] = []
-        /// Here-documents abertos nesta linha, que começam na próxima: o delimitador e se o `<<-`
-        /// tira as tabulações.
+        /// Here-documents opened on this line, which start on the next: the delimiter and whether
+        /// `<<-` strips the tabs.
         var pendingHeredocs: [(delimiter: String, stripsTabs: Bool)] = []
 
         init(_ text: String) { u = Array(text.utf16) }
@@ -72,7 +72,7 @@ public enum Highlighter {
                 return
             }
             if c == 0x20 || c == 0x09 || c == 0x0D { i += 1; return }
-            if c == 0x5C { i = min(u.count, i + 2); return }   // \x, inclusive a continuação de linha
+            if c == 0x5C { i = min(u.count, i + 2); return }   // \x, including line continuation
             if c == 0x23, wordStartsAt(i) {                     // #
                 while i < u.count, u[i] != 0x0A { i += 1 }
                 add(start, i, .comment)
@@ -112,12 +112,12 @@ public enum Highlighter {
             let start = i
             let c = u[i]
             i += 1
-            // Pares e trincas: ||, &&, ;;, >>, &>, >&, <(, >(, |&
+            // Pairs and triples: ||, &&, ;;, >>, &>, >&, <(, >(, |&
             while i < u.count, "|&;<>".utf16.contains(u[i]), i - start < 3 { i += 1 }
             if c == 0x3C || c == 0x3E, at(i) == 0x28 { i += 1 }
             let op = text(start, i)
             add(start, i, .op)
-            // Depois de um separador vem um comando novo; depois de um redirecionamento, um nome de arquivo.
+            // A new command follows a separator; a file name follows a redirection.
             if op.contains("|") || op.contains(";") || op.contains("&&") || op == "&" || op == "(" || op == "$(" {
                 commandPosition = true
                 recent = []
@@ -126,7 +126,7 @@ public enum Highlighter {
             }
         }
 
-        /// `"..."`: o texto é string, mas `$nome`, `${...}` e `$(...)` dentro dele são pintados.
+        /// `"..."`: the text is a string, but `$nome`, `${...}` and `$(...)` inside it are painted.
         mutating func doubleQuoted() {
             var segment = i
             i += 1
@@ -147,7 +147,7 @@ public enum Highlighter {
             add(segment, i, .string)
         }
 
-        /// `$nome`, `${...}`, `$(...)`, `$((...))`, `$'...'` e os especiais (`$1`, `$@`, `$?`).
+        /// `$nome`, `${...}`, `$(...)`, `$((...))`, `$'...'` and the special ones (`$1`, `$@`, `$?`).
         mutating func dollar() {
             let start = i
             let next = at(i + 1)
@@ -161,7 +161,7 @@ public enum Highlighter {
                     i += 1
                 }
                 add(start, i, .variable)
-            } else if next == 0x28 {                             // $( ou $((
+            } else if next == 0x28 {                             // $( or $((
                 i += at(i + 2) == 0x28 ? 3 : 2
                 add(start, i, .op)
                 commandPosition = true
@@ -187,7 +187,7 @@ public enum Highlighter {
             }
         }
 
-        /// O conteúdo de `$(...)` é código: segue o realce normal até o `)` que fecha.
+        /// The content of `$(...)` is code: normal highlighting goes on until the closing `)`.
         mutating func substitution(arithmetic: Bool) {
             var depth = 1
             while i < u.count, depth > 0 {
@@ -226,8 +226,8 @@ public enum Highlighter {
             }
         }
 
-        /// `<<FIM`, `<<'FIM'`, `<<-FIM`: o corpo começa na linha seguinte e vai até a linha que é só
-        /// o delimitador.
+        /// `<<FIM`, `<<'FIM'`, `<<-FIM`: the body starts on the next line and runs to the line that
+        /// is just the delimiter.
         mutating func heredocStart() {
             let start = i
             i += 2
@@ -278,7 +278,7 @@ public enum Highlighter {
                 recent.append(word)
                 if recent.count > 3 { recent.removeFirst() }
             }
-            // `nome=valor` antes do comando: o nome é variável e o comando ainda está por vir.
+            // `nome=valor` before the command: the name is a variable and the command is still to come.
             if commandPosition, let eq = word.firstIndex(of: "="), eq != word.startIndex,
                word[..<eq].allSatisfy({ $0.isLetter || $0.isNumber || $0 == "_" || $0 == "+" || $0 == "[" || $0 == "]" }),
                let first = word.utf16.first, isNameStart(first) {
@@ -286,7 +286,7 @@ public enum Highlighter {
                 add(start, start + nameLength, .variable)
                 add(start + nameLength, start + nameLength + 1, .op)
                 if i < u.count, u[i] == 0x28 {
-                    // Um array: nome=( ... ).
+                    // An array: nome=( ... ).
                     add(i, i + 1, .op)
                     i += 1
                 }
@@ -295,7 +295,7 @@ public enum Highlighter {
             if commandPosition {
                 if keywords.contains(word) {
                     add(start, i, .keyword)
-                    // Depois de `if`, `then`, `do`, `!`… vem outro comando; depois de `fi`/`done`, não.
+                    // Another command follows `if`, `then`, `do`, `!`…; not after `fi`/`done`.
                     commandPosition = !["fi", "done", "esac", "}", "]]", "for", "case", "select", "function"].contains(word)
                     return
                 }

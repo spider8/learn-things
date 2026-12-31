@@ -3,7 +3,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Quem roda, quem espera e quem fica para trás.
+/// Who runs, who waits and who is left behind.
 enum GoroutineFigures: String, FigureGroup {
     case scheduler = "goroutine-scheduler"
     case leak = "goroutine-leak"
@@ -18,7 +18,7 @@ enum GoroutineFigures: String, FigureGroup {
     }
 }
 
-// MARK: O agendador
+// MARK: The scheduler
 
 private struct SchedulerFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -89,7 +89,7 @@ private struct SchedulerSteps: View {
                 }
                 .frame(height: 46 * scale.figureScale)
                 LabelText(lang.t("its queue", "a fila dela"))
-                // Duas linhas de fichas cabem sempre: a caixa não muda de altura quando a fila anda.
+                // Two rows of chips always fit: the box doesn't change height as the queue moves.
                 FlowLayout(spacing: 5) {
                     ForEach(queue, id: \.self) { chip($0, .ready) }
                     if queue.isEmpty { FigureNote(lang.t("empty", "vazia")).fixedSize() }
@@ -146,7 +146,7 @@ private struct SchedulerSteps: View {
     }
 }
 
-// MARK: Vazamento
+// MARK: Leak
 
 private struct LeakFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -168,7 +168,7 @@ private struct LeakSteps: View {
     @Namespace private var balls
     let buffered: Bool
 
-    /// Quantos pedidos já passaram em cada passo.
+    /// How many requests have gone by at each step.
     private static let requests = [1, 1, 1, 1, 10, 100]
 
     var body: some View {
@@ -219,10 +219,10 @@ private struct LeakSteps: View {
         .accessibilityValue(!arrived ? lang.t("empty", "vazio") : buffered ? lang.t("holds the answer", "guarda a resposta") : lang.t("the answer has nowhere to go", "a resposta não tem para onde ir"))
     }
 
-    /// Uma marca por goroutine presa.
+    /// One mark per stuck goroutine.
     private func crowd(_ step: Int) -> some View {
         let requests = Self.requests[step], stuck = buffered || step < 3 ? 0 : requests
-        // Antes da resposta, a goroutine ainda trabalha.
+        // Before the response, the goroutine is still working.
         let alive = 1 + (step < 3 ? 1 : stuck)
         return VStack(spacing: 8) {
             HStack(spacing: 28) {

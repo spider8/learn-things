@@ -4,7 +4,7 @@ import Testing
 @testable import BrowserCore
 @testable import BrowserUI
 
-/// As figuras do estilo mostram o que o motor de referência calcula.
+/// The style figures show what the reference engine computes.
 
 @Test(arguments: CascadeSketch.Question.allCases)
 func cascadeFigureSortsLikeTheEngine(question: CascadeSketch.Question) async throws {
@@ -12,7 +12,7 @@ func cascadeFigureSortsLikeTheEngine(question: CascadeSketch.Question) async thr
     func subsets(_ ids: [CascadeSketch.RuleID]) -> [Set<CascadeSketch.RuleID>] {
         ids.reduce([[]]) { sets, id in sets + sets.map { $0.union([id]) } }
     }
-    // Cada interruptor, cada `!` e a troca das duas primeiras regras do autor.
+    // Every toggle, every `!` and the swap of the first two author rules.
     var sketches: [CascadeSketch] = []
     for on in subsets(CascadeSketch.RuleID.allCases) {
         for important in subsets(author + [.inline]) where important.isSubset(of: on) {
@@ -43,7 +43,8 @@ func cascadeFigureSortsLikeTheEngine(question: CascadeSketch.Question) async thr
     }
 }
 
-/// Tirada a vencedora, vence a de cima na fila: assim cada lugar dela é conferido, e não só o último.
+/// With the winner removed, the next one in line wins: this checks every position in the line, not
+/// just the last.
 @Test(arguments: CascadeSketch.Question.allCases)
 func cascadeQueueIsTheOrderOfDefeat(question: CascadeSketch.Question) {
     var sketch = CascadeSketch(on: Set(CascadeSketch.RuleID.allCases))
@@ -66,11 +67,11 @@ func cascadeQueueIsTheOrderOfDefeat(question: CascadeSketch.Question) {
     }
 }
 
-// MARK: seletores
+// MARK: selectors
 
 private let selectorPieces = [".a", ".b", ".c", ".x", "div", "p", "span", "body", "html", "*", "#main", "section", " ", " ", " > ", ">", ",", ":hover", "DIV", "-x", "[a]", "+"]
 
-/// Combinações curtas dos pedaços acima, as boas e as ruins.
+/// Short combinations of the pieces above, good and bad.
 private let selectorsToTry: [String] = {
     var all = SelectorMatchFigure.examples.map(\.selector) + SpecificityFigure.pairs.flatMap { [$0.0, $0.1] }
     for a in selectorPieces {
@@ -93,13 +94,14 @@ private let selectorsToTry: [String] = {
         """, as: [[Int]?].self)
     var wrong: [String] = []
     for (text, counts) in zip(selectorsToTry, engine) where SelectorSketch(text)?.specificity != counts {
-        // Uma lista com vírgula o motor lê, e estas figuras, que comparam um seletor de cada vez, não.
+        // The engine reads a comma-separated list, and these figures, which compare one selector at
+        // a time, don't.
         wrong.append("\(text): \(String(describing: SelectorSketch(text)?.specificity)), e não \(String(describing: counts))")
     }
     #expect(wrong.isEmpty, "\(wrong.count)\n\(wrong.prefix(20).joined(separator: "\n"))")
 }
 
-/// Cada pergunta da figura, na ordem: o teste grava as chamadas de `matchesCompound` do motor.
+/// Every question in the figure, in order: the test records the calls to the engine's `matchesCompound`.
 @Test func selectorMatchFigureAsksTheEnginesQuestions() async throws {
     struct Asked: Decodable, Sendable { let checks: [String]; let matches: Bool }
     let sketches = selectorsToTry.compactMap { text in SelectorSketch(text).map { (text, $0) } }
@@ -129,7 +131,7 @@ private let selectorsToTry: [String] = {
     }
 }
 
-// MARK: valores
+// MARK: values
 
 @Test func valueStagesFigureMatchesTheEngine() async throws {
     struct Values: Decodable, Sendable { let cascaded, computed: [String?]; let used: [Double] }
@@ -172,7 +174,7 @@ private let selectorsToTry: [String] = {
     }
 }
 
-/// O que cada um declara, herda ou recomeça, e onde a caixa começa.
+/// What each one declares, inherits or resets, and where the box starts.
 @Test func inheritFigureMatchesTheEngine() async throws {
     struct Element: Decodable, Sendable { let color: [Double]; let margin: Double; let left: Double? }
     var sketches: [InheritSketch] = [InheritSketch()]
@@ -187,7 +189,7 @@ private let selectorsToTry: [String] = {
             }
         }
     }
-    // "E se a margem se herdasse?" é cada um pedir `inherit` por conta própria.
+    // "What if margin were inherited?" is each one asking for `inherit` on its own.
     let asInherited = sketches.map { sketch in
         var all = sketch
         for i in all.margin.indices where all.margin[i] == nil { all.margin[i] = -1 }
@@ -201,7 +203,7 @@ private let selectorsToTry: [String] = {
     }
     sketches += asInherited
     let pages = sketches.map { sketch -> String in
-        // O body do curso começa sem margem: a do exemplo é a que o aluno dá.
+        // The course's body starts with no margin: the example's margin is the one the learner gives it.
         let tags: [String] = InheritSketch.tags.enumerated().map { "<\($1) style=\"\(sketch.style($0))\">" }
         return "<!DOCTYPE html><style>body, p { margin: 0 }</style>\(tags.joined(separator: ""))x"
     }
@@ -224,7 +226,7 @@ private let selectorsToTry: [String] = {
 
 @Test func emFigureMatchesTheEngine() async throws {
     var sketches: [EmSketch] = []
-    // `rem` o curso não lê: a figura faz a conta da especificação, sempre sobre os 16px do html.
+    // The course doesn't read `rem`: the figure does the math from the spec, always over html's 16px.
     for unit in [EmSketch.Unit.em, .percent] {
         for tenths in 8...15 { for onlyFirst in [false, true] { sketches.append(EmSketch(unit: unit, tenths: tenths, onlyFirst: onlyFirst)) } }
     }
@@ -258,7 +260,7 @@ private let selectorsToTry: [String] = {
     #expect(heights == [Double(InheritedLineHeight.fromPercent), Double(InheritedLineHeight.fromNumber)])
 }
 
-/// Uma lista é o que o curso lê, e a figura é que pergunta por um seletor de cada vez.
+/// The course does read a list, and it's the figure that asks about one selector at a time.
 @Test func aRefusedSelectorSaysWhy() {
     let list = "One selector at a time: a list is several.", unread = "The course does not read this selector."
     for source in [".b, p", "a,b,c", "div p , .x > p"] { #expect(SelectorSketch.refusal(of: source, .en) == list, "\(source)") }

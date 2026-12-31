@@ -1,16 +1,17 @@
 import Foundation
 import LearnCore
 
-/// O prazo das peças do aluno numa página do WebKit. Lá não há `Watchdog`: um laço que não termina
-/// prende a página inteira, até o botão que voltaria para a referência. Por isso cada laço do aluno
-/// ganha uma conferência do relógio, e o que passa do prazo lança um erro que diz qual peça parou.
-/// Uma expressão regular que retrocede sem fim não é um laço do código e fica de fora.
+/// The time limit for the learner's pieces on a WebKit page. There is no `Watchdog` there: a loop
+/// that doesn't end hangs the whole page, even the button that would switch back to the reference.
+/// So each of the learner's loops gets a clock check, and going past the limit throws an error that
+/// says which piece stopped. A regular expression that backtracks forever isn't a loop in the code
+/// and is left out.
 enum LoopGuard {
-    /// Quanto uma execução de um laço pode durar. Com as páginas dos laboratórios, um laço certo
-    /// leva milissegundos.
+    /// How long one execution of a loop may last. With the lab pages, a correct loop takes
+    /// milliseconds.
     static let seconds = 3.0
 
-    /// O que o código com prazo chama. `messages` tem uma por peça, já no idioma da tela.
+    /// What the time-limited code calls. `messages` has one per piece, already in the interface language.
     static func prelude(messages: [String]) -> String {
         """
         var __loopLimit = \(Int(seconds * 1000)), __loopMessages = [\(messages.map(PieceRunner.jsString).joined(separator: ","))];
@@ -35,10 +36,10 @@ enum LoopGuard {
             "A peça \(name) ficou mais de \(Int(seconds)) segundos num laço e foi interrompida. Confira o que faz os laços dela terminarem.")
     }
 
-    /// Põe o prazo em cada laço de um arquivo já sem tipos. Tudo entra na mesma linha em que o laço
-    /// estava, para a linha de um erro continuar a do aluno. O `while` vira um `for`, que tem onde
-    /// guardar quando ele começou; no `do`, o `for` de uma volta só fica em volta dele, antes do
-    /// rótulo, se houver.
+    /// Puts the time limit on each loop of a file already stripped of types. Everything goes on the
+    /// same line the loop was on, so an error's line is still the learner's. A `while` becomes a
+    /// `for`, which has a place to keep when it started; for a `do`, the single-pass `for` goes
+    /// around it, before the label, if any.
     static let script = """
     self.__guardLoops = (js, piece) => {
       const tokens = __jsTokens(js), type = i => tokens[i]?.type, edits = [];

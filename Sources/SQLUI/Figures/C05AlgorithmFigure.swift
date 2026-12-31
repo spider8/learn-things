@@ -3,8 +3,9 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Os três algoritmos de join sobre os mesmos dados. Em cima as contas, embaixo os eventos na ordem do
-/// arquivo e, no meio, a estrutura que o algoritmo usa: o índice, os baldes ou a lista ordenada.
+/// The three join algorithms over the same data. The accounts on top, the events in file order
+/// below and, in the middle, the structure the algorithm uses: the index, the buckets or the sorted
+/// list.
 struct JoinAlgorithmsFigure: View {
     @Environment(\.appLanguage) private var lang
     @State private var method = JoinAlgorithmSketch.Method.nestedLoop
@@ -68,7 +69,7 @@ struct JoinAlgorithmsFigure: View {
         }
     }
 
-    /// O total de cada algoritmo, com as mesmas escolhas.
+    /// Each algorithm's total, with the same choices.
     private var reads: some View {
         let all = JoinAlgorithmSketch.Method.allCases.map { JoinAlgorithmSketch($0, accounts: accounts, less: less, tight: tight) }
         let most = Double(all.filter(\.available).map(\.totalReads).max() ?? 1)
@@ -130,7 +131,7 @@ private struct JoinAlgorithmStage: View {
 
     private var move: JoinAlgorithmSketch.Move { sketch.moves[step] }
     private static let box = CGSize(width: 29, height: 28)
-    /// A coluna dos nomes, à esquerda das fileiras.
+    /// The column of names, to the left of the rows.
     private static let gutter: CGFloat = 88
     private static let bucketWidth: CGFloat = 58
 
@@ -159,7 +160,7 @@ private struct JoinAlgorithmStage: View {
         .accessibilityLabel(lang.t("Accounts 1 to \(sketch.accounts); events of accounts \(JoinAlgorithmSketch.file.map(String.init).joined(separator: ", "))", "Contas de 1 a \(sketch.accounts); eventos das contas \(JoinAlgorithmSketch.file.map(String.init).joined(separator: ", "))"))
     }
 
-    // MARK: O meio
+    // MARK: The middle
 
     @ViewBuilder private func middle(_ width: CGFloat, _ s: CGFloat) -> some View {
         switch sketch.method {
@@ -185,7 +186,7 @@ private struct JoinAlgorithmStage: View {
         }
     }
 
-    /// Os eventos que o dedo do Merge Join já deixou para trás.
+    /// The events Merge Join's finger has already left behind.
     private func passed(_ account: Int) -> Bool {
         if case .advance(let now) = move { account < now } else { false }
     }
@@ -208,10 +209,10 @@ private struct JoinAlgorithmStage: View {
     }
 
     private var probed: Int? { if case .probe(let i) = move { sketch.place(of: JoinAlgorithmSketch.file[i]) } else { nil } }
-    /// O lote que está na memória.
+    /// The batch that's in memory.
     private var memory: Int { if case .batch(let n) = move { n } else { 0 } }
 
-    // MARK: Os traços
+    // MARK: The lines
 
     @ViewBuilder private func links(_ width: CGFloat, _ s: CGFloat) -> some View {
         switch move {
@@ -242,7 +243,8 @@ private struct JoinAlgorithmStage: View {
         }
     }
 
-    /// As pontas dos traços: a borda de baixo de uma conta, a de cima de um evento e a de baixo de um balde.
+    /// The ends of the lines: the bottom edge of an account, the top edge of an event and the
+    /// bottom edge of a bucket.
     private func under(_ account: Int, _ width: CGFloat, _ s: CGFloat) -> CGPoint { self.account(account, width, s).applying(.init(translationX: 0, y: 14 * s)) }
     private func file(_ event: Int, _ width: CGFloat, _ s: CGFloat) -> CGPoint { slot(event, of: 8, width, y: 178, s) }
     private func bucketBottom(of event: Int, _ width: CGFloat, _ s: CGFloat) -> CGPoint {
@@ -253,7 +255,7 @@ private struct JoinAlgorithmStage: View {
         Segment(from: a, to: b).stroke(strong ? RowInk.kept : Theme.tertiary.opacity(0.7), style: StrokeStyle(lineWidth: strong ? 1.8 : 1, lineCap: .round))
     }
 
-    // MARK: Os lugares
+    // MARK: The places
 
     private func slot(_ i: Int, of n: Int, _ width: CGFloat, y: CGFloat, _ s: CGFloat) -> CGPoint {
         let edge = (n == 8 ? Self.box.width : Self.bucketWidth) * s / 2

@@ -1,9 +1,9 @@
 import LearnCore
 
-/// O texto de uma figura em casas, com a posição de cada uma em unidades UTF-16: as mesmas de `s.pos` nos exercícios.
+/// A figure's text in cells, with each one's position in UTF-16 units: the same as `s.pos` in the exercises.
 public struct TextCells: Sendable, Hashable {
     public let chars: [Character]
-    /// O começo de cada casa, e no fim o tamanho do texto.
+    /// The start of each cell, and at the end the text length.
     public let offsets: [Int]
 
     public init(_ text: String) {
@@ -13,11 +13,11 @@ public struct TextCells: Sendable, Hashable {
 
     public func text(_ range: Range<Int>) -> String { String(chars[range]) }
 
-    /// A faixa de casas nas posições do texto.
+    /// The range of cells in text positions.
     public func units(_ range: Range<Int>) -> Range<Int> { offsets[range.lowerBound]..<offsets[range.upperBound] }
 }
 
-/// Um token de uma figura: a classe e as casas que ele ocupa.
+/// A figure's token: the class and the cells it occupies.
 public struct CellToken: Sendable, Hashable {
     public let type: String
     public let range: Range<Int>
@@ -32,9 +32,10 @@ private func isDigit(_ char: Character) -> Bool { ("0"..."9").contains(char) && 
 private func isLetter(_ char: Character) -> Bool { char.isASCII && char.isLetter || char == "_" }
 private func isSpace(_ char: Character) -> Bool { [" ", "\t", "\r", "\n", "\r\n"].contains(char) }
 
-// MARK: - O laço
+// MARK: - The loop
 
-/// O laço de um tokenizador escrito à mão: o primeiro caractere escolhe um caminho, e o caminho vai até o fim do token.
+/// The loop of a handwritten tokenizer: the first character picks a path, and the path goes to the
+/// end of the token.
 public enum TokenLoop {
     public enum Path: Int, CaseIterable, Sendable { case space, number, word, op, none }
 
@@ -43,7 +44,7 @@ public enum TokenLoop {
 
         public let kind: Kind
         public let path: Path?
-        /// A casa em que a volta do laço começou, e a próxima a ler.
+        /// The cell where the loop's round started, and the next one to read.
         public let from: Int
         public let head: Int
         public let tokens: [CellToken]
@@ -102,16 +103,16 @@ public enum TokenLoop {
     }
 }
 
-// MARK: - Linha e coluna
+// MARK: - Line and column
 
-/// O começo de cada linha de um texto, e a busca binária que acha a linha de uma posição.
+/// The start of each line of a text, and the binary search that finds the line of a position.
 public struct LineTable: Sendable, Hashable {
     public struct Probe: Sendable, Hashable {
-        /// As linhas ainda possíveis, a partir de 0.
+        /// The lines still possible, starting from 0.
         public let candidates: ClosedRange<Int>
-        /// A linha perguntada.
+        /// The line asked about.
         public let middle: Int
-        /// Ela começa na posição ou antes: a resposta é ela ou uma depois.
+        /// It starts at the position or before: the answer is it or a later one.
         public let startsBefore: Bool
     }
 
@@ -131,36 +132,36 @@ public struct LineTable: Sendable, Hashable {
         return probes
     }
 
-    /// Linha e coluna, contadas a partir de 1.
+    /// Line and column, counted from 1.
     public func place(of position: Int) -> (line: Int, column: Int) {
         let line = starts.lastIndex { $0 <= position } ?? 0
         return (line + 1, position - starts[line] + 1)
     }
 }
 
-// MARK: - Textos com escapes
+// MARK: - Strings with escapes
 
-/// O primeiro texto entre aspas de uma linha de código: cada pedaço escrito e o que ele vale.
+/// The first quoted string on a line of code: each piece written and what it is worth.
 public struct StringReading: Sendable, Hashable {
     public struct Piece: Sendable, Hashable {
-        /// As casas do pedaço no código.
+        /// The piece's cells in the code.
         public let range: Range<Int>
-        /// O valor em unidades UTF-16: uma só, fora de um emoji escrito direto.
+        /// The value in UTF-16 units: just one, except for an emoji written directly.
         public let value: [UInt16]
         public let isEscape: Bool
     }
 
     public enum Ending: Sendable, Hashable {
-        /// Não há aspas na linha.
+        /// There are no quotes on the line.
         case noString
-        /// As aspas que fecham estão nesta casa.
+        /// The closing quote is in this cell.
         case closed(Int)
         case unclosed
-        /// A barra que não começa escape nenhum.
+        /// The backslash that starts no escape.
         case badEscape(Int)
     }
 
-    /// A casa das aspas que abrem.
+    /// The cell of the opening quote.
     public let start: Int
     public let pieces: [Piece]
     public let ending: Ending
@@ -200,18 +201,18 @@ public struct StringReading: Sendable, Hashable {
     }
 }
 
-// MARK: - Continuar depois do erro
+// MARK: - Carrying on after an error
 
-/// O mesmo texto lido com três reações a um erro. A linguagem é a do exercício `tok-erros`.
+/// The same text read with three reactions to an error. The language is that of the `tok-erros` exercise.
 public struct LexerRecovery: Sendable, Hashable {
     public enum Policy: CaseIterable, Sendable { case stop, each, grouped }
 
     public let tokens: [CellToken]
-    /// A posição de cada erro, em unidades UTF-16.
+    /// The position of each error, in UTF-16 units.
     public let errors: [Int]
-    /// As casas que não viraram token nem espaço.
+    /// The cells that became neither token nor space.
     public let skipped: Set<Int>
-    /// Até onde a leitura foi.
+    /// How far the reading got.
     public let end: Int
 
     public init(_ text: String, policy: Policy) {
@@ -258,15 +259,15 @@ public struct LexerRecovery: Sendable, Hashable {
     }
 }
 
-// MARK: - Modos
+// MARK: - Modes
 
-/// A pilha de modos de um texto com código entre chaves, a do exercício `tok-interpolacao`.
+/// The mode stack of a text with code between braces, that of the `tok-interpolacao` exercise.
 public enum ModeStack {
     public enum Mode: Sendable, Hashable { case text, code, brace }
 
     public struct Level: Sendable, Hashable {
         public let mode: Mode
-        /// A casa em que ele abriu.
+        /// The cell where it opened.
         public let start: Int
     }
 
@@ -277,7 +278,7 @@ public enum ModeStack {
         /// As casas lidas neste passo.
         public let range: Range<Int>
         public let stack: [Level]
-        /// O andar que este passo tirou.
+        /// The level this step popped.
         public let popped: Level?
         public let tokens: [CellToken]
     }

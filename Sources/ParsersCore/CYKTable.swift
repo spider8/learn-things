@@ -1,7 +1,7 @@
 import LearnCore
 
-/// A tabela do CYK para `S → S P | n`, `P → O S`, `O → "+"`, que é `S → S "+" S | n` em forma
-/// normal de Chomsky. Uma célula por trecho; cada uma só consulta trechos menores.
+/// The CYK table for `S → S P | n`, `P → O S`, `O → "+"`, which is `S → S "+" S | n` in Chomsky
+/// normal form. One cell per span; each one only consults smaller spans.
 public struct CYKTable: Sendable {
     public struct Rule: Hashable, Sendable {
         public let lhs: String
@@ -23,7 +23,7 @@ public struct CYKTable: Sendable {
         }
     }
 
-    /// Uma divisão do trecho em dois, e as regras que casam com ela.
+    /// A split of the span in two, and the rules that match it.
     public struct Cut: Sendable, Hashable {
         public let left: Cell
         public let right: Cell
@@ -31,7 +31,7 @@ public struct CYKTable: Sendable {
     }
 
     public let words: [String]
-    /// Quantas derivações cada símbolo tem em cada célula. Símbolo ausente é zero.
+    /// How many derivations each symbol has in each cell. An absent symbol is zero.
     private var counts: [Cell: [String: Int]] = [:]
     private var tried: [Cell: [Cut]] = [:]
 
@@ -58,7 +58,7 @@ public struct CYKTable: Sendable {
         }
     }
 
-    /// As células na ordem em que são preenchidas: das de um token até a do texto inteiro.
+    /// The cells in the order they are filled: from those of one token up to the one for the whole text.
     public var order: [Cell] {
         guard !words.isEmpty else { return [] }
         return (1...words.count).flatMap { length in (0...(words.count - length)).map { Cell(start: $0, length: length) } }
@@ -70,16 +70,16 @@ public struct CYKTable: Sendable {
 
     public var root: Cell { Cell(start: 0, length: words.count) }
     public var accepted: Bool { derivations(of: "S", in: root) > 0 }
-    /// O total de cortes tentados na tabela inteira: (n³ − n) / 6.
+    /// The total number of cuts tried in the whole table: (n³ − n) / 6.
     public var cutCount: Int { tried.values.reduce(0) { $0 + $1.count } }
 
-    /// As árvores que um corte dá: as do pedaço da esquerda vezes as do da direita.
+    /// The trees a cut yields: those of the left piece times those of the right one.
     public func trees(of cut: Cut) -> Int {
         cut.rules.reduce(0) { $0 + derivations(of: $1.rhs[0], in: cut.left) * derivations(of: $1.rhs[1], in: cut.right) }
     }
 
-    /// O que uma casa diz quando é preenchida, em HTML curto. Os cortes que servem e as árvores são contas diferentes: com
-    /// quatro operandos, três cortes dão cinco árvores.
+    /// What a cell says when it is filled, in short HTML. The cuts that work and the trees are
+    /// different counts: with four operands, three cuts give five trees.
     public func message(for cell: Cell, _ language: AppLanguage) -> String {
         let symbols = symbols(in: cell), found = symbols.map(TraceText.code).joined(separator: ", ")
         if cell.length == 1 {

@@ -1,7 +1,7 @@
 import LearnCore
 import SwiftUI
 
-/// A abertura da Visão geral: o nome e o tema do curso sobre a cor dele, e quanto já foi lido.
+/// The top of the Overview: the course's name and theme over its color, and how much has been read.
 public struct CourseHero: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -58,8 +58,8 @@ public struct CourseHero: View {
     }
 }
 
-/// O mapa do curso na Visão geral, para os cursos com capítulos demais para um cartão cada: um
-/// cartão por parte, que abre o primeiro capítulo não lido dela.
+/// The course map in the Overview, for courses with too many chapters for one card each: one card
+/// per part, which opens its first unread chapter.
 public struct PartMap: View {
     public struct Part: Identifiable {
         let title: String

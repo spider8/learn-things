@@ -7,23 +7,25 @@ import Testing
 @testable import SQLCore
 @testable import SQLUI
 
-/// As telas do curso numa janela fora da vista, com o servidor dos testes atrás.
+/// The course screens in a window out of sight, with the test server behind.
 @MainActor final class LiveScreen {
     let app: SQLUI.CourseModel
     let navigator: SQLUI.Navigator
     let window: NSWindow
     private let suite = NSTemporaryDirectory() + "LiveScreenTests-\(UUID().uuidString)"
 
-    /// Com `bar`, a barra da janela cobre o começo da página, como no app: a pilha preguiçosa se acerta de outro jeito.
+    /// With `bar`, the window's toolbar covers the top of the page, as in the app: the lazy stack
+    /// settles differently.
     init(_ route: Route, size: NSSize = NSSize(width: 1060, height: 732), db: DatabaseService? = nil, bar: Bool = false, motion: Bool = false) throws {
-        // Sem isto o SwiftUI não monta a árvore de acessibilidade, e a tela não tem texto para ler.
+        // Without this SwiftUI doesn't build the accessibility tree, and the screen has no text to read.
         _ = NSApplication.shared.perform(NSSelectorFromString("accessibilitySetValue:forAttribute:"), with: true as NSNumber, with: "AXEnhancedUserInterface")
         app = try CourseModel(language: .pt, launchTest: "nenhum", study: .none(.sql), db: db ?? DatabaseService(ready: DatabaseTests.shared, language: .pt))
         navigator = Navigator(start: route, goReplacesAnchor: true)
         window = OffscreenWindow(size, styleMask: bar ? [.titled, .resizable, .fullSizeContentView] : [.titled, .resizable])
         let host = NSHostingView(rootView: CourseWindow(SQLHost(app: app, navigator: navigator, startsServer: false)).defaultAppStorage(UserDefaults(suiteName: suite)!)
             .environment(\.appLanguage, .pt).environment(\.accessibilityEnabled, true)
-            // Fora da vista a janela não recebe os quadros de uma animação, e a rolagem animada não anda.
+            // Out of sight the window doesn't get the frames of an animation, and animated
+            // scrolling doesn't move.
             .environment(\._accessibilityReduceMotion, !motion))
         if bar { host.sceneBridgingOptions = [.toolbars, .title] }
         window.contentView = host
@@ -43,7 +45,7 @@ import Testing
         }
     }
 
-    /// O que está escrito na tela, de cima a baixo.
+    /// What is written on screen, from top to bottom.
     var words: [String] { window.contentView.map(Self.read) ?? [] }
 
     private static func read(_ node: Any) -> [String] {
@@ -55,7 +57,7 @@ import Testing
         return own.filter { !$0.isEmpty } + (node.accessibilityChildren?() ?? []).flatMap(read)
     }
 
-    /// Onde aparece o número de um passo, que na janela estreita vem com o nome da sessão ("t4, A").
+    /// Where a step's number appears, which in the narrow window comes with the session name ("t4, A").
     func frame(of text: String) -> NSRect? {
         func find(_ node: Any) -> NSRect? {
             let node = node as AnyObject
@@ -80,7 +82,8 @@ import Testing
 }
 
 extension DatabaseTests {
-    /// Voltar ao capítulo com o Editor no meio de uma consulta: o cartão que se roda sozinho entra na fila, e diz isso.
+    /// Coming back to the chapter with the Editor in the middle of a query: the card that runs on
+    /// its own gets in line, and says so.
     @MainActor @Test(arguments: ["c18-x1", "c18-x2", "c06-x1"]) func aCardInLineSaysItIsWaiting(_ id: String) async throws {
         let screen = try LiveScreen(.editor)
         defer { screen.close() }
@@ -98,9 +101,10 @@ extension DatabaseTests {
         _ = try await busy.value
     }
 
-    /// O mesmo pela barra lateral, com a página reaberta na linha em que foi deixada: o próprio cartão. Uma linha de cima
-    /// mudava de altura logo depois de desenhada, e o que o cartão mudasse nessa passada não ia para a tela. Sem o
-    /// `screen.wait`, que manda desenhar a cada volta: com ele as duas mudanças não caem na mesma passada.
+    /// The same through the sidebar, with the page reopened on the line where it was left: the card
+    /// itself. A line above changed height right after being drawn, and what the card changed in
+    /// that pass didn't reach the screen. Without `screen.wait`, which forces drawing on every
+    /// turn: with it the two changes don't land in the same pass.
     @MainActor @Test(arguments: ["c18-x1", "c06-x1"]) func aCardAtTheTopOfTheSavedPageSaysItIsWaiting(_ id: String) async throws {
         let chapter = String(id.prefix(3))
         let screen = try LiveScreen(.editor, size: NSSize(width: 1160, height: 760), bar: true)
@@ -124,9 +128,10 @@ extension DatabaseTests {
         }
     }
 
-    /// O exemplo de cima roda sozinho enquanto a página abre, e o resultado dele não pode empurrar o que o aluno lia, nem
-    /// por um quadro: a pilha e o `ScrollPosition` descontavam o mesmo crescimento, e a página saltava o dobro e voltava.
-    /// Antes de a linha chegar ao lugar, a página não aparece.
+    /// The example above runs on its own while the page opens, and its result can't push what the
+    /// learner was reading, not even for a frame: the stack and the `ScrollPosition` both
+    /// compensated for the same growth, and the page jumped twice as far and came back. Until the
+    /// line reaches its place, the page doesn't appear.
     @MainActor @Test(arguments: ["alter-table-cost", "percentile-position"]) func theExampleAboveTheSavedRowDoesNotPushIt(_ id: String) async throws {
         let screen = try LiveScreen(.overview, size: NSSize(width: 1440, height: 900), bar: true, motion: true)
         defer { screen.close() }
@@ -151,7 +156,7 @@ extension DatabaseTests {
             screen.navigator.go(.chapter(chapter.id))
             try await Task.sleep(for: .seconds(3))
             CFRunLoopRemoveObserver(CFRunLoopGetMain(), observer, .commonModes)
-            // Enquanto ainda é a página do outro capítulo, a linha não existe.
+            // While it is still the other chapter's page, the line doesn't exist.
             let seen = tops.drop { $0 == .infinity }
             #expect(!seen.isEmpty && seen.allSatisfy { 0..<80 ~= $0 }, "volta \(turn): a figura passou por \(tops)")
         }
@@ -163,7 +168,7 @@ extension DatabaseTests {
 
     @MainActor private static func markers(_ view: NSView) -> [RowMarker.Marker] { ((view as? RowMarker.Marker).map { [$0] } ?? []) + view.subviews.flatMap(markers) }
 
-    /// Do quarto passo em diante, na janela mínima, o roteiro andava embaixo da borda.
+    /// From the fourth step on, in the minimum window, the scenario ran below the edge.
     @MainActor @Test func theScenarioKeepsTheCurrentStepInView() async throws {
         let screen = try LiveScreen(.concurrency)
         defer { screen.close() }
@@ -176,7 +181,7 @@ extension DatabaseTests {
             try await screen.wait(10) { lab.canStep || lab.isFinished }
             try await screen.wait(0.8)
             let step = try #require(screen.frame(of: "t\(lab.cursor)"), "o passo t\(lab.cursor) não está na tela")
-            // A barra de baixo cobre os últimos 50 pt; a do título, os primeiros.
+            // The bottom bar covers the last 50 pt; the title bar, the first ones.
             let place = "t\(lab.cursor) em \(step)"
             #expect(step.minY > 50 && step.maxY < 690, "\(place)")
         }
@@ -186,7 +191,7 @@ extension DatabaseTests {
         lab.reset()
         try await screen.wait(1)
         #expect(try abs(title() - start) < 2, "Recomeçar não voltou ao começo")
-        // Outro roteiro, com a página de novo no fim.
+        // Another scenario, with the page at the end again.
         let scroll = try #require(screen.window.contentView.flatMap(Self.pageScroll))
         scroll.contentView.scroll(to: NSPoint(x: 0, y: 400))
         try await screen.wait(0.3)
@@ -198,13 +203,13 @@ extension DatabaseTests {
         try Self.shared.reset()
     }
 
-    /// A rolagem mais larga da janela é a da tela.
+    /// The widest scroll view in the window is the screen's.
     @MainActor private static func pageScroll(_ view: NSView) -> NSScrollView? {
         func all(_ view: NSView) -> [NSScrollView] { ((view as? NSScrollView).map { [$0] } ?? []) + view.subviews.flatMap(all) }
         return all(view).max { $0.frame.width < $1.frame.width }
     }
 
-    /// Uma faixa do rodapé que não sabe a própria altura empurra a tela inteira para fora da janela.
+    /// A footer strip that doesn't know its own height pushes the whole screen out of the window.
     @MainActor @Test(arguments: [NSSize(width: 800, height: 700), NSSize(width: 1440, height: 900)]) func theFooterNoticesFitTheWindow(_ size: NSSize) async throws {
         func check(_ name: String, _ button: String, db: DatabaseService) async throws {
             let screen = try LiveScreen(.editor, size: size, db: db)
@@ -212,7 +217,8 @@ extension DatabaseTests {
             try await screen.wait(1.5)
             try screen.photo("faixa-\(name)-\(Int(size.width))")
             #expect(screen.words.contains(button))
-            // Aqui a janela cresce até a altura mínima da tela; no app ela não cresce, e a tela sai pelos dois lados.
+            // Here the window grows to the screen's minimum height; in the app it doesn't grow, and
+            // the screen spills out on both sides.
             let height = screen.window.contentLayoutRect.height
             #expect(height == size.height, "\(name): a tela pede \(height) pt numa janela de \(size.height)")
         }
@@ -227,7 +233,7 @@ extension DatabaseTests {
         try await check("falha", "Tentar de novo", db: broken)
     }
 
-    /// Com as linhas chegando em blocos, a etiqueta vem no último deles, e o Histórico dizia "sem comandos".
+    /// With the rows arriving in chunks, the tag comes in the last one, and History said "no statements".
     @Test(arguments: [(6, "SELECT 6"), (1000, "SELECT 1000"), (2500, "SELECT 2500"), (0, "SELECT 0")])
     func aSelectKeepsItsTag(_ rows: Int, _ tag: String) async throws {
         let c = try Self.shared.connect("teste")
@@ -235,7 +241,7 @@ extension DatabaseTests {
         #expect(result.command == tag && result.affected == rows && result.rows.count == rows)
     }
 
-    /// Um ALTER ROLE no modo livre vale para o servidor inteiro, como no Editor, e só o Editor dizia.
+    /// An ALTER ROLE in free mode applies to the whole server, as in the Editor, and only the Editor said so.
     @MainActor @Test func theFreeModeSaysWhatChangedOnTheServer() async throws {
         let lab = try ConcurrencyLab(language: .pt, content: ConcurrencyContent.load(from: ResourceLocator.content(.pt)))
         lab.bind(DatabaseService(ready: Self.shared, language: .pt))
@@ -249,7 +255,7 @@ extension DatabaseTests {
         #expect(try await run(.a, "SELECT 1;") == [])
         #expect(try await run(.a, "CREATE ROLE estagio;") == [.role])
         #expect(try await run(.b, "ALTER SYSTEM SET work_mem = '8MB';") == [.setting])
-        // Numa transação, os outros só veem no COMMIT.
+        // In a transaction, others only see it at COMMIT.
         #expect(try await run(.a, "BEGIN;") == [])
         #expect(try await run(.a, "ALTER ROLE estagio LOGIN;") == [])
         #expect(try await run(.b, "SELECT 1;") == [])
@@ -258,7 +264,8 @@ extension DatabaseTests {
         try Self.shared.reset()
     }
 
-    /// O Verificar roda numa cópia, que leva embora o que a resposta mudou no servidor: não há o que restaurar.
+    /// Verificar runs on a copy, which takes away what the answer changed on the server: there is
+    /// nothing to restore.
     @MainActor @Test func aCheckedAnswerSaysItRanOnACopy() async throws {
         let guide = try Guide.load(from: ResourceLocator.content(.pt))
         let exercise = try #require(guide.chapters.flatMap(\.exercises).first { $0.id == "c27-e1" })

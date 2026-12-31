@@ -1,19 +1,19 @@
-/// As 13 páginas de `accounts` e o que cada mudança delas põe no WAL. A primeira depois de um checkpoint leva a
-/// página inteira, e é ela que conserta uma gravação interrompida.
+/// The 13 pages of `accounts` and what each change to them puts in the WAL. The first one after a
+/// checkpoint carries the whole page, and that is what repairs an interrupted write.
 public struct PageImages: Sendable, Equatable {
     public enum Entry: Sendable, Equatable { case checkpoint, image(Int), record(Int) }
     public enum Accident: Sendable, Equatable { case torn(Int), repaired(Int), refused(Int) }
 
     public static let count = 13
-    /// Medidos em `accounts`: uma página sem o buraco do meio, e o registro de um `HOT_UPDATE`.
+    /// Measured on `accounts`: a page without the hole in the middle, and the record of a `HOT_UPDATE`.
     public static let imageBytes = 8_028
     public static let recordBytes = 72
 
     public let enabled: Bool
     public private(set) var log: [Entry] = [.checkpoint]
-    /// Páginas com imagem no WAL desde o último checkpoint.
+    /// Pages with an image in the WAL since the last checkpoint.
     public private(set) var covered: Set<Int> = []
-    /// Páginas mudadas na memória e ainda não gravadas.
+    /// Pages changed in memory and not yet written.
     public private(set) var dirty: Set<Int> = []
     public private(set) var accident: Accident?
 
@@ -32,7 +32,7 @@ public struct PageImages: Sendable, Equatable {
         dirty = []
     }
 
-    /// A energia acaba no meio da gravação de uma página: metade nova, metade velha.
+    /// The power goes out in the middle of writing a page: half new, half old.
     public mutating func cutPower() {
         guard accident == nil, let page = dirty.min() else { return }
         accident = .torn(page)

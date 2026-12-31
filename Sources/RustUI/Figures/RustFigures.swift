@@ -1,7 +1,7 @@
 import LearnUI
 
-/// Os desenhos dos capítulos, um grupo por arquivo desta pasta. A cor do curso é quase a do erro, e a
-/// linha da vez fica azul.
+/// The drawings of the chapters, one group per file in this folder. The course color is almost the
+/// error color, and the current line is blue.
 package enum RustFigures {
     package static let all = CourseFigures(course: .rust, line: TokenPalette.identifier, groups: [
         FirstStepsFigures.self, VariableFigures.self, TypeFigures.self, ControlFlowFigures.self, OwnershipFigures.self, BorrowFigures.self,

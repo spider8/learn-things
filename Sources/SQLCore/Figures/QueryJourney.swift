@@ -1,11 +1,12 @@
-/// Uma consulta de etapa em etapa: a forma que cada uma recebe e, se houver erro, onde ela para.
-/// As formas são um resumo das árvores de `debug_print_parse`, `debug_print_rewritten` e do `EXPLAIN`.
+/// A query stage by stage: the form each one receives and, if there is an error, where it stops.
+/// The forms are a summary of the trees from `debug_print_parse`, `debug_print_rewritten`, and
+/// `EXPLAIN`.
 public struct QueryJourney: Sendable {
     public enum Station: Int, CaseIterable, Sendable { case parser, analyzer, rewriter, planner, executor }
 
     public enum Kind: Sendable { case structure, relation, column, constant, op, word }
 
-    /// O que uma etapa descobriu de um nó.
+    /// What a stage found out about a node.
     public enum Fact: Equatable, Sendable {
         case role(String), relation, view, column(Int, String), type(String), rows(cost: String, Int)
     }
@@ -29,12 +30,12 @@ public struct QueryJourney: Sendable {
 
     public struct Failure: Equatable, Sendable {
         public let state: String, message: String
-        /// O nó (ou a palavra do texto) em que a etapa parou.
+        /// The node (or the word of the text) where the stage stopped.
         public let node: Int?, word: String?
     }
 
     public let sql: String
-    /// O texto e, depois dele, o que saiu de cada etapa vencida.
+    /// The text and, after it, what came out of each stage passed.
     public let forms: [Form]
     public let failure: Failure?
 
@@ -134,10 +135,10 @@ public struct QueryJourney: Sendable {
     }
 }
 
-/// As consultas do desafio: até onde cada uma vai.
+/// The queries of the challenge: how far each one gets.
 public struct StageGuess: Sendable {
     public let sql: String
-    /// Nulo: chega ao fim.
+    /// Nil: reaches the end.
     public let stop: QueryJourney.Station?
     public let state: String
 

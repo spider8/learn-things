@@ -1,10 +1,11 @@
 import Foundation
 
-/// As mensagens do sucrase (que tira os tipos) e do JavaScriptCore, em palavras que dizem o que
-/// falta no código. O nome do erro (`SyntaxError`, `TypeError`) fica de fora: quem chama o escreve.
+/// The messages from sucrase (which strips the types) and from JavaScriptCore, in words that say
+/// what is missing in the code. The error name (`SyntaxError`, `TypeError`) is left out: the caller
+/// writes it.
 public enum JavaScriptErrors {
-    /// Um erro de sintaxe do sucrase. `position` conta em UTF-16 desde o começo de `code`. A linha
-    /// devolvida é a do defeito: um `{` sem par só é percebido no fim do arquivo.
+    /// A sucrase syntax error. `position` counts in UTF-16 from the start of `code`. The line
+    /// returned is the defect's: an unmatched `{` is only noticed at the end of the file.
     public static func syntax(_ raw: String, position: Int?, line: Int?, in code: String, language: AppLanguage) -> (message: String, line: Int?) {
         let t = language.t
         let source = TSTokens(code)
@@ -26,7 +27,7 @@ public enum JavaScriptErrors {
             return (t("this regular expression is not closed: a / is missing", "falta uma / para fechar esta expressão regular"), line)
         }
         guard raw.hasPrefix("Unexpected"), let position else {
-            // "Invalid scope depth at end of file": o sucrase se perdeu e não diz onde.
+            // "Invalid scope depth at end of file": sucrase got lost and doesn't say where.
             return (raw.hasPrefix("Invalid scope") ? t("something in the file is not valid code", "algo no arquivo não é código válido") : raw, line)
         }
 
@@ -64,14 +65,14 @@ public enum JavaScriptErrors {
         }
     }
 
-    /// Uma palavra entre aspas; um símbolo ou um texto, como está.
+    /// A word in quotes; a symbol or a string, as is.
     private static func quoted(_ token: TSToken) -> String {
         let text = token.text.count > 30 ? token.text.prefix(30) + "…" : token.text[...]
         return token.kind == .word ? "\"\(text)\"" : String(text)
     }
 
-    /// Uma mensagem do JavaScriptCore no idioma do app. Uma que ele não conhece, como a que o aluno
-    /// escreveu num `throw`, volta igual.
+    /// A JavaScriptCore message in the app's language. One it doesn't know, such as the one the
+    /// learner wrote in a `throw`, comes back unchanged.
     public static func engine(_ message: String, language: AppLanguage) -> String {
         guard language == .pt else { return message }
         for (pattern, translation) in portuguese {
@@ -85,9 +86,9 @@ public enum JavaScriptErrors {
         return message
     }
 
-    /// Os particulares antes dos gerais: "Unexpected identifier 'x'. import call…" é um `import`.
+    /// The specific ones before the general ones: "Unexpected identifier 'x'. import call…" is an `import`.
     private nonisolated(unsafe) static let portuguese: [(Regex<AnyRegexOutput>, String)] = [
-        // Sintaxe.
+        // Syntax.
         (#"Cannot declare an? \w+(?: \w+)? twice: '(.+)'\.?"#, "\"$1\" já foi declarado neste mesmo bloco"),
         (#"Cannot declare .+ that shadows .+: '(.+)'\.?"#, "\"$1\" já foi declarado neste mesmo bloco"),
         (#"Unexpected .+\. const declared variable '(.+)' must have an initializer\.?"#, "a constante \"$1\" precisa de um valor na declaração"),
@@ -102,7 +103,7 @@ public enum JavaScriptErrors {
         (#"super is not valid in this context\.?"#, "super só vale dentro de uma classe que estende outra"),
         (#"Unexpected end of script"#, "o arquivo acaba no meio de uma instrução"),
         (#"Unexpected [a-z ]+ '([^']+)'(?:\..*)?"#, "\"$1\" não pode vir aqui"),
-        // Ao rodar.
+        // At run time.
         (#"Can't find variable: (.+)"#, "não existe nada com o nome \"$1\""),
         (#"Cannot access '(.+)' before initialization\.?"#, "\"$1\" foi usado antes da linha que lhe dá um valor"),
         (#"(undefined|null) is not an object \(evaluating '(.+)'\)"#, "algo aqui é $1, e não um objeto: $2"),
@@ -148,11 +149,12 @@ public enum JavaScriptErrors {
 extension TSTokens {
     enum MisplacedBracket { case unclosed(Int), extra(Int) }
 
-    /// Quem abre e não fecha, ou fecha sem ter aberto, antes do ponto em que o leitor parou.
+    /// What opens and doesn't close, or closes without having opened, before the point where the
+    /// reader stopped.
     ///
-    /// Contar pares não basta: sem o `}` de um `if`, o da função fecha o `if`, e quem sobra é a
-    /// função. Quando a conta não fecha, o recuo diz qual é: um `}` que começa uma linha fica no
-    /// recuo da linha que abriu o par dele.
+    /// Counting pairs isn't enough: without an `if`'s `}`, the function's closes the `if`, and what
+    /// is left over is the function. When the count doesn't add up, the indent says which one it
+    /// is: a `}` that starts a line sits at the indent of the line that opened its match.
     func misplacedBracket(before position: Int) -> MisplacedBracket? {
         var open: [Int] = []
         var unclosed: [Int] = []
@@ -178,7 +180,7 @@ extension TSTokens {
         return nil
     }
 
-    /// Quantos espaços abrem a linha do símbolo.
+    /// How many spaces open the symbol's line.
     private func indent(_ i: Int) -> Int {
         let line = text.lineRange(for: NSRange(location: all[i].start, length: 0))
         return text.substring(with: line).prefix { $0 == " " || $0 == "\t" }.count

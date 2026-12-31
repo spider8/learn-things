@@ -1,21 +1,21 @@
 import Foundation
 import LearnCore
 
-/// Um autômato não determinístico pequeno: de um estado pode sair mais de uma aresta pela mesma letra, e a
-/// máquina segue todas ao mesmo tempo.
+/// A small nondeterministic automaton: more than one edge for the same letter can leave a state,
+/// and the machine follows all of them at once.
 public struct NondeterministicAutomaton: Sendable, Hashable {
     public struct Edge: Sendable, Hashable {
         public let from: Int
         public let label: String
         public let to: Int
-        /// As classes de letra em que a aresta anda.
+        /// The letter classes on which the edge moves.
         public let on: Set<String>
     }
 
     public let edges: [Edge]
-    /// O estado final e a regra que ele reconhece, na ordem em que as regras foram escritas.
+    /// The final state and the rule it recognizes, in the order the rules were written.
     public let accepting: [Int: String]
-    /// As classes de letra que o autômato distingue; dentro de uma, todas fazem o mesmo.
+    /// The letter classes the automaton distinguishes; within one, all behave the same.
     public let alphabet: [String]
     public let rules: [String]
 
@@ -23,14 +23,14 @@ public struct NondeterministicAutomaton: Sendable, Hashable {
         Set(edges.filter { states.contains($0.from) && $0.on.contains(letter) }.map(\.to))
     }
 
-    /// Duas regras terminando juntas: vence a que foi escrita antes.
+    /// Two rules ending together: the one written first wins.
     public func rule(of states: Set<Int>) -> String? {
         rules.first { rule in states.contains { accepting[$0] == rule } }
     }
 }
 
-/// A construção por subconjuntos: cada conjunto de estados que podem estar acesos ao mesmo tempo vira um
-/// estado só da máquina determinística.
+/// The subset construction: each set of states that can be active at the same time becomes a single
+/// state of the deterministic machine.
 public struct SubsetConstruction: Sendable {
     public struct Step: Sendable, Hashable {
         public let from: Int
@@ -63,7 +63,7 @@ public struct SubsetConstruction: Sendable {
 
     public func target(of state: Int, on letter: String) -> Int? { steps.first { $0.from == state && $0.letter == letter }?.to }
 
-    /// Os estados por que a palavra passa, começando no 0; para onde não há aresta.
+    /// The states the word goes through, starting at 0; stops where there is no edge.
     public func run(_ letters: [String]) -> [Int] {
         var path = [0]
         for letter in letters {
@@ -75,7 +75,7 @@ public struct SubsetConstruction: Sendable {
 }
 
 extension NondeterministicAutomaton {
-    /// `if|[a-z]+`: a palavra reservada e o nome, as duas partindo do mesmo estado.
+    /// `if|[a-z]+`: the keyword and the name, both starting from the same state.
     public static func keywordOrName(keywordFirst: Bool) -> NondeterministicAutomaton {
         NondeterministicAutomaton(
             edges: [
@@ -88,11 +88,11 @@ extension NondeterministicAutomaton {
         )
     }
 
-    /// A classe de uma letra minúscula em `keywordOrName`; `*` são todas as outras.
+    /// The class of a lowercase letter in `keywordOrName`; `*` is all the others.
     public static func letterClass(_ letter: Character) -> String { letter == "i" || letter == "f" ? String(letter) : "*" }
 
-    /// "A letra a `k` casas do fim é `a`": k + 1 estados aqui, 2ᵏ na máquina determinística, que precisa
-    /// lembrar as últimas k letras.
+    /// "The letter `k` places from the end is `a`": k + 1 states here, 2ᵏ in the deterministic
+    /// machine, which has to remember the last k letters.
     public static func letterFromTheEnd(_ k: Int) -> NondeterministicAutomaton {
         let any: Set<String> = ["a", "b"]
         return NondeterministicAutomaton(
@@ -103,12 +103,12 @@ extension NondeterministicAutomaton {
     }
 }
 
-/// O autômato de onze estados do lexer de números, nomes e comparações, com o rastro do maior casamento.
+/// The eleven-state automaton of the lexer for numbers, names and comparisons, with the maximal munch trace.
 public enum MunchLexer {
     public enum State: Int, CaseIterable, Sendable {
         case start, integer, point, fraction, name, less, lessEqual, assign, equal, bang, notEqual
 
-        /// O token que o estado reconhece; `nil` se parar aqui é erro.
+        /// The token the state recognizes; `nil` if stopping here is an error.
         public var token: String? {
             switch self {
             case .start, .point, .bang: nil
@@ -161,16 +161,16 @@ public enum MunchLexer {
 
         public let kind: Kind
         public let state: State
-        /// Quantos caracteres já foram lidos.
+        /// How many characters have been read.
         public let head: Int
-        /// Onde o token de agora começa.
+        /// Where the current token starts.
         public let from: Int
-        /// O fim do maior casamento visto até aqui, se há um.
+        /// The end of the longest match seen so far, if there is one.
         public let safe: Int?
-        /// O estado em que esse casamento terminou.
+        /// The state where that match ended.
         public let safeState: State?
         public let tokens: [Token]
-        /// A aresta que acabou de ser percorrida.
+        /// The edge just traversed.
         public let edge: Edge?
     }
 

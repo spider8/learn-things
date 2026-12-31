@@ -3,7 +3,8 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// O plano na vertical: os pedidos descem, as linhas sobem uma a uma, e a sétima não tem como ser dividida.
+/// The plan laid out vertically: the requests go down, the rows come up one by one, and the seventh
+/// can't be divided.
 struct PullFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -42,7 +43,7 @@ struct PullFigure: View {
         }
     }
 
-    // MARK: os nós
+    // MARK: the nodes
 
     private func result(_ moment: PullStory.Moment, _ story: PullStory) -> some View {
         VStack(alignment: .leading, spacing: 5) {
@@ -101,7 +102,7 @@ struct PullFigure: View {
         }
     }
 
-    /// O pedido que desce e a linha que sobe por cima deste nó.
+    /// The request going down and the row coming up above this node.
     private func arrows(_ moment: PullStory.Moment, _ node: PullStory.Node, _ story: PullStory) -> some View {
         let down = moment.asked.contains(node)
         let up = switch moment.phase {
@@ -117,7 +118,7 @@ struct PullFigure: View {
         .accessibilityHidden(true)
     }
 
-    // MARK: a tabela
+    // MARK: the table
 
     private func rows(_ moment: PullStory.Moment) -> some View {
         let shape = RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous)
@@ -166,7 +167,7 @@ struct PullFigure: View {
 
     private func broken(_ moment: PullStory.Moment) -> Bool { if case .failed = moment.phase { true } else { false } }
 
-    // MARK: textos
+    // MARK: text
 
     private func note(_ moment: PullStory.Moment, _ story: PullStory) -> String {
         switch moment.phase {

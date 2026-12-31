@@ -3,8 +3,8 @@ import Testing
 @testable import PieceCore
 import LearnCore
 
-/// Um curso de peças de mentira, sem nada de rede: um contador. Prova que o rodador e o harness
-/// não dependem do TCP.
+/// A fake piece course, with nothing about networking: a counter. It proves the runner and the
+/// harness don't depend on TCP.
 private enum Counter {
     static let reference = """
     /* ---------- Checkpoint 1 ---------- */
@@ -42,7 +42,7 @@ private enum Counter {
      "summary": "Write `Counter`.", "hints": ["Keep a number."]}
     """
 
-    /// A pasta `checkpoints` do curso, numa pasta temporária.
+    /// The course's `checkpoints` folder, in a temporary folder.
     static func folder() throws -> URL {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("piece-tests-\(UUID().uuidString)")
         let dir = root.appendingPathComponent("counter")
@@ -74,8 +74,8 @@ private func run(_ code: String, language: AppLanguage = .en) async throws -> [T
     return results
 }
 
-/// Cada teste roda com a peça do aluno e com a de referência. As duas levam 0,6 s aqui: juntas
-/// passam do prazo de 1 s, e o teste passa porque o prazo é de cada uma.
+/// Each test runs with the learner's piece and with the reference one. Both take 0.6 s here:
+/// together they exceed the 1 s deadline, and the test passes because each has its own deadline.
 @Test func referenceDoesNotSpendTheStudentsTimeLimit() async throws {
     let slow = Counter.reference.replacingOccurrences(
         of: "private n = 0;",
@@ -138,7 +138,7 @@ func bookCutsTheSolutionInTheLanguage(language: AppLanguage) throws {
     #expect(step.kind == .check)
     #expect(step.expected == "2")
     #expect(step.actual == "0")
-    // A foto da peça do aluno e a da referência, lado a lado.
+    // The snapshot of the learner's piece and the reference's, side by side.
     let shot = try #require(counts.steps.first { $0.snap != nil })
     #expect(shot.snap == .object(["n": .number(0)]))
     #expect(shot.ref == .object(["n": .number(1)]))
@@ -193,8 +193,8 @@ func missingPieceSaysWhatIsMissing(language: AppLanguage) async throws {
     #expect(documents.first?.text.contains("Keep a number") == false)
 }
 
-/// Metade de um emoji numa foto é um `\\ud83d` solto, que o JSONDecoder recusa. O teste passa e a foto
-/// mostra o código; uma barra que já estava no texto continua igual.
+/// Half of an emoji in a snapshot is a lone `\\ud83d`, which JSONDecoder refuses. The test passes
+/// and the snapshot shows the code; a backslash that was already in the text stays the same.
 @Test func halfAnEmojiInASnapshotDoesNotStopTheRun() async throws {
     let code = Counter.reference.replacingOccurrences(of: "return this.n;", with: #"return (this.n ? "\ud83d|\\ud83d|😀" : 0) as any;"#)
     let checkpoint = try #require(try Counter.book(.en).checkpoints.first)
@@ -206,7 +206,7 @@ func missingPieceSaysWhatIsMissing(language: AppLanguage) async throws {
     #expect(results[1].steps.compactMap(\.snap).first == .object(["n": .string(#"\ud83d|\ud83d|😀"#)]))
 }
 
-/// Roda `tests` com `code` no lugar dos testes do contador.
+/// Runs `tests` with `code` in place of the counter's tests.
 private func run(_ tests: String, with code: String) async throws -> [TestResult] {
     let root = try Counter.folder()
     try tests.write(to: root.appendingPathComponent("counter/tests.ts"), atomically: true, encoding: .utf8)
@@ -219,7 +219,7 @@ private func run(_ tests: String, with code: String) async throws -> [TestResult
     return results
 }
 
-/// Um teste que espera um erro engole o da peça que falta: com o arquivo vazio, ele ficava verde.
+/// A test that expects an error swallows the missing piece's: with an empty file, it came out green.
 @Test func aTestThatCatchesDoesNotPassWithoutThePiece() async throws {
     let tests = """
     test('Refuses in a check', (t, P) => {
@@ -237,7 +237,7 @@ private func run(_ tests: String, with code: String) async throws -> [TestResult
     #expect(refuses.allSatisfy { $0.passed })
 }
 
-/// O engano no código não é o erro que o teste espera; o que a peça lança de propósito é.
+/// A mistake in the code isn't the error the test expects; what the piece throws on purpose is.
 @Test(arguments: [
     ("return missingName;", true), ("(undefined as any).split(' ');", true), ("(null as any).n = 1;", true),
     ("(this as any).nope();", true), ("const [a] = undefined as any;", true), ("const f = () => { f(); }; f();", true),

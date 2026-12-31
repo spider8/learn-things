@@ -4,8 +4,8 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Um exercício do playground: o editor e, embaixo ou ao lado, os testes e o Experimentar. O
-/// enunciado e as dicas ficam no painel da direita.
+/// A playground exercise: the editor and, below or beside it, the tests and Experimentar. The
+/// statement and the hints are in the right panel.
 struct ExerciseView: View {
     @Environment(CourseModel.self) private var app
     @Environment(Navigator.self) private var nav
@@ -44,8 +44,8 @@ struct ExerciseView: View {
                 }
                 Divider().overlay(Theme.hairline)
             }
-            // Na janela larga, o editor ao lado dos testes: um embaixo do outro, os dois rolariam
-            // com metade da largura vazia.
+            // In a wide window, the editor beside the tests: one below the other, both would scroll
+            // with half the width empty.
             AdaptiveSplit(.exercise, sideBySideFrom: 1240,
                           stacked: .init(0.5, minFirst: 150, minSecond: 150),
                           sideBySide: .init(0.42, ideal: 720 * scale, minFirst: 360, minSecond: 560)) {
@@ -83,7 +83,8 @@ struct ExerciseView: View {
     @ToolbarContentBuilder
     private var actions: some ToolbarContent {
         ToolbarSpacer(.flexible, placement: .primaryAction)
-        // Onde não cabe tudo, quem vai para o menu de sobra (») é o Restaurar e a Solução, e nunca o Testar.
+        // Where not everything fits, what goes to the overflow menu (») is Restore and Solution,
+        // and never Test.
         if #available(macOS 26.1, *) {
             codeActions.visibilityPriority(.low)
             ToolbarSpacer(.fixed, placement: .primaryAction)
@@ -196,8 +197,8 @@ private struct ExerciseHeader: View {
         HStack(alignment: .center, spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
                 LabelText(eyebrow, color: Catalog.exercises)
-                // O conceito aparece ao lado quando cabe inteiro; títulos longos podem quebrar
-                // em até duas linhas em vez de terminar em reticências.
+                // The concept shows beside it when it fits in full; long titles can wrap to up to
+                // two lines instead of ending in an ellipsis.
                 ViewThatFits(in: .horizontal) {
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         Text(ex.title).font(Theme.screenTitle(scale))
@@ -222,7 +223,7 @@ private struct ExerciseHeader: View {
         let ex = session.exercise
         let all = app.book.exercises
         let n = (all.firstIndex { $0.id == ex.id } ?? 0) + 1
-        // O nome do módulo já está na barra e no painel.
+        // The module's name is already in the toolbar and the panel.
         return lang.t("Module \(ex.module + 1) · exercise \(n) of \(all.count)", "Módulo \(ex.module + 1) · exercício \(n) de \(all.count)")
     }
 
@@ -236,7 +237,7 @@ private struct ExerciseHeader: View {
         } else if session.allPassed {
             Pill(text: lang.t("Solved", "Resolvido"), color: Theme.pass, symbol: "checkmark")
         } else if !session.finishedOnce, saved.solved {
-            // `solved` diz que algum código já passou; o do editor ainda não foi testado.
+            // `solved` says some code has already passed; the one in the editor hasn't been tested yet.
             Pill(text: lang.t("Solved before", "Já resolvido"), color: Theme.secondary, symbol: "checkmark")
                 .help(lang.t("You have solved this exercise. The code in the editor has not been tested yet.",
                              "Você já resolveu este exercício. O código que está no editor ainda não foi testado."))
@@ -250,7 +251,7 @@ private struct ExerciseHeader: View {
     }
 }
 
-/// Faixa que aparece sob os testes quando todos passam.
+/// Banner that appears under the tests when all of them pass.
 private struct SolvedBar: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -258,7 +259,7 @@ private struct SolvedBar: View {
     let onSolution: () -> Void
     let onGo: (Exercise) -> Void
 
-    /// Ao lado dos botões quando cabe inteiro; na coluna estreita, em cima deles.
+    /// Beside the buttons when it fits in full; in the narrow column, above them.
     var body: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 10) {
@@ -330,7 +331,7 @@ private struct SolutionSheet: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     let session: ExerciseSession
-    /// O espaço da tela por trás da folha.
+    /// The screen space behind the sheet.
     let pane: Pane
 
     var body: some View {
@@ -363,7 +364,7 @@ private struct SolutionSheet: View {
         .frame(width: size.width, height: size.height)
     }
 
-    /// A folha do tamanho do código, até onde a janela deixa.
+    /// The sheet at the size of the code, as far as the window allows.
     private var size: CGSize {
         let lines = session.exercise.solution.split(separator: "\n", omittingEmptySubsequences: false)
         let font = EditorPalette.font(13 * scale)
@@ -375,8 +376,8 @@ private struct SolutionSheet: View {
 }
 
 extension ExerciseSession {
-    /// Os botões da barra também no menu Exercício. Fora de um exercício os itens ficam desligados, e
-    /// item desligado deixa o ⌘↩ passar para o editor do capítulo.
+    /// The toolbar buttons are also in the Exercise menu. Outside an exercise the items are
+    /// disabled, and a disabled item lets ⌘↩ through to the chapter editor.
     func menu(_ app: CourseModel) -> MenuContent {
         let lang = app.language
         return MenuContent(title: lang.t("Exercise", "Exercício"), items: [

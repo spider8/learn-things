@@ -4,14 +4,14 @@ import PieceUI
 import SwiftUI
 import TCPCore
 
-/// As figuras de "Cache e cookies".
+/// The figures of "Caching and cookies".
 enum HTTPCacheFigures: String, FigureGroup {
     case conditional = "conditional-get"
 
     var body: some View { ConditionalFigure() }
 }
 
-/// Uma cópia que envelhece: o relógio anda quando o aluno manda, e cada pergunta vai até onde precisa.
+/// A copy that ages: the clock moves when the learner says so, and each request goes as far as it needs to.
 private struct ConditionalFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -21,7 +21,7 @@ private struct ConditionalFigure: View {
         walk.ask()
         return walk
     }()
-    /// O caminho da pergunta: 0 parada, 1 já deu a volta.
+    /// The request's path: 0 idle, 1 has made the round.
     @State private var travelled: CGFloat = 1
 
     var body: some View {
@@ -55,7 +55,7 @@ private struct ConditionalFigure: View {
         withAnimation(.easeInOut(duration: walk.last == .fresh ? 0.4 : 1.1)) { travelled = 1 }
     }
 
-    // MARK: Os dois lados
+    // MARK: The two sides
 
     private var cache: some View {
         let age = walk.age ?? 0, fresh = walk.isFresh
@@ -63,7 +63,7 @@ private struct ConditionalFigure: View {
             VStack(alignment: .leading, spacing: 7) {
                 FigureNote(lang.t("the browser's copy", "a cópia do navegador"))
                 FigureTitle("ETag: \"v\(walk.copy?.version ?? 0)\"", color: version(walk.copy?.version ?? 0), mono: true)
-                // A barra é o prazo: enche com a idade, e cheia quer dizer vencida.
+                // The bar is the lifetime: it fills with age, and full means expired.
                 GeometryReader { box in
                     ZStack(alignment: .leading) {
                         Capsule().fill(Theme.track)
@@ -92,9 +92,9 @@ private struct ConditionalFigure: View {
 
     private func version(_ number: Int) -> Color { number.isMultiple(of: 2) ? TokenPalette.keyword : TokenPalette.identifier }
 
-    // MARK: A pergunta e a resposta
+    // MARK: The request and the response
 
-    /// O caminho da última pergunta: fresca, ela volta da porta; senão, vai até web.
+    /// The last request's path: if fresh, it turns back at the door; otherwise, it goes to web.
     private var journey: some View {
         let outcome = walk.last ?? .fresh
         let ask = CacheWalk.request(known: walk.cited).split(separator: "\r\n").map(String.init)
@@ -154,7 +154,7 @@ private struct ConditionalFigure: View {
         }
     }
 
-    /// Uma nota de cada estado possível, para reservar a altura da maior.
+    /// One note for each possible state, to reserve the height of the tallest.
     private var notes: [String] {
         var first = CacheWalk(); first.ask()
         var again = first; again.ask()

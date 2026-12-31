@@ -1,22 +1,22 @@
 import AppKit
 import LearnCore
 
-/// NSTextView com a edição de código que se espera, no estilo da linguagem: Tab insere um nível
-/// (quatro espaços no Rust, uma tabulação no Go, dois espaços no shell, no TypeScript e no SQL),
-/// Enter mantém o recuo e entra um nível depois de quem abre bloco (`{`, `(`, `then`, `do`), e
-/// quem fecha (`}`, `)`, `fi`, `done`) volta um nível quando é digitado no começo da linha.
+/// NSTextView with the code editing you expect, in the language's style: Tab inserts one level
+/// (four spaces in Rust, a tab in Go, two spaces in shell, TypeScript and SQL), Enter keeps the
+/// indentation and goes one level deeper after a block opener (`{`, `(`, `then`, `do`), and a
+/// closer (`}`, `)`, `fi`, `done`) goes back one level when typed at the start of the line.
 final class EditorTextView: NSTextView {
     var style = EditingStyle(indent: "    ", lineComment: "//", openers: ["{", "(", "["], splitsPairs: true)
     var onRun: (() -> Void)?
     var onAppearanceChange: (() -> Void)?
     var onWidthChange: (() -> Void)?
-    /// O modo vim, quando está ligado.
+    /// Vim mode, when it is on.
     var vim: VimController?
     private(set) lazy var completion = CompletionController(self)
-    /// No meio de uma digitação ou de um apagar. Qualquer outra mudança do texto fecha a lista.
+    /// In the middle of typing or deleting. Any other change to the text closes the list.
     private(set) var isTyping = false
 
-    /// Digitar e apagar são passos separados do desfazer.
+    /// Typing and deleting are separate undo steps.
     private enum Keystroke { case typing, deleting }
     private var lastKeystroke: (kind: Keystroke, at: ContinuousClock.Instant)?
     private var clicks: Any?
@@ -24,7 +24,7 @@ final class EditorTextView: NSTextView {
 
     private static let pairs: [String: String] = ["(": ")", "{": "}", "[": "]"]
     private var indent: String { style.indent }
-    /// Quantos espaços de quem colou código recuado com espaços valem um nível.
+    /// How many spaces count as one level, for someone who pasted code indented with spaces.
     private var spacesPerLevel: Int { indent == "\t" ? 4 : indent.count }
 
     override func viewDidChangeEffectiveAppearance() {
@@ -49,7 +49,7 @@ final class EditorTextView: NSTextView {
         let trimmed = before.trimmingCharacters(in: .whitespaces)
         if opensBlock(trimmed) {
             leading += indent
-            // Entre `{` e o `}` logo depois, o Enter abre uma linha vazia no meio.
+            // Between `{` and the `}` right after it, Enter opens an empty line in the middle.
             if style.splitsPairs, let open = trimmed.last {
                 let after = caret < ns.length ? ns.substring(with: NSRange(location: caret, length: 1)) : ""
                 if after == Self.pairs[String(open)] {
@@ -63,8 +63,8 @@ final class EditorTextView: NSTextView {
         insertText("\n" + leading, replacementRange: selectedRange())
     }
 
-    /// A linha termina com quem abre bloco: um `{` colado no que vem antes, ou uma palavra inteira
-    /// como `then` (e não o fim de `undo`).
+    /// The line ends with a block opener: a `{` attached to what comes before, or a whole word such
+    /// as `then` (and not the end of `undo`).
     private func opensBlock(_ trimmed: String) -> Bool {
         let lastWord = trimmed.split(whereSeparator: { $0 == " " || $0 == ";" }).last.map(String.init) ?? ""
         return style.openers.contains { opener in
@@ -82,19 +82,20 @@ final class EditorTextView: NSTextView {
         completion.typed(dot: insertString as? String == ".")
     }
 
-    /// O acento de um teclado brasileiro passa por aqui antes de virar letra, e a seleção que ele muda não é o cursor
-    /// andando.
+    /// The accent from a Brazilian keyboard goes through here before becoming a letter, and the
+    /// selection it changes is not the cursor moving.
     override func setMarkedText(_ string: Any, selectedRange: NSRange, replacementRange: NSRange) {
         isComposing = true
         super.setMarkedText(string, selectedRange: selectedRange, replacementRange: replacementRange)
         isComposing = false
     }
 
-    // MARK: os passos do desfazer
+    // MARK: undo steps
 
-    /// O AppKit junta num passo só tudo o que se digita sem buraco no texto, e um ⌘Z levaria o que foi escrito desde
-    /// que o arquivo abriu. Aqui o passo acaba numa linha nova, numa pausa, quando o cursor anda, entre digitar e
-    /// apagar, e num clique ou atalho com ⌘ em qualquer lugar da janela, como o Executar.
+    /// AppKit merges into one step everything typed without a gap in the text, and one ⌘Z would
+    /// take away what was written since the file opened. Here the step ends on a new line, on a
+    /// pause, when the cursor moves, between typing and deleting, and on a click or a ⌘ shortcut
+    /// anywhere in the window, such as Run.
     private func closeUndoStep() {
         lastKeystroke = nil
         breakUndoCoalescing()
@@ -106,7 +107,7 @@ final class EditorTextView: NSTextView {
         lastKeystroke = (kind, now)
     }
 
-    /// Um botão da janela não tira o foco do editor, que não saberia do clique.
+    /// A window button doesn't take focus away from the editor, which wouldn't know about the click.
     private func watchClicks(_ on: Bool) {
         clicks.map(NSEvent.removeMonitor)
         clicks = !on ? nil : NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .leftMouseDown, .rightMouseDown]) { [weak self] event in
@@ -117,8 +118,9 @@ final class EditorTextView: NSTextView {
         }
     }
 
-    /// Os códigos curtos do texto do curso levam espaços que não quebram e o caractere que segura o `$`
-    /// (`MarkdownText.joined`), e nenhum compilador os aceita: colados aqui, uns voltam a ser espaços e o outro some.
+    /// The short code spans in the course text carry non-breaking spaces and the character that
+    /// holds the `$` (`MarkdownText.joined`), and no compiler accepts them: pasted here, some turn
+    /// back into spaces and the other disappears.
     override func paste(_ sender: Any?) {
         closeUndoStep()
         defer { closeUndoStep() }
@@ -128,8 +130,9 @@ final class EditorTextView: NSTextView {
         insertText(text.replacingOccurrences(of: "\u{00A0}", with: " ").replacingOccurrences(of: "\u{2060}", with: ""), replacementRange: selectedRange())
     }
 
-    /// ⌥Esc e F5, os atalhos do macOS para completar: com dois teclados, o ⌃Espaço pode ser do
-    /// sistema, que troca de um para o outro. As palavras do dicionário não servem para código.
+    /// ⌥Esc and F5, the macOS shortcuts for completion: with two keyboard layouts, ⌃Space may
+    /// belong to the system, which switches from one to the other. Dictionary words are no use for
+    /// code.
     override func complete(_ sender: Any?) { completion.request() }
 
     override func doCommand(by selector: Selector) {
@@ -150,8 +153,8 @@ final class EditorTextView: NSTextView {
         if !isTyping { completion.close() }
     }
 
-    /// A linha até o cursor é só uma palavra que fecha um bloco (`fi`, `done`…), ou nada antes de
-    /// um `}` que vai ser digitado: volta um nível.
+    /// The line up to the cursor is just a word that closes a block (`fi`, `done`…), or nothing
+    /// before a `}` about to be typed: go back one level.
     private func dedentIfClosing(blankOnly: Bool = false) {
         let ns = string as NSString
         let caret = selectedRange().location
@@ -170,7 +173,7 @@ final class EditorTextView: NSTextView {
         }
     }
 
-    /// ⌘/ comenta ou descomenta as linhas selecionadas.
+    /// ⌘/ comments or uncomments the selected lines.
     @objc func toggleComment(_ sender: Any?) {
         let comment = style.lineComment
         let ns = string as NSString
@@ -191,7 +194,7 @@ final class EditorTextView: NSTextView {
             return lead + comment + " " + line.dropFirst(lead.count)
         }
         let result = changed.joined(separator: "\n") + (hasTrailingNewline ? "\n" : "")
-        // Fora do modo Inserir, uma seleção ligaria o modo visual.
+        // Outside Insert mode, a selection would turn on visual mode.
         let commanding = vim.map { !$0.isInserting } ?? false
         replaceLines(lines, with: result, selecting: commanding ? 0 : (result as NSString).length - (hasTrailingNewline ? 1 : 0))
     }
@@ -208,7 +211,7 @@ final class EditorTextView: NSTextView {
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
-        // O Esc e o Enter da lista chegam aqui antes dos botões Cancelar e padrão de uma folha.
+        // The list's Esc and Enter get here before a sheet's Cancel and default buttons.
         if completion.isOpen, window?.firstResponder === self {
             if flags.contains(.command) { completion.close() } else if completion.handle(event) { return true }
         }
@@ -220,7 +223,7 @@ final class EditorTextView: NSTextView {
             onRun()
             return true
         }
-        // Com um comando pela metade, o Esc é do vim, e não do botão Cancelar de uma folha.
+        // With a command half typed, Esc belongs to vim, not to a sheet's Cancel button.
         if event.keyCode == 53, let vim, isEditable, vim.wantsEscape, window?.firstResponder === self { return vim.handle(event) }
         return super.performKeyEquivalent(with: event)
     }
@@ -240,7 +243,7 @@ final class EditorTextView: NSTextView {
         if !stillSelecting { vim?.selectionChanged() }
     }
 
-    // A janela só troca o primeiro respondedor depois destas duas: o cursor espera a volta seguinte.
+    // The window only changes the first responder after these two: the cursor waits for the next turn.
     override func becomeFirstResponder() -> Bool {
         defer { DispatchQueue.main.async { [weak self] in self?.vim?.refresh() } }
         watchClicks(true)
@@ -284,8 +287,8 @@ final class EditorTextView: NSTextView {
     }
 }
 
-/// Um editor dentro de algo que rola (os exemplos e exercícios de uma página) não deve prender a
-/// roda do mouse: rolagem vertical sem nada a rolar aqui segue adiante.
+/// An editor inside something that scrolls (the examples and exercises on a page) must not trap the
+/// mouse wheel: vertical scrolling with nothing to scroll here is passed on.
 final class PassthroughScrollView: NSScrollView {
     override func scrollWheel(with event: NSEvent) {
         let vertical = abs(event.scrollingDeltaY) > abs(event.scrollingDeltaX)
@@ -298,10 +301,10 @@ final class PassthroughScrollView: NSScrollView {
     }
 }
 
-/// Números de linha na margem, com as linhas marcadas na cor da marca e um ponto ao lado, e a
-/// linha em foco na cor de destaque. Com o modo vim, cada linha pode mostrar a distância até a do
-/// cursor, que é a contagem de um `5j`; a do cursor continua com o próprio número, e as marcadas
-/// também, porque o erro ao lado do editor diz "linha 7".
+/// Line numbers in the margin, with marked lines in the mark's color and a dot beside them, and the
+/// focused line in the accent color. With vim mode, each line can show its distance to the cursor's
+/// line, which is the count for a `5j`; the cursor's line keeps its own number, and so do the
+/// marked ones, because the error next to the editor says "linha 7".
 final class LineNumberGutter: NSView {
     weak var textView: EditorTextView?
     let palette: EditorPalette
@@ -310,7 +313,7 @@ final class LineNumberGutter: NSView {
     var isRelative = false {
         didSet { if isRelative != oldValue { needsDisplay = true } }
     }
-    /// O corpo do código: os números acompanham o ⌘+, um pouco menores.
+    /// The code's font size: the numbers follow ⌘+, a bit smaller.
     var textSize: CGFloat = 13 {
         didSet { updateWidth() }
     }
@@ -325,27 +328,27 @@ final class LineNumberGutter: NSView {
         self.textView = textView
         self.palette = palette
         super.init(frame: .zero)
-        // Desde o macOS 14 as views não recortam o próprio desenho: o número de uma linha cortada
-        // no topo escaparia por cima do que está acima do editor.
+        // Since macOS 14 views don't clip their own drawing: the number of a line cut off at the
+        // top would spill over whatever is above the editor.
         clipsToBounds = true
         width.isActive = true
         updateWidth()
         NotificationCenter.default.addObserver(self, selector: #selector(redraw), name: NSText.didChangeNotification, object: textView)
-        // Outra largura quebra as linhas em outro lugar, e os números mudam de altura com elas.
+        // A different width wraps lines elsewhere, and the numbers change height with them.
         textView.postsFrameChangedNotifications = true
         NotificationCenter.default.addObserver(self, selector: #selector(redraw), name: NSView.frameDidChangeNotification, object: textView)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) não é usado") }
 
-    /// Redesenha quando o texto rola.
+    /// Redraws when the text scrolls.
     func observe(_ clip: NSClipView) {
         NotificationCenter.default.addObserver(self, selector: #selector(redraw), name: NSView.boundsDidChangeNotification, object: clip)
     }
 
     @objc private func redraw() { needsDisplay = true }
 
-    /// Três algarismos, mais o ponto da marca à esquerda e uma folga à direita.
+    /// Three digits, plus the mark's dot on the left and some room on the right.
     private func updateWidth() {
         let digits = NSAttributedString(string: "888", attributes: [.font: font]).size().width
         width.constant = max(40, ceil(digits) + 20)
@@ -357,7 +360,7 @@ final class LineNumberGutter: NSView {
         needsDisplay = true
     }
 
-    // Mesma orientação do NSTextView, para as posições das linhas valerem direto.
+    // Same orientation as NSTextView, so line positions apply directly.
     override var isFlipped: Bool { true }
 
     func number(of line: Int, caretLine: Int?) -> Int {
@@ -379,7 +382,7 @@ final class LineNumberGutter: NSView {
         let glyphs = lm.glyphRange(forBoundingRect: tv.visibleRect, in: tc)
         let chars = lm.characterRange(forGlyphRange: glyphs, actualGlyphRange: nil)
 
-        // Número da primeira linha visível.
+        // Number of the first visible line.
         var line = ns.lineNumber(at: chars.location)
         let caretLine = isRelative ? tv.vim.flatMap { $0.showsCursor ? ns.lineNumber(at: $0.cursor) : nil } : nil
         let font = self.font
@@ -406,7 +409,7 @@ final class LineNumberGutter: NSView {
             index = NSMaxRange(lineRange)
             line += 1
         }
-        // Linha vazia no fim do texto.
+        // Empty line at the end of the text.
         if ns.length == 0 || ns.hasSuffix("\n") {
             let frag = lm.extraLineFragmentRect
             if frag.height > 0 { draw(line, at: frag.minY, height: frag.height) }
@@ -415,12 +418,12 @@ final class LineNumberGutter: NSView {
 }
 
 extension NSString {
-    /// A linha, contando de 1, em que está o caractere `i`.
+    /// The line, counting from 1, that holds character `i`.
     func lineNumber(at i: Int) -> Int {
         substring(to: min(i, length)).utf16.reduce(1) { $1 == 10 ? $0 + 1 : $0 }
     }
 
-    /// Faixa da linha `line` (contando de 1), sem a quebra de linha.
+    /// Range of line `line` (counting from 1), without the line break.
     func rangeOfLine(_ line: Int) -> NSRange? {
         guard line >= 1 else { return nil }
         var current = 1

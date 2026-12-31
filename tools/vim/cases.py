@@ -14,7 +14,7 @@ MSG = 'let s = "um dois", t = \'tres\';\nlet z = [1, 2, 3];\n\n\nfim\n'
 LINHAS = "um\n  dois tres\n\nquatro\n\ncinco\n"
 ACENTO = "ação é útil\nnão há mais\nfim"
 
-ESCRITOS = [  # texto, cursor (caractere), teclas
+ESCRITOS = [  # text, cursor (character), keys
     *[(TS, c, k) for c in (0, 9, 25, 40, 60) for k in (
         "w", "3w", "b", "e", "2e", "ge", "W", "B", "E", "0", "^", "$", "2$", "gg", "G", "3G", "j", "2j", "k", "}", "{", "%", "h", "l", "5l", "+", "-", "_",
         "x", "3x", "X", "dw", "d2w", "2dw", "de", "db", "d$", "d0", "D", "dd", "2dd", "dj", "dk", "dG", "dgg", "d}", "d{", "d%", "J", "3J", "~", "4~",
@@ -31,7 +31,7 @@ ESCRITOS = [  # texto, cursor (caractere), teclas
     *[(C, c, k) for c in (0, 17, 24, 45, 52) for k in ("w", "dw", "cwz<Esc>", "j", "jj", "lllj", "di{", "da{", "ci{z<Esc>", "%", "d%", ">>", "<lt><lt>", "o<Esc>", "oz<Esc>", "Oz<Esc>", "J", "S<Esc>", "ccz<Esc>", "vi{y", "dip", "I//<Esc>", "I//<Esc>j.", "ddp", "kddp")],
     *[(MSG, c, k) for c in (0, 12, 22, 30, 50, 55) for k in ("di\"", "da\"", "ci\"z<Esc>", "di'", "da'", "di[", "da[", "ci[z<Esc>", "f,x;x", "f,x;.", "dip", "dap", "}", "}}", "{", "dw", "w", "b", "e", "x", "dd", "J", "cip<Esc>", "yip}p", "o<Esc>", "cw<Esc>", "D", "Cz<Esc>", "gJ", "G", "dG")],
     *[(ACENTO, c, k) for c in (0, 2, 5, 13) for k in ("w", "e", "b", "x", "2x", "dw", "~", "3~", "ré", "ciwú<Esc>", "fé", "dté", "j", "$", "A!<Esc>", "ylp", "v$y", "veU", "xp", "ix<Esc>.", "cwé<Esc>")],
-    # A quebra do fim fecha a última linha; não é outra.
+    # The trailing line break closes the last line; it isn't another one.
     *[(LINHAS, c, k) for c in (0, 8, 15, 16, 23, 28) for k in (
         "G", "GG", "9G", ":$<CR>", "Gdd", "dG", "dd", "2dd", "9dd", "yyGp", "yyGP", "yGGp", "}", "2}", "9}", "d}", "}d}", "y}Gp", "{", "Gk", "jjjjj", "Gx", "GD", "GJ", "Go<Esc>", "Gox<Esc>", "Go<Esc>ix<Esc>",
         "GO<Esc>", "GA!<Esc>", "Gcc<Esc>", "Gccx<Esc>", "Gdip", "dap", "Gdap", "GVd", "Vjd", "VGd", "vGd", "vG$d", "ggVGd", "ggdG", "ggdGix<Esc>", "ggdGp", "GVp", "yyGVp", "Gw", "Ge", "Gdw", "G>>", "Gddu", "Gddu<C-r>", "Go<Esc>u",
@@ -40,7 +40,7 @@ ESCRITOS = [  # texto, cursor (caractere), teclas
     *[("\n", 0, k) for k in ("dd", "ix<Esc>", "ox<Esc>", "yyp", "j", "G", "x", "J", "}")],
     *[(C, c, k) for c in (17, 24, 45) for k in ("|", "3|", "4|", "5|", "7|", "9|", "d6|", "6|j", "v7|d")],
     *[("", 0, k) for k in ("x", "dd", "ia<Esc>", "oa<Esc>", "p", "dw", "w", "b", "J", "G", "ccz<Esc>", "yyp", "D", "u", "vd", "~")],
-    # A contagem que não cabe no texto: o Vim desiste, e às vezes deixa o cursor no caminho.
+    # The count that doesn't fit in the text: Vim gives up, and sometimes leaves the cursor along the way.
     *[(t, c, k) for t, cs in ((LINHAS, (0, 8, 15, 16, 24)), ("x\n  \n\ny\n", (0, 2, 5, 6)), ("(a (b) c) d (e (f))\n", (0, 4, 10, 16)), ("\n\num\n\n", (0, 1, 3, 5))) for c in cs for k in (
         "2ge", "d2ge", "3gE", "d3gE", "9b", "d9b", "d2iw", "d3iw", "d2aw", "d3aw", "9aw", "d9aw", "d2aW", "c3awx<Esc>", "y2iwP", "v3awd",
         "d2ip", "d3ip", "d2ap", "d3ap", "c2apx<Esc>", "d2i(", "d2a(", "d3a(", "1%", "34%", "50%", "100%", "101%", "d50%", "c34%x<Esc>", "0chx<Esc>", "0clx<Esc>")],

@@ -20,7 +20,7 @@ enum ProcessFigures: String, FigureGroup {
 
 // MARK: fork, exec, wait
 
-/// O que acontece com cada comando. O teste roda o trecho e confere o código.
+/// What happens with each command. The test runs the snippet and checks the code.
 nonisolated enum ForkCase: Int, CaseIterable, Sendable {
     case works, missing, forbidden, killed, builtin, exec
 
@@ -35,7 +35,7 @@ nonisolated enum ForkCase: Int, CaseIterable, Sendable {
         }
     }
 
-    /// O `$?` que o script vê depois; nulo se não há depois.
+    /// The `$?` the script sees afterward; nil if there is no afterward.
     var status: Int? {
         switch self {
         case .works, .builtin: 0
@@ -127,13 +127,13 @@ private struct ForkFigure: View {
     }
 }
 
-// MARK: Subshell ou processo filho
+// MARK: Subshell or child process
 
-/// As seis formas de rodar os mesmos três comandos. O teste roda cada uma.
+/// The six ways of running the same three commands. The test runs each one.
 nonisolated enum SubshellForm: Int, CaseIterable, Sendable {
     case braces, parentheses, pipe, background, script, source
 
-    /// O que roda dentro da forma; o `s.sh` tem o mesmo.
+    /// What runs inside the form; `s.sh` has the same.
     func code(_ inside: String) -> String {
         switch self {
         case .braces: "{ \(inside); }"
@@ -156,15 +156,15 @@ nonisolated enum SubshellForm: Int, CaseIterable, Sendable {
         }
     }
 
-    /// Roda no seu shell, sem criar processo.
+    /// Runs in your shell, without creating a process.
     var isYourShell: Bool { self == .braces || self == .source }
-    /// O filho é uma cópia do shell, com tudo o que ele tem na memória.
+    /// The child is a copy of the shell, with everything it has in memory.
     var isCopy: Bool { !isYourShell && self != .script }
 
     struct Shell: Equatable, Sendable { var x: String, folder: String, city: String }
-    /// O que quem roda os comandos tem ao começar.
+    /// What whoever runs the commands has at the start.
     var born: Shell { Shell(x: self == .script ? "" : "1", folder: "/tmp", city: "Recife") }
-    /// Como o seu shell fica no fim.
+    /// How your shell ends up.
     var after: Shell { isYourShell ? Shell(x: "2", folder: "/", city: "Recife") : Shell(x: "1", folder: "/tmp", city: "Recife") }
 }
 
@@ -200,7 +200,7 @@ private struct SubshellFigure: View {
             house(!hasChild ? lang.t("no child", "nenhum filho") : form.isCopy ? "subshell" : lang.t("another bash", "outro bash"), ShellInk.copy, alive: alive, busy: alive && step == 2)
                 .pin(CGRect(x: wide + gap, y: 0, width: wide, height: tall))
             ForEach(0..<3, id: \.self) { row in
-                // A cópia nasce em cima da original e anda até o filho.
+                // The copy is born on top of the original and moves to the child.
                 if hasChild, step <= 3, !(form == .script && row == 0) || alive {
                     chip(row, theirs, tint: ShellInk.copy)
                         .opacity(alive ? 1 : 0)
@@ -253,13 +253,13 @@ private struct SubshellFigure: View {
     }
 }
 
-// MARK: & e wait
+// MARK: & and wait
 
 nonisolated struct BackgroundSketch: Sendable {
     let parallel: Bool
     let each: Bool
 
-    /// Os tempos são os do script do teste, em décimos de segundo.
+    /// The times are those of the test's script, in tenths of a second.
     func timeline(_ lang: AppLanguage) -> ProcessTimeline {
         let names = (1...3).map { lang.t("task \($0)", "tarefa \($0)") }
         let starts: [Double] = parallel ? [0, 0, 0] : [0, 2, 4]
@@ -326,13 +326,13 @@ private struct BackgroundFigure: View {
     }
 }
 
-// MARK: Sinais e trap
+// MARK: Signals and trap
 
-/// O mesmo script com seis finais. O teste roda cada um, manda o sinal e mede quando o trap rodou.
+/// The same script with six endings. The test runs each one, sends the signal and measures when the trap ran.
 nonisolated enum TrapCase: Int, CaseIterable, Sendable {
     case interrupt, terminate, deferred, waiting, swallowed, kill
 
-    /// O que o script tem antes do `sleep`, e como ele dorme.
+    /// What the script has before `sleep`, and how it sleeps.
     var code: [String] {
         let exit = "trap 'rm -f \"$tmp\"' EXIT"
         return switch self {
@@ -344,12 +344,12 @@ nonisolated enum TrapCase: Int, CaseIterable, Sendable {
     }
 
     var signal: String { self == .interrupt || self == .swallowed ? "INT" : self == .kill ? "KILL" : "TERM" }
-    /// O Ctrl-C vai para o grupo todo; o `kill`, para um processo só.
+    /// Ctrl-C goes to the whole group; `kill`, to a single process.
     var hitsEveryone: Bool { signal == "INT" }
     var status: Int { [130, 143, 143, 143, 0, 137][rawValue] }
-    /// O temporário foi apagado?
+    /// Was the temporary file deleted?
     var cleans: Bool { self != .kill }
-    /// O sinal é atendido na hora?
+    /// Is the signal handled right away?
     var isPrompt: Bool { self != .deferred }
 
     func timeline(_ lang: AppLanguage) -> ProcessTimeline {
@@ -446,8 +446,8 @@ struct TrapFigure: View {
 
 // MARK: Jobs
 
-/// Um job no Terminal e as teclas que mudam o estado dele, com o que o bash escreve. O teste faz o mesmo
-/// num terminal de verdade.
+/// A job in the Terminal and the keys that change its state, with what bash writes. The test does
+/// the same in a real terminal.
 nonisolated struct JobSession: Equatable, Sendable {
     enum State: Sendable { case front, stopped, back, over }
     enum Action: String, CaseIterable, Sendable { case ctrlZ = "Ctrl-Z", bg, fg, ctrlC = "Ctrl-C", kill = "kill %1", close }
@@ -488,7 +488,7 @@ nonisolated struct JobSession: Equatable, Sendable {
             lines += ["$ "]
             note = .missed
         case .kill:
-            // Num job parado, o bash mostra de novo o estado antes de o aviso do sinal chegar.
+            // For a stopped job, bash shows the state again before the signal notice arrives.
             lines += ["$ kill %1"] + (state == .stopped ? ["", "[1]+  Stopped                 sleep 60"] : []) + ["$ ", "[1]+  Terminated: 15          sleep 60"]
             (state, note) = (.over, .killed)
         case .close: (state, note) = (.over, .closed)
@@ -523,7 +523,7 @@ private struct JobFigure: View {
         }
     }
 
-    /// Nas fotos, o passo repete a sequência do texto.
+    /// In the screenshots, the step repeats the sequence of the text.
     private var shown: JobSession {
         guard let photographed else { return session }
         var session = JobSession()

@@ -19,7 +19,7 @@ enum PlaneFigures: String, FigureGroup {
     }
 }
 
-/// As duas pernas do caminho, na mesma cor em todas as figuras da parte.
+/// The path's two legs, in the same color in all of the part's figures.
 private enum LegInk {
     static let across = TokenPalette.number
     static let down = TokenPalette.op
@@ -71,7 +71,7 @@ private struct FitViewBoxFigure: View {
         let center = CGPoint(x: left + 320 * s, y: top + 200 * s)
         pen.dot(center, accent)
         pen.text("(320, 200)", CGPoint(x: center.x, y: center.y + 7), Theme.text, anchor: .top, strong: true)
-        // A medida só entra onde a margem tem lugar para ela.
+        // The measurement only goes in where the margin has room for it.
         if fit.left * unit > 28 {
             for side in [x + fit.left * unit / 2, x + w - fit.left * unit / 2] { pen.text(lang.number(fit.left, 0), CGPoint(x: side, y: 118), LegInk.across, strong: true) }
         }
@@ -87,7 +87,7 @@ private struct StepVectorFigure: View {
     @State private var b = [300.0, 160]
     @State private var back = false
     @State private var grabbed: Bool?
-    /// A margem dos lados cabe o número da perna vertical com um ponto na borda da grade.
+    /// The side margin fits the vertical leg's number with a point on the grid's edge.
     private let unit = 0.54, side = 38.0, top = 28.0
 
     private var from: [Double] { back ? b : a }
@@ -103,7 +103,7 @@ private struct StepVectorFigure: View {
                 "The step from \(codeList(from, 0)) to \(codeList(to, 0)): \(lang.number(step[0], 0)) sideways and \(lang.number(step[1], 0)) down.",
                 "O passo de \(codeList(from, 0)) até \(codeList(to, 0)): \(lang.number(step[0], 0)) para o lado e \(lang.number(step[1], 0)) para baixo."), onDrag: drag, draw: draw)
                 .simultaneousGesture(DragGesture(minimumDistance: 0).onEnded { _ in grabbed = nil })
-            // O mesmo que arrastar, para o teclado e o VoiceOver.
+            // The same as dragging, for the keyboard and VoiceOver.
             VStack(spacing: 6) {
                 FigureSlider(label: "A x", value: $a[0], range: 0...600, step: 10, text: lang.number(a[0]))
                 FigureSlider(label: "A y", value: $a[1], range: 0...320, step: 10, text: lang.number(a[1]))
@@ -118,7 +118,7 @@ private struct StepVectorFigure: View {
 
     private func place(_ p: [Double]) -> CGPoint { CGPoint(x: side + p[0] * unit, y: top + p[1] * unit) }
 
-    /// Leva o ponto mais perto de onde o arrasto começou, de 10 em 10 unidades.
+    /// Takes the point closest to where the drag started, in steps of 10 units.
     private func drag(_ spot: CGPoint) {
         func distance(_ p: [Double]) -> Double { hypot(place(p).x - spot.x, place(p).y - spot.y) }
         let isA = grabbed ?? (distance(a) < distance(b))
@@ -145,7 +145,7 @@ private struct StepVectorFigure: View {
     }
 }
 
-/// Pitágoras com os quadrados à vista: as áreas dos dois menores somam a do maior.
+/// Pythagoras with the squares in view: the areas of the two smaller ones add up to the larger one's.
 private struct SquaresOnSidesFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.figureAccent) private var accent
@@ -170,7 +170,7 @@ private struct SquaresOnSidesFigure: View {
     }
 
     private func draw(_ pen: FigurePen, _ a: Double, _ b: Double) {
-        // O conjunto vai de −b a a + b na horizontal e de −a a a + b na vertical.
+        // The whole goes from −b to a + b horizontally and from −a to a + b vertically.
         let unit = min(290 / (a + 2 * b), 280 / (2 * a + b))
         let origin = CGPoint(x: 150 - a / 2 * unit, y: 145 - b / 2 * unit)
         func at(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: origin.x + x * unit, y: origin.y + y * unit) }

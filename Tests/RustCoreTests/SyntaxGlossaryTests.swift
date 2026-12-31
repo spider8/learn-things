@@ -3,10 +3,10 @@ import LearnCore
 @testable import RustCore
 import Testing
 
-/// Cada explicação de um erro sem código, provocada com um programa de verdade: a mensagem é a que o
-/// rustc instalado escreve hoje, e uma versão nova que mude as palavras aparece aqui.
+/// Each explanation of an error without a code, provoked with a real program: the message is the
+/// one the installed rustc writes today, and a new version that changes the wording shows up here.
 @Suite struct RustSyntaxGlossaryTests {
-    /// O código vai dentro da `main`; com um `@` na frente, é o arquivo inteiro.
+    /// The code goes inside `main`; with a leading `@`, it's the whole file.
     static let provoked: [(id: String, code: String)] = [
         ("falta-ponto-e-virgula", "let x = 5\nprintln!(\"{x}\");"),
         ("falta-ponto-e-virgula", "println!(\"a\")\nlet x = 1;"),
@@ -95,7 +95,7 @@ import Testing
         #expect(Set(ErrorGlossary.patterns.map(\.key)).isSubset(of: Self.provoked.map(\.id)))
     }
 
-    /// Um aviso, ou um erro com código que o glossário não tem, não recebe a explicação de outro.
+    /// A warning, or an error with a code the glossary doesn't have, doesn't get another one's explanation.
     @Test func onlySyntaxErrorsAreReadByTheirMessage() {
         func entry(_ level: Diagnostic.Level, _ code: String?) -> GlossaryEntry? {
             RustLanguage().glossary(for: Diagnostic(id: 1, level: level, message: "expected `;`, found `x`", code: code), in: .pt)

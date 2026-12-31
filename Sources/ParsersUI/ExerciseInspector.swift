@@ -3,7 +3,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// O painel da direita de um exercício: enunciado, gramática, o que devolver, teoria e dicas.
+/// An exercise's right-hand panel: statement, grammar, what to return, theory and hints.
 struct ExerciseInspector: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -42,7 +42,7 @@ struct ExerciseInspector: View {
                         GuideText(html: ex.theory, size: 13.5, color: Theme.prose, design: .default)
                     }
 
-                    // Tabelas e funções que o código do aluno chama, mas que não estão no editor.
+                    // Tables and functions that the learner's code calls, but that aren't in the editor.
                     if let ready = ex.prelude {
                         section(app.t("Already written", "Já vem pronto")) { CodeBlock(code: ready) }
                     }
@@ -96,7 +96,7 @@ private struct HintsView: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     let session: ExerciseSession
-    /// A altura que as dicas abertas podem ter antes de rolar.
+    /// The height the open hints can have before scrolling.
     let limit: CGFloat
     @State private var contentHeight: CGFloat = 0
 

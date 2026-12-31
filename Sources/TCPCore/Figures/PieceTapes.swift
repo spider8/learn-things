@@ -1,9 +1,10 @@
 import Foundation
 
-/// O `Reassembler` byte a byte, com o destino de cada byte do último `insert`. Os índices são os do fluxo.
+/// The `Reassembler` byte by byte, with the fate of each byte of the last `insert`. The indexes are
+/// the stream's.
 package struct ReassemblyTape: Hashable, Sendable {
     package enum Fate: Hashable, Sendable, CaseIterable {
-        /// Já tinha saído, ou já estava guardado.
+        /// It had already left, or was already stored.
         case known
         case queued
         case held
@@ -22,7 +23,7 @@ package struct ReassemblyTape: Hashable, Sendable {
     package static let capacity = 9
 
     private var end = ReceivingEnd(capacity: capacity)
-    /// O destino de cada byte do último `insert`; um byte que esperava e saiu agora conta como `queued`.
+    /// The fate of each byte of the last `insert`; a byte that was waiting and left now counts as `queued`.
     package private(set) var fates: [Int: Fate] = [:]
     package private(set) var inserted: Piece?
 
@@ -31,7 +32,7 @@ package struct ReassemblyTape: Hashable, Sendable {
     package var bytesPushed: Int { end.pushed }
     package var bytesPending: Int { end.pending.reduce(0) { $0 + $1.count } }
     package var popped: Int { end.popped }
-    /// O primeiro índice que não cabe.
+    /// The first index that doesn't fit.
     package var limit: Int { end.limit }
     package var closed: Bool { end.closed }
 
@@ -59,7 +60,7 @@ package struct ReassemblyTape: Hashable, Sendable {
     }
 }
 
-/// O `TCPSender` do curso com um fluxo de 6 bytes: o SYN e o FIN ocupam um número cada, e nada se perde.
+/// The course's `TCPSender` with a 6-byte stream: SYN and FIN take one number each, and nothing is lost.
 package struct SendingTape: Hashable, Sendable {
     package struct Segment: Hashable, Sendable {
         package let seq: Int
@@ -70,7 +71,7 @@ package struct SendingTape: Hashable, Sendable {
     }
 
     package static let text = "GET /a"
-    /// SYN, os bytes e FIN.
+    /// SYN, the bytes and FIN.
     package static let total = text.count + 2
 
     package private(set) var acked = 0
@@ -79,7 +80,7 @@ package struct SendingTape: Hashable, Sendable {
 
     package init() {}
 
-    /// Até onde se pode mandar: a janela zero vale 1.
+    /// How far one may send: a zero window counts as 1.
     package var edge: Int { acked + max(window, 1) }
 
     package mutating func push() -> Segment? {
@@ -91,14 +92,14 @@ package struct SendingTape: Hashable, Sendable {
         return segment
     }
 
-    /// Chega um ack de tudo que está em voo, com a janela nova.
+    /// An ack arrives for everything in flight, with the new window.
     package mutating func acknowledge(window: Int) {
         acked = next
         self.window = window
     }
 }
 
-/// A conta `(destino ^ prefixo) >>> (32 - n)`, como o JavaScript a faz.
+/// The computation `(destino ^ prefixo) >>> (32 - n)`, as JavaScript does it.
 package struct PrefixCheck: Hashable, Sendable {
     package let destination: UInt32
     package let prefix: UInt32
@@ -111,7 +112,8 @@ package struct PrefixCheck: Hashable, Sendable {
     }
 
     package var difference: UInt32 { destination ^ prefix }
-    /// Quantas casas a diferença anda de verdade: o JavaScript só olha os 5 bits de baixo do deslocamento, e 32 vira 0.
+    /// How many places the difference actually shifts: JavaScript only looks at the low 5 bits of
+    /// the shift amount, and 32 becomes 0.
     package var shift: Int { (32 - length) & 31 }
     package var result: UInt32 { difference >> shift }
     package var matches: Bool { length == 0 || result == 0 }

@@ -3,8 +3,8 @@ import CodeCore
 @testable import RustCore
 import LearnCore
 
-/// Os erros e os pânicos de um exemplo de capítulo apontam a linha do bloco como ele aparece,
-/// e não a do programa montado, que ganha um `fn main() {` em cima e as linhas escondidas.
+/// The errors and panics of a chapter example point to the line of the block as it's shown, not of
+/// the assembled program, which gets a `fn main() {` on top and the hidden lines.
 @Suite(.serialized) struct ExampleLines {
     private func run(_ body: String, info: String = "rust,compile_fail") async throws -> (CodeExample, RunOutcome) {
         let example = RustLanguage().example(info: info, body: body)
@@ -28,7 +28,7 @@ import LearnCore
         #expect(error.rendered.contains("--> main.rs:1:"))
     }
 
-    /// Com `fn main` no bloco nada é acrescentado, e a linha já era a mesma.
+    /// With `fn main` in the block nothing is added, and the line was already the same.
     @Test(.enabled(if: toolchain != nil)) func aCompleteProgramKeepsItsLines() async throws {
         let (_, outcome) = try await run("fn main() {\n    let b: String = 1;\n}")
         #expect(try #require(outcome.errors.first).line == 2)
@@ -41,7 +41,7 @@ import LearnCore
     }
 }
 
-/// O programa que um exemplo leva ao Rascunho e o texto do `rustc --explain`, como o aluno os lê.
+/// The program an example takes to the Playground and the `rustc --explain` text, as the learner reads them.
 @Suite struct ReadableText {
     @Test func anExampleWithoutMainIsIndentedInThePlayground() {
         let example = RustLanguage().example(info: "rust", body: "# let a = 1;\nif a > 0 {\n    println!(\"{a}\");\n}\n\nlet s = \"um\n  dois\";")

@@ -3,8 +3,9 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// O WAL, a página na memória e a mesma página no arquivo, até a queda e depois dela. O que só existia na
-/// memória some, e o redo refaz a página comparando o `pd_lsn` dela com o fim de cada registro.
+/// The WAL, the page in memory and the same page in the file, up to the crash and after it. What
+/// only existed in memory is gone, and redo rebuilds the page by comparing its `pd_lsn` with the
+/// end of each record.
 struct CrashRecoveryFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -105,7 +106,7 @@ struct CrashRecoveryFigure: View {
         if case .change(_, let value) = record.kind { "T\(record.transaction) v=\(value)" } else { "COMMIT" }
     }
 
-    // MARK: páginas
+    // MARK: pages
 
     private func memory(_ moment: CrashStory.Moment) -> some View {
         page(lang.t("Page in memory", "Página na memória"), symbol: "memorychip", moment.memory, moment, missing: lang.t("Gone with the power", "Sumiu com a energia"))
@@ -148,7 +149,7 @@ struct CrashRecoveryFigure: View {
         .accessibilityValue(page.map { page in "pd_lsn \(hex(page.lsn)). " + page.versions.map { "id \($0.row): \($0.value)" }.joined(separator: ", ") } ?? missing)
     }
 
-    /// Cheia quando é a versão que uma consulta vê; apagada quando é velha; tracejada quando ninguém confirmou.
+    /// Filled when it's the version a query sees; dimmed when it's old; dashed when nobody committed it.
     private func version(_ version: CrashStory.Version, in page: CrashStory.Page, _ moment: CrashStory.Moment) -> some View {
         let shape = RoundedRectangle(cornerRadius: Theme.chipRadius, style: .continuous), tint = Self.tint(version.transaction)
         let confirmed = moment.committed.contains(version.transaction)
@@ -181,7 +182,7 @@ struct CrashRecoveryFigure: View {
         .accessibilityHidden(!done)
     }
 
-    // MARK: textos
+    // MARK: text
 
     static func tint(_ transaction: Int) -> Color {
         [Theme.secondary, TokenPalette.identifier, TokenPalette.type, TokenPalette.op][transaction]

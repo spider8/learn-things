@@ -3,7 +3,7 @@ import Testing
 @testable import DatabaseCore
 @testable import DatabaseUI
 
-/// O que a figura `affinity-converter` guarda e responde é o que o `sqlite3` guarda e responde.
+/// What the `affinity-converter` figure stores and answers is what `sqlite3` stores and answers.
 
 @Test(arguments: Affinity.allCases)
 func affinityFigureStoresWhatSQLiteStores(affinity: Affinity) throws {
@@ -31,7 +31,7 @@ func affinityFigureStoresWhatSQLiteStores(affinity: Affinity) throws {
     }
 }
 
-/// A ordem entre as classes que a leitura `tipos` dá.
+/// The ordering between classes that the `tipos` reading gives.
 @Test func storageClassesSortAsTheReadingSays() throws {
     let order = try sqlite3("CREATE TABLE t (v BLOB); INSERT INTO t VALUES (x'01'), ('b'), (NULL), (3), (2.5), ('10'); SELECT group_concat(quote(v), ' ') FROM (SELECT v FROM t ORDER BY v)")
     #expect(order == "NULL 2.5 3 '10' 'b' X'01'")

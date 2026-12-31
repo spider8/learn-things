@@ -4,7 +4,7 @@ import LearnUI
 import Observation
 import ParsersCore
 
-/// O estado de um exercício aberto: código, resultados dos testes e o último "Experimentar".
+/// The state of an open exercise: code, test results and the last "Try it".
 @MainActor
 @Observable
 final class ExerciseSession {
@@ -22,8 +22,9 @@ final class ExerciseSession {
         }
     }
 
-    /// Refazendo o exercício na revisão do dia: o código começa do inicial e não toca no salvo.
-    /// Até haver um resultado, ele e as dicas ficam à parte, para quem sai e volta continuar.
+    /// Redoing the exercise in the day's review: the code starts from the starter one and doesn't
+    /// touch the saved one. Until there is a result, it and the hints are kept apart, for whoever
+    /// leaves and comes back to go on.
     private(set) var reviewing: ReviewRun?
     private var reviewHints = 0
     @ObservationIgnored private var restoring = false
@@ -32,17 +33,17 @@ final class ExerciseSession {
     private(set) var compileError: CompileError?
     private(set) var running = false
     private(set) var finishedOnce = false
-    /// Exercício recém-resolvido nesta execução (para a comemoração).
+    /// An exercise just solved in this run (for the celebration).
     private(set) var justSolved = false
-    /// O código da última rodada e quantas rodadas começaram: a explicação de um erro vale só
-    /// para a rodada que o mostrou.
+    /// The code of the last run and how many runs have started: an error's explanation holds only
+    /// for the run that showed it.
     private(set) var testedCode: String?
     private(set) var runs = 0
 
     var tryInput: String {
         didSet { if reviewing == nil { app.progress.update(exercise.id) { $0.tryInput = tryInput } } }
     }
-    /// A tela mostra a confirmação e a folha da solução; o pedido também vem do menu Exercício.
+    /// The view shows the confirmation and the solution sheet; the request also comes from the Exercise menu.
     var confirmingSolution = false
     var confirmingReset = false
     var showingSolution = false
@@ -55,7 +56,7 @@ final class ExerciseSession {
     private var debounce: Task<Void, Never>?
     private var traceTask: Task<Void, Never>?
 
-    /// O aluno escreveu este item no outro idioma e ainda não neste.
+    /// The learner wrote this item in the other language and not yet in this one.
     var keepsOtherCode: Bool { hasOtherCode && reviewing == nil && app.progress.progress(exercise.id).code == nil }
     @ObservationIgnored private let hasOtherCode: Bool
 
@@ -74,17 +75,17 @@ final class ExerciseSession {
     var failedCount: Int { results.compactMap { $0 }.filter { !$0.passed }.count }
     var allPassed: Bool { finishedOnce && compileError == nil && passedCount == exercise.tests.count }
 
-    /// Para tudo o que ainda poderia gravar no progresso depois de ele ser zerado.
+    /// Stops everything that could still write to progress after it has been reset.
     func cancelPending() {
         suiteTask?.cancel()
         debounce?.cancel()
         traceTask?.cancel()
     }
 
-    /// O que o aluno deixou no meio e não está no progresso do outro idioma.
+    /// What the learner left halfway and isn't in the other language's progress.
     var isUnfinished: Bool { reviewing != nil || tryInput != exercise.sample }
 
-    /// O mesmo exercício noutro idioma: o código é o de lá, e o resto segue daqui.
+    /// The same exercise in another language: the code is the one from there, and the rest goes on from here.
     func takeOver(from old: ExerciseSession) {
         if old.tryInput != old.exercise.sample { tryInput = old.tryInput }
         guard let run = old.reviewing else { return }
@@ -100,16 +101,16 @@ final class ExerciseSession {
         replace(with: draft?.code ?? exercise.starter)
     }
 
-    /// Guarda o rascunho da revisão; com o resultado, apaga.
+    /// Saves the review draft; with the result, deletes it.
     private func saveReview() {
         guard let run = reviewing else { return }
         app.progress.update(exercise.id) { $0.review = run.draft(code: code, hintsShown: reviewHints) }
     }
 
-    /// Volta ao código salvo.
+    /// Goes back to the saved code.
     func endReview() {
         guard let run = reviewing else { return }
-        // Desistir também é um resultado.
+        // Giving up is also a result.
         if run.outcome != nil { saveReview() }
         reviewing = nil
         replace(with: app.progress.progress(exercise.id).code ?? exercise.starter)
@@ -131,7 +132,7 @@ final class ExerciseSession {
         runs += 1
     }
 
-    /// O que vale para as telas: o salvo, ou o da revisão em andamento.
+    /// What counts for the screens: the saved one, or that of the ongoing review.
     var progress: ExerciseProgress {
         guard let reviewing else { return app.progress.progress(exercise.id) }
         var shown = ExerciseProgress()
@@ -161,7 +162,7 @@ final class ExerciseSession {
         app.progress.update(exercise.id) { $0.hintsShown = 0 }
     }
 
-    /// Quem já resolveu ou já viu a solução abre direto; os outros confirmam antes.
+    /// Whoever already solved it or saw the solution opens it directly; the others confirm first.
     func requestSolution() {
         if progress.solved || progress.sawSolution { openSolution() } else { confirmingSolution = true }
     }
@@ -188,7 +189,7 @@ final class ExerciseSession {
     func resetToStarter() { replaceCode(exercise.starter) }
     func loadSolution() { replaceCode(exercise.solution) }
 
-    /// O veredito na tela era do código que saiu.
+    /// The verdict on screen was for the code that is gone.
     private func replaceCode(_ text: String) {
         guard text != code else { return }
         code = text
@@ -196,10 +197,10 @@ final class ExerciseSession {
         if app.progress.autoRun { scheduleRun() }
     }
 
-    // MARK: Testes
+    // MARK: Tests
 
-    /// As tarefas daqui não seguram a sessão (`weak`): ela guarda o app em `unowned`, e uma rodada que
-    /// sobrevivesse aos dois derrubaria o processo.
+    /// The tasks here don't retain the session (`weak`): it holds the app as `unowned`, and a run
+    /// that outlived both would crash the process.
     private func scheduleRun() {
         debounce?.cancel()
         debounce = Task { [weak self] in
@@ -209,22 +210,22 @@ final class ExerciseSession {
         }
     }
 
-    /// `automatic` é a rodada que a edição dispara sozinha: ela não fecha a explicação que o
-    /// aluno está lendo enquanto conserta.
+    /// `automatic` is the run that editing triggers on its own: it doesn't close the explanation
+    /// the learner is reading while fixing.
     func runTests(automatic: Bool = false) {
         debounce?.cancel()
         suiteTask?.cancel()
         let code = self.code
         let stream = app.runner.suite(code: code, exercise: exercise)
         results = Array(repeating: nil, count: exercise.tests.count)
-        // Na rodada da edição, o erro fica até o primeiro resultado: tirá-lo e pô-lo de volta
-        // levaria ao topo quem está lendo a explicação dele.
+        // In the edit-triggered run, the error stays until the first result: removing it and
+        // putting it back would send whoever is reading its explanation to the top.
         if !automatic { compileError = nil }
         running = true
         justSolved = false
         testedCode = code
         if !automatic { runs += 1 }
-        // O Experimentar na tela é de um código que não existe mais: refaz com a mesma entrada.
+        // The Try it on screen is for code that no longer exists: redo it with the same input.
         if trace != nil { startTrace(traceInput) }
         suiteTask = Task { [weak self] in
             for await event in stream {
@@ -261,7 +262,7 @@ final class ExerciseSession {
         justSolved = all && !was
     }
 
-    /// O prefixo das chaves das explicações desta rodada.
+    /// The prefix of the keys of this run's explanations.
     var explainScope: String { "parsers/\(exercise.id)#\(runs)" }
 
     func compileReport(_ error: CompileError) -> ErrorReport {
@@ -273,7 +274,7 @@ final class ExerciseSession {
                  ruleLine: ruleLine(outcome.error?.rule), language: app.language)
     }
 
-    /// Marcas no editor: o erro de compilação ou a primeira exceção que aponta uma linha.
+    /// Editor marks: the compile error or the first exception that points to a line.
     var marks: [LineMark] {
         if let e = compileError, let line = e.line { return [LineMark(line: line, message: e.message)] }
         for r in results.compactMap({ $0 }) {
@@ -284,7 +285,7 @@ final class ExerciseSession {
         return []
     }
 
-    /// Linha onde a função `name` é declarada no código atual.
+    /// The line where function `name` is declared in the current code.
     func ruleLine(_ name: String?) -> Int? {
         guard let name else { return nil }
         var line = 1
@@ -298,7 +299,7 @@ final class ExerciseSession {
         return nil
     }
 
-    // MARK: Experimentar
+    // MARK: Try it
 
     func runTrace(input: String? = nil) {
         if let input { tryInput = input }

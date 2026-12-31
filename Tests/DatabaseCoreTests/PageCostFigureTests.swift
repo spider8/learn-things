@@ -3,7 +3,7 @@ import Testing
 @testable import DatabaseCore
 @testable import DatabaseUI
 
-/// O que as figuras sobre o custo de uma página afirmam, medido no `sqlite3` e nas peças de referência.
+/// What the figures about the cost of a page claim, measured on `sqlite3` and on the reference pieces.
 
 @Test(arguments: PageSizeCost.all)
 func pageSizeFigureIsWhatSQLiteWrites(cost: PageSizeCost) throws {
@@ -23,7 +23,7 @@ func pageSizeFigureIsWhatSQLiteWrites(cost: PageSizeCost) throws {
     #expect(numbers[2] == cost.fileBytes)
 }
 
-/// A folha depois de cada passo, com os bytes que o SQLite gravou.
+/// The leaf after each step, with the bytes SQLite wrote.
 @Test func slottedPageFigureIsWhatSQLiteWrites() throws {
     for (step, page) in PageLife.pages(.sqlite).enumerated() {
         let changes = PageLife.story.prefix(step + 1).map(\.sql).joined(separator: "; ")
@@ -37,7 +37,7 @@ func pageSizeFigureIsWhatSQLiteWrites(cost: PageSizeCost) throws {
                 Int(line.dropFirst(i).prefix(2), radix: 16)!
             }
         }
-        // O `sqlite3` da Apple guarda alguns bytes no fim de cada página, e tudo começa antes.
+        // Apple's `sqlite3` keeps a few bytes at the end of each page, and everything starts earlier.
         let reserved = hex[0][20], leaf = hex[1]
         func number(_ at: Int) -> Int { leaf[at] * 256 + leaf[at + 1] }
         #expect((0..<number(3)).map { number(8 + 2 * $0) + reserved } == page.cells.map(\.offset), "passo \(step)")
@@ -85,7 +85,7 @@ func pageSizeFigureIsWhatSQLiteWrites(cost: PageSizeCost) throws {
     #expect(records.map { $0.types[2].count }.prefix(5) == [1, 1, 1, 2, 2])
 }
 
-/// As contas da leitura: 39 linhas numa folha têm 78 bytes de ponteiros, e o arquivo de um milhão de linhas, 24.388 páginas.
+/// The reading's math: 39 rows on a leaf take 78 bytes of pointers, and the million-row file, 24,388 pages.
 @Test func theReadingCountsPagesRight() {
     let cost = PageSizeCost.all[2]
     #expect(cost.fileBytes / cost.id == 24_388)

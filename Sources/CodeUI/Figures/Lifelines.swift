@@ -3,9 +3,11 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// A vida de um dono ou de uma referência: da linha em que nasce à do último uso, a contar de 1.
+/// The life of an owner or a reference: from the line where it is born to that of its last use,
+/// counting from 1.
 package struct Lifeline: Identifiable {
-    /// `limit` não é de ninguém: é o trecho em que uma referência pode valer, o `'a` de uma assinatura.
+    /// `limit` belongs to nobody: it is the stretch over which a reference may be valid, the `'a`
+    /// of a signature.
     package enum Kind { case owner, shared, exclusive, limit }
 
     package let name: String
@@ -31,8 +33,8 @@ package struct Lifeline: Identifiable {
     }
 }
 
-/// O código com uma barra por dono e por referência ao lado das linhas em que cada um vive. Onde duas
-/// que não podem se cruzar se cruzam, a linha acende em vermelho, com o código do erro.
+/// The code with a bar per owner and per reference next to the lines where each one lives. Where
+/// two that can't cross do cross, the line is highlighted in red, with the error code.
 package struct Lifelines: View {
     @Environment(\.codeLanguage) private var language
     @Environment(\.textScale) private var scale
@@ -47,8 +49,9 @@ package struct Lifelines: View {
         self.clash = clash
     }
 
-    /// Sem largura para a letra do texto, o desenho encolhe até a normal; sem largura nem para ela, as barras vêm antes
-    /// do código, e só ele rola: são elas que a figura quer mostrar.
+    /// Without width for the text's type size, the drawing shrinks to the normal one; without width
+    /// even for that, the bars come before the code, and only the code scrolls: the bars are what
+    /// the figure wants to show.
     package var body: some View {
         ViewThatFits(in: .horizontal) {
             grid(12.5, bar: 58, scale)
@@ -91,7 +94,7 @@ package struct Lifelines: View {
     private func barsFirst(_ size: CGFloat, bar: CGFloat, _ scale: CGFloat) -> some View {
         let lines = CodeLines.lines(of: program, size: size * scale.figureScale, language: language)
         let tall = size * scale.figureScale * 1.3 + 6
-        // O cabeçalho repetido, escondido, põe o código e a faixa do erro na altura das barras.
+        // The header repeated, hidden, puts the code and the error band at the height of the bars.
         let space = lives.first.map { head($0, bar: bar, scale).hidden() }
         return HStack(alignment: .top, spacing: 0) {
             Grid(alignment: .leading, horizontalSpacing: 0, verticalSpacing: 0) {

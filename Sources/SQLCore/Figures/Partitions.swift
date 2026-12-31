@@ -1,25 +1,25 @@
-/// As 12 partições de `events`, do capítulo 17, e o momento em que cada `WHERE` faz uma delas sair do plano.
-/// `PartitionFigureTests` roda cada caso no servidor.
+/// The 12 partitions of `events`, from chapter 17, and the moment each `WHERE` removes one of them
+/// from the plan. `PartitionFigureTests` runs each case in the server.
 public enum EventPartitions {
-    /// As linhas e as páginas de cada mês de 2025.
+    /// The rows and pages of each month of 2025.
     public static let rows = [8165, 7376, 8166, 7902, 8166, 7903, 8165, 8166, 7903, 8166, 7902, 8020]
     public static let pages = [64, 58, 64, 62, 64, 62, 64, 64, 62, 64, 62, 63]
 
-    /// Os momentos em que uma partição pode sair.
+    /// The moments at which a partition can be dropped from the plan.
     public enum Moment: Int, CaseIterable, Sendable { case planning, startup, execution }
 
     public struct Pruning: Identifiable, Sendable {
         public let id: String
         public let condition: String
-        /// O comando que a figura representa, com o que ele precisa antes.
+        /// The statement the figure represents, with what it needs first.
         public var setup: String?
         public let query: String
-        /// Quando o banco fica sabendo do valor; nulo quando nunca fica.
+        /// When the database learns the value; nil when it never does.
         public let known: Moment?
         public let value: String
-        /// As partições lidas em cada volta da execução, de 0 a 11.
+        /// The partitions read in each pass of the execution, from 0 to 11.
         public let read: [[Int]]
-        /// As páginas lidas no total.
+        /// The total pages read.
         public let pages: Int
 
         public var kept: Set<Int> { Set(read.joined()) }

@@ -3,8 +3,9 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// "O que volta e o que se refaz": a árvore de antes e a de depois de uma edição. Uma subárvore
-/// reaproveitada sai do lugar antigo e vai para o novo; os nós que o parser criou nascem cheios.
+/// "What comes back and what gets redone": the tree before and the one after an edit. A reused
+/// subtree leaves its old place and goes to the new one; the nodes the parser created appear
+/// filled.
 struct IncrementalDemo: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -45,7 +46,7 @@ struct IncrementalDemo: View {
         .onChange(of: text) { step = 0 }
     }
 
-    /// A mensagem do erro no lugar da figura: um texto pela metade é o normal de quem está digitando.
+    /// The error message in the figure's place: a half-finished text is normal for someone who is typing.
     private var run: Result<IncrementalReparse, DemoError> {
         runs.value(for: "\(text) \(app.language)") {
             do {
@@ -62,7 +63,7 @@ struct IncrementalDemo: View {
         run.edited.lowerBound..<(run.oldTokens.count - (run.newTokens.count - run.edited.upperBound))
     }
 
-    /// O texto com os tokens trocados na cor deles.
+    /// The text with the changed tokens in their color.
     private func source(_ text: String, _ tokens: [IncrementalReparse.Token], changed: Range<Int>, color: Color) -> AttributedString {
         var shown = AttributedString(text)
         for token in tokens[changed] {
@@ -74,7 +75,7 @@ struct IncrementalDemo: View {
         return shown
     }
 
-    // MARK: - As três perguntas
+    // MARK: - The three questions
 
     private func questions(_ now: IncrementalReparse.Step) -> some View {
         FlowLayout(spacing: 8, centered: true) {
@@ -100,7 +101,7 @@ struct IncrementalDemo: View {
     }
 }
 
-/// As duas árvores num desenho só, para um nó poder ir de uma à outra.
+/// The two trees in a single drawing, so a node can go from one to the other.
 private struct TwoTrees: View {
     typealias Node = IncrementalReparse.Node
 
@@ -112,7 +113,7 @@ private struct TwoTrees: View {
     let before: AttributedString
     let after: AttributedString
 
-    /// Um nó no lugar dele, contado em colunas de folha e linhas de altura.
+    /// A node in its place, measured in leaf columns and height rows.
     private struct Spot { let node: Node; let parent: Int?; let column: CGFloat; let row: Int; let span: Int }
 
     private struct Plan {
@@ -195,7 +196,7 @@ private struct TwoTrees: View {
             if now.reused.contains(id), let there = new.spots[id] { return place.new(there) }
             return old.spots[id].map(place.old) ?? new.spots[id].map(place.new) ?? .zero
         }
-        // O rastro no lugar antigo de quem já foi para a árvore nova.
+        // The trail at the old place of whatever has already gone to the new tree.
         ForEach(old.order.filter(now.reused.contains), id: \.self) { id in
             if let here = old.spots[id] {
                 if let parent = here.parent.flatMap({ old.spots[$0] }) { line(place.old(parent), place.old(here), Theme.edge.opacity(0.5), dashed: true) }

@@ -1,12 +1,12 @@
-/* O que os testes das peças usam além das peças. Roda depois de reference.ts. */
+/* What the piece tests use besides the pieces. Runs after reference.ts. */
 
-/* A tolerância das comparações: as contas passam por senos, cossenos e raízes, e 0,1 + 0,2 já não
-   é 0,3 em ponto flutuante. */
+/* The comparison tolerance: the math goes through sines, cosines and roots, and 0.1 + 0.2 is
+   already not 0.3 in floating point. */
 const TOLERANCE = 1e-6;
 
-/* Compara números com tolerância dentro de listas e objetos. Um número dentro da tolerância volta
-   como o esperado, e o teste o aceita; fora dela volta arredondado, para a tela mostrar o
-   primeiro valor que divergiu sem quinze casas decimais. */
+/* Compares numbers with tolerance inside lists and objects. A number within the tolerance comes
+   back as the expected one, and the test accepts it; outside it, it comes back rounded, so the
+   screen shows the first value that diverged without fifteen decimal places. */
 function near(value: unknown, expected: unknown): unknown {
   if (typeof value === 'number' && typeof expected === 'number') {
     if (Math.abs(value - expected) <= TOLERANCE) return expected;
@@ -23,8 +23,8 @@ function near(value: unknown, expected: unknown): unknown {
   return value;
 }
 
-/* Guarda no passo do teste o ponto pedido e o que a peça devolveu: é o que a tela desenha ao lado
-   do passo. O harness faz o mesmo com a referência e entrega os dois. */
+/* Stores in the test step the requested point and what the piece returned: that is what the screen
+   draws beside the step. The harness does the same with the reference and hands over both. */
 function pictured<T>(t: TestContext, point: Vec3, value: T): T {
   if (t.current) t.current.snap = __tests.plain({ point, value });
   return value;

@@ -3,13 +3,13 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Três tabelas, nível a nível: o melhor caminho de cada uma, de cada par e do conjunto inteiro.
+/// Three tables, level by level: the best path of each one, of each pair and of the whole set.
 struct JoinOrderFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     @Environment(\.figureAccent) private var accent
 
-    /// O nível à vista em cada passo; no último, o caminho escolhido fica aceso.
+    /// The level in view at each step; on the last, the chosen path stays highlighted.
     var body: some View {
         FigureSteps(notes: notes, pace: .milliseconds(2600)) { step in
             VStack(spacing: 0) {
@@ -85,7 +85,7 @@ struct JoinOrderFigure: View {
         }
     }
 
-    /// Os traços entre dois níveis, de coluna a coluna (0 a 2).
+    /// The lines between two levels, from column to column (0 to 2).
     private func wires(_ links: [(from: Double, to: Double)], chosen: [(Double, Double)], shown: Bool) -> some View {
         Canvas { context, size in
             let column = size.width / 3
@@ -130,7 +130,7 @@ private struct PathBox: ViewModifier {
     }
 }
 
-/// O tamanho da busca: o grafo dos joins, os conjuntos de cada nível, os pares e o tempo medido.
+/// The size of the search: the join graph, each level's sets, the pairs and the measured time.
 struct JoinSizeFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -209,7 +209,7 @@ struct JoinSizeFigure: View {
         (0..<tables).flatMap { a in (a + 1..<max(tables, a + 1)).map { (a, $0) } }.filter { shape == .complete || $0.1 == $0.0 + 1 }
     }
 
-    /// Uma barra por nível, na escala do maior deles com dez tabelas.
+    /// One bar per level, on the scale of the largest of them with ten tables.
     private var levels: some View {
         let tall = 92 * scale.figureScale, most = 252.0
         return VStack(spacing: 5) {

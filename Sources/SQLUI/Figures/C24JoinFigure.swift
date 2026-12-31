@@ -3,8 +3,8 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// O preço de cada caminho em páginas, conforme o lado de fora cresce. O passo a passo dos algoritmos é a figura do
-/// capítulo 5.
+/// The cost of each path in pages, as the outer side grows. The step by step of the algorithms is
+/// chapter 5's figure.
 struct JoinPagesFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale

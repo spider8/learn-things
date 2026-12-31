@@ -2,8 +2,8 @@ import Foundation
 import Testing
 @testable import SQLCore
 
-/// A libpq aberta com `dlopen`: todas as funções achadas na do Homebrew, e um lugar sem ela vira
-/// um erro, e não um salto para o endereço zero.
+/// libpq opened with `dlopen`: every function found in Homebrew's, and a place without it becomes
+/// an error, not a jump to address zero.
 struct LibPQTests {
     @Test func loadsEveryFunctionFromTheInstalledLibrary() throws {
         let bin = try #require(PostgresServer.candidates.first { FileManager.default.isExecutableFile(atPath: $0 + "/postgres") })
@@ -19,7 +19,7 @@ struct LibPQTests {
         #expect(throws: LibPQ.LoadError.self) { try LibPQ.load(LibPQ.path(forBin: bin)) }
     }
 
-    /// Uma biblioteca que abre mas não é a libpq: falta a primeira função.
+    /// A library that opens but isn't libpq: the first function is missing.
     @Test func aLibraryWithoutTheFunctionsIsAnError() {
         do {
             _ = try LibPQ.load(URL(fileURLWithPath: "/usr/lib/libz.dylib"))

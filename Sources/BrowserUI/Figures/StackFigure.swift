@@ -3,7 +3,7 @@ import LearnUI
 import PieceUI
 import SwiftUI
 
-/// O construtor da árvore em passos: a fila de tokens, o modo, a pilha e a árvore que cresce.
+/// The tree builder in steps: the token queue, the mode, the stack, and the growing tree.
 struct StackFigure: View {
     @Environment(\.appLanguage) private var lang
     @State private var example = 1
@@ -63,7 +63,7 @@ private struct BuilderSteps: View {
         }
     }
 
-    // MARK: a fila de tokens
+    // MARK: the token queue
 
     private func queue(_ step: TreeSketch.Step) -> some View {
         FlowLayout(spacing: 5) {
@@ -92,7 +92,7 @@ private struct BuilderSteps: View {
         .accessibilityElement(children: .combine)
     }
 
-    // MARK: o modo
+    // MARK: the mode
 
     private func modes(_ step: TreeSketch.Step) -> some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -121,7 +121,7 @@ private struct BuilderSteps: View {
         .accessibilityLabel(lang.t("Mode: \(step.mode.rawValue)", "Modo: \(step.mode.rawValue)"))
     }
 
-    // MARK: a pilha
+    // MARK: the stack
 
     private func stack(_ step: TreeSketch.Step, deepest: Int) -> some View {
         let s = scale.figureScale
@@ -165,7 +165,7 @@ private struct BuilderSteps: View {
         return step.barrier ? Theme.fail : accent
     }
 
-    // MARK: a árvore
+    // MARK: the tree
 
     private func tree(_ step: TreeSketch.Step) -> some View {
         let open = Set(step.stack)

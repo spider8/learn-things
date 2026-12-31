@@ -3,8 +3,8 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// O painel da direita de um exercício: enunciado, colunas pedidas, dicas, o ambiente dos testes, as
-/// seções do guia que explicam o assunto e os atalhos.
+/// An exercise's right panel: statement, requested columns, hints, the test environment, the guide
+/// sections that explain the subject and the shortcuts.
 struct ExerciseInspector: View {
     @Environment(CourseModel.self) private var app
     @Environment(Navigator.self) private var nav
@@ -154,7 +154,7 @@ struct ExerciseInspector: View {
     }
 }
 
-/// As colunas que o resultado precisa ter e se a ordem das linhas conta.
+/// The columns the result must have and whether row order counts.
 struct ResultColumns: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -219,7 +219,7 @@ private struct OpenedHints: View {
     }
 }
 
-/// Presa no pé do painel, para o botão de dica ficar à mão sem rolar.
+/// Pinned to the bottom of the panel, so the hint button is at hand without scrolling.
 private struct HintsBar: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -253,7 +253,7 @@ private struct HintsBar: View {
     }
 }
 
-/// Uma seção do guia, em versão de leitura: texto, código e exemplos, sem a parte interativa.
+/// A guide section, in reading version: text, code and examples, without the interactive part.
 private struct ManualSection: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale

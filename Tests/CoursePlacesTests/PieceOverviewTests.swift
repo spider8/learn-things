@@ -11,7 +11,7 @@ import Testing
 @testable import ProjectionUI
 @testable import TCPUI
 
-/// A Visão geral dos cursos de peças: por onde seguir, de quem é cada peça e a legenda.
+/// The Overview of the piece courses: where to go next, who each piece belongs to, and the legend.
 @MainActor @Suite(.serialized) struct PieceOverviewTests {
     private static func courses() throws -> [any PieceCourse] {
         var launch = LaunchOptions(defaults: UserDefaults())
@@ -25,7 +25,7 @@ import Testing
         ]
     }
 
-    /// O cartão principal ia direto à primeira peça, sem passar pelas leituras antes dela.
+    /// The main card went straight to the first piece, without going through the readings before it.
     @Test func resumeIsTheFirstUndoneItemInSidebarOrder() throws {
         for app in try Self.courses() {
             defer { withExtendedLifetime(app) {} }
@@ -36,7 +36,7 @@ import Testing
             #expect(first.id == part.readings.first?.id, "\(course)")
             #expect(piece.id == part.book.checkpoints.first?.id, "\(course)")
 
-            // Quem já escreveu na próxima peça continua nela.
+            // Whoever already wrote in the next piece stays on it.
             app.progress.update(piece.id) { $0.code = "x" }
             guard case .piece(let open) = app.resume else { Issue.record("\(course): larga a peça começada"); continue }
             #expect(open.id == piece.id)
@@ -52,8 +52,8 @@ import Testing
         }
     }
 
-    /// As peças resolvidas no outro idioma apareciam só na contagem de cima: "3 construídas" e, no
-    /// mapa, "0 são suas".
+    /// Pieces solved in the other language showed up only in the count at the top: "3 built" and,
+    /// on the map, "0 are yours".
     @Test func piecesSolvedInTheOtherLanguageAreCounted() throws {
         for app in try Self.courses() {
             defer { withExtendedLifetime(app) {} }
@@ -70,7 +70,7 @@ import Testing
         }
     }
 
-    /// "O motor é seu" aparecia com as peças todas guardadas no outro idioma.
+    /// "The engine is yours" showed up with all the pieces stored in the other language.
     @Test func aFinishedCourseInTheOtherLanguageIsNotYoursYet() {
         #expect(LabPieces.solved(all: 12, elsewhere: 0, .en) == nil)
         #expect(LabPieces.solved(all: 12, elsewhere: 12, .en) == "You solved all 12 pieces in Portuguese, and their code is saved there. Switch the app back to use it.")
@@ -78,8 +78,8 @@ import Testing
         #expect(LabPieces.solved(all: 12, elsewhere: 1, .pt)?.contains("uma delas em inglês") == true)
     }
 
-    /// Na janela mínima com o texto grande, a legenda pedia mais largura que a página, e a página
-    /// inteira saía cortada dos dois lados.
+    /// In the minimum window with large text, the legend asked for more width than the page, and
+    /// the whole page came out clipped on both sides.
     @Test(arguments: AppLanguage.allCases)
     func theLegendFitsTheSmallestWindow(language: AppLanguage) {
         let view = NSHostingView(rootView: StatusLegend().environment(\.textScale, 1.5).environment(\.appLanguage, language)
@@ -89,7 +89,7 @@ import Testing
         #expect(ideal.sizeThatFits(in: CGSize(width: 404, height: 2000)).width <= 404)
     }
 
-    /// A Projeção abria no percurso guiado, no lugar da Visão geral dos outros cursos.
+    /// Projection opened on the guided path, instead of the Overview the other courses have.
     @Test func projectionHasAnOverviewAndTheGuidedPathApart() throws {
         let places = ProjectionCourse.places(.pt)
         #expect(places.first { $0.route == "welcome" }?.title == "Visão geral")
@@ -103,7 +103,8 @@ import Testing
     }
 }
 
-/// "Índice compartilhado" a 150% saía "compartilhad/o": a maior palavra cabe sempre na linha do cartão.
+/// "Índice compartilhado" at 150% came out as "compartilhad/o": the longest word always fits on the
+/// card's line.
 @Test(arguments: [CGFloat(1), 1.25, 1.5]) @MainActor func noTitleOfTheMapBreaksInsideAWord(_ scale: CGFloat) {
     let titles = ["Uma página", "Índice compartilhado", "Reassembler", "O índice composto"]
     for width in stride(from: CGFloat(320), through: 1100, by: 20) {

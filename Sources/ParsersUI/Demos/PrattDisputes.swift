@@ -3,8 +3,9 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// "Quem fica com o operando": três operandos entre dois operadores. As forças vêm da tabela
-/// padrão e o agrupamento, do parser do capítulo. Clicar abre o laboratório com a expressão.
+/// "Who gets the operand": three operands between two operators. The binding powers come from the
+/// standard table and the grouping, from the chapter's parser. Clicking opens the lab with the
+/// expression.
 struct PrattDisputes: View {
     @Environment(CourseModel.self) private var app
     @Environment(Navigator.self) private var nav: Navigator?
@@ -20,7 +21,7 @@ struct PrattDisputes: View {
             ForEach(cards, id: \.1) { title, source in
                 Dispute(title: title, source: source, grouping: app.engine.pratt(source, operators: .standard).parenthesized ?? source) {
                     app.prattExpression = source
-                    // O cartão promete o resultado da tabela padrão, e não o da que ficou no laboratório.
+                    // The card promises the result of the standard table, not of the one left in the lab.
                     app.prattOperators = .standard
                     nav?.anchor = "demo-pratt"
                 }
@@ -89,7 +90,8 @@ private struct Dispute: View {
             .overlay(shape.strokeBorder(isDisputed ? TokenPalette.number : Theme.edge, lineWidth: isDisputed ? 2 : 1))
     }
 
-    /// O operador com o lbp à esquerda e o rbp à direita; o número que vence fica na cor do operando.
+    /// The operator with lbp on the left and rbp on the right; the number that wins takes the
+    /// operand's color.
     private func op(_ text: String, left: Int, right: Int, leftWins: Bool = false, rightWins: Bool = false, isWinner: Bool) -> some View {
         VStack(spacing: 0) {
             HStack(spacing: 6) {

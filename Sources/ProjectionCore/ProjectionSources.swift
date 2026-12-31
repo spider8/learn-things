@@ -10,10 +10,10 @@ public struct ProjectionSources: Sendable {
     let sucrase: String
     let harness: String
 
-    /// O que os testes de um checkpoint carregam, na ordem: o que vem pronto, as peças e o que os
-    /// testes usam.
+    /// What a checkpoint's tests load, in order: what comes ready, the pieces and what the tests
+    /// use.
     static let pieceScripts = ["kernel", "pieces", "reference", "testkit"]
-    /// O que o laboratório carrega por cima disso para desenhar.
+    /// What the lab loads on top of that to draw.
     static let sceneScripts = ["draw", "flat", "solid", "globe", "scene"]
 
     public static func load(from resources: URL) throws -> Self {
@@ -52,7 +52,8 @@ public extension Reading {
     }
 }
 
-/// O que a busca global procura no curso: as leituras, uma seção por documento, e os checkpoints.
+/// What the global search looks for in the course: the readings, one section per document, and the
+/// checkpoints.
 public enum ProjectionSearch {
     public static func documents(from resources: URL, language: AppLanguage) -> [SearchDocument] {
         ProjectionPart.allCases.flatMap { part in

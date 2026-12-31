@@ -2,18 +2,18 @@ import Foundation
 import CodeCore
 import LearnCore
 
-/// Compila e roda Rust com o `rustc` da máquina. Cada rodada usa uma pasta temporária própria,
-/// apagada no fim.
+/// Compiles and runs Rust with the machine's `rustc`. Each run uses its own temporary folder,
+/// deleted at the end.
 public actor RustRunner: CodeRunner {
     public let toolchain: RustToolchain
 
-    /// Prazo de cada teste e de cada programa. Um laço sem fim é interrompido aqui.
+    /// Time limit for each test and each program. An endless loop is interrupted here.
     public static let testTimeLimit: Duration = .seconds(3)
     public static let runTimeLimit: Duration = .seconds(5)
     static let compileTimeLimit: Duration = .seconds(60)
     public nonisolated var testTimeLimit: Duration { Self.testTimeLimit }
     public nonisolated var runTimeLimit: Duration { Self.runTimeLimit }
-    /// O idioma das mensagens do próprio app (pasta temporária, prazo); as do rustc são as dele.
+    /// The language of the app's own messages (temporary folder, time limit); rustc's are its own.
     public let language: AppLanguage
 
     public init(toolchain: RustToolchain, language: AppLanguage = .en) {
@@ -23,10 +23,10 @@ public actor RustRunner: CodeRunner {
 
     private func t(_ en: String, _ pt: String) -> String { language.t(en, pt) }
 
-    // MARK: Exercícios
+    // MARK: Exercises
 
-    /// Compila o arquivo do aluno com o módulo de testes e roda cada teste num processo próprio,
-    /// para um laço sem fim num teste não levar os outros junto.
+    /// Compiles the learner's file with the test module and runs each test in its own process, so
+    /// an endless loop in one test doesn't take the others with it.
     public func test(_ exercise: Exercise, code: String, course: Course) async -> SuiteOutcome {
         let violations = RustLanguage().violations(of: exercise, in: code)
         if !violations.isEmpty { return .rejected(violations) }
@@ -34,9 +34,9 @@ public actor RustRunner: CodeRunner {
         do { dir = try makeWorkDirectory() } catch { return .failed(t("Could not create the temporary folder: ", "Não deu para criar a pasta temporária: ") + error.localizedDescription) }
         defer { try? FileManager.default.removeItem(at: dir) }
 
-        // O módulo de testes entra numa linha no fim: as linhas do aluno ficam com os mesmos números,
-        // e um erro nos testes aponta para `tests.rs`. A linha não tem aspas,
-        // que fechariam um texto que o aluno deixou aberto e criariam erros que não são dele.
+        // The test module goes in on a line at the end: the learner's lines keep the same numbers,
+        // and an error in the tests points to `tests.rs`. The line has no quotes, which would close
+        // a text the learner left open and create errors that aren't theirs.
         let module = RustLanguage.testModule
         let source = code + (code.hasSuffix("\n") ? "" : "\n")
             + "#[cfg(test)] mod \(module);\n"
@@ -54,7 +54,7 @@ public actor RustRunner: CodeRunner {
         } catch {
             return .failed(t("Could not open rustc at \(toolchain.rustc.path): ", "Não deu para abrir o rustc em \(toolchain.rustc.path): ") + error.localizedDescription)
         }
-        // A linha do módulo de testes não é do aluno: um erro nela volta para o fim do código dele.
+        // The test module line isn't the learner's: an error on it goes back to the end of their code.
         let diagnostics = Diagnostic.ofExercise(Diagnostic.parseRustc(compile.stderr).map { $0.within(code, file: exercise.fileName) },
                                                 testFiles: [module + ".rs"])
         if compile.timedOut {
@@ -84,8 +84,9 @@ public actor RustRunner: CodeRunner {
         return RustLanguage().requiring(exercise, in: code, .ran(results, warnings: warnings))
     }
 
-    /// Um pânico dentro da biblioteca padrão traz o arquivo dela, e não a linha do aluno. Só aí vale compilar
-    /// de novo, com os números de linha, e procurar no backtrace a chamada que saiu do arquivo dele.
+    /// A panic inside the standard library carries its file, not the learner's line. Only then is
+    /// it worth compiling again, with line numbers, and searching the backtrace for the call that
+    /// left their file.
     private func callersOfLibraryPanics(_ results: [TestResult], exercise: Exercise, module: String, in dir: URL) async -> [TestResult] {
         guard results.contains(where: { $0.location.map(TestOutput.isLibrary) == true }) else { return results }
         let binary = dir.appendingPathComponent("tests-with-lines")
@@ -104,8 +105,8 @@ public actor RustRunner: CodeRunner {
         return out
     }
 
-    /// O enunciado pede o comentário `// SAFETY:`, que nenhum teste vê. A falta dele é um aviso, e não uma
-    /// recusa: o código está certo, e quem já tinha passado continua passando.
+    /// The statement asks for the `// SAFETY:` comment, which no test sees. Its absence is a
+    /// warning, not a rejection: the code is right, and whoever had already passed still passes.
     static func missingSafety(_ exercise: Exercise, in code: String, id: Int, language: AppLanguage) -> Diagnostic? {
         guard exercise.options["safetyComment"] == .bool(true) else { return nil }
         let text = code as NSString
@@ -132,8 +133,9 @@ public actor RustRunner: CodeRunner {
                               output: TestOutput.captured(result.stdout, test: name) ?? result.stderr)
         }
         if result.timedOut {
-            // O libtest guarda o que o `println!` escreve, e aqui um laço que só imprime parece um que
-            // só não termina. Outra rodada, com a saída solta, mostra qual dos dois é.
+            // libtest holds what `println!` writes, and here a loop that only prints looks like one
+            // that just doesn't finish. Another run, with output uncaptured, shows which of the two
+            // it is.
             let loose = try? await ProcessRunner.run(binary, arguments: ["--exact", name, "--test-threads", "1", "--nocapture"],
                                                      in: dir, environment: ["RUST_BACKTRACE": "0"], timeout: .seconds(1),
                                                      outputLimit: 64 * 1024)
@@ -150,10 +152,10 @@ public actor RustRunner: CodeRunner {
                           expected: failure.right, location: failure.location, output: failure.output)
     }
 
-    // MARK: Programas
+    // MARK: Programs
 
-    /// Compila e roda um programa ou uma suíte marcada com `// rustc --test`. É o nome do
-    /// arquivo que aparece nas mensagens do compilador.
+    /// Compiles and runs a program or a suite marked with `// rustc --test`. It's the file name
+    /// that appears in the compiler messages.
     public func run(_ program: Program) async -> RunOutcome {
         let workspace = PlaygroundWorkspace(files: [PlaygroundFile(name: program.fileName, content: program.code)],
                                             activeFile: program.fileName, stdin: program.stdin ?? "")
@@ -168,8 +170,8 @@ public actor RustRunner: CodeRunner {
         await run(Program(code: exercise.starter, fileName: exercise.fileName))
     }
 
-    /// Compila e roda o projeto do Rascunho (um ou vários arquivos, com `rustc` ou `Cargo`,
-    /// em Depuração ou Release, com entrada padrão opcional).
+    /// Compiles and runs the Playground project (one or more files, with `rustc` or `Cargo`, in
+    /// Debug or Release, with optional standard input).
     public func runProject(_ workspace: PlaygroundWorkspace, test: Bool = false) async -> RunOutcome {
         switch workspace.engine {
         case .rustc:
@@ -204,7 +206,7 @@ public actor RustRunner: CodeRunner {
                         : t("rustc failed without saying why.", "O rustc falhou sem dizer por quê."))]
                 return RunOutcome(diagnostics: shown, process: nil, compileTime: compileTime, panic: nil)
             }
-            // Com `#![crate_type = "lib"]`, o rustc compila e grava uma biblioteca, que não é um programa.
+            // With `#![crate_type = "lib"]`, rustc compiles and writes a library, which isn't a program.
             guard FileManager.default.isExecutableFile(atPath: binary.path) else {
                 return RunOutcome(diagnostics: diagnostics + [Self.appError(t(
                     "It compiled, but as a library, which can't run: remove the #![crate_type] line. A program needs a fn main.",
@@ -267,7 +269,7 @@ public actor RustRunner: CodeRunner {
                                   panic: TestOutput.panic(in: process.stderr))
             }
 
-            // `cargo test --no-run` pode gerar executáveis para `lib.rs` e `main.rs`; rodamos todos.
+            // `cargo test --no-run` can produce executables for `lib.rs` and `main.rs`; we run all of them.
             var combinedOut = ""
             var combinedErr = ""
             var finalStatus: Int32 = 0
@@ -298,12 +300,12 @@ public actor RustRunner: CodeRunner {
 
     public enum FormatOutcome: Sendable {
         case formatted(String)
-        /// O código não se deixa ler: os erros são os do rustc, com a linha, como no Executar.
+        /// The code can't be read: the errors are rustc's, with the line, as in Run.
         case unreadable(RunOutcome)
         case failed(String)
     }
 
-    /// Formata o arquivo aberto com o `rustfmt` instalado junto ao `rustc`.
+    /// Formats the open file with the `rustfmt` installed next to `rustc`.
     public func format(_ workspace: PlaygroundWorkspace) async -> FormatOutcome {
         guard let rustfmt = toolchain.rustfmt else {
             return .failed(t("rustfmt was not found next to rustc.", "O rustfmt não foi encontrado ao lado do rustc."))
@@ -328,8 +330,8 @@ public actor RustRunner: CodeRunner {
         }
     }
 
-    /// O que o rustc diz do arquivo que o rustfmt não conseguiu ler. O arquivo aberto é compilado sozinho:
-    /// o erro é dele, mesmo que outro também não compile.
+    /// What rustc says about the file rustfmt couldn't read. The open file is compiled on its own:
+    /// the error is its own, even if another one doesn't compile either.
     private func unreadable(_ workspace: PlaygroundWorkspace) async -> RunOutcome? {
         let clock = ContinuousClock()
         let start = clock.now
@@ -345,8 +347,9 @@ public actor RustRunner: CodeRunner {
         }
     }
 
-    /// Executa `cargo clippy` no projeto do Rascunho e devolve os diagnósticos e avisos idiomáticos.
-    /// O Clippy só lê o código: `process` é sempre nil, e os erros com `lint` são regras dele, não do compilador.
+    /// Runs `cargo clippy` on the Playground project and returns the diagnostics and idiom
+    /// warnings. Clippy only reads the code: `process` is always nil, and errors with `lint` are
+    /// its rules, not the compiler's.
     public func clippy(_ workspace: PlaygroundWorkspace) async -> RunOutcome {
         let clock = ContinuousClock()
         let start = clock.now
@@ -383,7 +386,7 @@ public actor RustRunner: CodeRunner {
         }
     }
 
-    // MARK: Apoio
+    // MARK: Support
 
     private func rustc(_ arguments: [String], in dir: URL) async throws -> ProcessResult {
         try await ProcessRunner.run(
@@ -413,7 +416,7 @@ public actor RustRunner: CodeRunner {
     static func appError(_ message: String) -> Diagnostic { .appError(message) }
 }
 
-/// Lê o que o executável de testes do Rust (libtest) escreve.
+/// Reads what the Rust test executable (libtest) writes.
 enum TestOutput {
     struct Failure {
         var message: String?
@@ -423,16 +426,17 @@ enum TestOutput {
         var output: String
     }
 
-    /// O que há de errado na versão que um `#[should_panic]` entrega ao aluno, do comentário
-    /// `// Versão errada:` (`// Wrong version:`) do teste.
+    /// What is wrong with the version a `#[should_panic]` hands the learner, from the test's `//
+    /// Versão errada:` (`// Wrong version:`) comment.
     static func wrongVersion(_ test: TestCode) -> String? {
         test.lines.lazy.compactMap { $0.firstMatch(of: /\/\/ (?:Versão errada|Wrong version): (.+)$/) }.first.map { String($0.output.1) }
     }
 
-    /// `library/core/src/iter/traits/accum.rs`: um arquivo da biblioteca padrão, já sem a pasta da build do rustc.
+    /// `library/core/src/iter/traits/accum.rs`: a standard library file, already without the rustc
+    /// build folder.
     static func isLibrary(_ location: SourceLocation) -> Bool { location.file.hasPrefix("library/") }
 
-    /// A chamada mais próxima do pânico que está no arquivo `file`, no backtrace de um teste.
+    /// The call closest to the panic that is in file `file`, in a test's backtrace.
     static func caller(in stdout: String, file: String) -> SourceLocation? {
         for line in stdout.split(separator: "\n") {
             guard let match = line.firstMatch(of: /^\s+at (?:\.\/)?(.+?):(\d+):(\d+)$/), match.output.1 == file else { continue }
@@ -441,7 +445,7 @@ enum TestOutput {
         return nil
     }
 
-    /// O trecho entre `---- tests::nome stdout ----` e o resumo final.
+    /// The section between `---- tests::nome stdout ----` and the final summary.
     static func section(_ stdout: String, test: String) -> String? {
         guard let start = stdout.range(of: "---- \(test) stdout ----\n") else { return nil }
         let rest = stdout[start.upperBound...]
@@ -449,9 +453,9 @@ enum TestOutput {
         return String(rest[..<end])
     }
 
-    /// O que o teste imprimiu antes de terminar, se ele chegou a imprimir.
+    /// What the test printed before finishing, if it got to print anything.
     static func captured(_ stdout: String, test: String) -> String? {
-        // Com `--nocapture`, a primeira linha impressa vem logo depois de `test nome ... `.
+        // With `--nocapture`, the first printed line comes right after `test nome ... `.
         let start = stdout.range(of: "test \(test)").flatMap { stdout.range(of: " ... ", range: $0.upperBound..<stdout.endIndex) }
         let text = stdout[(start?.upperBound ?? stdout.startIndex)...].trimmingCharacters(in: .whitespacesAndNewlines)
         return text.isEmpty ? nil : text
@@ -460,7 +464,7 @@ enum TestOutput {
     static func failure(stdout: String, stderr: String, test: String, status: Int32, wrongVersion: String? = nil,
                         language: AppLanguage = .en) -> Failure {
         guard let section = section(stdout, test: test) else {
-            // O processo morreu antes do resumo: estouro de pilha, abort, sinal.
+            // The process died before the summary: stack overflow, abort, signal.
             let message = stderr.contains("has overflowed its stack")
                 ? language.t("Stack overflow: probably a recursion without a base case.",
                              "Estouro de pilha: provavelmente uma recursão sem caso base.")
@@ -469,7 +473,8 @@ enum TestOutput {
             return Failure(message: message, output: "")
         }
         guard let panic = panic(in: section) else {
-            // Um `#[should_panic]` recebe uma versão errada e falha quando nenhuma asserção do aluno a acusa.
+            // A `#[should_panic]` gets a wrong version and fails when none of the learner's
+            // assertions catches it.
             if section.contains("test did not panic as expected") {
                 let version = wrongVersion.map { language.t("this wrong version: \($0)", "esta versão errada: \($0)") }
                     ?? language.t("the wrong version below.", "a versão errada abaixo.")
@@ -479,7 +484,7 @@ enum TestOutput {
             }
             return Failure(message: section.trimmingCharacters(in: .whitespacesAndNewlines), output: "")
         }
-        // O que vem antes da linha do panic é o que o código imprimiu.
+        // Whatever comes before the panic line is what the code printed.
         let printed = section.components(separatedBy: "\nthread '").first.map { String($0) } ?? ""
         let output = section.hasPrefix("thread '") ? "" : printed.trimmingCharacters(in: .newlines)
 
@@ -498,7 +503,7 @@ enum TestOutput {
         return failure
     }
 
-    /// O que quer dizer um código de saída que é 128 mais o número do sinal que matou o processo.
+    /// What an exit code of 128 plus the number of the signal that killed the process means.
     private static func crash(_ status: Int32) -> ((AppLanguage) -> String)? {
         switch status - 128 {
         case SIGSEGV, SIGBUS:
@@ -514,8 +519,8 @@ enum TestOutput {
         }
     }
 
-    /// `thread 'x' (123) panicked at arquivo.rs:6:5:` seguido da mensagem, até a nota do
-    /// `RUST_BACKTRACE`.
+    /// `thread 'x' (123) panicked at arquivo.rs:6:5:` followed by the message, up to the
+    /// `RUST_BACKTRACE` note.
     static func panic(in text: String) -> RunOutcome.Panic? {
         let lines = text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
         guard let i = lines.firstIndex(where: { $0.hasPrefix("thread '") && $0.contains("panicked at") }) else { return nil }
@@ -535,8 +540,8 @@ enum TestOutput {
 }
 
 private extension TestResult {
-    /// O mesmo resultado, apontando a chamada no arquivo do aluno, se ela foi achada, e dizendo que o
-    /// pânico veio de dentro da biblioteca padrão.
+    /// The same result, pointing at the call in the learner's file, if it was found, and saying
+    /// that the panic came from inside the standard library.
     func calledFrom(_ caller: SourceLocation?, library: SourceLocation, language: AppLanguage) -> TestResult {
         let file = library.file.dropFirst("library/".count)
         let origin = caller == nil

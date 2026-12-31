@@ -15,7 +15,7 @@ enum MarkupFigures: String, FigureGroup {
     }
 }
 
-/// A página com um `</p>` sobrando e a árvore dela, no formato dos testes das peças.
+/// The page with a stray `</p>` and its tree, in the format of the piece tests.
 struct ForgivenPage {
     let html: String
     let tree: [String]
@@ -27,7 +27,7 @@ struct ForgivenPage {
     }
 }
 
-/// O que foi escrito e a árvore que saiu, com o porquê de cada nó que ninguém escreveu.
+/// What was written and the tree that came out, with the reason for each node nobody wrote.
 private struct ForgivingTreeFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale

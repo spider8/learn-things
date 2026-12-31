@@ -15,18 +15,18 @@ enum DepthFigures: String, FigureGroup {
     }
 }
 
-// MARK: Uma linha de oito pixels
+// MARK: A row of eight pixels
 
-/// Uma parede de frente e uma aresta inclinada numa linha de oito pixels, com um número guardado por pixel.
+/// A front-facing wall and a slanted edge on a row of eight pixels, with one stored number per pixel.
 struct DepthLine: Equatable {
     var wall = 160.0
     var wallFirst = true
-    /// `true` interpola 1/profundidade; `false`, a profundidade em linha reta.
+    /// `true` interpolates 1/depth; `false`, the depth in a straight line.
     var reciprocal = true
 
     static let focal = 200.0
     static let near = [-50.0, 100], far = [200.0, 400]
-    /// O meio de cada pixel, a partir do centro da tela.
+    /// The middle of each pixel, from the center of the screen.
     static let pixels = (0..<8).map { -87.5 + 25 * Double($0) }
 
     enum Face { case wall, edge }
@@ -45,7 +45,7 @@ struct DepthLine: Equatable {
         return reciprocal ? 1 / ((1 - s) / a + s / b) : a + (b - a) * s
     }
 
-    /// As dezesseis chegadas, na ordem de pintura: os oito pixels de uma face e depois os oito da outra.
+    /// The sixteen arrivals, in painting order: the eight pixels of one face and then the eight of the other.
     var arrivals: [Arrival] {
         var kept = [Double?](repeating: nil, count: 8)
         return (wallFirst ? [Face.wall, .edge] : [.edge, .wall]).flatMap { face in
@@ -57,7 +57,7 @@ struct DepthLine: Equatable {
         }
     }
 
-    /// Quem ficou em cada pixel depois de `count` chegadas.
+    /// Who stayed in each pixel after `count` arrivals.
     func kept(after count: Int) -> [Arrival?] {
         arrivals.prefix(count).reduce(into: [Arrival?](repeating: nil, count: 8)) { if $1.wins { $0[$1.pixel] = $1 } }
     }
@@ -129,7 +129,8 @@ private struct DepthScanlineFigure: View {
     }
 
     private func draw(_ pen: FigurePen) {
-        // As oito colunas continuam os raios: na profundidade 400 cada raio chega na divisa entre dois pixels.
+        // The eight columns continue the rays: at depth 400 each ray lands on the boundary between
+        // two pixels.
         let left = 70.0, cell = 43.0, center = left + 4 * cell, top = 14.0, tall = 178.0
         func at(_ x: Double, _ depth: Double) -> CGPoint { CGPoint(x: center + x / 200 * 4 * cell, y: top + depth / 400 * tall) }
         let arrivals = line.arrivals, now = shown > 0 ? arrivals[shown - 1] : nil, kept = line.kept(after: shown)
@@ -148,7 +149,7 @@ private struct DepthScanlineFigure: View {
             let spot = at(DepthLine.pixels[arrival.pixel] / DepthLine.focal * arrival.depth, arrival.depth)
             pen.dot(spot, arrival.pixel == now?.pixel && arrival.face == now?.face ? Theme.text : ink(arrival.face), radius: arrival.pixel == now?.pixel && arrival.face == now?.face ? 5.5 : 3.5)
         }
-        // As três fileiras.
+        // The three rows.
         let rows = [(lang.t("arrives", "chega"), 206.0), (lang.t("kept", "guardado"), 246.0), (lang.t("color", "cor"), 286.0)]
         for (title, y) in rows { pen.text(title, CGPoint(x: left - 8, y: y + 17), Theme.secondary, anchor: .trailing) }
         for i in 0..<8 {
@@ -168,9 +169,9 @@ private struct DepthScanlineFigure: View {
     }
 }
 
-// MARK: Quanto cabe em cada número
+// MARK: How much fits in each number
 
-/// O número que a placa guarda para uma profundidade, com o plano distante em 1000.
+/// The number the card stores for a depth, with the far plane at 1000.
 enum StoredDepth {
     static let far = 1000.0
 
@@ -178,13 +179,14 @@ enum StoredDepth {
 
     static func depth(_ value: Double, near: Double) -> Double { 1 / (1 / near - value * (1 / near - 1 / far)) }
 
-    /// O inteiro de `bits` bits que fica no pixel.
+    /// The `bits`-bit integer that stays in the pixel.
     static func integer(_ z: Double, near: Double, bits: Int) -> Int { Int((value(z, near: near) * Double((1 << bits) - 1)).rounded()) }
 
-    /// A menor distância que muda o inteiro, perto da profundidade `z`.
+    /// The smallest distance that changes the integer, near depth `z`.
     static func gap(at z: Double, near: Double, bits: Int) -> Double { z * z * (1 / near - 1 / far) / Double((1 << bits) - 1) }
 
-    /// Com dois algarismos que contam, no mínimo: com quatro casas fixas, "muda a cada 0,000004" saía "a cada 0".
+    /// With at least two significant digits: with four fixed places, "muda a cada 0,000004" came
+    /// out as "a cada 0".
     static func written(_ gap: Double, _ lang: AppLanguage) -> String { lang.number(gap, gap < 1 ? max(4, 1 - Int(log10(gap).rounded(.down))) : 1) }
 }
 

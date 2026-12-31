@@ -16,10 +16,10 @@ enum TransactionFigures: String, FigureGroup {
     }
 }
 
-// MARK: Uma transferência, com e sem transação
+// MARK: A transfer, with and without a transaction
 
-/// Os saldos de Ana e Bia depois de cada comando: os que esta conexão vê e os que estão no arquivo,
-/// que são os das outras conexões e os que uma queda deixa.
+/// Ana's and Bia's balances after each command: those this connection sees and those in the file,
+/// which are what the other connections see and what a crash leaves.
 nonisolated struct TransferSteps: Sendable {
     enum Command: String, Sendable { case begin = "BEGIN", debit = "Ana − 30", credit = "Bia + 30", commit = "COMMIT" }
     struct Step: Sendable { let command: Command?, seen: [Int], kept: [Int] }
@@ -79,7 +79,7 @@ private struct TransactionStatesFigure: View {
 
     private func whole(_ step: TransferSteps.Step) -> Bool { step.kept.reduce(0, +) == TransferSteps.total }
 
-    /// Os dois saldos numa barra de 150: o que falta para enchê-la é o dinheiro que sumiu.
+    /// The two balances in a bar of 150: what is missing to fill it is the money that vanished.
     private func ledger(_ title: String, _ balances: [Int]) -> some View {
         let missing = TransferSteps.total - balances.reduce(0, +)
         return VStack(alignment: .leading, spacing: 5) {
@@ -144,26 +144,27 @@ private struct TransactionStatesFigure: View {
     }
 }
 
-// MARK: Duas conexões ao mesmo tempo
+// MARK: Two connections at the same time
 
-/// Um roteiro com duas conexões, A (0) e B (1), no mesmo valor. O teste roda cada um no SQLite, em modo WAL.
+/// A script with two connections, A (0) and B (1), on the same value. The test runs each one in
+/// SQLite, in WAL mode.
 nonisolated struct Rivalry: Sendable {
     enum Move: String, Sendable { case begin = "BEGIN", immediate = "BEGIN IMMEDIATE", read = "SELECT", write = "UPDATE", commit = "COMMIT", rollback = "ROLLBACK" }
     struct Turn: Sendable {
         let side: Int
         let moves: [Move]
-        /// O último comando ouviu `database is locked`.
+        /// The last command got `database is locked`.
         var refused = false
-        /// O valor no banco depois do turno.
+        /// The value in the database after the turn.
         let stored: Int
-        /// O que a conexão leu e ainda vai usar; nulo antes de ler e depois de gravar.
+        /// What the connection read and is still going to use; nil before reading and after writing.
         let holds: [Int?]
     }
 
     let start: Int
     let turns: [Turn]
 
-    /// As somas de 10 e de 20 num saldo de 100.
+    /// The sums of 10 and 20 on a balance of 100.
     enum Sum: CaseIterable, Sendable { case loose, begin, immediate }
     static let adds = [10, 20]
 
@@ -193,8 +194,8 @@ nonisolated struct Rivalry: Sendable {
         }
     }
 
-    /// Dois médicos saem do plantão. O valor é quem está nele: 1 é A, 2 é B, 3 são os dois.
-    /// O roteiro do PostgreSQL foi rodado à mão na versão 18, em REPEATABLE READ.
+    /// Two doctors go off call. The value is who is on it: 1 is A, 2 is B, 3 is both. The
+    /// PostgreSQL script was run by hand on version 18, in REPEATABLE READ.
     static func shift(sqlite: Bool) -> Rivalry {
         let opening = [
             Turn(side: 0, moves: [.begin, .read], stored: 3, holds: [2, nil]),
@@ -210,15 +211,16 @@ nonisolated struct Rivalry: Sendable {
     }
 }
 
-/// O valor no meio, as duas conexões dos lados, e embaixo o que cada uma mandou, de cima para baixo.
+/// The value in the middle, the two connections on the sides, and below what each one sent, from
+/// top to bottom.
 private struct RivalryFigure<Stored: View>: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     let rivalry: Rivalry
     let storedTitle: String
-    /// O que a conexão faz com o que leu.
+    /// What the connection does with what it read.
     let plan: (_ side: Int, _ value: Int) -> String
-    /// O que um turno que leu trouxe do banco.
+    /// What a turn that read brought from the database.
     let answer: (Rivalry.Turn) -> String?
     let notes: [String]
     let verdict: (kind: FigureVerdict.Kind, text: String)
@@ -287,7 +289,7 @@ private struct RivalryFigure<Stored: View>: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// Quem lê recebe a seta; quem grava manda, e a seta de um comando recusado para no meio.
+    /// The reader gets the arrow; the writer sends, and the arrow of a rejected command stops halfway.
     private var events: [LaneEvent] {
         rivalry.turns.enumerated().map { i, turn in
             let lane = turn.side == 0 ? 0 : 2

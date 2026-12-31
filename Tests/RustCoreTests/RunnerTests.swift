@@ -14,7 +14,8 @@ import LearnCore
         #expect(outcome.process?.status == 0)
     }
 
-    /// O rustc compila uma biblioteca com o nome do programa, e abri-la seria um erro de dentro do app.
+    /// rustc compiles a library under the program's name, and opening it would be an error from
+    /// inside the app.
     @Test(.enabled(if: toolchain != nil)) func aLibraryIsExplainedAndNotOpened() async {
         let outcome = await runner!.run("#![crate_type = \"lib\"]\n\npub fn dobro(n: i32) -> i32 { n * 2 }\n")
         #expect(!outcome.ran && outcome.errors.map(\.message) == ["Compilou, mas como biblioteca, que não roda: apague a linha #![crate_type]. Um programa precisa de uma fn main."])
@@ -87,8 +88,9 @@ import LearnCore
         #expect(outcome.process?.timedOut == true || outcome.process?.truncated == true)
     }
 
-    /// O prazo de 3 s de cada teste é de relógio e corta o laço; o tempo total não é medido aqui, porque a compilação
-    /// demora o que a máquina deixar. Um prazo que não corta prende a rodada, e o limite do teste acusa.
+    /// Each test's 3 s deadline is wall-clock and cuts off the loop; total time isn't measured
+    /// here, because compilation takes however long the machine lets it. A deadline that doesn't
+    /// cut hangs the run, and the test's time limit flags it.
     @Test(.enabled(if: toolchain != nil), .timeLimit(.minutes(2))) func stopsEndlessTests() async throws {
         let exercise = try #require(course.exercise(id: "variaveis1"))
         let outcome = await runner!.test(exercise, code: """
@@ -105,8 +107,8 @@ import LearnCore
         #expect(results.allSatisfy { $0.outcome == .timedOut })
     }
 
-    /// O libtest guarda o que o `println!` imprime, e quem escreve direto na saída passa por ele: os
-    /// dois enchem o teto, e o resultado é o mesmo.
+    /// libtest holds what `println!` prints, and whoever writes straight to the output gets past
+    /// it: both fill the cap, and the result is the same.
     @Test(.enabled(if: toolchain != nil), .timeLimit(.minutes(2)),
           arguments: [#"println!("oi")"#, #"eprintln!("oi")"#, #"std::io::stdout().write_all(b"oi\n").unwrap()"#])
     func endlessPrintingIsNamed(_ print: String) async throws {
@@ -124,8 +126,8 @@ import LearnCore
         #expect(results.allSatisfy { $0.outcome == .printedTooMuch && $0.output.contains("oi\noi\n") })
     }
 
-    /// Um índice fora do limite num `unsafe` mata o processo com um sinal, e o código sozinho (139) não
-    /// diz nada.
+    /// An out-of-bounds index in an `unsafe` kills the process with a signal, and the code alone
+    /// (139) says nothing.
     @Test func aCrashSaysWhatHappened() {
         func message(_ status: Int32) -> String { TestOutput.failure(stdout: "", stderr: "", test: "x", status: status, language: .pt).message ?? "" }
         #expect(message(139).contains("(código 139). Isso é uma falha de segmentação"))
@@ -134,8 +136,8 @@ import LearnCore
         #expect(message(3).hasSuffix("(código 3)."))
     }
 
-    /// O app acrescenta uma linha de testes ao arquivo: nenhum erro pode citar essa linha, que o aluno
-    /// não vê.
+    /// The app appends a line of tests to the file: no error may cite that line, which the learner
+    /// doesn't see.
     @Test(.enabled(if: toolchain != nil), arguments: [
         "fn main( {\n    let x =\n}\n", "fn main() {\n    let x = 1;\n", "fn main() {\n    let x = \"abc;\n}\n",
         "fn main() {}\n/* sem fim\n", "fn main() {}\n#[derive(Debug)]\n", "fn main() {}\nfn\n\n\n",
@@ -178,7 +180,7 @@ import LearnCore
         #expect(first.message?.hasPrefix("assertion") == true)
     }
 
-    /// No inglês o módulo de testes é `tests`, e o arquivo do aluno tem nome próprio.
+    /// In English the test module is `tests`, and the learner's file has its own name.
     @Test(.enabled(if: toolchain != nil)) func readsAssertionsInEnglish() async throws {
         let exercise = try #require(courses[.en]!.exercise(id: "variaveis1"))
         #expect(exercise.fileName == "counter.rs")
@@ -309,7 +311,7 @@ import LearnCore
         #expect(outcome.ran)
         #expect(outcome.process?.stdout == "42\n")
 
-        // Programa que sai sem ler a entrada padrão não deve causar SIGPIPE nem travar.
+        // A program that exits without reading standard input must not cause SIGPIPE or hang.
         let fastExit = await runner!.run("fn main() { println!(\"ok\"); }", stdin: String(repeating: "abc\n", count: 5000))
         #expect(fastExit.ran)
         #expect(fastExit.process?.stdout == "ok\n")
@@ -384,7 +386,7 @@ import LearnCore
         #expect(output.contains("\n"))
     }
 
-    /// O rustfmt não lê um arquivo com erro de sintaxe: quem explica é o rustc, com a linha.
+    /// rustfmt doesn't read a file with a syntax error: rustc is the one that explains, with the line.
     @Test(.enabled(if: toolchain?.rustfmt != nil)) func formatSaysWhereTheSyntaxBreaks() async throws {
         var workspace = PlaygroundWorkspace.single("mod outro;\nfn main() { outro::oi(); }\n")
         workspace.files.append(PlaygroundFile(name: "outro.rs", content: "pub fn oi() {\n    let x = 1\n    println!(\"{x}\");\n}\n"))
@@ -401,7 +403,7 @@ import LearnCore
             return
         }
         #expect(unclosed.errors.contains { $0.message.contains("unclosed delimiter") && $0.line(in: "main.rs") != nil })
-        // Um erro de tipos não é da conta dele.
+        // A type error is none of its business.
         guard case .formatted = await runner!.format(.single("fn main() { let x: i32 = \"a\"; }")) else {
             Issue.record("o rustfmt recusou um erro de tipos")
             return
@@ -418,7 +420,7 @@ import LearnCore
         }
         """, engine: .cargo)
         let outcome = await runner!.clippy(ws)
-        // O Clippy não roda o programa: não há saída nem tempo de execução para mostrar.
+        // Clippy doesn't run the program: there is no output or run time to show.
         #expect(outcome.process == nil && outcome.errors.isEmpty)
         #expect(Set(outcome.warnings.map(\.rendered)).count == outcome.warnings.count, "aviso repetido: \(outcome.warnings.map(\.message))")
         #expect(outcome.warnings.contains { $0.lint?.contains("len_zero") == true || $0.message.contains("is_empty") })

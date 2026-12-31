@@ -64,7 +64,7 @@ final class CourseModel {
     /// The fixed paragraphs of the Overview, Challenges, and HTTP Client.
     private(set) var texts: ScreenTexts
     let progress: PieceProgressStore
-    /// O diário de estudo: cada curso conta as dicas, as soluções abertas, os acertos e os erros.
+    /// The study journal: each course counts hints, opened solutions, hits, and misses.
     let study: CourseStudy
     let lab: NetworkLab
     let challenges: ChallengeBoard

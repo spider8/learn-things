@@ -7,7 +7,7 @@ import ProjectionCore
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// O que decide um quadro: se nada aqui muda, o desenho é o mesmo.
+/// What decides a frame: if nothing here changes, the drawing is the same.
 private struct Request: Equatable {
     var scene: LabScene
     var files: [MinePiece]
@@ -15,7 +15,7 @@ private struct Request: Equatable {
     var dark: Bool
 }
 
-/// O que o arrasto está movendo, decidido quando ele começa.
+/// What the drag is moving, decided when it starts.
 private enum Grab {
     case pointA, pointB
     case orbit(azimuth: Double, elevation: Double)
@@ -26,7 +26,7 @@ private enum Grab {
     case nothing
 }
 
-/// O Projetor de bolso: o desenho, os controles da etapa e, no percurso guiado, o cartão de aposta.
+/// The pocket projector: the drawing, the stage controls and, in the guided path, the bet card.
 struct PocketView: View {
     @Environment(CourseModel.self) private var app
     @Environment(PocketLab.self) private var lab
@@ -62,10 +62,11 @@ struct PocketView: View {
                         side.frame(width: min(380, space.size.width * 0.34))
                     }
                 } else {
-                    // O desenho usa a largura toda enquanto sobrar metade da altura para os controles.
-                    // Com o texto maior cabem menos controles por ponto, e o desenho cede a diferença.
-                    // A altura é só a dele: a legenda embaixo cresce com o texto, e com a altura contada junto ela
-                    // acabava debaixo dos controles.
+                    // The drawing uses the full width as long as half the height is left for the
+                    // controls. With larger text fewer controls fit per point, and the drawing
+                    // gives up the difference. The height is its own only: the legend below grows
+                    // with the text, and with the height counted together it ended up under the
+                    // controls.
                     surface(height: min(step == 1 ? 380 : space.size.width / 1.6, max(170, space.size.height * 0.52 / max(1, scale) - 44)))
                     side
                 }
@@ -82,8 +83,8 @@ struct PocketView: View {
             lab.save(to: app.progress)
         }
         .task(id: lab.playing) { await play() }
-        // Um quadro lento deve terminar mesmo que o relógio já tenha avançado. Durante o
-        // desenho só guardamos o pedido mais recente, inclusive ao arrastar a câmera.
+        // A slow frame must finish even if the clock has already moved on. While drawing we only
+        // keep the most recent request, including when dragging the camera.
         .onChange(of: input) { pending?.yield(input) }
         .task(id: guided) {
             let (frames, sink) = AsyncStream<Request>.makeStream(bufferingPolicy: .bufferingNewest(1))
@@ -96,7 +97,7 @@ struct PocketView: View {
         }
     }
 
-    // MARK: Cabeçalho
+    // MARK: Header
 
     private var header: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
@@ -144,7 +145,7 @@ struct PocketView: View {
         return checkpoint?.concept ?? ""
     }
 
-    // MARK: Desenho
+    // MARK: Drawing
 
     private func surface(height: CGFloat? = nil) -> some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -188,8 +189,8 @@ struct PocketView: View {
                 .accessibilityHint(surfaceHint)
             }
             if step == 1 {
-                // A primeira experiência precisa de um painel que mude de proporção para
-                // revelar as margens ao redor do viewBox.
+                // The first experiment needs a panel that changes aspect ratio to reveal the
+                // margins around the viewBox.
                 panelView.frame(minHeight: height ?? 170, maxHeight: height ?? 400)
             } else {
                 panelView.aspectRatio(1.6, contentMode: .fit)
@@ -247,7 +248,7 @@ struct PocketView: View {
         }
     }
 
-    /// A forma mais de cima sob o clique. Os vértices são pintados depois das faces, então ganham.
+    /// The topmost shape under the click. Vertices are painted after faces, so they win.
     private func hit(_ p: CGPoint) -> Mark.Pick? {
         for mark in (lab.drawing?.shapes ?? []).reversed() {
             guard let pick = mark.pick else { continue }
@@ -312,7 +313,8 @@ struct PocketView: View {
         }
     }
 
-    /// A pinça muda o zoom na ortográfica e a distância na perspectiva: aproximar é chegar perto.
+    /// The pinch changes the zoom in orthographic and the distance in perspective: zooming in is
+    /// getting closer.
     private func zoom(to magnification: Double) {
         guard hasCamera || stage == 2 || stage == 3 else { return }
         let scene = scene
@@ -355,7 +357,7 @@ struct PocketView: View {
         return handled ? .handled : .ignored
     }
 
-    // MARK: Pintura
+    // MARK: Painting
 
     static func color(_ value: UInt32) -> Color {
         Color(red: Double(value >> 16) / 255, green: Double((value >> 8) & 255) / 255, blue: Double(value & 255) / 255)
@@ -384,7 +386,7 @@ struct PocketView: View {
         case .text:
             let anchor: UnitPoint = [.leading, .center, .trailing][mark.anchor ?? 0]
             let font = Font.system(size: 13, weight: .medium)
-            // O contorno na cor do papel mantém a letra legível por cima do desenho, em qualquer giro.
+            // The outline in the paper color keeps the letter readable over the drawing, at any rotation.
             let halo = context.resolve(Text(verbatim: mark.text ?? "").font(font).foregroundStyle(paper))
             for (dx, dy) in [(-1.3, 0.0), (1.3, 0.0), (0.0, -1.3), (0.0, 1.3), (-0.9, -0.9), (0.9, -0.9), (-0.9, 0.9), (0.9, 0.9)] {
                 context.draw(halo, at: CGPoint(x: first.x + dx, y: first.y + dy), anchor: anchor)
@@ -393,7 +395,7 @@ struct PocketView: View {
         }
     }
 
-    /// O que a referência desenha e o aluno não: só os contornos, tracejados.
+    /// What the reference draws and the learner doesn't: only the outlines, dashed.
     private static func paintGhost(_ mark: Mark, in context: inout GraphicsContext) {
         let ink = GraphicsContext.Shading.color(color(0xe8830c).opacity(0.85))
         let style = StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round, dash: [4, 3])
@@ -409,7 +411,7 @@ struct PocketView: View {
         }
     }
 
-    // MARK: Quadros
+    // MARK: Frames
 
     private func render(_ input: Request) async {
         do {
@@ -429,8 +431,8 @@ struct PocketView: View {
         }
     }
 
-    /// O relógio da simulação anda pelo tempo que passou de verdade, não por quadro desenhado: a
-    /// velocidade é a mesma numa tela de 60 Hz e numa de 120 Hz.
+    /// The simulation clock advances by the time that actually passed, not per frame drawn: the
+    /// speed is the same on a 60 Hz screen and on a 120 Hz one.
     private func play() async {
         guard lab.playing else { return }
         lab.rewindIfDone(guided: guided)
@@ -443,7 +445,7 @@ struct PocketView: View {
         }
     }
 
-    /// O SVG sai sempre na paleta clara, com as peças que estão em uso.
+    /// The SVG always comes out in the light palette, with the pieces that are in use.
     private func export() {
         var input = request
         input.dark = false
@@ -458,7 +460,7 @@ struct PocketView: View {
         }
     }
 
-    // MARK: Ao lado do desenho
+    // MARK: Beside the drawing
 
     private var side: some View {
         ScrollView {
@@ -473,7 +475,8 @@ struct PocketView: View {
 }
 
 extension PocketLab {
-    /// As cenas que têm relógio: o ponto em movimento, a placa e a passagem do mapa ao globo.
+    /// The scenes that have a clock: the moving point, the board and the transition from the map to
+    /// the globe.
     func hasClock(_ scene: LabScene) -> Bool {
         scene.globe.stage == 4 || (scene.globe.stage == 0 && (scene.step == 3 || scene.step == 13))
     }
@@ -490,11 +493,11 @@ extension LabScene.Camera {
         }
     }
 
-    /// Uma vista qualquer, fora da isométrica: a da etapa da câmera antes da aposta.
+    /// Some view, outside the isometric one: that of the camera stage before the bet.
     mutating func tilt() { (azimuth, elevation) = (20, 20) }
     var isTilted: Bool { azimuth == 20 && elevation == 20 }
 
-    /// Aproximar é ampliar na ortográfica e encurtar a distância na perspectiva.
+    /// Zooming in is magnifying in orthographic and shortening the distance in perspective.
     mutating func closer(_ factor: Double) {
         if perspective { distance = min(900, max(40, distance / factor)) }
         else { zoom = min(4, max(0.4, zoom * factor)) }

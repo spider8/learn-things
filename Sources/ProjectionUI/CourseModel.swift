@@ -7,15 +7,16 @@ import PieceCore
 import PieceUI
 import SwiftUI
 
-/// As telas do curso de projeção.
+/// The projection course's screens.
 enum Route: Hashable {
-    /// A Visão geral. A chave é "welcome", como nos outros cursos: fica no progresso e no `-route`.
+    /// The Overview. The key is "welcome", as in the other courses: it is kept in the progress and
+    /// in `-route`.
     case overview
     case checkpoint(String)
     case reading(String)
-    /// O percurso guiado: uma etapa por peça, com aposta, conta e desenho.
+    /// The guided path: one stage per piece, with a bet, a calculation and a drawing.
     case guide
-    /// O Projetor de bolso.
+    /// The pocket projector.
     case pocket
 
     var key: String {
@@ -59,14 +60,14 @@ extension ProjectionPart {
     var number: Int { (Self.allCases.firstIndex(of: self) ?? 0) + 1 }
 }
 
-/// O estado do curso: as partes, o progresso, o idioma, a tela aberta e o Projetor de bolso.
+/// The course state: the parts, the progress, the language, the open screen and the pocket projector.
 @MainActor
 @Observable
 final class CourseModel {
     let engine: ProjectionEngine
     let reference: ProjectionEngine
     private(set) var language: AppLanguage
-    /// Os checkpoints e as leituras de cada parte, na ordem de `ProjectionPart.allCases`.
+    /// Each part's checkpoints and readings, in the order of `ProjectionPart.allCases`.
     private(set) var books: [ProjectionPart: CheckpointBook]
     private(set) var readings: [ProjectionPart: [Reading]]
     private(set) var guide: Guide
@@ -84,7 +85,7 @@ final class CourseModel {
 
     var readingJump: String?
     var confirmingReset = false
-    /// A peça escolhida no mapa da Visão geral.
+    /// The piece chosen on the Overview map.
     var mapPiece = "plane"
 
     @ObservationIgnored private var sessions: [String: CheckpointSession] = [:]
@@ -102,7 +103,7 @@ final class CourseModel {
         allReadings.first { $0.id == id }
     }
 
-    /// A parte da tela aberta, para o caminho na barra.
+    /// The open screen's part, for the path in the toolbar.
     var currentPart: ProjectionPart? {
         switch route {
         case .checkpoint: currentCheckpoint.flatMap { ProjectionPart(rawValue: $0.part) }
@@ -111,8 +112,8 @@ final class CourseModel {
         }
     }
 
-    /// As peças do aluno que entram no projetor: a última versão aprovada de cada uma, menos as
-    /// que ele mandou voltar à referência.
+    /// The learner's pieces that go into the projector: the last approved version of each, minus
+    /// the ones they sent back to the reference.
     var labPieces: [MinePiece] { minePieces.filter { !lab.forced.contains($0.file.name) } }
 
     func pieces(for scene: LabScene) -> [MinePiece] {
@@ -131,7 +132,7 @@ final class CourseModel {
         if !isEphemeralProgress {
             progress.switchFile(to: PieceProgressStore.defaultURL(for: .projection, language: next))
             progress.lastRoute = route.key
-            // A cena não tem idioma: a de agora vale nos dois arquivos.
+            // The scene has no language: the current one applies to both files.
             lab.save(to: progress)
             Task { await confirmSolvedPieces() }
         }
@@ -183,7 +184,7 @@ final class CourseModel {
         }
         if case .reading = route { readingJump = launch.anchor }
         lab.load(from: progress)
-        // `-view 9` abre o percurso guiado naquela etapa; com `-step 3`, no estágio 3 do globo.
+        // `-view 9` opens the guided path at that stage; with `-step 3`, at stage 3 of the globe.
         if let view = launch.view, let step = Int(view), (1...13).contains(step) {
             lab.go(to: step)
             if route == .overview { route = .guide }
@@ -228,7 +229,7 @@ final class CourseModel {
             }
             session.runTests()
         case .pocket, .guide, .overview:
-            // `-test solution` no projetor: as soluções entram como peças do aluno, em uso.
+            // `-test solution` in the projector: the solutions go in as the learner's pieces, in use.
             if what == "solution" { installSolutions() }
         case .reading:
             break
@@ -272,8 +273,8 @@ extension CourseModel: PieceCourse {
         }
     }
 
-    /// Cada leitura cita uma etapa do percurso guiado, e o atalho abre essa. As duas sem etapa
-    /// (o buffer de profundidade e as coordenadas homogêneas) ficam com o projetor.
+    /// Each reading cites a stage of the guided path, and the shortcut opens that one. The two
+    /// without a stage (the depth buffer and homogeneous coordinates) stay with the projector.
     func practice(for reading: Reading) -> PieceAction? {
         if reading.id == "globe" {
             return PieceAction(title: t("Open From map to globe", "Abrir Do mapa ao globo"), symbol: "globe") {
@@ -300,8 +301,8 @@ extension CourseModel: PieceCourse {
         }
     }
 
-    /// Nos testes da isométrica, o passo escolhido vira um desenho: as setas do ponto pedido, onde
-    /// a soma termina e onde a peça do aluno pôs o ponto.
+    /// In the isometric tests, the chosen step becomes a drawing: the arrows of the requested
+    /// point, where the sum ends and where the learner's piece put the point.
     func picture(for checkpoint: Checkpoint, run: TestResult, step: Int, scale: CGFloat) -> StepPicture? {
         guard checkpoint.id == "iso", run.steps.indices.contains(step),
               let seen = IsoPicture.seen(run.steps[step].snap) else { return nil }

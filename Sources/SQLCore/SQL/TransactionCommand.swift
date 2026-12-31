@@ -1,6 +1,6 @@
 import Foundation
 
-/// O que um BEGIN, START TRANSACTION ou SET TRANSACTION pede: o que não foi escrito fica `nil`.
+/// What a BEGIN, START TRANSACTION or SET TRANSACTION asks for: what wasn't written stays `nil`.
 struct TransactionModes: Hashable, Sendable {
     enum Level: String, Hashable, Sendable {
         case readUncommitted = "READ UNCOMMITTED", readCommitted = "READ COMMITTED"
@@ -11,39 +11,39 @@ struct TransactionModes: Hashable, Sendable {
     var readOnly: Bool?
     var deferrable: Bool?
 
-    /// Como o comando se escreve. O último de cada tipo vale, como no servidor.
+    /// How the command is written. The last one of each kind wins, as on the server.
     var sql: String {
         [level.map { "ISOLATION LEVEL \($0.rawValue)" }, readOnly.map { $0 ? "READ ONLY" : "READ WRITE" }, deferrable.map { $0 ? "DEFERRABLE" : "NOT DEFERRABLE" }]
             .compactMap { $0 }.joined(separator: ", ")
     }
 
-    /// `later` por cima deste.
+    /// `later` on top of this one.
     func overridden(by later: TransactionModes) -> TransactionModes {
         TransactionModes(level: later.level ?? level, readOnly: later.readOnly ?? readOnly, deferrable: later.deferrable ?? deferrable)
     }
 }
 
-/// Um comando que controla a transação, lido pela gramática inteira do PostgreSQL 18 (`TransactionStmt` e
-/// `SET TRANSACTION` em gram.y), com comentários e quebras de linha em qualquer lugar. O que não é dessa
-/// gramática não é um comando de transação: o servidor o recebe e dá o erro de sintaxe.
+/// A command that controls the transaction, read by PostgreSQL 18's full grammar (`TransactionStmt`
+/// and `SET TRANSACTION` in gram.y), with comments and line breaks anywhere. What isn't in that
+/// grammar isn't a transaction command: the server receives it and gives the syntax error.
 enum TransactionCommand: Hashable, Sendable {
     case begin(TransactionModes)
-    /// COMMIT e END.
+    /// COMMIT and END.
     case commit(chain: Bool)
-    /// ROLLBACK e ABORT.
+    /// ROLLBACK and ABORT.
     case rollback(chain: Bool)
     case savepoint(String)
     case release(String)
     case rollbackTo(String)
     case prepare
-    /// COMMIT PREPARED e ROLLBACK PREPARED, que não rodam dentro de uma transação.
+    /// COMMIT PREPARED and ROLLBACK PREPARED, which don't run inside a transaction.
     case finishPrepared
     case setTransaction(TransactionModes)
 
     private static let first: Set<String> = ["begin", "start", "commit", "end", "rollback", "abort", "savepoint", "release", "prepare", "set"]
 
     init?(_ text: String) {
-        // Quase todo comando para aqui, sem passar pelas palavras de um script grande.
+        // Almost every command stops here, without going through the words of a large script.
         guard let word = SQLWords(text, limit: 1).words.first, Self.first.contains(word) else { return nil }
         var words = SQLWords(text, limit: 40).words[...]
         guard let command = Self.read(&words), words.isEmpty else { return nil }
@@ -59,7 +59,7 @@ enum TransactionCommand: Hashable, Sendable {
         func name() -> String? {
             guard let word = words.first, let c = word.first, c == "\"" || c == "_" || c.isLetter || !c.isASCII else { return nil }
             words.removeFirst()
-            // Um nome entre aspas que não precisava delas é o mesmo nome sem elas.
+            // A quoted name that didn't need the quotes is the same name without them.
             let bare = word.dropFirst().dropLast()
             return c == "\"" && bare.wholeMatch(of: /[a-z_][a-z0-9_$]*/) != nil ? String(bare) : word
         }
@@ -90,7 +90,7 @@ enum TransactionCommand: Hashable, Sendable {
             if take("prepared") { return literal() ? .finishPrepared : nil }
             _ = take("work") || take("transaction")
             guard take("to") else { return chain().map(Self.rollback) }
-            // `savepoint` também pode ser o nome.
+            // `savepoint` can also be the name.
             if words.count > 1 { _ = take("savepoint") }
             return name().map(Self.rollbackTo)
         case "abort":
@@ -112,7 +112,7 @@ enum TransactionCommand: Hashable, Sendable {
         }
     }
 
-    /// Os modos, separados por vírgula ou só por espaço, até o fim do comando.
+    /// The modes, separated by commas or just spaces, up to the end of the command.
     private static func modes(_ words: inout ArraySlice<String>) -> TransactionModes? {
         var out = TransactionModes()
         var isFirst = true
@@ -140,12 +140,12 @@ enum TransactionCommand: Hashable, Sendable {
     }
 }
 
-/// Em que transação uma sessão está, seguindo os comandos que rodaram nela sem erro. É o que o laboratório de
-/// concorrência usa para saber se uma leitura a mais mudaria o comportamento da sessão.
+/// Which transaction a session is in, following the commands that ran in it without error. The
+/// concurrency lab uses it to know whether one more read would change the session's behavior.
 public struct TransactionTrace: Hashable, Sendable {
     public private(set) var isOpen = false
     public private(set) var isolation: IsolationLevel = .readCommitted
-    /// Já rodou uma consulta: a foto de REPEATABLE READ e SERIALIZABLE está tirada.
+    /// A query has already run: the REPEATABLE READ and SERIALIZABLE snapshot is taken.
     public private(set) var hasSnapshot = false
 
     public init() {}
@@ -173,13 +173,13 @@ public struct TransactionTrace: Hashable, Sendable {
     }
 }
 
-/// As palavras de um comando, sem os comentários: em minúsculas fora de aspas, como o servidor as lê, e com as
-/// aspas onde elas foram escritas (`"to"` é um nome, `to` é da gramática).
+/// A command's words, without the comments: lowercased outside quotes, as the server reads them,
+/// and with the quotes where they were written (`"to"` is a name, `to` belongs to the grammar).
 struct SQLWords {
     private(set) var words: [String] = []
 
     init(_ text: String, limit: Int) {
-        // Só a primeira palavra: não vale a pena copiar um comando de megabytes para lê-la.
+        // Only the first word: it's not worth copying a megabyte command to read it.
         let s = limit == 1 ? Array(text.unicodeScalars.prefix(400)) : Array(text.unicodeScalars)
         func at(_ i: Int) -> Unicode.Scalar? { i < s.count ? s[i] : nil }
         func isWord(_ c: Unicode.Scalar) -> Bool { c == "_" || c == "$" || !c.isASCII || c.properties.isAlphabetic || ("0"..."9").contains(c) }
@@ -222,7 +222,7 @@ struct SQLWords {
         return String(out)
     }
 
-    /// O índice depois de um comentário de bloco, que o PostgreSQL deixa pôr dentro de outro.
+    /// The index after a block comment, which PostgreSQL allows to be nested inside another.
     static func endOfComment(_ s: [Unicode.Scalar], from start: Int) -> Int {
         var i = start + 2, depth = 1
         while i < s.count, depth > 0 {

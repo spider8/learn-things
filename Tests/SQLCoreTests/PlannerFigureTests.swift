@@ -2,8 +2,8 @@ import Foundation
 import Testing
 @testable import SQLCore
 
-/// Os números das figuras do capítulo 15, contra o servidor do curso. A amostra do `ANALYZE` muda de uma instalação
-/// para outra, e por isso as estimativas têm folga.
+/// The numbers in the figures of chapter 15, against the course server. The `ANALYZE` sample
+/// changes from one installation to another, so the estimates have some slack.
 extension DatabaseTests {
     private static func planner() async throws -> (_ sql: String) async throws -> [[String]] {
         let c = try grader(fresh: false)
@@ -13,8 +13,8 @@ extension DatabaseTests {
 
     private static func near(_ found: Double, _ expected: Double, _ slack: Double = 0.15) -> Bool { abs(found - expected) <= abs(expected) * slack }
 
-    /// Uma cópia de `customers_g` com um rótulo por tamanho: o filtro deixa passar o número exato de clientes, e cada join
-    /// é pedido à força.
+    /// A copy of `customers_g` with one label per size: the filter lets through the exact number of
+    /// customers, and each join is forced.
     @Test func theJoinCurvesAreTheServers() async throws {
         let rows = try await Self.planner()
         let sizes = JoinCosts.points.map(\.rows)
@@ -50,7 +50,8 @@ extension DatabaseTests {
         #expect(Self.near(Double(try await rows("SELECT plan($q$SELECT * FROM customers_g WHERE \(filter)$q$) ->> 'Plan Rows'")[0][0])!, Double(JoinCosts.blindRows), 0.25))
         for method in JoinCosts.Method.allCases {
             _ = try await rows("SELECT set_config('enable_hashjoin', '\(method == .hashJoin)', false), set_config('enable_nestloop', '\(method == .nestedLoop)', false), set_config('enable_mergejoin', 'false', false)")
-            // Com a tabela em cache, um bitmap leria as mesmas páginas com uma divisão diferente entre os nós.
+            // With the table cached, a bitmap would read the same pages with a different split
+            // between the nodes.
             let plan = try await rows("""
                 SELECT j ->> 'Actual Rows', (j ->> 'Shared Hit Blocks')::int + (j ->> 'Shared Read Blocks')::int, j -> 'Plans' -> 1 ->> 'Actual Loops'
                 FROM plan_analyze($q$SELECT c.id, p.value FROM customers_g c JOIN orders_g p ON p.customer_id = c.id WHERE \(filter)$q$) j
@@ -61,7 +62,7 @@ extension DatabaseTests {
         }
         let first = try await rows("SELECT c.id, (SELECT count(*) FROM orders_g p WHERE p.customer_id = c.id) FROM (SELECT id FROM customers_g WHERE \(filter) LIMIT 3) c")
         #expect(first == JoinCosts.first.map { ["\($0.client)", "\($0.orders)"] })
-        // O `RESET ALL` também desfaz o `search_path`: por isso vem no fim.
+        // `RESET ALL` also undoes the `search_path`: that's why it comes last.
         _ = try await rows("RESET ALL")
     }
 
@@ -90,7 +91,8 @@ extension DatabaseTests {
         let query = "SELECT sum(value) FROM orders_g WHERE status = "
         for status in PlanCacheRule.Status.allCases {
             let plan = try await rows("SELECT j ->> 'Total Cost', j -> 'Plans' -> 0 ->> 'Node Type', j -> 'Plans' -> 0 ->> 'Plan Rows' FROM plan($q$\(query)'\(status.rawValue)'$q$) j")[0]
-            // Dos 200 estornados, a amostra de 30 mil linhas pega uns 30, com desvio de 5: três desvios são metade do valor.
+            // Of the 200 refunded ones, the 30-thousand-row sample catches about 30, with a
+            // deviation of 5: three deviations are half the value.
             let rare = status == .estornado
             #expect(Self.near(Double(plan[0])!, status.cost, rare ? 0.5 : 0.15), "\(status.rawValue): \(plan[0])")
             #expect(plan[1] == status.node)
@@ -111,7 +113,7 @@ extension DatabaseTests {
         _ = try await rows("DEALLOCATE ALL")
     }
 
-    /// A conta da figura, com o histograma e a lista que este servidor tem, dá as linhas que o `EXPLAIN` mostra.
+    /// The figure's math, with the histogram and the list this server has, gives the rows `EXPLAIN` shows.
     @Test func theEstimateComesFromTheStatistics() async throws {
         let rows = try await Self.planner()
         let bounds = try await rows("SELECT unnest(histogram_bounds::text::numeric[]) FROM pg_stats WHERE schemaname = 'c15' AND tablename = 'orders_g' AND attname = 'value'").map { Double($0[0])! }

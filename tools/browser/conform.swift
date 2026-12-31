@@ -1,16 +1,16 @@
-// O juiz do curso: abre páginas num WKWebView fora da tela e compara o que o WebKit fez com o que
-// o motor de referência faz no JavaScriptCore, como no app. Compara a árvore do DOM, o estilo
-// computado de cada elemento, as caixas dos blocos e dos elementos em linha, as linhas (onde cada
-// palavra quebra e onde começa) e o elemento sob pontos sorteados.
+// The course judge: opens pages in an off-screen WKWebView and compares what WebKit did with what
+// the reference engine does in JavaScriptCore, as in the app. Compares the DOM tree, the computed
+// style of each element, the boxes of block and inline elements, the lines (where each word breaks
+// and where it starts) and the element under random points.
 //
-//   swift tools/browser/conform.swift              300 páginas aleatórias
-//   swift tools/browser/conform.swift 50 1000      50 páginas, a partir da semente 1000
-//   swift tools/browser/conform.swift --page x.html  uma página, com todas as diferenças
-//   swift tools/browser/conform.swift --site         as páginas do site de bolso, nos dois idiomas
-//   swift tools/browser/conform.swift --trees x.json uma lista de trechos de HTML, só a árvore
-//   swift tools/browser/conform.swift --pages x.json uma lista de trechos de HTML, com tudo
-//   swift tools/browser/conform.swift --write 12      grava as 12 primeiras páginas, com o que o
-//                                                    WebKit fez, em Resources/browser/js/webkitcases.ts
+//   swift tools/browser/conform.swift              300 random pages
+//   swift tools/browser/conform.swift 50 1000      50 pages, starting from seed 1000
+//   swift tools/browser/conform.swift --page x.html  one page, with every difference
+//   swift tools/browser/conform.swift --site         the pocket site pages, in both languages
+//   swift tools/browser/conform.swift --trees x.json a list of HTML snippets, only the tree
+//   swift tools/browser/conform.swift --pages x.json a list of HTML snippets, with everything
+//   swift tools/browser/conform.swift --write 12      saves the first 12 pages, with what
+//                                                    WebKit did, in Resources/browser/js/webkitcases.ts
 
 import AppKit
 import JavaScriptCore
@@ -20,7 +20,7 @@ let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appending
 func source(_ path: String) -> String { try! String(contentsOf: repo.appendingPathComponent(path), encoding: .utf8) }
 
 let args = Array(CommandLine.arguments.dropFirst())
-// Os arquivos de `--page` ou de `--site`, comparados um por um com todas as diferenças.
+// The files from `--page` or `--site`, compared one by one with every difference.
 let files: [String]? = args.contains("--site")
     ? ["en", "pt"].flatMap { lang in
         let folder = repo.appendingPathComponent("Resources/browser/site/\(lang)")
@@ -28,8 +28,8 @@ let files: [String]? = args.contains("--site")
             .map { folder.appendingPathComponent($0).path }
     }
     : args.firstIndex(of: "--page").map { [args[$0 + 1]] }
-// Os trechos de `--trees` ou `--pages`: cada um vira uma página inteira; com `--trees`, só a
-// árvore é comparada.
+// The snippets from `--trees` or `--pages`: each one becomes a whole page; with `--trees`, only the
+// tree is compared.
 let treeOnly = args.contains("--trees")
 let snippets = (args.firstIndex(of: "--trees") ?? args.firstIndex(of: "--pages")).map { args[$0 + 1] }.map {
     try! JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: $0))) as! [String]
@@ -50,8 +50,8 @@ for file in ["fonts.ts", "kernel.ts", "pieces.ts", "testkit.ts", "reference.ts"]
 }
 ctx.evaluateScript(source("tools/browser/pages.js"))
 
-// O que o WebKit fez, no mesmo formato das fotos do motor: `webkitTruth`, de testkit.ts, rodando
-// dentro do WKWebView.
+// What WebKit did, in the same format as the engine's snapshots: `webkitTruth`, from testkit.ts,
+// running inside the WKWebView.
 let truthSource = ctx.evaluateScript("webkitTruth.toString()")!.toString()!
 let props = ctx.evaluateScript("JSON.stringify(WEBKIT_PROPS)")!.toString()!
 func truthJS(width: Double) -> String { "JSON.stringify((\(truthSource))(document, window, \(width), \(props)))" }
@@ -97,16 +97,16 @@ final class Judge: NSObject, WKNavigationDelegate {
         }
     }
 
-    /// Os casos que os testes do repositório usam no lugar do WebKit: cada página e o que ele fez
-    /// com ela, uma por linha. Só grava se todas bateram.
+    /// The cases the repository tests use in place of WebKit: each page and what it did with it,
+    /// one per line. Only writes if all of them matched.
     func record() {
         guard clean == count else { print("not written: some pages differ"); return }
         let lines = recorded.map { "  { html: \(json($0.page)), truth: \($0.truth) }," }
         let file = """
-        /* Gerado por tools/browser/conform.swift --write \(count). Não edite à mão.
-           Páginas do gerador de tools/browser/pages.js e o que o WebKit fez com cada uma: a árvore,
-           os estilos computados, as caixas, as palavras, os trechos de texto e o elemento sob 40
-           pontos. O juiz é webkitDifferences, em testkit.ts. */
+        /* Generated by tools/browser/conform.swift --write \(count). Do not edit by hand.
+           Pages from the generator in tools/browser/pages.js and what WebKit did with each one: the
+           tree, the computed styles, the boxes, the words, the runs of text and the element under 40
+           points. The judge is webkitDifferences, in testkit.ts. */
         const WEBKIT_CASES: { html: string; truth: any }[] = [
         \(lines.joined(separator: "\n"))
         ];

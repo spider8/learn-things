@@ -2,7 +2,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// A lista de pintura: a ordem em que ela sai, o empilhamento e o caminho de volta do clique.
+/// The paint list: the order it comes out in, stacking, and the way back from a click.
 enum PaintFigures: String, FigureGroup {
     case paintOrder = "paint-order"
     case stacking = "stacking-contexts"
@@ -17,20 +17,20 @@ enum PaintFigures: String, FigureGroup {
     }
 }
 
-/// Um pedaço pintado numa página de 300 px, nos lugares que o motor dá. Os itens de texto vizinhos do mesmo
-/// elemento, um por palavra na lista do motor, aparecem juntos.
+/// A painted piece on a 300 px page, in the places the engine gives. Neighboring text items of the
+/// same element, one per word in the engine's list, show up together.
 struct PaintedPiece: Identifiable, Equatable {
     enum Paint: Equatable {
         case background(UInt32)
         case text(String, bold: Bool = false, link: Bool = false)
-        /// Um bloco que não pinta nada, mas recebe o clique.
+        /// A block that paints nothing, but receives the click.
         case nothing
     }
 
     let id: Int
     let paint: Paint
     let rect: CGRect
-    /// Do elemento até a raiz.
+    /// From the element up to the root.
     let path: [String]
 
     static let page = CGSize(width: 300, height: 52)
@@ -38,8 +38,8 @@ struct PaintedPiece: Identifiable, Equatable {
     var baseline: Double { rect.minY + Self.ascent }
 }
 
-/// A página em que o texto de um bloco baixo demais transborda para o bloco seguinte. O teste compara os itens e a
-/// ordem com `paint` e com `hitTest`.
+/// The page where the text of a block that is too short overflows into the next block. The test
+/// compares the items and the order with `paint` and with `hitTest`.
 struct PaintedPage {
     let pieces: [PaintedPiece]
     let html: String
@@ -56,7 +56,7 @@ struct PaintedPage {
 
     private static let blocks = [block(0, .background(0xDDEEFF), line: 0, "div")]
 
-    /// Dois blocos de texto, na ordem das duas passadas.
+    /// Two text blocks, in the order of the two passes.
     static func overflow(_ lang: AppLanguage) -> PaintedPage {
         let div = ["div", "body", "html"]
         let texts = lang == .pt
@@ -67,7 +67,8 @@ struct PaintedPage {
                                + "<div style=\"background-color: #ffcc00; text-align: right\">\(lang.t("the next block", "o bloco seguinte"))</div>")
     }
 
-    /// Com um link no segundo bloco. Os dois primeiros são os blocos sem fundo, que não pintam e recebem o clique.
+    /// With a link in the second block. The first two are the blocks with no background, which
+    /// don't paint and do receive the click.
     static func link(_ lang: AppLanguage) -> PaintedPage {
         let div = ["div", "body", "html"], p = ["p", "body", "html"]
         let texts = lang == .pt
@@ -85,17 +86,17 @@ struct PaintedPage {
                 + "<p style=\"background-color: #ffcc00; margin: 0; text-align: right\">\(lang.t("see", "veja")) <a href=\"b.html\">\(lang.t("the", "o")) <b>link</b></a> \(lang.t("here", "aqui"))</p>")
     }
 
-    /// Cada bloco inteiro antes do seguinte, o que nenhum navegador faz.
+    /// Each block in full before the next one, which no browser does.
     static let blockByBlock = [0, 2, 3, 1, 4]
 
-    /// O índice do pedaço de cima sob o pixel, do último para o primeiro. O pixel é um quadrado de 1 por 1.
+    /// The index of the topmost piece under the pixel, from last to first. The pixel is a 1 by 1 square.
     func hit(_ x: Int, _ y: Int) -> Int {
         let pixel = CGRect(x: x, y: y, width: 1, height: 1)
         return pieces.lastIndex { $0.rect.minX < pixel.maxX && pixel.minX < $0.rect.maxX && $0.rect.minY < pixel.maxY && pixel.minY < $0.rect.maxY } ?? 0
     }
 }
 
-/// Um pedaço pintado, na escala do desenho.
+/// A painted piece, at the drawing's scale.
 private struct PieceInk: View {
     let piece: PaintedPiece
     let zoom: CGFloat
@@ -105,7 +106,7 @@ private struct PieceInk: View {
         case .background(let color): Rectangle().fill(Color(hex: color))
         case .nothing: Color.clear
         case .text(let text, let bold, let link):
-            // O quadro é a altura da fonte, com a linha de base a 14 do topo.
+            // The frame is the font's height, with the baseline 14 from the top.
             PageBoard(piece.rect.width * zoom, piece.rect.height * zoom) {
                 PageText(text: text, size: 16 * zoom, bold: bold, color: link ? Color(hex: 0x0000EE) : .black)
                     .pinned(0, PaintedPiece.ascent * zoom, baseline: true)
@@ -114,7 +115,7 @@ private struct PieceInk: View {
     }
 }
 
-/// Um item da lista: o que ele é, com a amostra dele.
+/// An item of the list: what it is, with its sample.
 private struct PieceRow: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -170,7 +171,7 @@ private struct PieceRow: View {
     }
 }
 
-/// A página de um lado e a lista do outro; em tela estreita, a lista embaixo.
+/// The page on one side and the list on the other; on a narrow screen, the list below.
 private struct PageBesideList<Page: View, List: View>: View {
     @Environment(\.textScale) private var scale
     let columns: Int
@@ -195,7 +196,7 @@ private struct PageBesideList<Page: View, List: View>: View {
     }
 }
 
-// MARK: - A ordem da pintura
+// MARK: - Paint order
 
 private struct PaintOrderFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -234,7 +235,7 @@ private struct PaintOrderFigure: View {
         }
     }
 
-    /// O texto que o fundo do segundo bloco apaga quando vem depois dele.
+    /// The text that the second block's background erases when the background comes after it.
     private func covered(_ piece: PaintedPiece, _ step: Int) -> Bool { !twoPasses && piece.id == 3 && step >= 3 }
 
     private var passes: [String] {
@@ -262,7 +263,7 @@ private extension CGRect {
     func scaled(_ k: CGFloat) -> CGRect { CGRect(x: minX * k, y: minY * k, width: width * k, height: height * k) }
 }
 
-// MARK: - O clique
+// MARK: - The click
 
 private struct HitTestFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -312,7 +313,7 @@ private struct HitTestFigure: View {
         .accessibilityLabel(lang.t("The page, with the pointer at \(Int(point.x)), \(Int(point.y))", "A página, com o ponteiro em \(Int(point.x)), \(Int(point.y))"))
     }
 
-    /// Do elemento acertado até a raiz, com a parada no primeiro `a`.
+    /// From the element that was hit up to the root, stopping at the first `a`.
     private func climb(_ piece: PaintedPiece) -> some View {
         let stop = piece.path.firstIndex(of: "a")
         return HStack(spacing: 4) {

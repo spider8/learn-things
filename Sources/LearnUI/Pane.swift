@@ -1,45 +1,48 @@
 import SwiftUI
 
-/// O espaço que a tela do meio tem agora, sem a barra lateral e o painel. Tabelas, figuras e
-/// diagramas tiram daqui a largura e a altura que podem ocupar, em vez de um número fixo que
-/// sobra numa janela pequena e falta numa grande.
+/// The space the middle screen has now, without the sidebar and the panel. Tables, figures and
+/// diagrams take from here the width and height they may occupy, instead of a fixed number that is
+/// too much in a small window and too little in a large one.
 public struct Pane: Equatable, Sendable {
     public var size: CGSize
 
     public init(size: CGSize) { self.size = size }
 
-    /// Antes da primeira medida (e fora de uma tela que se mede), o detalhe da janela de 1440×900.
+    /// Before the first measurement (and outside a screen that measures itself), the detail of the
+    /// 1440×900 window.
     public static let standard = Pane(size: CGSize(width: 840, height: 840))
 
-    /// A largura para o conteúdo entre as margens, até `limit`.
+    /// The width for content between the margins, up to `limit`.
     public func width(upTo limit: CGFloat, margins: CGFloat = 80) -> CGFloat {
         max(0, min(limit, size.width - margins))
     }
 
-    /// Uma parte da altura visível, para o que rola por dentro ou é desenhado: cresce com a
-    /// janela e nunca passa de `limit` nem desce de `minimum`.
+    /// A fraction of the visible height, for what scrolls internally or is drawn: grows with the
+    /// window and never goes above `limit` or below `minimum`.
     ///
-    /// Só para telas que rolam. Numa tela fixa a altura da janela viraria a mínima do conteúdo, e
-    /// a janela não encolheria mais: ali use `frame(maxHeight: .infinity)`.
+    /// Only for screens that scroll. On a fixed screen the window's height would become the
+    /// content's minimum, and the window couldn't shrink anymore: use `frame(maxHeight: .infinity)`
+    /// there.
     public func height(_ fraction: CGFloat, atLeast minimum: CGFloat, upTo limit: CGFloat = .infinity) -> CGFloat {
         min(max(size.height * fraction, minimum), max(limit, minimum))
     }
 }
 
 public extension EnvironmentValues {
-    /// Posto por `measuresPane()` na coluna do meio de cada curso.
+    /// Set by `measuresPane()` on each course's middle column.
     @Entry var pane = Pane.standard
 }
 
 public extension View {
-    /// A coluna do meio de um curso. Mede-se e entrega o tamanho às views de dentro em `\.pane`.
+    /// A course's middle column. Measures itself and hands the size to the views inside through `\.pane`.
     ///
-    /// A borda de cima da rolagem é a dura em todas as telas: na suave, que é a do sistema quando ninguém escolhe,
-    /// um painel escuro passa por baixo da barra sem desfoque, e na aparência clara o nome da tela, preto, some nele.
+    /// The top scroll edge is the hard one on every screen: with the soft one, the system's when
+    /// nobody chooses, a dark panel passes under the toolbar without blur, and in light appearance
+    /// the screen's name, in black, disappears into it.
     func measuresPane() -> some View { scrollEdgeEffectStyle(.hard, for: .top).modifier(PaneReader()) }
 
-    /// Um bloco largo de uma página de leitura: fica em `minimum` enquanto cabe ali, cresce até a
-    /// largura natural do conteúdo quando não cabe, e nunca passa da largura oferecida.
+    /// A wide block on a reading page: stays at `minimum` while it fits there, grows to the
+    /// content's natural width when it doesn't, and never exceeds the offered width.
     func wideBlock(minimum: CGFloat) -> some View {
         WideBlock(minimum: minimum) { self }
     }
@@ -65,7 +68,7 @@ private struct WideBlock: Layout {
         return content.sizeThatFits(.init(width: width(for: content, offered: proposal.width), height: nil))
     }
 
-    // Sem isto, o SwiftUI posiciona tudo outra vez para procurar um alinhamento que ninguém usa.
+    // Without this, SwiftUI lays everything out again to look for an alignment nobody uses.
     func explicitAlignment(of guide: HorizontalAlignment, in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) -> CGFloat? { nil }
     func explicitAlignment(of guide: VerticalAlignment, in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) -> CGFloat? { nil }
 

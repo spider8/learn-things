@@ -1,6 +1,6 @@
-/// Uma busca na chave primária de `events`, página a página, do jeito que o `CREATE INDEX` a deixou: 547 folhas de 366
-/// chaves, duas páginas internas e uma raiz. `BTreeWalkTests` compara a árvore com o `pageinspect` e as contagens
-/// com os `Buffers` do servidor.
+/// A search on the primary key of `events`, page by page, the way `CREATE INDEX` left it: 547
+/// leaves of 366 keys, two internal pages, and a root. `BTreeWalkTests` compares the tree with
+/// `pageinspect` and the counts with the server's `Buffers`.
 public struct BTreeWalk: Sendable {
     public enum Query: Hashable, Sendable {
         case one(Int)
@@ -27,37 +27,39 @@ public struct BTreeWalk: Sendable {
     public enum Level: Int, Sendable { case root, inner, leaf, table }
 
     public struct Step: Sendable {
-        /// O nível lido neste passo; nulo antes de começar.
+        /// The level read at this step; nil before starting.
         public var level: Level?
-        /// A primeira chave da descida em andamento.
+        /// The first key of the descent in progress.
         public var key: Int
-        /// A página interna (0 ou 1) e a folha (0 a 546) do caminho.
+        /// The internal page (0 or 1) and the leaf (0 to 546) of the path.
         public var inner: Int
         public var leaf: Int
-        /// As chaves aproveitadas na folha (nenhuma, se o id não existe), e as páginas da tabela lidas até aqui, na ordem.
+        /// The keys used from the leaf (none, if the id doesn't exist), and the table pages read so
+        /// far, in order.
         public var matches: ClosedRange<Int>?
         public var heap: [Int] = []
         public var descents = 0
         public var indexPages = 0
-        /// Esta folha veio pelo encadeamento, e não por uma descida.
+        /// This leaf was reached through the sibling link, not through a descent.
         public var followed = false
         public var pages: Int { indexPages + heap.count }
     }
 
     public static let keysPerLeaf = 366
-    public static let leaves = (EventosTable.rows + keysPerLeaf - 1) / keysPerLeaf
-    /// As páginas do arquivo onde moram a raiz e as duas internas, e quantas folhas a primeira interna aponta.
+    public static let leaves = (EventsTable.rows + keysPerLeaf - 1) / keysPerLeaf
+    /// The file pages where the root and the two internal pages live, and how many leaves the first
+    /// internal page points to.
     public static let root = 290
     public static let inners = [3, 289]
     public static let firstInnerLeaves = 284
 
-    /// A folha onde o id está ou, se não existe, onde estaria: a primeira ou a última.
-    public static func leaf(of id: Int) -> Int { (min(max(id, 1), EventosTable.rows) - 1) / keysPerLeaf }
+    /// The leaf where the id is or, if it doesn't exist, where it would be: the first or the last.
+    public static func leaf(of id: Int) -> Int { (min(max(id, 1), EventsTable.rows) - 1) / keysPerLeaf }
     public static func inner(of leaf: Int) -> Int { leaf < firstInnerLeaves ? 0 : 1 }
-    /// A menor chave de uma folha: é ela que o pai guarda como separadora.
+    /// The smallest key of a leaf: it is the one the parent stores as the separator.
     public static func firstKey(_ leaf: Int) -> Int { leaf * keysPerLeaf + 1 }
-    public static func keys(_ leaf: Int) -> ClosedRange<Int> { firstKey(leaf)...min(firstKey(leaf + 1) - 1, EventosTable.rows) }
-    /// O número da página no arquivo: o `CREATE INDEX` gravou as internas e a raiz no meio das folhas.
+    public static func keys(_ leaf: Int) -> ClosedRange<Int> { firstKey(leaf)...min(firstKey(leaf + 1) - 1, EventsTable.rows) }
+    /// The page number in the file: `CREATE INDEX` wrote the internal pages and the root among the leaves.
     public static func block(_ leaf: Int) -> Int {
         let straight = leaf + 1
         return straight < inners[0] ? straight : straight + 1 < inners[1] ? straight + 1 : straight + 3
@@ -68,7 +70,7 @@ public struct BTreeWalk: Sendable {
 
     public init(_ query: Query) {
         self.query = query
-        let table = EventosTable.shared
+        let table = EventsTable.shared
         let wanted = query.ids
         func first(_ key: Int) -> Step { Step(key: key, inner: Self.inner(of: Self.leaf(of: key)), leaf: Self.leaf(of: key)) }
         var now = first(wanted[0].lowerBound), steps = [now], index = 0
@@ -85,11 +87,11 @@ public struct BTreeWalk: Sendable {
             now = fresh
             enter(.root)
             enter(.inner)
-            // As chaves seguintes da lista que moram na mesma folha saem na mesma descida.
+            // The following keys in the list that live in the same leaf come out in the same descent.
             var last = index
             while last + 1 < wanted.count, Self.leaf(of: wanted[last + 1].lowerBound) == now.leaf { last += 1 }
             let end = wanted[last].upperBound
-            guard (1...EventosTable.rows).contains(start) else {
+            guard (1...EventsTable.rows).contains(start) else {
                 enter(.leaf)
                 break
             }

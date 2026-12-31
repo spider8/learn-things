@@ -1,14 +1,14 @@
 import Foundation
 import LearnCore
 
-/// Quem roda um passo do laboratório Dois processos: este banco, com as peças em uso, ou o
+/// Who runs a step of the Two processes lab: this database, with the pieces in use, or
 /// `/usr/bin/sqlite3`.
 public enum ProcessActor: String, Codable, Sendable, Hashable, CaseIterable {
     case engine, sqlite3
 }
 
-/// Um comando de um dos dois processos, com o que a tela explica dele e o que ele deve imprimir.
-/// O `expect` é conferido contra o sqlite3 de verdade pelos testes.
+/// A command of one of the two processes, with what the screen explains about it and what it must
+/// print. The `expect` is checked against the real sqlite3 by the tests.
 public struct ProcessStep: Codable, Sendable, Hashable {
     public let who: ProcessActor
     public let sql: String
@@ -30,11 +30,11 @@ public struct ProcessScenario: Codable, Sendable, Hashable, Identifiable {
     public let steps: [ProcessStep]
 }
 
-/// Os roteiros do laboratório, em `<idioma>/closer/processes.json`: o banco que todos começam
-/// tendo e os passos de cada um. O SQL e as saídas são os mesmos nos dois idiomas.
+/// The lab's scripts, in `<idioma>/closer/processes.json`: the database everyone starts with and
+/// the steps of each one. The SQL and the outputs are the same in both languages.
 public struct ProcessScript: Codable, Sendable, Hashable {
-    /// Os comandos que este banco roda sozinho, na memória, antes de gravar o arquivo e abrir os
-    /// dois processos. O último liga o WAL.
+    /// The commands this database runs alone, in memory, before writing the file and opening the
+    /// two processes. The last one turns on the WAL.
     public let setup: [String]
     public let scenarios: [ProcessScenario]
 
@@ -44,7 +44,7 @@ public struct ProcessScript: Codable, Sendable, Hashable {
     }
 }
 
-/// O que um passo imprimiu: as linhas, como o sqlite3 as imprime no modo de lista, e o erro.
+/// What a step printed: the rows, as sqlite3 prints them in list mode, and the error.
 public struct ProcessOutput: Codable, Sendable, Hashable {
     public let ok: Bool
     public let lines: [String]
@@ -58,12 +58,12 @@ public struct ProcessOutput: Codable, Sendable, Hashable {
         self.error = error
     }
 
-    /// O que a tela mostra e o teste compara: as linhas, ou o erro numa linha só.
+    /// What the screen shows and the test compares: the rows, or the error on a single line.
     public var shown: [String] { error.map { lines + [$0] } ?? lines }
 }
 
-/// Uma das oito travas do `-shm` (bytes 120 a 127) ou a do "há alguém aqui" (128), com quem a
-/// segura: este processo, o outro, ou os dois.
+/// One of the eight locks of the `-shm` (bytes 120 to 127) or the "someone is here" one (128), with
+/// who holds it: this process, the other, or both.
 public struct ShmLockState: Sendable, Hashable, Identifiable {
     public let byte: Int
     public let ours: ByteLock?
@@ -71,7 +71,7 @@ public struct ShmLockState: Sendable, Hashable, Identifiable {
 
     public var id: Int { byte }
 
-    /// O nome que o SQLite dá: WRITE, CKPT, RECOVER, READ 0 a READ 4, DMS.
+    /// The name SQLite gives: WRITE, CKPT, RECOVER, READ 0 to READ 4, DMS.
     public var name: String {
         switch byte - SharedFiles.shmLocks {
         case 0: "WRITE"
@@ -83,7 +83,7 @@ public struct ShmLockState: Sendable, Hashable, Identifiable {
     }
 }
 
-/// O `-shm` e o `-wal` depois de um passo, lidos dos bytes.
+/// The `-shm` and the `-wal` after a step, read from the bytes.
 public struct SharedState: Decodable, Sendable, Hashable {
     public struct Copy: Decodable, Sendable, Hashable {
         public let change: Int
@@ -98,32 +98,32 @@ public struct SharedState: Decodable, Sendable, Hashable {
     public struct Frame: Decodable, Sendable, Hashable, Identifiable {
         public let frame: Int
         public let page: Int
-        /// O tamanho do banco num quadro de commit; 0 nos outros.
+        /// The database size in a commit frame; 0 in the others.
         public let commit: Int
-        /// O sal e a soma batem, contando do começo do arquivo.
+        /// The salt and the checksum match, counting from the start of the file.
         public let valid: Bool
-        /// A vaga da tabela de hash que aponta para este quadro, quando o índice o tem.
+        /// The hash table slot that points to this frame, when the index has it.
         public let slot: Int?
 
         public var id: Int { frame }
     }
 
     public struct Log: Decodable, Sendable, Hashable {
-        /// "big" ou "little", a ordem das somas; nil num -wal vazio ou sem cabeçalho válido.
+        /// "big" or "little", the order of the checksums; nil in an empty -wal or one with no valid header.
         public let magic: String?
         public let salt1: UInt32
         public let salt2: UInt32
         public let sequence: Int
         public let frames: [Frame]
-        /// Quadros que existem depois dos que a lista mostra.
+        /// Frames that exist after the ones the list shows.
         public let more: Int
     }
 
     public struct Engine: Decodable, Sendable, Hashable {
-        /// A marca de leitor cuja trava este banco segura, ou -1.
+        /// The read mark whose lock this database holds, or -1.
         public let slot: Int
         public let writing: Bool
-        /// Até que quadro o snapshot dele vê, dentro de uma transação.
+        /// Up to which frame its snapshot sees, inside a transaction.
         public let frames: Int?
         public let transaction: Bool
     }
@@ -131,7 +131,7 @@ public struct SharedState: Decodable, Sendable, Hashable {
     public let copies: [Copy]
     public let backfill: Int
     public let attempted: Int
-    /// As cinco marcas de leitor; nil é uma marca que ninguém usa (0xffffffff).
+    /// The five read marks; nil is a mark nobody uses (0xffffffff).
     public let marks: [Int?]
     public let log: Log
     public let engine: Engine
@@ -139,13 +139,13 @@ public struct SharedState: Decodable, Sendable, Hashable {
 
     enum CodingKeys: String, CodingKey { case copies, backfill, attempted, marks, log, engine }
 
-    /// O cabeçalho que vale: as duas cópias iguais e com a soma certa.
+    /// The header that counts: both copies equal and with the right checksum.
     public var header: Copy? {
         copies.count == 2 && copies[0] == copies[1] && copies[0].valid ? copies[0] : nil
     }
 }
 
-/// Um passo depois de rodar: o que ele imprimiu e como ficaram os arquivos.
+/// A step after running: what it printed and how the files ended up.
 public struct ProcessRecord: Sendable, Hashable {
     public let step: ProcessStep
     public let output: ProcessOutput

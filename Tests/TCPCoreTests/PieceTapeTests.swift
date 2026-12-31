@@ -1,13 +1,15 @@
 import Testing
 @testable import TCPCore
 
-/// Toda ordem de chegada dos quatro pedaços, com a aplicação lendo no meio ou não, contra o `Reassembler` de referência.
+/// Every arrival order of the four chunks, with the application reading in the middle or not,
+/// against the reference `Reassembler`.
 @Test func theReassemblyTapeDoesWhatTheReassemblerDoes() throws {
     struct State: Decodable, Equatable { let pushed: Int, pending: Int, free: Int, closed: Bool }
     let script = try StackScript(), text = ReassemblyTape.text.joined()
     func orders(_ rest: [Int]) -> [[Int]] { rest.isEmpty ? [[]] : rest.flatMap { first in orders(rest.filter { $0 != first }).map { [first] + $0 } } }
     for order in orders([0, 1, 2, 3, 4]) {
-        // O 4 é a leitura. A primeira rodada pode descartar; a segunda traz tudo de novo, como faria o emissor.
+        // 4 is the read. The first round may discard; the second brings everything again, as the
+        // sender would.
         let moves = order + [4] + order
         var tape = ReassemblyTape(), mine: [State] = [], calls = ""
         for move in moves {
@@ -35,7 +37,7 @@ import Testing
     tape.insert(ReassemblyTape.pieces[0])
     tape.insert(ReassemblyTape.pieces[1])
     #expect(tape.fates == [2: .known, 3: .known, 4: .queued, 5: .queued])
-    // O 6 e o 7 tapam o buraco, e o 8 que esperava vai junto.
+    // 6 and 7 fill the gap, and 8, which was waiting, goes along.
     tape.insert(ReassemblyTape.pieces[2])
     #expect(tape.fates == [6: .queued, 7: .queued, 8: .queued] && tape.bytesPushed == 9 && !tape.closed)
     tape.read()
@@ -43,7 +45,7 @@ import Testing
     #expect(tape.fates == [8: .known, 9: .queued] && tape.closed)
 }
 
-/// Toda sequência de quatro janelas que a figura oferece, contra o `TCPSender` de referência.
+/// Every sequence of four windows the figure offers, against the reference `TCPSender`.
 @Test func theSendingTapeDoesWhatTheSenderDoes() throws {
     struct Sent: Decodable, Equatable { let seq: Int, syn: Bool, payload: String, fin: Bool }
     let script = try StackScript(), windows = [0, 1, 3, 4, 8]
@@ -82,6 +84,6 @@ import Testing
         #expect(mine.map(\.result) == real)
         for check in mine { #expect(check.matches == (IPv4.mismatch(check.destination, check.prefix, length: check.length) == nil)) }
     }
-    // Os três números que o capítulo de endereços cita para a /0: sem o caso à parte, ela não casaria com nada.
+    // The three numbers the addresses chapter cites for /0: without the special case, it would match nothing.
     #expect(PrefixCheck("192.168.7.10", against: "192.168.7.0", length: 0).result == 10)
 }

@@ -14,13 +14,14 @@ struct NavSection: Identifiable {
     let title: String
     let color: Color
     let items: [NavItem]
-    /// A primeira tela, que não muda com o idioma: pelo título, trocar de idioma refazia a lista toda, e a `NSOutlineView` caía.
+    /// The first screen, which doesn't change with the language: by title, switching languages
+    /// rebuilt the whole list, and the `NSOutlineView` crashed.
     var id: Route? { items.first?.route }
 }
 
-/// O que a barra lateral lista: as oito partes do guia, os exercícios e o laboratório.
+/// What the sidebar lists: the eight parts of the guide, the exercises and the lab.
 struct Catalog {
-    /// Cores das famílias do protótipo: Fundamentos, Consultas, Por dentro, Laboratório.
+    /// Family colors from the prototype: Fundamentals, Queries, Internals, Lab.
     static let fundamentals = Color.adaptive(dark: 0xF5A04A, light: 0xA85A00, darkHC: 0xFFB866, lightHC: 0x7A4000)
     static let queries = Color.adaptive(dark: 0x4CC9C0, light: 0x0B7A6E, darkHC: 0x7DE0D8, lightHC: 0x075A51)
     static let internals = Color.adaptive(dark: 0xBF8CF5, light: 0x7B3FC4, darkHC: 0xD4B0FF, lightHC: 0x5B2A99)
@@ -29,7 +30,7 @@ struct Catalog {
 
     let parts: [NavSection]
     let tools: NavSection
-    /// Capítulos e ferramentas na ordem de leitura, para "Capítulo 3 · 3 de 33" e ⌘← ⌘→.
+    /// Chapters and tools in reading order, for "Chapter 3 · 3 of 33" and ⌘← ⌘→.
     let sequence: [Route]
 
     init(guide: Guide, language: AppLanguage = .en) {
@@ -51,8 +52,8 @@ struct Catalog {
         sequence = guide.ordered.map { .chapter($0.id) } + [.plan, .concurrency]
     }
 
-    /// I Fundamentos e III Modelagem são a base; II é consulta; IV a VI, o motor por dentro;
-    /// VII e VIII, operação, na cor do laboratório.
+    /// I Fundamentals and III Modeling are the base; II is querying; IV to VI, the engine's
+    /// internals; VII and VIII, operations, in the lab's color.
     static func color(ofPart index: Int) -> Color {
         switch index {
         case 0, 2: fundamentals
@@ -74,8 +75,8 @@ struct Catalog {
         return item(for: route)?.section.color ?? Theme.link
     }
 
-    /// "15 de 33": a posição de um capítulo entre os capítulos. As telas de laboratório entram
-    /// na sequência de leitura (⌘→ passa por elas), mas não são capítulos e não levam número.
+    /// "15 of 33": a chapter's position among the chapters. The lab screens are part of the reading
+    /// sequence (⌘→ goes through them), but they aren't chapters and get no number.
     func position(of route: Route) -> (index: Int, count: Int)? {
         let chapters = sequence.filter { if case .chapter = $0 { true } else { false } }
         return chapters.firstIndex(of: route).map { ($0 + 1, chapters.count) }

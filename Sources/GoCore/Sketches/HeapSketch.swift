@@ -1,36 +1,36 @@
-/// O heap de um programa pequeno e a marcação do coletor em três cores, um objeto por passo.
+/// The heap of a small program and the collector's tri-color marking, one object per step.
 package struct HeapSketch: Equatable, Sendable {
     package enum Color: Equatable, Sendable {
-        /// Ainda não alcançado.
+        /// Not reached yet.
         case white
-        /// Alcançado, com as setas por seguir.
+        /// Reached, with its arrows still to follow.
         case gray
-        /// Alcançado, e as setas dele também.
+        /// Reached, and its arrows too.
         case black
         case freed
     }
 
-    /// As duas raízes: uma variável na pilha da `main` e uma variável do pacote.
+    /// The two roots: a variable on `main`'s stack and a package variable.
     package enum Root: Int, CaseIterable, Sendable { case stack, global }
 
-    /// Uma seta que o programa pode apagar antes da coleta.
+    /// An arrow the program can erase before the collection.
     package enum Cut: CaseIterable, Sendable {
-        /// A variável do pacote passa a valer `nil`.
+        /// The package variable becomes `nil`.
         case global
-        /// `A` deixa de apontar para `B`.
+        /// `A` stops pointing to `B`.
         case field
     }
 
     package struct Step: Equatable, Sendable {
         package let colors: [Color]
-        /// O objeto cujas setas o coletor segue neste passo.
+        /// The object whose arrows the collector follows in this step.
         package let scanning: Int?
         package let sweeping: Bool
     }
 
     package static let names = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"]
-    /// `E`, `F` e `G` formam um círculo; `H` e `I`, outro, sem raiz. `J` aponta para um objeto vivo e nem
-    /// por isso está vivo.
+    /// `E`, `F` and `G` form a circle; `H` and `I`, another, with no root. `J` points to a live
+    /// object and isn't alive for that.
     static let edges = [(0, 1), (0, 3), (1, 2), (3, 2), (4, 5), (5, 6), (6, 4), (7, 8), (8, 7), (9, 2)]
 
     package let cuts: Set<Cut>
@@ -67,16 +67,17 @@ package struct HeapSketch: Equatable, Sendable {
     package var garbage: [Int] { steps.last!.colors.indices.filter { steps.last!.colors[$0] == .freed } }
 }
 
-/// O ritmo do coletor, pela conta do guia oficial: o heap cresce até um alvo, e ali começa outra coleta.
+/// The collector's pace, by the math of the official guide: the heap grows up to a target, and
+/// there another collection starts.
 package struct PaceSketch: Equatable, Sendable {
-    /// Em MB. As pilhas e as globais entram na conta, e não no heap.
+    /// In MB. Stacks and globals count toward the math, not toward the heap.
     package static let roots = 2
-    /// Quanto o programa da figura aloca do começo ao fim.
+    /// How much the figure's program allocates from start to finish.
     package static let allocated = 240
 
     package let live: Int
     package let gogc: Int
-    /// O `GOMEMLIMIT`; nulo sem limite.
+    /// The `GOMEMLIMIT`; nil with no limit.
     package let limit: Int?
 
     package init(live: Int, gogc: Int, limit: Int? = nil) {
@@ -85,18 +86,18 @@ package struct PaceSketch: Equatable, Sendable {
         self.limit = limit
     }
 
-    /// O alvo só do `GOGC`.
+    /// The target from `GOGC` alone.
     package var plain: Double { Double(live) + Double(live + Self.roots) * Double(gogc) / 100 }
 
-    /// Com um limite, o alvo desce até caber nele, mas nunca abaixo do que está vivo.
+    /// With a limit, the target comes down until it fits in it, but never below what is live.
     package var target: Double {
         guard let limit else { return plain }
         return min(plain, max(Double(limit - Self.roots), Double(live) * 1.05))
     }
 
-    /// Quanto se aloca entre uma coleta e a seguinte.
+    /// How much is allocated between one collection and the next.
     package var room: Double { target - Double(live) }
     package var collections: Int { Int(Double(Self.allocated) / room) }
-    /// O que o coletor tem de marcar no total: o vivo e as raízes, uma vez por coleta.
+    /// What the collector has to mark in total: the live data and the roots, once per collection.
     package var marked: Int { collections * (live + Self.roots) }
 }

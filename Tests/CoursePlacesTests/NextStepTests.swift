@@ -5,7 +5,7 @@ import Testing
 @testable import PieceUI
 @testable import TCPUI
 
-/// O resumo dos testes depois que a peça passa: o que ele diz e para onde o botão leva.
+/// The test summary after the piece passes: what it says and where the button leads.
 @MainActor
 struct NextStepTests {
     private static func model(_ language: AppLanguage = .en) throws -> TCPUI.CourseModel {
@@ -28,7 +28,7 @@ struct NextStepTests {
         #expect(model.route == .checkpoint(pieces[1].id))
     }
 
-    /// Só com a última peça resolvida, o resumo dizia que a parte estava completa.
+    /// With only the last piece solved, the summary said the part was complete.
     @Test(arguments: AppLanguage.allCases)
     func theLastPieceDoesNotFinishAPartWithHoles(language: AppLanguage) throws {
         let model = try Self.model(language)
@@ -62,7 +62,8 @@ struct NextStepTests {
         #expect(end.button?.title == last.lab?.title)
     }
 
-    /// As peças opcionais do TCP não puxam ninguém para elas; quem as acaba vai ver a última na rede.
+    /// The optional TCP pieces don't pull anyone toward them; whoever finishes them goes to see the
+    /// last one on the network.
     @Test func theOptionalPartEndsInTheBottleneck() throws {
         let model = try Self.model()
         let extra = try #require(model.parts.last)
@@ -73,7 +74,7 @@ struct NextStepTests {
         #expect(model.route == .network && model.lab.scenario == .gargalo && model.lab.myPieces)
     }
 
-    /// O veredito é do código testado: trocado o código inteiro, ele sai da tela.
+    /// The verdict belongs to the tested code: once the whole code is replaced, it leaves the screen.
     @Test func restoringTheCodeForgetsTheRun() async throws {
         let model = try Self.model()
         let piece = try #require(model.allCheckpoints.first)

@@ -3,9 +3,9 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Árvore do plano (EXPLAIN ANALYZE): um nó por linha, indentado pela profundidade, com linhas
-/// estimadas → reais e o tempo acumulado. Clicar num nó abre os detalhes dele. As medidas vêm da
-/// largura que a árvore tem (`PlanColumns`); ela nunca rola sozinha.
+/// The plan tree (EXPLAIN ANALYZE): one node per row, indented by depth, with estimated → actual
+/// rows and cumulative time. Clicking a node opens its details. The sizes come from the width the
+/// tree has (`PlanColumns`); it never scrolls on its own.
 struct PlanTreeView: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -82,9 +82,9 @@ struct PlanTreeView: View {
     }
 }
 
-/// As medidas das colunas para a largura da árvore. A barra de tempo cresce com ela e some em
-/// coluna estreita, e o recuo por nível encolhe num plano fundo: o que não pode truncar é o nome
-/// do nó. Quando nem assim o mais fundo cabe, os números descem para baixo do nome.
+/// The column sizes for the tree's width. The time bar grows with it and disappears in a narrow
+/// column, and the indent per level shrinks in a deep plan: what must not truncate is the node
+/// name. When even then the deepest one doesn't fit, the numbers move below the name.
 private struct PlanColumns {
     static let spacing: CGFloat = 14
 
@@ -101,7 +101,7 @@ private struct PlanColumns {
         rows = (compact ? 104 : 146) * factor
         time = 58 * factor
         bar = compact ? 0 : min(max(84, (width - 520 * factor) * 0.3), 320)
-        // O triângulo, a cor e um nome como "Incremental Sort" ou "Hash Right Join".
+        // The triangle, the color and a name like "Incremental Sort" or "Hash Right Join".
         let name = 154 * factor
         let beside = width - 12 - 2 * Self.spacing - rows - (bar > 0 ? bar + 8 + time : time)
         stacked = beside - CGFloat(depth) * 6 < name
@@ -183,7 +183,7 @@ private struct PlanRow: View {
                 .fill(color)
                 .frame(width: 8, height: 8)
                 .alignmentGuide(.firstTextBaseline) { $0[.bottom] + 1 }
-            // A condição do nó desce para a linha de baixo quando não cabe ao lado do nome.
+            // The node's condition moves to the line below when it doesn't fit beside the name.
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .firstTextBaseline, spacing: 7) {
                     title
@@ -264,7 +264,7 @@ private struct PlanRow: View {
     }
 }
 
-/// Barra fina do tempo acumulado; com o nó em foco, a parte só dele fica mais forte.
+/// Thin bar for cumulative time; with the node focused, its own share is stronger.
 private struct TimeBar: View {
     let total: Double
     let exclusive: Double?
@@ -287,7 +287,7 @@ private struct TimeBar: View {
     }
 }
 
-/// O que um nó mostra aberto: tempo só dele, loops, custo, buffers e as condições.
+/// What an open node shows: own time, loops, cost, buffers and the conditions.
 private struct PlanNodeDetails: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -342,7 +342,7 @@ private struct PlanNodeDetails: View {
     }
 }
 
-/// Rodapé: planejamento, execução, linhas devolvidas e buffers.
+/// Footer: planning, execution, rows returned and buffers.
 private struct PlanStats: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -386,7 +386,7 @@ private struct PlanStats: View {
     }
 }
 
-/// Legenda de cores dos tipos de nó do plano.
+/// Color legend for the plan's node types.
 private struct PlanColorLegend: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -422,7 +422,7 @@ enum PlanFormat {
         return value.formatted(.number.precision(.fractionLength(2)).locale(language.locale))
     }
 
-    /// Scans em verde-água, joins em lilás, o que ordena, agrupa ou guarda em laranja, o resto em azul.
+    /// Scans in teal, joins in lilac, whatever sorts, groups or stores in orange, the rest in blue.
     static func color(of node: PlanNode) -> Color {
         let type = node.nodeType
         if type.contains("Scan") { return TokenPalette.type }

@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Uma consulta atravessa as cinco etapas, e o cartão mostra a forma que ela tem depois de cada uma.
+/// A query goes through the five stages, and the card shows the form it has after each one.
 struct PipelineFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -41,10 +41,10 @@ struct PipelineFigure: View {
 
     private func steps(_ journey: QueryJourney) -> Int { journey.forms.count + (journey.failure == nil ? 0 : 1) }
 
-    /// O passo da forma com mais linhas: a altura dele fica reservada.
+    /// The step of the form with the most lines: its height is reserved.
     private func tallest(_ journey: QueryJourney) -> Int {
         let last = journey.forms.indices.max { lines(journey.forms[$0]) < lines(journey.forms[$1]) }!
-        // A etapa que falha repete a última forma e ainda mostra a mensagem.
+        // The stage that fails repeats the last form and also shows the message.
         return lines(journey.forms[last]) == lines(journey.forms.last!) ? steps(journey) - 1 : last
     }
 
@@ -62,7 +62,7 @@ struct PipelineFigure: View {
         }
     }
 
-    // MARK: o cartão
+    // MARK: the card
 
     private func card(_ journey: QueryJourney, _ step: Int) -> some View {
         let failed = step == journey.forms.count ? journey.failure : nil
@@ -155,7 +155,7 @@ struct PipelineFigure: View {
         }
     }
 
-    // MARK: textos
+    // MARK: text
 
     private func note(_ journey: QueryJourney, _ step: Int) -> String {
         let last = step == journey.forms.count
@@ -221,7 +221,7 @@ struct PipelineFigure: View {
     }
 }
 
-/// As cinco etapas em fila, ligadas por uma linha, e o catálogo embaixo das que o consultam.
+/// The five stages in a row, linked by a line, and the catalog below those that consult it.
 struct StationStrip: View {
     enum Mark { case ahead, here, passed, failed }
 
@@ -304,10 +304,10 @@ struct StationStrip: View {
         }
     }
 
-    /// O catálogo, ligado a todas as etapas menos à primeira.
+    /// The catalog, linked to all stages except the first.
     private var shelf: some View {
         let s = scale.figureScale, active = marks.firstIndex { $0 == .here || $0 == .failed }
-        // O executor quase não o consulta: a ligação existe, e não acende.
+        // The executor barely consults it: the link exists, and doesn't light up.
         let lit = active.map { (1...3).contains($0) } ?? false
         return GeometryReader { box in
             let column = box.size.width / CGFloat(marks.count), shape = RoundedRectangle(cornerRadius: Theme.chipRadius, style: .continuous)

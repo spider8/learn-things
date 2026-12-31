@@ -1,8 +1,9 @@
 import LearnCore
 import SwiftUI
 
-/// As seções marcadas da tela aberta, e como marcar outra. O app as põe em volta do curso (os
-/// marcadores são dele, em `notes.json`); o leitor só desenha o botão no título.
+/// The open screen's bookmarked sections, and how to bookmark another. The app sets them around the
+/// course (the bookmarks are its own, in `notes.json`); the reader only draws the button on the
+/// heading.
 public struct SectionMarks {
     public let marked: Set<String>
     public let toggle: @MainActor (String) -> Void
@@ -14,19 +15,20 @@ public struct SectionMarks {
 }
 
 public extension EnvironmentValues {
-    /// `nil` fora de uma tela de curso: os títulos não ganham botão.
+    /// `nil` outside a course screen: headings get no button.
     @Entry var sectionMarks: SectionMarks? = nil
-    /// A âncora de cada título do Markdown aberto (`CourseSection.anchors`), posta pelo capítulo
-    /// ou pela leitura. O `MarkdownText` de um enunciado não a tem, e os títulos dele ficam sem botão.
+    /// The anchor of each heading in the open Markdown (`CourseSection.anchors`), set by the
+    /// chapter or the reading. A statement's `MarkdownText` doesn't have it, and its headings get
+    /// no button.
     @Entry var sectionAnchors: [String: String] = [:]
-    /// Onde os títulos da leitura aberta anotam que passaram pelo topo da rolagem.
+    /// Where the open reading's headings record that they passed the top of the scroll.
     @Entry var readingPlace: ReadingPlace?
-    /// As rotas do curso aberto com marcador na tela ou numa seção, para a barra lateral.
+    /// The open course's routes with a bookmark on the screen or on a section, for the sidebar.
     @Entry var bookmarkedRoutes: Set<String> = []
 }
 
-/// Em que seção da leitura o aluno está. Só o sumário do painel a observa: rolar não redesenha a
-/// leitura.
+/// Which section of the reading the learner is in. Only the panel's table of contents observes it:
+/// scrolling doesn't redraw the reading.
 @MainActor
 @Observable
 public final class ReadingPlace {
@@ -34,7 +36,7 @@ public final class ReadingPlace {
 
     public init() {}
 
-    /// O da leitura aberta, posto pelo `tracksReading`: o painel ao lado não recebe o ambiente dela.
+    /// The open reading's one, set by `tracksReading`: the panel beside it doesn't receive its environment.
     @MainActor
     @Observable
     final class Open {
@@ -42,7 +44,7 @@ public final class ReadingPlace {
         var place: ReadingPlace?
     }
 
-    /// Na leitura aberta, o último de `headings` que passou pelo topo; nil no começo dela.
+    /// In the open reading, the last of `headings` that passed the top; nil at its start.
     public static func current(of headings: [String]) -> String? {
         Open.shared.place.flatMap { $0.heading(of: headings, in: headings) }
     }
@@ -51,7 +53,8 @@ public final class ReadingPlace {
         if isPassed { passed.insert(heading) } else { passed.remove(heading) }
     }
 
-    /// O título de `translation` na posição do último de `headings` que passou; nil no começo da leitura.
+    /// The heading of `translation` at the position of the last of `headings` that passed; nil at
+    /// the start of the reading.
     public func heading(of headings: [String], in translation: [String]) -> String? {
         guard let index = headings.lastIndex(where: passed.contains), translation.indices.contains(index) else { return nil }
         return translation[index]
@@ -59,8 +62,9 @@ public final class ReadingPlace {
 }
 
 public extension View {
-    /// O título de uma seção com o botão de marcá-la à direita: aparece ao passar o mouse, e
-    /// fica sempre, cheio, com a seção marcada. Sem âncora ou fora de uma tela de curso, só o título.
+    /// A section's heading with the button to bookmark it on the right: it appears on mouse hover,
+    /// and stays always, filled, with the section bookmarked. With no anchor or outside a course
+    /// screen, just the heading.
     func sectionBookmark(_ anchor: String?) -> some View {
         modifier(SectionBookmark(anchor: anchor))
     }
@@ -77,7 +81,7 @@ private struct SectionBookmark: ViewModifier {
             let marked = marks.marked.contains(anchor)
             let name = marked ? lang.t("Remove Section Bookmark", "Tirar marcador da seção") : lang.t("Bookmark Section", "Marcar a seção")
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                // Invisível, o botão não existe para o VoiceOver: a ação fica no título.
+                // Invisible, the button doesn't exist for VoiceOver: the action goes on the heading.
                 content.accessibilityAction(named: name) { marks.toggle(anchor) }
                 Button { marks.toggle(anchor) } label: {
                     Image(systemName: marked ? "bookmark.fill" : "bookmark")
@@ -102,7 +106,7 @@ private struct SectionBookmark: ViewModifier {
     }
 }
 
-/// O marcador de uma linha da barra lateral de um curso: a tela ou uma seção dela tem marcador.
+/// The bookmark of a row in a course's sidebar: the screen or one of its sections is bookmarked.
 public struct SidebarBookmark: View {
     @Environment(\.bookmarkedRoutes) private var routes
     @Environment(\.appLanguage) private var lang

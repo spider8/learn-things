@@ -1,6 +1,6 @@
 import Foundation
 
-/// Um exercício ou um checkpoint como as Boas-vindas do app o mostram: o id e o título.
+/// An exercise or a checkpoint as the app's Welcome screen shows it: the id and the title.
 public struct CourseItem: Decodable, Sendable, Equatable {
     public let id: String
     public let title: String
@@ -11,19 +11,20 @@ public struct CourseItem: Decodable, Sendable, Equatable {
     }
 }
 
-/// O progresso de um curso contado sem abrir o curso: quantos itens ele tem, quantos o aluno
-/// resolveu e o primeiro ainda por resolver. As Boas-vindas contam os cursos de uma vez,
-/// fora da thread principal, então nada aqui carrega mais que os ids.
+/// A course's progress counted without opening the course: how many items it has, how many the
+/// learner solved and the first one still unsolved. The Welcome screen counts all the courses at
+/// once, off the main thread, so nothing here loads more than the ids.
 public struct ProgressTally: Sendable, Equatable {
     public let done: Int
     public let total: Int
-    /// O id do primeiro item não resolvido, na ordem do curso.
+    /// The id of the first unsolved item, in course order.
     public let next: String?
-    /// Se o aluno já fez algo no curso, mesmo sem resolver nada: tentou um item ou saiu dele numa
-    /// tela que não é a Visão geral (um capítulo lido, um exercício aberto).
+    /// Whether the learner has already done something in the course, even without solving anything:
+    /// tried an item or left it on a screen other than the Overview (a chapter read, an exercise
+    /// open).
     public let started: Bool
 
-    /// A chave da Visão geral nas rotas de todos os cursos, a que o progresso grava.
+    /// The Overview's key in every course's routes, the one progress saves.
     static let overviewRoute = "welcome"
 
     public init(items: [String], solved: Set<String>, touched: Bool = false) {
@@ -33,11 +34,12 @@ public struct ProgressTally: Sendable, Equatable {
         started = done > 0 || touched
     }
 
-    /// Lê o progresso de um curso, no arquivo dado e no do outro idioma, porque o que foi resolvido
-    /// vale nos dois (`SharedProgress`): os ids marcados `"solved": true` dentro de `key`
-    /// (`exercises`, ou `checkpoints` no TCP), se há alguma entrada ali e a `lastRoute`, a tela
-    /// em que o curso reabre. Um arquivo que falta ou não decodifica conta como nenhum progresso
-    /// e fica onde está: quem o põe de lado é o `ProgressFile`, quando o curso abre.
+    /// Reads a course's progress, in the given file and in the other language's, because what was
+    /// solved counts in both (`SharedProgress`): the ids marked `"solved": true` inside `key`
+    /// (`exercises`, or `checkpoints` in TCP), whether there is any entry there and the
+    /// `lastRoute`, the screen the course reopens on. A file that is missing or doesn't decode
+    /// counts as no progress and stays where it is: `ProgressFile` is the one that sets it aside,
+    /// when the course opens.
     public init(items: [String], progressFile url: URL, under key: String) {
         var solved: Set<String> = []
         var touched = false

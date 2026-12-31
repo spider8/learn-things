@@ -3,7 +3,7 @@ import LearnUI
 import SwiftUI
 import CodeCore
 
-/// Um curso de programação dentro do Learn Things: as telas comuns com o que o curso declara.
+/// A programming course inside Learn Things: the common screens with what the course declares.
 package enum CodeCourse {
     package static func entry(_ id: CourseID, spec: @escaping @MainActor @Sendable () -> CourseSpec) -> CourseEntry {
         CourseEntry(id: id, open: { language, route, launch, study in
@@ -23,7 +23,7 @@ package enum CodeCourse {
         return fixed + ((try? Course.places(from: LearnResources.directory(for: course), language: language)) ?? [])
     }
 
-    /// Lê o índice dos capítulos e, do exercício seguinte, só o título.
+    /// Reads the chapter index and, from the next exercise, only the title.
     static func summary(_ course: CourseID, _ language: AppLanguage) -> CourseSummary {
         let unit = language.t("exercises", "exercícios")
         let resources = LearnResources.directory(for: course)
@@ -98,7 +98,7 @@ final class CodeHost: CourseHost {
     }
 }
 
-/// O curso com o que as telas dele leem do ambiente.
+/// The course with what its screens read from the environment.
 private struct CodeRoot: View {
     let app: CourseModel
     let part: CoursePart
@@ -197,8 +197,8 @@ struct Sidebar: View {
     @Environment(CourseModel.self) private var app
 
     var body: some View {
-        // O rodapé fica abaixo da lista, e não num safeAreaInset: numa janela baixa a última
-        // linha da lista aparecia por baixo dele.
+        // The footer sits below the list, not in a safeAreaInset: in a short window the last row of
+        // the list showed under it.
         VStack(spacing: 0) {
             list
                 .safeAreaBar(edge: .top, spacing: 4) { ToolchainHeader() }
@@ -208,7 +208,7 @@ struct Sidebar: View {
         }
     }
 
-    /// Quantos exercícios já passaram em todos os testes.
+    /// How many exercises have passed all the tests.
     private var progress: some View {
         let total = app.course.exercises.count
         let solved = app.solvedCount
@@ -297,7 +297,7 @@ private struct ExerciseRow: View {
     }
 }
 
-/// O curso e a ferramenta em uso, no topo da barra lateral.
+/// The course and the tool in use, at the top of the sidebar.
 private struct ToolchainHeader: View {
     @Environment(CourseModel.self) private var app
 

@@ -5,14 +5,14 @@ import LearnUI
 import SwiftUI
 
 extension EnvironmentValues {
-    /// Os blocos de código ganham Executar. Fora dos capítulos (dicas, explicações do
-    /// compilador) eles só aparecem.
+    /// Code blocks get a Run button. Outside the chapters (hints, compiler explanations) they only
+    /// show.
     @Entry var runsExamples = false
 }
 
-/// Um bloco de código num texto. Nos capítulos, um exemplo da linguagem do curso tem Executar, a
-/// saída logo abaixo, Etapas quando termina num pipeline, e um atalho para continuar mexendo nele
-/// no Rascunho.
+/// A code block in a text. In chapters, an example in the course's language has Run, the output
+/// right below, Stages when it ends in a pipeline, and a shortcut to keep working on it in the
+/// Playground.
 struct CodeBlock: View {
     let example: CodeExample
     let size: CGFloat
@@ -124,7 +124,7 @@ struct CodeBlock: View {
         .padding(.vertical, 8)
     }
 
-    /// Na tela há outros comandos antes do pipeline que as etapas mostram.
+    /// On screen there are other commands before the pipeline that the stages show.
     private var hasEarlierCommands: Bool {
         guard let start = example.pipeline?.sources.first?.split(separator: "\n").first?.trimmingCharacters(in: .whitespaces),
               let pipeline = example.display.range(of: start, options: .backwards) else { return false }
@@ -134,7 +134,7 @@ struct CodeBlock: View {
         }
     }
 
-    /// O que esperar do exemplo, quando ele não termina bem de propósito.
+    /// What to expect from the example, when it doesn't end well on purpose.
     private var note: String? {
         if example.mode == .compileFail { return lang.t("This example doesn't compile, on purpose.", "Este exemplo não compila de propósito.") }
         if example.panics { return lang.t("This example crashes on purpose.", "Este exemplo quebra ao rodar, de propósito.") }
@@ -170,11 +170,12 @@ struct CodeBlock: View {
     }
 }
 
-/// Um pipeline etapa por etapa: o comando acrescentado, o que ele fez com as linhas e o que sai do cano depois dele.
+/// A pipeline stage by stage: the command added, what it did with the lines, and what comes out of
+/// the pipe after it.
 struct StagesView: View {
     let stages: [StageResult]
     let brand: Color
-    /// O que mudou da etapa anterior para esta. Uma saída interrompida não dá para comparar.
+    /// What changed from the previous stage to this one. An interrupted output can't be compared.
     private let changes: [StageChange?]
     @Environment(\.appLanguage) private var lang
     @Environment(\.codeLanguage) private var codeLanguage
@@ -218,7 +219,7 @@ struct StagesView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// Quantas linhas entraram e saíram, e o código de saída da etapa.
+    /// How many lines went in and out, and the stage's exit status.
     private func summary(_ process: ProcessResult, _ change: StageChange?) -> some View {
         let count = OutputHead(process.stdout, size: .stage).lineCount
         let lines = { (count: Int) in lang.t(count == 1 ? "1 line" : "\(count) lines", count == 1 ? "1 linha" : "\(count) linhas") }
@@ -236,7 +237,7 @@ struct StagesView: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
-    /// As linhas que a etapa deixou passar, com as que ficaram para trás apagadas entre elas.
+    /// The lines the stage let through, with the ones left behind dimmed among them.
     private func filtered(_ rows: [StageChange.Row]) -> AttributedString {
         var text = AttributedString()
         for (at, row) in rows.enumerated() {
@@ -273,7 +274,7 @@ struct StagesView: View {
                         .font(.system(size: max(12 * scale, Theme.minimumSize), design: .monospaced))
                         .textSelection(.enabled)
                         .fixedSize(horizontal: false, vertical: true)
-                        // O riscado não é lido em voz alta: o VoiceOver fica só com o que passou.
+                        // Strikethrough isn't read aloud: VoiceOver gets only what passed.
                         .accessibilityLabel(head.text)
                 } else {
                     Text(head.text)
@@ -308,14 +309,15 @@ struct StagesView: View {
     }
 }
 
-/// O resultado de um programa: os erros do compilador ou, se compilou, o que ele imprimiu.
+/// A program's result: the compiler errors or, if it compiled, what it printed.
 package struct RunOutput: View {
     let outcome: RunOutcome
     let fileName: String
     var files: [String] = []
-    /// Nos exemplos dos capítulos: num erro de compilação, só os erros, sem os avisos.
+    /// In chapter examples: on a compile error, only the errors, without the warnings.
     var compact = false
-    /// O aluno parou o programa: o código de saída é o do sinal que o encerrou, e não diz nada dele.
+    /// The learner stopped the program: the exit status is that of the signal that terminated it,
+    /// and says nothing about the program.
     var stopped = false
     var onReveal: ((Int) -> Void)?
     var onRevealFile: ((String, Int) -> Void)?
@@ -381,7 +383,8 @@ package struct RunOutput: View {
             }
         return HStack(spacing: 6) {
             Image(systemName: symbol).foregroundStyle(color).accessibilityHidden(true)
-            // O motivo de uma interrupção é o que o aluno precisa ler: numa janela estreita, ele desce.
+            // The reason for an interruption is what the learner needs to read: in a narrow window,
+            // it moves down.
             Text(text).foregroundStyle(Theme.text).lineLimit(process.stopped ? 3 : 1)
             Spacer(minLength: 8)
             Text(timing(process))
@@ -407,7 +410,7 @@ package struct RunOutput: View {
             .background(Theme.panel.opacity(0.6), in: RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous))
     }
 
-    /// `850 ms`, ou `1.2 s` (`1,2 s` em português).
+    /// `850 ms`, or `1.2 s` (`1,2 s` in Portuguese).
     static func ms(_ duration: Duration, _ language: AppLanguage) -> String {
         let ms = Int(duration.components.seconds * 1000 + duration.components.attoseconds / 1_000_000_000_000_000)
         guard ms >= 1000 else { return "\(ms) ms" }
@@ -415,8 +418,8 @@ package struct RunOutput: View {
     }
 }
 
-/// Um pânico (ou um erro fatal do runtime do Go): a mensagem, onde foi e, se for um dos
-/// conhecidos, a explicação curta.
+/// A panic (or a fatal error from the Go runtime): the message, where it was, and, if it is one of
+/// the known ones, the short explanation.
 struct PanicBox: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.codeLanguage) private var codeLanguage
@@ -462,8 +465,8 @@ struct PanicBox: View {
     }
 }
 
-/// A saída de erro de um programa que rodou, com o caminho até as linhas que ela aponta e a
-/// explicação das reclamações conhecidas.
+/// The standard error output of a program that ran, with the way to the lines it points at and the
+/// explanation of the known complaints.
 struct ErrorOutput: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.codeLanguage) private var codeLanguage
@@ -476,7 +479,7 @@ struct ErrorOutput: View {
     var body: some View {
         let known = codeLanguage?.glossary(inOutput: OutputHead(process.stderr, size: .compared).text, in: lang) ?? []
         VStack(alignment: .leading, spacing: 8) {
-            // O que o app leu vem antes do relatório cru, que pode ter páginas.
+            // What the app read comes before the raw report, which can be pages long.
             if let finding {
                 VStack(alignment: .leading, spacing: 8) {
                     OutputText(text: finding.message, color: Theme.text, size: .full)
@@ -507,12 +510,12 @@ struct ErrorOutput: View {
     }
 }
 
-/// Um texto monoespaçado com um microrrótulo em cima: a entrada, um arquivo, uma saída.
+/// A monospaced text with a micro label on top: the input, a file, an output.
 struct Block: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     let label: String
-    /// O arquivo de que o rótulo fala.
+    /// The file the label talks about.
     var name: String?
     let text: String
     var color: Color = Theme.text
@@ -538,7 +541,7 @@ struct Block: View {
     }
 }
 
-/// A explicação curta de uma mensagem conhecida, no idioma do app.
+/// The short explanation of a known message, in the app's language.
 struct GlossaryNote: View {
     let entry: GlossaryEntry
     @Environment(\.textScale) private var scale

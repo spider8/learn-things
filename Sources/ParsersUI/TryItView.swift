@@ -3,8 +3,8 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Roda `parse` numa entrada livre e mostra as chamadas de cada regra em faixas, sobre a
-/// entrada, com um passo a passo.
+/// Runs `parse` on a free input and shows each rule's calls in lanes, over the input, with a
+/// step-by-step.
 struct TryItView: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -47,7 +47,7 @@ struct TryItView: View {
 
     private var inputBar: some View {
         HStack(alignment: .top, spacing: 8) {
-            // Cresce com as linhas da entrada: Enter roda, ⌥Enter quebra a linha.
+            // Grows with the input's lines: Enter runs, ⌥Enter breaks the line.
             TextField(app.t("Input", "Entrada"), text: Binding(get: { session.tryInput }, set: { session.tryInput = $0 }), axis: .vertical)
                 .lineLimit(1...5)
                 .font(.system(size: 13, design: .monospaced))
@@ -200,10 +200,9 @@ private struct StepControls: View {
     }
 }
 
-/// A entrada no topo, uma célula por caractere; embaixo, uma caixa por chamada, do tamanho
-/// do trecho que ela consumiu. Cresce até a largura do painel enquanto as faixas couberem na
-/// altura. Para uma entrada longa caber, as células se apertam até 10 pt, com o texto inteiro; só
-/// daí em diante rola.
+/// The input at the top, one cell per character; below, one box per call, the size of the span it
+/// consumed. It grows up to the panel's width as long as the lanes fit the height. To fit a long
+/// input, the cells tighten down to 10 pt, with the whole text; only past that does it scroll.
 private struct LaneView: View {
     let tree: CallTree
     let input: String
@@ -276,8 +275,8 @@ private struct CallBox: View {
     let current: Bool
     let selected: Bool
 
-    /// O nome cortado para a largura da caixa. Numa regra que consumiu um caractere só cabe a
-    /// inicial, e ela diz mais que as reticências que o sistema poria no lugar do nome inteiro.
+    /// The name cut to the box's width. In a rule that consumed a single character only the initial
+    /// fits, and it says more than the ellipsis the system would put in place of the whole name.
     private var label: String {
         let fits = max(1, Int((width - 6) / (6.1 * zoom)))
         if node.rule.count <= fits { return node.rule }

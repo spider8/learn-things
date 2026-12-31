@@ -1,4 +1,4 @@
-/// O `d` com um movimento, a partir do `i` de `dois`: a figura dos três tipos de trecho.
+/// `d` with a motion, from the `i` of `dois`: the figure of the three kinds of range.
 public struct RangeExample: Equatable, Sendable {
     public enum Kind: String, Sendable { case exclusive, inclusive, linewise }
 
@@ -11,7 +11,7 @@ public struct RangeExample: Equatable, Sendable {
         return start.col < edit.cursor.col && end.col <= edit.cursor.col + 1
     }
 
-    /// Se o caractere sob o cursor vai junto.
+    /// Whether the character under the cursor goes along.
     public var takesCursor: Bool { edit.taken?.contains(row: edit.cursor.row, col: edit.cursor.col) ?? false }
 
     private static let text = ["um dois tres", "mais uma"]
@@ -41,10 +41,10 @@ public struct RangeExample: Equatable, Sendable {
     ]
 }
 
-/// Uma exceção do Vim, com o trecho que a regra pura daria antes dela.
+/// A Vim exception, with the range the pure rule would give before it.
 public struct RangeException: Equatable, Sendable {
     public let edit: EditExample
-    /// Nulo quando a regra pura não acha nada.
+    /// Nil when the pure rule finds nothing.
     public let plain: TextSpan?
 
     public static let all: [RangeException] = [

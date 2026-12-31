@@ -1,10 +1,10 @@
-// Filtra as suítes oficiais pelo subconjunto do curso e confere a referência contra elas:
-// os testes de tokenizador do html5lib, os de árvore (hoje no WPT) e os de URL do WPT.
+// Filters the official suites by the course's subset and checks the reference against them: the
+// html5lib tokenizer tests, the tree tests (now in WPT) and the WPT URL tests.
 //
-//   node tools/browser/suites.mjs <html5lib-tests> <wpt>            confere e mostra o que falha
-//   node tools/browser/suites.mjs <html5lib-tests> <wpt> --write    grava html5lib.ts e urlcases.ts
+//   node tools/browser/suites.mjs <html5lib-tests> <wpt>            checks and shows what fails
+//   node tools/browser/suites.mjs <html5lib-tests> <wpt> --write    writes html5lib.ts and urlcases.ts
 //
-// Os dois repositórios ficam fora do projeto; só os casos filtrados entram nele.
+// Both repositories stay outside the project; only the filtered cases go into it.
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
@@ -22,16 +22,16 @@ vm.runInContext(strip(read('js', 'testkit.ts')), ctx, { filename: 'testkit.ts' }
 const P = ctx.__reference;
 const commit = dir => execFileSync('git', ['-C', dir, 'log', '-1', '--format=%H'], { encoding: 'utf8' }).trim();
 
-// ---------- Tokenizador ----------
+// ---------- Tokenizer ----------
 
-// Os nomes da tabela inteira, para saber quando uma referência cai num nome que o curso não tem.
+// The names of the whole table, to know when a reference lands on a name the course doesn't have.
 const FULL_NAMES = new Set();
 for (const t of JSON.parse(readFileSync(join(html5libDir, 'tokenizer/namedEntities.test'), 'utf8')).tests) {
   if (!t.description.startsWith('Bad')) FULL_NAMES.add(t.input.slice(1).replace(/;$/, ''));
 }
 const COURSE_NAMES = new Set(['amp', 'lt', 'gt', 'quot', 'nbsp', 'copy', 'apos', 'mdash', 'ndash', 'hellip']);
 
-// Por que um caso fica de fora, ou null se ele está dentro do subconjunto.
+// Why a case is left out, or null if it is within the subset.
 function outsideTokenizer(t, input) {
   if (t.doubleEscaped) return 'código de escape duplo';
   if (input.includes('\0')) return 'caractere NUL';
@@ -45,16 +45,16 @@ function outsideTokenizer(t, input) {
     const code = /^[xX]/.test(m[1]) ? parseInt(m[1].slice(1), 16) : parseInt(m[1], 10);
     if (code >= 0x80 && code <= 0x9f) return 'referência numérica da tabela do Windows-1252';
   }
-  // A especificação passou a ter instruções de processamento em 2026; o WebKit ainda faz delas um
-  // comentário falso, e o curso segue o WebKit.
+  // The specification gained processing instructions in 2026; WebKit still turns them into a bogus
+  // comment, and the course follows WebKit.
   if (input.includes('<?')) return 'instrução de processamento';
-  // O JSON.parse põe as chaves numéricas na frente, e a ordem dos atributos se perde.
+  // JSON.parse puts numeric keys first, and the attribute order is lost.
   if (t.output.some(o => o[0] === 'StartTag' && Object.keys(o[2]).some(k => /^\d+$/.test(k)))) return 'atributo de nome numérico';
   if (t.output.some(o => o[0] === 'DOCTYPE' && (o[2] !== null || o[3] !== null))) return 'doctype com PUBLIC ou SYSTEM';
   return null;
 }
 
-// Os casos que começam dentro de <style>, <title> ou <textarea> viram uma página que abre a tag.
+// The cases that start inside <style>, <title> or <textarea> become a page that opens the tag.
 const OPENERS = { 'RAWTEXT state': ['style'], 'RCDATA state': ['title', 'textarea'] };
 
 function ourTokens(html5libOutput) {
@@ -110,11 +110,11 @@ function tokenizerCases() {
   return { cases, skipped };
 }
 
-// ---------- Árvore ----------
+// ---------- Tree ----------
 
-// As tags que a peça da árvore trata. Ficam de fora as de formatação (b, i, a, em, strong...), que
-// a especificação reabre depois de um bloco e o curso não, e tudo o que tem modo próprio: tabelas,
-// formulários, template, frames, SVG e MathML.
+// The tags the tree piece handles. Left out are the formatting ones (b, i, a, em, strong...), which
+// the specification reopens after a block and the course doesn't, and everything with a mode of its
+// own: tables, forms, template, frames, SVG and MathML.
 const TREE_TAGS = new Set([
   'html', 'head', 'body', 'title', 'meta', 'link', 'base', 'style',
   'p', 'div', 'span', 'ul', 'ol', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'br', 'hr', 'img',
@@ -170,7 +170,7 @@ function treeCases() {
         skipped[why] = (skipped[why] ?? 0) + 1;
         continue;
       }
-      // O curso não guarda o doctype na árvore: ele só decide o modo de quirks.
+      // The course doesn't keep the doctype in the tree: it only decides quirks mode.
       const tree = t.document.filter(l => !/^\| <!DOCTYPE/.test(l)).join('\n');
       cases.push([input, tree]);
     }
@@ -180,9 +180,9 @@ function treeCases() {
 
 // ---------- URL ----------
 
-// A peça de URL só conhece http e https, sem usuário nem senha, e hosts de letras, dígitos, ponto e
-// hífen. Ficam de fora hosts que o parser de IPv4 reescreve (0x7f.1), IPv6, nomes internacionais e
-// os outros esquemas, cada um com regras próprias.
+// The URL piece only knows http and https, without user or password, and hosts made of letters,
+// digits, dot and hyphen. Left out are hosts the IPv4 parser rewrites (0x7f.1), IPv6, international
+// names and the other schemes, each with rules of its own.
 const SCHEME = /^([A-Za-z][A-Za-z0-9+.-]*):/;
 
 function authorityOf(input) {
@@ -226,11 +226,11 @@ function urlCases() {
   return { cases, skipped };
 }
 
-// ---------- Relatório ----------
+// ---------- Report ----------
 
-// Uma linha por caso, para o diff do arquivo gravado mostrar o que mudou.
-// Os de ASCII que se lê primeiro, e do menor para o maior: o primeiro caso que falha é o mais
-// fácil de ler.
+// One line per case, so the diff of the written file shows what changed.
+// The ASCII ones are read first, and from shortest to longest: the first case that fails is the
+// easiest to read.
 const odd = input => (/[^\t\n\f\r\x20-\x7e]/.test(input) ? 1 : 0);
 const rows = cases => cases
   .slice()
@@ -238,7 +238,7 @@ const rows = cases => cases
   .map(c => JSON.stringify(c))
   .join(',\n');
 
-// O mesmo caso aparece em mais de um arquivo, ou em mais de um estado inicial: fica um só.
+// The same case shows up in more than one file, or in more than one initial state: only one stays.
 const unique = ({ cases, skipped }) => ({ cases: [...new Map(cases.map(c => [JSON.stringify(c), c])).values()], skipped });
 const suites = [
   ['tokenizador', unique(tokenizerCases()), 'tokenSuiteDifferences'],
@@ -261,17 +261,17 @@ if (write) {
   }
   const license = (dir, file) => readFileSync(join(dir, file), 'utf8').trim().replace(/\*\//g, '* /');
   const [tokens, trees, urls] = suites.map(s => s[1].cases);
-  writeFileSync(join(root, 'js/html5lib.ts'), `/* Gerado por tools/browser/suites.mjs: não edite à mão.
+  writeFileSync(join(root, 'js/html5lib.ts'), `/* Generated by tools/browser/suites.mjs: do not edit by hand.
 
-   Os casos das suítes que os navegadores usam para conferir o parser de HTML, reduzidos ao que o
-   curso cobre.
+   The cases from the suites browsers use to check their HTML parser, cut down to what the course
+   covers.
 
-   HTML5LIB_TOKENS: [entrada, tokens como os testes os mostram], dos testes de tokenizador do
-   html5lib (github.com/html5lib/html5lib-tests, commit ${commit(html5libDir)}).
+   HTML5LIB_TOKENS: [input, tokens as the tests show them], from the html5lib tokenizer tests
+   (github.com/html5lib/html5lib-tests, commit ${commit(html5libDir)}).
 
-   HTML5LIB_TREES: [entrada, árvore], dos testes de árvore no formato do html5lib, que hoje vivem no
+   HTML5LIB_TREES: [input, tree], from the tree tests in the html5lib format, which now live in
    WPT (github.com/web-platform-tests/wpt, html/syntax/parsing, commit ${commit(wptDir)}).
-   A árvore vem sem o doctype, que o curso não guarda.
+   The tree comes without the doctype, which the course does not keep.
 
    html5lib-tests:
 
@@ -289,11 +289,11 @@ var HTML5LIB_TREES: [string, string][] = [
 ${rows(trees)},
 ];
 `);
-  writeFileSync(join(root, 'js/urlcases.ts'), `/* Gerado por tools/browser/suites.mjs: não edite à mão.
+  writeFileSync(join(root, 'js/urlcases.ts'), `/* Generated by tools/browser/suites.mjs: do not edit by hand.
 
-   Os casos de URL do WPT (github.com/web-platform-tests/wpt, url/resources/urltestdata.json,
-   commit ${commit(wptDir)}), reduzidos ao que o curso cobre: [entrada, base,
-   resultado], com null no resultado quando a URL não é válida.
+   The URL cases from WPT (github.com/web-platform-tests/wpt, url/resources/urltestdata.json,
+   commit ${commit(wptDir)}), cut down to what the course covers: [input, base,
+   result], with null as the result when the URL is not valid.
 
 ${license(wptDir, 'LICENSE.md')} */
 

@@ -2,10 +2,10 @@ import Foundation
 import Testing
 @testable import EditorUI
 
-/// O desenho do buraco no painel do Editor de bolso: o que aparece mais o que ficou de fora é o
-/// array inteiro, em qualquer lugar do texto.
+/// The drawing of the gap in the pocket editor panel: what shows plus what was left out is the
+/// whole array, anywhere in the text.
 struct GapWindowTests {
-    /// O `buffer` como a página o manda: até 24 células de cada lado do buraco.
+    /// The `buffer` as the page sends it: up to 24 cells on each side of the gap.
     private func buffer(_ before: String, gap: Int, _ after: String) throws -> PageState.Buffer {
         let start = before.utf16.count
         let json: [String: Any] = [

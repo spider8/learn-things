@@ -1,18 +1,18 @@
 import Testing
 @testable import TCPCore
 
-/// O tempo até web ter tudo, contado à mão: ida de 21 ms, escritas em 0 e 1, ack atrasado de 40.
+/// The time until web has everything, counted by hand: 21 ms one way, writes at 0 and 1, delayed ack of 40.
 @Test func nagleAndDelayedAcksWaitForEachOther() {
     func run(_ writes: Int, _ nagle: Bool, _ delayed: Bool) -> SmallWrites { SmallWrites(writes: writes, nagle: nagle, delayedAck: delayed) }
     #expect(run(2, false, false).complete == 22 && run(2, false, true).complete == 22)
     #expect(run(2, true, false).complete == 63)
     #expect(run(2, true, true).complete == 103)
-    // Com seis escritas o Nagle junta cinco num segmento só, e o tempo é o mesmo.
+    // With six writes Nagle joins five into a single segment, and the time is the same.
     #expect(run(6, false, false).complete == 26 && run(6, false, true).complete == 26)
     #expect(run(6, true, false).complete == 63 && run(6, true, true).complete == 103)
     func outbound(_ run: SmallWrites) -> [Int] { run.segments.filter(\.outbound).map(\.pieces) }
     #expect(outbound(run(6, false, false)) == [1, 1, 1, 1, 1, 1] && outbound(run(6, true, true)) == [1, 5])
-    // Sozinhos os dois economizam segmentos; o ack atrasado some dentro da resposta.
+    // On their own both save segments; the delayed ack vanishes inside the response.
     #expect([run(6, false, false), run(6, false, true), run(6, true, false), run(6, true, true)].map(\.segments.count) == [12, 7, 4, 4])
     for writes in [2, 6] {
         for nagle in [false, true] {
@@ -30,7 +30,7 @@ import Testing
     #expect(probes.map(\.answerer) == [1, 2, 3] && probes.map(\.expired) == [true, true, false])
     #expect(probes.map(\.roundTrip) == [2, 42, 62])
     #expect(probes[2].hops.compactMap(\.ttl) == [3, 2, 1])
-    // TTL de sobra dá na mesma: quem responde é o destino.
+    // Extra TTL makes no difference: the destination is the one that answers.
     #expect(RouteProbe(ttl: 64).answerer == 3 && RouteProbe(ttl: 64).roundTrip == 62)
 }
 

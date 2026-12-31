@@ -12,16 +12,17 @@ enum LightFigures: String, FigureGroup {
     }
 }
 
-/// Um cubo e as cinco faces dele que uma câmera acima do chão consegue ver.
+/// A cube and the five faces of it that a camera above the floor can see.
 enum LitBox {
     static let vertices = FigureMath.boxVertices(60, 60, 60)
     static let rings = FigureMath.boxFaces.dropFirst().map { $0.map { vertices[$0] } }
     static let normals = rings.map { FigureMath.faceNormal($0[0], $0[1], $0[2]) }
-    /// As faces na ordem da tabela: o tampo e as paredes que olham para X, Y, −X e −Y.
+    /// The faces in table order: the lid and the walls facing X, Y, −X and −Y.
     static let order = [0, 2, 3, 4, 1]
     static let paint = [126.0, 151, 242]
 
-    /// A direção da luz para uma lâmpada nessa órbita e nessa altura: a do olho de uma câmera no mesmo lugar.
+    /// The light's direction for a lamp at that orbit and height: that of the eye of a camera in
+    /// the same place.
     static func toLight(_ lamp: OrbitView) -> [Double] { FigureMath.scale(FigureMath.cameraBasis(lamp.azimuth, lamp.elevation).forward, -1) }
 
     static func cosine(_ face: Int, _ lamp: OrbitView) -> Double {
@@ -36,7 +37,8 @@ enum LitBox {
     static func color(_ tone: Double) -> Color { Color(red: paint[0] * tone / 255, green: paint[1] * tone / 255, blue: paint[2] * tone / 255) }
 }
 
-/// Uma caixa pintada pela conta do capítulo. O arrasto gira a vista ou a luz, e a tabela mostra qual das duas muda os tons.
+/// A box painted by the chapter's calculation. Dragging rotates the view or the light, and the
+/// table shows which of the two changes the tones.
 private struct LambertOrbitFigure: View {
     enum Hold { case view, lamp }
 
@@ -83,7 +85,7 @@ private struct LambertOrbitFigure: View {
             .pointerStyle(grabbed == nil ? .grabIdle : .grabActive)
     }
 
-    /// A caixa acompanha a mão; a lâmpada, que fica deste lado da caixa, também.
+    /// The box follows the hand; so does the lamp, which is on this side of the box.
     private func drag(_ spot: CGPoint) {
         let start = grabbed ?? (spot, view, lamp)
         grabbed = start

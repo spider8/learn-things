@@ -117,7 +117,7 @@ main > section, main > article { padding: 0 20px; }
 .prose p, .prose li { text-wrap: pretty; }
 .prose li + li { margin-top: 4px; }
 .prose img { display: block; margin: 28px 0; }
-/* As capturas são mais largas que a coluna de leitura: saem dela até o limite da página. */
+/* The screenshots are wider than the reading column: they extend out of it up to the page limit. */
 .prose > p > img, .prose > img {
   width: min(1100px, calc(100vw - 40px));
   max-width: none;

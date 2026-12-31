@@ -3,7 +3,7 @@ import Testing
 @testable import ParsersCore
 import LearnCore
 
-/// A conversão dos erros do Parsers para o Explicar, com rodadas de verdade no JavaScriptCore.
+/// The conversion of Parsers errors for Explain, with real runs in JavaScriptCore.
 @Suite struct ParsersErrorReportTests {
     let book = try! ExerciseBook.load(from: ResourceLocator.directory(for: .pt))
     let runner = ExerciseRunner(sources: try! RuntimeSources.load(for: .pt), language: .pt)

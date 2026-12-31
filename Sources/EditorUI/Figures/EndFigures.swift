@@ -4,9 +4,10 @@ import LearnUI
 import PieceUI
 import SwiftUI
 
-// Parte 3, "Onde um comando termina": os trechos, o registrador e o cursor.
+// Part 3, "Where a command ends": the ranges, the register and the cursor.
 
-/// O que o `d` leva com cada movimento, do mesmo cursor: as pontas do trecho, e se o cursor vai junto.
+/// What `d` takes with each motion, from the same cursor: the ends of the range, and whether the
+/// cursor goes along.
 struct RangeKindsFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -61,7 +62,7 @@ struct RangeKindsFigure: View {
         .accessibilityLabel(visibleText(example.edit.before[row]))
     }
 
-    /// As duas pontas sob as letras: a do começo cheia, a do fim vazada, porque ela fica de fora.
+    /// The two ends under the letters: the start one filled, the end one hollow, because it is excluded.
     private func ends(_ example: RangeExample, width: CGFloat) -> some View {
         let pitch = width + 1, height = 12 * scale.figureScale
         var from = 0, to = example.edit.before[0].count
@@ -93,7 +94,7 @@ struct RangeKindsFigure: View {
     }
 }
 
-/// Uma exceção do Vim por vez: o trecho que o movimento dá, o que a regra faz com ele, e o resultado.
+/// One Vim exception at a time: the range the motion gives, what the rule does with it, and the result.
 struct RangeExceptionsFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.figureStep) private var photographed
@@ -174,7 +175,7 @@ struct RangeExceptionsFigure: View {
     }
 }
 
-/// O mesmo `p` com um registrador de linhas e com um de caracteres.
+/// The same `p` with a linewise register and with a characterwise one.
 struct RegisterPutFigure: View {
     @Environment(\.appLanguage) private var lang
 
@@ -204,7 +205,7 @@ struct RegisterPutFigure: View {
     }
 }
 
-/// Aonde o cursor vai depois de cada operador, um comando por vez.
+/// Where the cursor goes after each operator, one command at a time.
 struct CursorLandingFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale

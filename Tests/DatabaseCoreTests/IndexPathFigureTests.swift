@@ -3,7 +3,7 @@ import Testing
 @testable import DatabaseCore
 @testable import DatabaseUI
 
-/// As páginas de cada caminho da figura são as que os cursores de referência pedem ao pager.
+/// The pages of each route in the figure are the ones the reference cursors request from the pager.
 @Test(arguments: IndexRoute.allCases)
 func theRouteFigureReadsWhatTheCursorsRead(_ route: IndexRoute) async throws {
     func rows(_ page: IndexRoute.Page) -> String { "[" + page.rows.map { "['\($0.name)', \($0.id)]" }.joined(separator: ", ") + "]" }
@@ -45,7 +45,8 @@ func theCompositeFigureShowsTheSQLitePlan(_ query: CompositeQuery) throws {
     #expect(try sqlite3("\(table) EXPLAIN QUERY PLAN SELECT * FROM customer WHERE \(query.condition);").contains("`--\(query.plan)"))
     #expect(try sqlite3("\(table) SELECT group_concat(id, ' ') FROM (SELECT id FROM customer WHERE \(query.condition) ORDER BY id);")
         == query.wanted.map { entries[$0].id }.sorted().map(String.init).joined(separator: " "))
-    // As entradas da figura estão na ordem do índice, e a faixa é o que a parte indexável do WHERE deixa passar.
+    // The figure's entries are in index order, and the range is what the indexable part of the
+    // WHERE lets through.
     #expect(try sqlite3("\(table) SELECT group_concat(id, ' ') FROM (SELECT id FROM customer ORDER BY city, name, id);") == entries.map { "\($0.id)" }.joined(separator: " "))
     if let band = query.band {
         let served = query == .cityRange ? "city > 'N'" : query.condition

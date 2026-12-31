@@ -1,10 +1,11 @@
 import Foundation
 
-/// O tokenizador do curso escrito como a especificação o descreve: um estado, um caractere, o
-/// próximo estado. Cada passo guarda o que a figura mostra. O teste compara os tokens com os do
-/// motor de referência em todos os casos do html5lib que o curso usa.
+/// The course's tokenizer written the way the specification describes it: a state, a character, the
+/// next state. Each step keeps what the figure shows. The test compares the tokens with those of
+/// the reference engine in all the html5lib cases the course uses.
 nonisolated struct TokenizerSketch: Sendable {
-    /// Vários estados da especificação dividem um destes; os nomes são os dela, em português na figura.
+    /// Several of the specification's states share one of these; the names are the specification's,
+    /// in Portuguese in the figure.
     enum State: Int, CaseIterable, Sendable {
         case data, tagOpen, tagName
         case reference, endTagOpen, beforeName
@@ -21,7 +22,7 @@ nonisolated struct TokenizerSketch: Sendable {
         case text(String)
         case comment(String)
 
-        /// Como os testes das peças escrevem um token.
+        /// How the piece tests write a token.
         var shown: String {
             switch self {
             case .doctype(let name): "<!DOCTYPE \(name)>"
@@ -34,7 +35,7 @@ nonisolated struct TokenizerSketch: Sendable {
         }
     }
 
-    /// O que o passo fez, para a nota da figura.
+    /// What the step did, for the figure's note.
     enum Reason: Equatable, Sendable {
         case plain, mayOpen, mayRefer
         case opensStart, opensEnd, slash, markup, justText, emptyEnd, bogus
@@ -47,12 +48,12 @@ nonisolated struct TokenizerSketch: Sendable {
     }
 
     struct Step: Sendable {
-        /// O caractere lido; o tamanho da entrada no fim da página.
+        /// The character read; the input's length at the end of the page.
         let at: Int
         let from: State
         let to: State
         let reason: Reason
-        /// O próximo passo lê o mesmo caractere de novo.
+        /// The next step reads the same character again.
         let reconsumes: Bool
         let text: String
         let tag: String?
@@ -70,7 +71,7 @@ nonisolated struct TokenizerSketch: Sendable {
 
     private var state = State.data
     private var text = ""
-    /// Um comentário ou doctype em construção, sem o `<!` da frente, que fica em `opener`.
+    /// A comment or doctype being built, without the leading `<!`, which stays in `opener`.
     private var markup = ""
     private var opener = "<!"
     private var bogus = false
@@ -96,7 +97,7 @@ nonisolated struct TokenizerSketch: Sendable {
         }
     }
 
-    // MARK: um passo
+    // MARK: one step
 
     private mutating func read(_ c: Unicode.Scalar, at i: Int) -> (Reason, Bool) {
         switch state {
@@ -200,7 +201,7 @@ nonisolated struct TokenizerSketch: Sendable {
         }
     }
 
-    /// O fim da página, que também é um dado para a máquina.
+    /// The end of the page, which is also an input to the machine.
     private mutating func finish() -> Reason {
         var reason = Reason.end
         switch state {
@@ -266,7 +267,7 @@ nonisolated struct TokenizerSketch: Sendable {
         afterName = false
     }
 
-    /// Se `</nome` e um espaço, `/` ou `>` começam em `i`.
+    /// Whether `</nome` and a space, `/`, or `>` start at `i`.
     private func closes(_ element: String, at i: Int) -> Bool {
         let end = i + 2 + element.unicodeScalars.count
         guard end < input.count else { return false }
@@ -274,7 +275,7 @@ nonisolated struct TokenizerSketch: Sendable {
         return ahead.lowercased() == "</" + element && (isSpace(input[end]) || input[end] == "/" || input[end] == ">")
     }
 
-    // MARK: comentários e doctype
+    // MARK: comments and doctype
 
     private mutating func comment(_ c: Unicode.Scalar) -> (Reason, Bool) {
         markup.unicodeScalars.append(c)
@@ -293,14 +294,14 @@ nonisolated struct TokenizerSketch: Sendable {
         return go(.data, .commentEnds)
     }
 
-    /// O que `<!…>` ou `<?…>` é, lido inteiro: um doctype, ou um comentário falso.
+    /// What `<!…>` or `<?…>` is, read in full: a doctype, or a bogus comment.
     private func declaration() -> Token {
         guard !bogus, markup.lowercased().hasPrefix("doctype") else { return .comment(markup) }
         let words = String(markup.dropFirst(7)).unicodeScalars.split(whereSeparator: isSpace)
         return .doctype(words.first.map { String($0).lowercased() } ?? "")
     }
 
-    // MARK: referências
+    // MARK: references
 
     private mutating func refer() -> (Reason, Bool) {
         returnTo = state
@@ -327,8 +328,8 @@ nonisolated struct TokenizerSketch: Sendable {
         return (named ? .unknownName(read) : .notReference(leftAlone: leftAlone), !consumed)
     }
 
-    /// Resolve a referência lida até aqui: o caractere, se era uma, se o `;` foi junto, e se era um
-    /// nome antigo que o atributo deixa como está.
+    /// Resolves the reference read so far: the character, if it was one, whether the `;` was
+    /// consumed, and whether it was a legacy name that the attribute leaves as it is.
     @discardableResult
     private mutating func decode(before next: Unicode.Scalar?) -> (String?, consumed: Bool, leftAlone: Bool) {
         let seen = pendingReference
@@ -337,7 +338,7 @@ nonisolated struct TokenizerSketch: Sendable {
             let hex = seen.lowercased().hasPrefix("#x")
             let digits = seen.dropFirst(hex ? 2 : 1)
             guard !digits.isEmpty else { put("&" + seen); return (nil, false, false) }
-            // Um número grande demais para caber num inteiro também passa do último ponto de código.
+            // A number too large to fit in an integer is also past the last code point.
             let char = UInt32(digits, radix: hex ? 16 : 10).flatMap { $0 == 0 ? nil : Unicode.Scalar($0) }.map(String.init) ?? "\u{fffd}"
             put(char)
             return (char, next == ";", false)
@@ -365,7 +366,7 @@ nonisolated struct TokenizerSketch: Sendable {
         pendingReference = ""
     }
 
-    // MARK: saída
+    // MARK: output
 
     private mutating func flush() {
         if !text.isEmpty { tokens.append(.text(text)) }
@@ -378,7 +379,7 @@ nonisolated struct TokenizerSketch: Sendable {
         markup = ""
     }
 
-    /// A tag, o comentário ou a referência em construção, como está escrita até aqui.
+    /// The tag, comment, or reference being built, as written so far.
     private var shownTag: String? {
         let reading = state == .reference ? "&" + pendingReference : ""
         switch state == .reference ? returnTo : state {
@@ -407,7 +408,7 @@ nonisolated private func isLetter(_ c: Unicode.Scalar) -> Bool { ("a"..."z").con
 nonisolated private func isDigit(_ c: Unicode.Scalar) -> Bool { ("0"..."9").contains(c) }
 nonisolated private func isAlphanumeric(_ c: Unicode.Scalar) -> Bool { isLetter(c) || isDigit(c) }
 
-/// Um texto entre aspas, com os escapes do JSON, como os testes o mostram.
+/// A text in quotes, with JSON escapes, as the tests show it.
 nonisolated func quoted(_ text: String) -> String {
     var out = "\""
     for c in text.unicodeScalars {

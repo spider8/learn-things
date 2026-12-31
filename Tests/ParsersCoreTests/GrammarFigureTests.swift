@@ -3,8 +3,8 @@ import Testing
 @testable import ParsersCore
 import LearnCore
 
-// Os dados das figuras de lexer, gramáticas e árvores: o que cada uma afirma, conferido contra o motor do
-// guia, contra expressões regulares de verdade ou contra a conta feita à parte.
+// The data of the lexer, grammar and tree figures: what each one claims, checked against the
+// guide's engine, against real regular expressions or against a separate calculation.
 
 // MARK: Lexer
 
@@ -50,13 +50,13 @@ import LearnCore
     #expect(tokens("a!b") == ["ID:a", "erro@1"])
     #expect(tokens("<= =") == ["LE:<=", "SET:="])
 
-    // Em `12.x` o leitor passa do ponto e volta uma casa.
+    // In `12.x` the reader goes past the dot and backs up one slot.
     let steps = MunchLexer.trace("12.x")
     let stuck = steps.first { $0.kind == .stuck }!
     #expect(stuck.head == 3 && stuck.safe == 2)
 }
 
-/// O mesmo lexer escrito como uma expressão regular do sistema, que também tenta a mais comprida de cada classe.
+/// The same lexer written as a system regular expression, which also tries the longest of each class.
 @Test func maximalMunchAgreesWithARegularExpression() throws {
     let regex = try NSRegularExpression(pattern: #"\G\s*(?:([0-9]+(?:\.[0-9]+)?)|([A-Za-z][A-Za-z0-9]*)|(<=|<|==|=|!=))"#)
     for text in ["x1<=12.5", "a===b", "iff<if", "<==", "12.x", "1.2.3", "a!=b", "a!b", "3 = 4", "x == 10.25", ""] {
@@ -70,7 +70,7 @@ import LearnCore
     }
 }
 
-// MARK: A escada de Chomsky
+// MARK: The Chomsky ladder
 
 @Test func eachSampleNeedsExactlyItsBand() {
     for sample in LanguageLadder.Sample.allCases {
@@ -80,9 +80,9 @@ import LearnCore
             else { #expect(ending == .accepted, "\(sample) \(band)") }
         }
     }
-    // O programa só para com n ímpar.
+    // The program only halts with odd n.
     #expect(LanguageLadder.run(.halting, in: .unrestricted, n: 4).last!.ending == .endless)
-    // Com três estados de contagem, n = 3 passa e n = 4 se perde no quarto `a`.
+    // With three counting states, n = 3 passes and n = 4 gets lost on the fourth `a`.
     #expect(LanguageLadder.run(.matched, in: .regular, n: 3).last!.ending == .accepted)
     let overflow = LanguageLadder.run(.matched, in: .regular, n: 4)
     #expect(overflow.map(\.state) == [0, 1, 2, 3, 3])
@@ -95,13 +95,13 @@ import LearnCore
             let steps = LanguageLadder.run(sample, in: band, n: n)
             #expect(steps.last!.ending != nil && steps.dropLast().allSatisfy { $0.ending == nil }, "\(sample) \(band) \(n)")
             #expect(steps.allSatisfy { !$0.message.en.isEmpty && !$0.message.pt.isEmpty })
-            // O aro duplo do desenho e o "aceito" do último passo são o mesmo fato.
+            // The drawing's double ring and the "aceito" of the last step are the same fact.
             if band == .regular { #expect(steps.last!.ending != .accepted || steps.last!.state == sample.accepting, "\(sample) \(n)") }
         }
     }
 }
 
-// MARK: Derivações
+// MARK: Derivations
 
 @Test func bothFixedOrdersPassThroughTheirNineForms() {
     let expected: [(Derivation.Order, [String])] = [
@@ -118,7 +118,7 @@ import LearnCore
 @Test func aWrongChoiceIsNoticedRightAway() {
     var derivation = Derivation(.expression, target: arithmeticTokens("1 + 2 * 3"))
     #expect(derivation.reachesTarget)
-    derivation.apply(1, to: 0) // E → T: não sobra lugar para o +
+    derivation.apply(1, to: 0) // E → T: there is no room left for the +
     #expect(!derivation.reachesTarget)
     #expect(derivation.rewound(to: 0).reachesTarget)
 }
@@ -134,7 +134,7 @@ import LearnCore
     #expect(shape(mixed.completed(.leftmost).tree) == left)
 }
 
-// MARK: Ambiguidade
+// MARK: Ambiguity
 
 @Test func readingsGrowAsTheCatalanNumbers() {
     let operands = [8, 3, 2, 1, 4, 5]
@@ -143,13 +143,13 @@ import LearnCore
     #expect(Readings.all([8, 3, 2, 1], "-").compactMap(\.arithmeticValue).sorted() == [2, 4, 6, 6, 8])
     #expect(Set(Readings.all(operands, "+").compactMap(\.arithmeticValue)) == [23])
     #expect(Readings.layered([8, 3, 2, 1], "-").arithmeticText() == "((8 - 3) - 2) - 1")
-    // C(10) = 16.796 e o texto cita 132 para seis operadores.
+    // C(10) = 16,796 and the text cites 132 for six operators.
     var catalan = [1]
     for n in 1...10 { catalan.append((0..<n).reduce(0) { $0 + catalan[$1] * catalan[n - 1 - $1] }) }
     #expect(catalan[6] == 132 && catalan[10] == 16_796)
 }
 
-/// As quatro linhas da tabela, contra um `if` de verdade em cada forma.
+/// The four rows of the table, against a real `if` of each shape.
 @Test func theDanglingElseRunsWhatTheNestedIfsRun() {
     for (a, b) in DanglingElse.cases {
         var inner: String?, outer: String?
@@ -161,18 +161,18 @@ import LearnCore
     #expect(DanglingElse.cases.filter { DanglingElse.runs(.inner, a: $0, b: $1) != DanglingElse.runs(.outer, a: $0, b: $1) }.count == 3)
 }
 
-// MARK: O mesmo texto em cinco formas
+// MARK: The same text in five forms
 
 @MainActor
 @Test func theFiveStagesAreOneProgram() throws {
     #expect(SourceStages.source.count == 19)
     #expect(SourceStages.tokens.map(\.text) == ["total", "=", "2", "*", "(", "3", "+", "4", ")"])
     #expect(SourceStages.tokens.map(\.range) == [0..<5, 6..<7, 8..<9, 10..<11, 12..<13, 13..<14, 15..<16, 17..<18, 18..<19])
-    // A parte da expressão é a árvore que o parser do guia monta.
+    // The expression part is the tree the guide's parser builds.
     func shape(_ tree: GuideTree) -> String { tree.children.isEmpty ? tree.label : "\(tree.label)(\(tree.children.map(shape).joined(separator: " ")))" }
     let engine = try GuideEngine(language: .en).pratt("2 * (3 + 4)").tree!
     #expect(shape(SourceStages.tree(typed: false).children[1]) == shape(engine))
-    // As instruções rodam numa máquina de pilha e dão 14.
+    // The instructions run on a stack machine and give 14.
     #expect(SourceStages.instructions.map(\.text) == ["push 2", "push 3", "push 4", "add", "mul", "store total"])
     var stack: [Int] = [], stored: Int?
     for instruction in SourceStages.instructions {
@@ -195,7 +195,7 @@ func theCollapseEndsInTheTreeTheParserBuilds(_ source: String) throws {
     func shape(_ tree: GuideTree) -> String { tree.children.isEmpty ? tree.label : "\(tree.label)(\(tree.children.map(shape).joined(separator: " ")))" }
     let last = collapse.steps.last!.tree
     #expect(shape(last) == shape(trees.ast))
-    // Todo nó da CST virou algum nó da AST, e um só.
+    // Every CST node became some AST node, and only one.
     func ids(_ tree: GuideTree) -> [Int] { [tree.id] + tree.children.flatMap(ids) }
     #expect(ids(last).flatMap { collapse.origins[$0]! }.sorted() == ids(trees.cst).sorted())
 }

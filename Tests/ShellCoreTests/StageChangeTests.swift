@@ -3,7 +3,7 @@ import LearnCore
 import ShellCore
 import Testing
 
-/// O que as etapas dizem de cada comando, com os comandos rodados.
+/// What the stages say about each command, with the commands run.
 @Suite struct StageChanges {
     private func changes(_ stages: String...) async -> [StageChange] {
         let results = await ShellRunner(language: .pt).stages(PipelineTrace(preamble: "", stages: stages, sources: stages))

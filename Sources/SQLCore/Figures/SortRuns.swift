@@ -1,22 +1,24 @@
-/// Uma ordenação de 24 valores com pouca memória, e as medidas da mesma escolha nas 200 mil linhas de `ord`.
+/// A sort of 24 values with little memory, and the measurements of the same choice on the 200
+/// thousand rows of `ord`.
 package struct SortRuns: Sendable {
     package enum Memory: CaseIterable, Sendable { case all, some, little, topN }
 
-    /// O que o servidor fez com `ORDER BY value` neste tamanho de memória, lido do plano e do `trace_sort`.
+    /// What the server did with `ORDER BY value` at this memory size, read from the plan and from
+    /// `trace_sort`.
     package struct Measure: Sendable {
         package let workMem: String
-        /// Quantos trechos havia antes de cada passada de junção.
+        /// How many runs there were before each merge pass.
         package let runs: [Int]
-        /// Páginas de arquivo temporário gravadas.
+        /// Temporary file pages written.
         package let written: Int
     }
 
     package static let values = [14, 5, 21, 9, 2, 18, 24, 11, 7, 16, 1, 20, 12, 23, 4, 8, 19, 13, 3, 22, 10, 6, 17, 15]
 
     package let memory: Memory
-    /// Quantos valores cabem. Na junção, cada trecho aberto ocupa um lugar.
+    /// How many values fit. In the merge, each open run takes one place.
     package let room: Int
-    /// O que está em cada trecho, etapa por etapa. A primeira é a tabela na ordem do arquivo.
+    /// What is in each run, stage by stage. The first is the table in file order.
     package let stages: [[[Int]]]
 
     package init(_ memory: Memory) {
@@ -24,7 +26,7 @@ package struct SortRuns: Sendable {
         room = switch memory { case .all: 24; case .some: 8; case .little, .topN: 3 }
         var stages = [[Self.values]]
         if memory == .topN {
-            // Um lugar por linha pedida: a cada trecho lido, ficam as três maiores até ali.
+            // One place per requested row: after each chunk read, the three largest so far remain.
             for read in stride(from: 8, through: Self.values.count, by: 8) { stages.append([Array(Self.values.prefix(read).sorted(by: >).prefix(room))]) }
         } else {
             var runs = Self.pieces(Self.values, room).map { $0.sorted() }
@@ -37,7 +39,8 @@ package struct SortRuns: Sendable {
         self.stages = stages
     }
 
-    /// Quantas vezes cada valor foi gravado em disco até a etapa: a última junção já entrega, sem gravar.
+    /// How many times each value was written to disk up to the stage: the last merge already
+    /// delivers, without writing.
     package func writes(through stage: Int) -> Int { memory == .topN || memory == .all ? 0 : min(stage, stages.count - 2) }
 
     package var measure: Measure {

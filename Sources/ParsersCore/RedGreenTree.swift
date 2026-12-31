@@ -1,13 +1,13 @@
 import LearnCore
 
-/// As duas árvores do Roslyn em miniatura, para `a + a`. A verde guarda larguras e é
-/// compartilhada: dois `a` iguais são o mesmo objeto. A vermelha nasce ao descer pela verde e
-/// sabe a posição e o pai.
+/// Roslyn's two trees in miniature, for `a + a`. The green one stores widths and is shared: two
+/// equal `a` are the same object. The red one is born while going down the green one and knows the
+/// position and the parent.
 public final class GreenNode: Sendable {
     public enum Kind: Sendable, Hashable { case file, sum, name, op, space }
 
     public let kind: Kind
-    /// O texto de uma folha; vazio nos nós de dentro.
+    /// A leaf's text; empty in inner nodes.
     public let text: String
     public let children: [GreenNode]
     public let width: Int
@@ -24,25 +24,25 @@ public struct RedNode: Sendable, Identifiable {
     public let id: Int
     public let green: GreenNode
     public let start: Int
-    /// O id do pai; nil na raiz.
+    /// The parent's id; nil at the root.
     public let parent: Int?
 }
 
 public enum RedGreen {
-    /// A árvore verde de `a + a`, sempre a mesma. As folhas iguais são criadas uma vez só.
+    /// The green tree of `a + a`, always the same. Equal leaves are created only once.
     public static let sum: GreenNode = {
         let name = GreenNode(.name, text: "a")
         let space = GreenNode(.space, text: " ")
         return GreenNode(.sum, children: [name, space, GreenNode(.op, text: "+"), space, name])
     }()
 
-    /// O arquivo com alguns espaços antes da soma: um nó novo que aponta para a mesma soma.
+    /// The file with a few spaces before the sum: a new node that points to the same sum.
     public static func file(leadingSpaces: Int) -> GreenNode {
         guard leadingSpaces > 0 else { return GreenNode(.file, children: [sum]) }
         return GreenNode(.file, children: [GreenNode(.space, text: String(repeating: " ", count: leadingSpaces)), sum])
     }
 
-    /// Desce pela verde somando larguras: é daqui que saem as posições.
+    /// Goes down the green tree adding up widths: that is where positions come from.
     public static func red(_ root: GreenNode) -> [RedNode] {
         var nodes: [RedNode] = []
         func visit(_ green: GreenNode, at start: Int, parent: Int?) {

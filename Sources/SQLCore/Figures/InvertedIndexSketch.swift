@@ -1,7 +1,7 @@
-/// Um índice invertido: para cada item, a lista dos documentos que o contêm.
+/// An inverted index: for each item, the list of documents that contain it.
 ///
-/// Os documentos vêm de quem desenha, e um item pode ser uma chave de `jsonb`, um lexema ou um trigrama:
-/// a mesma figura serve aos capítulos 10 e 14.
+/// The documents come from whoever draws, and an item can be a `jsonb` key, a lexeme, or a trigram:
+/// the same figure serves chapters 10 and 14.
 package struct InvertedIndexSketch: Sendable {
     package enum Kind: Sendable { case key, value, path, word }
     package struct Item: Hashable, Sendable {
@@ -14,9 +14,9 @@ package struct InvertedIndexSketch: Sendable {
     }
     package struct Question: Sendable {
         package let sql: String
-        /// Os itens que a pergunta pede ao índice; `nil` se nenhum item responde a ela.
+        /// The items the question asks the index for; `nil` if no item answers it.
         package let items: [Item]?
-        /// Os documentos que satisfazem a condição de verdade.
+        /// The documents that actually satisfy the condition.
         package let matches: Set<Int>
         package init(sql: String, items: [Item]?, matches: Set<Int>) { self.sql = sql; self.items = items; self.matches = matches }
     }
@@ -31,7 +31,8 @@ package struct InvertedIndexSketch: Sendable {
     package func postings(_ item: Item) -> [Int] { documents.filter { $0.items.contains(item) }.map(\.id) }
     package var itemCount: Int { documents.reduce(into: Set()) { $0.formUnion($1.items) }.count }
 
-    /// Quem está em todas as listas pedidas. É o que o índice entrega, antes de o servidor abrir os documentos.
+    /// Those that are in all the requested lists. That is what the index returns, before the server
+    /// opens the documents.
     package var candidates: [Int] {
         guard let items = question.items else { return documents.map(\.id) }
         return documents.filter { $0.items.isSuperset(of: items) }.map(\.id)
@@ -40,7 +41,7 @@ package struct InvertedIndexSketch: Sendable {
     package var dropped: [Int] { candidates.filter { !question.matches.contains($0) } }
 }
 
-/// Os documentos de `events` da figura do capítulo 10, com o que cada classe de operadores tira deles.
+/// The `events` documents of the chapter 10 figure, with what each operator class takes from them.
 package struct EventSketch: Sendable {
     package enum Class: String, CaseIterable, Sendable { case keysAndValues = "jsonb_ops", paths = "jsonb_path_ops" }
     package enum Ask: String, CaseIterable, Sendable {
@@ -58,7 +59,7 @@ package struct EventSketch: Sendable {
             return "{" + fields.joined(separator: ", ") + "}"
         }
 
-        /// Os caminhos até cada valor.
+        /// The paths to each value.
         fileprivate var leaves: [(path: [String], value: String)] {
             [(["country"], country), (["type"], type), (["device", "os"], system)]
                 + (amount.map { [(["value"], "\($0)")] } ?? []) + (origin.map { [(["origin"], $0)] } ?? [])
@@ -90,7 +91,8 @@ package struct EventSketch: Sendable {
                                    question: .init(sql: ask.rawValue, items: items, matches: Set(matches.map(\.id))))
     }
 
-    /// Os seis primeiros da tabela, sem `user_account` e `app`, e um sétimo inventado, com `ios` no lugar errado.
+    /// The first six of the table, without `user_account` and `app`, and a made-up seventh, with
+    /// `ios` in the wrong place.
     package static let events = [
         Event(id: 1, country: "BR", type: "busca", system: "android", amount: nil, origin: nil),
         Event(id: 2, country: "BR", type: "compra", system: "android", amount: 7.4, origin: nil),

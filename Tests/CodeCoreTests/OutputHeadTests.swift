@@ -28,7 +28,7 @@ import Testing
         #expect(head.text.utf8.count < 1_000)
     }
 
-    /// Uma saída interrompida mostra também onde parou.
+    /// Interrupted output also shows where it stopped.
     @Test func anEndlessOutputKeepsItsLastLines() {
         let head = OutputHead((1...100).map { "\($0)\n" }.joined(), size: .endless)
         #expect(head.text.hasPrefix("1\n2\n") && head.text.hasSuffix("\n20"))
@@ -41,7 +41,7 @@ import Testing
         #expect((1_990...2_000).contains(wide.tail?.utf8.count ?? 0))
     }
 
-    /// Uma linha só, sem fim, corta no meio, mas não no meio de um caractere.
+    /// A single endless line is cut in the middle, but not in the middle of a character.
     @Test(arguments: ["x", "ç", "xç", "xxç", "😀", "x😀"]) func oneEndlessLineIsCut(_ unit: String) {
         let head = OutputHead(String(repeating: unit, count: 50_000), size: .endless)
         #expect(head.clipped)

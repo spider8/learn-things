@@ -1,4 +1,4 @@
-/// Uma migração que chega a uma tabela em uso, e três pedidos da aplicação atrás dela.
+/// A migration that reaches a table in use, and three requests from the application behind it.
 public struct LockQueueStory: Sendable {
     public enum Migration: String, CaseIterable, Sendable {
         case addColumn, createIndex, concurrently, validate
@@ -20,7 +20,7 @@ public struct LockQueueStory: Sendable {
             }
         }
 
-        /// Quanto o comando leva depois de ter a trava, em segundos: um valor de exemplo.
+        /// How long the statement takes after it has the lock, in seconds: an example value.
         public var work: Double {
             switch self {
             case .addColumn: 0.005
@@ -43,20 +43,20 @@ public struct LockQueueStory: Sendable {
         public var mode: TableLock { self == .report ? .accessShare : .rowExclusive }
     }
 
-    /// Quando A termina, contado do pedido da migração.
+    /// When A finishes, counted from the migration's request.
     public static let ends = 1_200.0
     public static let timeout = 2.0
-    /// Os três pedidos da aplicação.
+    /// The three requests from the application.
     public static let app = ["C", "D", "E"]
 
     public let script: LockScript
-    /// A hora de cada passo, em segundos desde o pedido da migração.
+    /// The time of each step, in seconds since the migration's request.
     public let seconds: [Double]
 
-    /// - table, transaction: os nomes dos dois objetos no idioma da tela.
+    /// - table, transaction: the names of the two objects in the interface language.
     public init(_ migration: Migration, opened: Opened, limited: Bool, table: String, transaction: String) {
-        // O CONCURRENTLY pega a trava da tabela na hora e depois espera, no lock manager, as transações
-        // que estavam escrevendo nela.
+        // CONCURRENTLY takes the table lock right away and then waits, in the lock manager, for the
+        // transactions that were writing to it.
         let waitsForWriter = migration == .concurrently && opened == .update
         var first: [(object: String, mode: LockMode)] = [(table, .table(opened.mode))]
         var asked: [(object: String, mode: LockMode)] = [(table, .table(migration.mode))]
@@ -88,14 +88,14 @@ public struct LockQueueStory: Sendable {
         self.seconds = seconds
     }
 
-    /// Há quanto tempo a aplicação tem alguém parado, no passo: do primeiro que esperou até agora, ou até
-    /// o último entrar.
+    /// How long the application has had someone stalled, at the step: from the first that waited
+    /// until now, or until the last one gets in.
     public func stalled(at step: Int) -> Double {
         guard let first = (0...step).first(where: { !stuck(at: $0).isEmpty }) else { return 0 }
         let last = (first...step).first { stuck(at: $0).isEmpty } ?? step
         return seconds[last] - seconds[first]
     }
 
-    /// Quais pedidos da aplicação esperam no passo.
+    /// Which application requests are waiting at the step.
     public func stuck(at step: Int) -> [String] { Self.app.filter { script.moments[step].waiting[$0] != nil } }
 }

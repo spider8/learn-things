@@ -3,7 +3,7 @@ import Testing
 @testable import EditorCore
 @testable import EditorUI
 
-/// As figuras interativas das partes 3 e 4: cada resposta que o aluno pode provocar é a do motor.
+/// The interactive figures of parts 3 and 4: every response the learner can trigger is the engine's.
 
 private struct Spot: Decodable, Equatable {
     let row: Int, col: Int
@@ -99,7 +99,7 @@ func objectFigureTakesWhatThePieceTakes(line: String) async throws {
     }
 }
 
-/// O branco antes das aspas faz parte do `a"`, mas de lá as aspas ainda estão adiante, como para o `i"`.
+/// The whitespace before the quotes is part of `a"`, but from there the quotes are still ahead, as for `i"`.
 @Test(arguments: ObjectSketch.samples)
 func bothSizesOfAnObjectSayWhereItIs(line: String) {
     for cursor in 0..<line.count {
@@ -110,8 +110,9 @@ func bothSizesOfAnObjectSayWhereItIs(line: String) {
     }
 }
 
-/// O trecho que o movimento daria sem as exceções: do cursor até onde ele vai, com o último
-/// caractere dentro quando é inclusivo. No `d3w` o `w` já vem com a regra do operador, que é a do `dw`.
+/// The range the motion would give without the exceptions: from the cursor to where it goes, with
+/// the last character included when it's inclusive. In `d3w` the `w` already comes with the
+/// operator rule, which is that of `dw`.
 @Test func exceptionsStartFromThePlainRange() async throws {
     struct Plain: Decodable { let to: Spot; let ok: Bool }
     for exception in RangeException.all {
@@ -167,7 +168,7 @@ func undoFiguresKeepTheStacksOfThePiece(story: HistoryStory) async throws {
     #expect(story.steps.allSatisfy { Set($0.done + $0.undone).count == $0.done.count + $0.undone.count })
 }
 
-/// Os estados da árvore são os do Vim 9.1 com as mesmas teclas: `docs/gotchas/editor.md` diz como conferir.
+/// The tree's states are those of Vim 9.1 with the same keys: `docs/gotchas/editor.md` says how to check.
 @Test func undoTreeKeepsWhatTheStackDrops() {
     #expect(UndoTree.steps.map(\.state) == [0, 1, 0, 2, 1, 0, 1, 2])
     #expect(UndoTree.steps.map(\.keys) == UndoTree.stack.steps.map(\.keys))
@@ -198,7 +199,7 @@ func undoFiguresKeepTheStacksOfThePiece(story: HistoryStory) async throws {
     #expect(times.contains { SaveSketch(.over, at: $0).file.map { $0.old == 0 && $0.new == 0 } == true })
     #expect(times.contains { SaveSketch(.over, at: $0).file.map { !$0.whole && $0.new > 0 } == true })
     #expect(times.contains { SaveSketch(.beside, at: $0, synced: false).file == nil })
-    // O write volta antes de o texto estar no disco: por cima, só o fsync garante o texto novo.
+    // write returns before the text is on disk: when overwriting, only fsync guarantees the new text.
     #expect(SaveSketch(.over, at: 0.8).file == nil)
     #expect(SaveSketch(.over, at: 1).file == .init(old: 0, new: 1))
     #expect(SaveSketch(.over, at: 1, synced: false).file == nil)

@@ -1,8 +1,8 @@
 import Foundation
 
-/// O construtor da árvore do curso, com o rastro que a figura mostra: o modo, a pilha e a árvore
-/// depois de cada decisão. O teste compara a árvore final com a do motor de referência em todos os
-/// casos do html5lib que o curso usa.
+/// The course's tree builder, with the trail the figure shows: the mode, the stack, and the tree
+/// after each decision. The test compares the final tree with the reference engine's in all the
+/// html5lib cases the course uses.
 nonisolated struct TreeSketch: Sendable {
     typealias Token = TokenizerSketch.Token
     typealias Attribute = TokenizerSketch.Attribute
@@ -18,7 +18,7 @@ nonisolated struct TreeSketch: Sendable {
         var kind: Kind
         var attributes: [String: String] = [:]
         var children: [Int] = []
-        /// Ninguém escreveu a tag dele.
+        /// Nobody wrote its tag.
         var implied = false
 
         var tag: String { if case .element(let tag) = kind { tag } else { "" } }
@@ -45,15 +45,15 @@ nonisolated struct TreeSketch: Sendable {
     }
 
     struct Step: Sendable {
-        /// O token da vez; o número de tokens no fim da página.
+        /// The current token; the number of tokens at the end of the page.
         let token: Int
         let mode: Mode
         let reason: Reason
-        /// O mesmo token volta no passo seguinte, noutro modo.
+        /// The same token comes back in the next step, in another mode.
         let triesAgain: Bool
         let stack: [Int]
         let nodes: [Int: Node]
-        /// O elemento da pilha que uma tag de fim está olhando.
+        /// The stack element that an end tag is looking at.
         var cursor: Int?
         var barrier = false
         var touched: Int?
@@ -66,7 +66,7 @@ nonisolated struct TreeSketch: Sendable {
     static let inHead: Set = ["base", "link", "meta", "style", "title", "script"]
     static let special = closesP.union(["body", "head", "html", "li", "br", "img", "meta", "link", "base", "style", "title", "script"])
     static let raw: Set = ["style", "script", "title", "textarea"]
-    /// O documento, que não é elemento nem entra na pilha.
+    /// The document, which isn't an element and doesn't go on the stack.
     static let document = 0
 
     let tokens: [Token]
@@ -93,7 +93,7 @@ nonisolated struct TreeSketch: Sendable {
         note(.end)
     }
 
-    /// A árvore em profundidade, sem o documento.
+    /// The tree in depth-first order, without the document.
     static func outline(_ nodes: [Int: Node]) -> [(node: Node, depth: Int)] {
         func walk(_ id: Int, _ depth: Int) -> [(node: Node, depth: Int)] {
             guard let node = nodes[id] else { return [] }
@@ -102,7 +102,7 @@ nonisolated struct TreeSketch: Sendable {
         return walk(document, -1)
     }
 
-    /// A árvore final no formato dos testes das peças.
+    /// The final tree in the format of the piece tests.
     var shownTree: [String] {
         Self.outline(nodes).flatMap { node, depth in
             let pad = String(repeating: "  ", count: depth)
@@ -112,7 +112,7 @@ nonisolated struct TreeSketch: Sendable {
         }
     }
 
-    // MARK: a pilha e a árvore
+    // MARK: the stack and the tree
 
     private func tag(_ id: Int) -> String { nodes[id]?.tag ?? "" }
 
@@ -145,7 +145,7 @@ nonisolated struct TreeSketch: Sendable {
         return add(.text(data))
     }
 
-    /// Desempilha até o elemento, ele inclusive, e diz quantos havia em cima dele.
+    /// Pops up to and including the element, and says how many were on top of it.
     @discardableResult
     private mutating func pop(to id: Int) -> Int {
         guard let place = open.lastIndex(of: id) else { return 0 }
@@ -154,7 +154,7 @@ nonisolated struct TreeSketch: Sendable {
         return above
     }
 
-    /// O elemento aberto mais próximo que serve, sem passar do `html`.
+    /// The nearest open element that fits, without going past `html`.
     private func inScope(_ names: Set<String>) -> Int? { open.last { names.contains(tag($0)) } }
 
     private mutating func addMissing(_ id: Int?, _ attributes: [Attribute]) {
@@ -163,7 +163,7 @@ nonisolated struct TreeSketch: Sendable {
         note(.attributesOnly(tag(id)), touched: id)
     }
 
-    // MARK: um token
+    // MARK: one token
 
     private mutating func process(_ token: Token, finishing: Bool = false) {
         if let top = open.last, Self.raw.contains(tag(top)) {
@@ -246,7 +246,7 @@ nonisolated struct TreeSketch: Sendable {
         case .start(let name, let attributes, _) where Self.inHead.contains(name):
             if inside { return headElement(name, attributes) }
             guard let head else { break }
-            // Chegou depois de o head fechar: ele volta à pilha só para receber este.
+            // It arrived after the head closed: the head goes back on the stack only to receive this one.
             open.append(head)
             let id = insert(name, attributes)
             if Self.void.contains(name) { open.removeLast() }
@@ -349,7 +349,7 @@ nonisolated struct TreeSketch: Sendable {
         }
     }
 
-    /// Desce a pilha atrás de quem a tag de fim fecha, um passo por elemento que não serve.
+    /// Walks down the stack looking for what the end tag closes, one step per element that doesn't fit.
     private mutating func search(_ name: String, wanted: Set<String>, barriers: Set<String>) -> Int? {
         for id in open.reversed() {
             if wanted.contains(tag(id)) { return id }
@@ -361,7 +361,7 @@ nonisolated struct TreeSketch: Sendable {
                 }
                 return nil
             }
-            // O body só está no caminho quando nada mais está: um passo a menos.
+            // The body is only on the path when nothing else is: one step fewer.
             if tag(id) != "body" { note(.looksPast(tag(id), for: name), cursor: id) }
         }
         return nil
@@ -394,5 +394,6 @@ nonisolated struct TreeSketch: Sendable {
     }
 }
 
-/// O espaço do HTML. `\r\n` é um caractere só no Swift, mas o tokenizador já o trocou por `\n`.
+/// HTML whitespace. `\r\n` is a single character in Swift, but the tokenizer has already replaced
+/// it with `\n`.
 nonisolated private func isHTMLSpace(_ c: Character) -> Bool { [" ", "\t", "\n", "\u{c}"].contains(c) }

@@ -3,19 +3,19 @@ import LearnUI
 import PieceCore
 import SwiftUI
 
-/// Por onde seguir num curso de peças.
+/// Where to go next in a piece course.
 package enum PieceResume {
-    /// Uma leitura que falta, e a peça para quem prefere ir direto ao código.
+    /// A reading still missing, and the piece for whoever prefers to go straight to the code.
     case reading(Reading, skipTo: Checkpoint)
     case piece(Checkpoint)
 }
 
 extension PieceCourse {
-    /// As peças que contam como o curso feito: as de fora do caminho não entram.
+    /// The pieces that count toward finishing the course: the ones off the path don't.
     package var requiredPieces: [Checkpoint] { parts.filter { !$0.isOptional }.flatMap(\.book.checkpoints) }
 
-    /// O primeiro item por fazer na ordem da barra lateral, com as leituras: `nil` com todas as peças
-    /// resolvidas. Quem já mexeu na próxima peça continua nela, mesmo com uma leitura para trás.
+    /// The first item left to do in sidebar order, readings included: `nil` with all pieces solved.
+    /// Whoever has already worked on the next piece stays on it, even with a reading left behind.
     package var resume: PieceResume? {
         guard let next = requiredPieces.first(where: { !progress.progress($0.id).solved }) else { return nil }
         guard status(next) == .reference else { return .piece(next) }
@@ -26,8 +26,8 @@ extension PieceCourse {
         return .piece(next)
     }
 
-    /// As peças que o laboratório roda com o código do aluno. O código é de cada idioma, e o que foi
-    /// resolvido vale nos dois: as que ele só fez no outro são ditas à parte.
+    /// The pieces the lab runs with the learner's code. The code is per language, and what was
+    /// solved counts in both: the ones done only in the other are reported separately.
     package func ownership(of pieces: [Checkpoint]) -> (mine: Int, elsewhere: Int) {
         let mine = pieces.count { status($0).isMine }
         let elsewhere = pieces.count { status($0) == .reference && progress.progress($0.id).solved }
@@ -35,11 +35,11 @@ extension PieceCourse {
     }
 }
 
-/// Que peças do aluno um laboratório está rodando. As que ele resolveu no outro idioma ficam no arquivo
-/// de lá, e a referência entra no lugar delas: sem dizer isso, pareciam perdidas.
+/// Which of the learner's pieces a lab is running. The ones solved in the other language stay in
+/// that file, and the reference takes their place: without saying so, they looked lost.
 package enum LabPieces {
-    /// O curso acabou, e o código de `elsewhere` peças está no outro idioma: aqui nada é "seu" ainda. `nil` sem
-    /// nenhuma lá.
+    /// The course is done, and the code of `elsewhere` pieces is in the other language: nothing
+    /// here is "yours" yet. `nil` with none there.
     package static func solved(all total: Int, elsewhere: Int, _ lang: AppLanguage) -> String? {
         switch elsewhere {
         case 0: nil
@@ -52,8 +52,9 @@ package enum LabPieces {
         }
     }
 
-    /// `lab` é o que roda, com o artigo: "o editor", "o navegador".
-    /// `split` reparte `elsewhere`, onde o curso tem mais de uma contagem: "2 da pilha, 5 do HTTP".
+    /// `lab` is what runs, with the article: "the editor", "the browser".
+    /// `split` breaks down `elsewhere`, where the course has more than one count: "2 from the
+    /// stack, 5 from HTTP".
     package static func note(mine: [String], of total: Int, elsewhere: Int, split: String? = nil, lab: String, _ lang: AppLanguage) -> String {
         if mine.isEmpty, elsewhere == 0 {
             return lang.t("None of your pieces passes every test yet: \(lab) runs on the reference.",
@@ -82,13 +83,13 @@ package enum LabPieces {
     }
 }
 
-/// A abertura da Visão geral: o nome do curso, o que se constrói e quantas peças já passaram.
+/// The Overview's opening: the course name, what gets built and how many pieces have passed.
 package struct PieceHero: View {
     @Environment(\.textScale) private var scale
     @Environment(\.colorScheme) private var scheme
     let app: any PieceCourse
     let tagline: String
-    /// De que é o total, quando o curso tem mais de uma contagem ("6 da pilha, 7 do HTTP").
+    /// What the total is made of, when the course has more than one count ("6 from the stack, 7 from HTTP").
     let detail: String?
 
     package init(_ app: any PieceCourse, tagline: String, detail: String? = nil) {
@@ -141,8 +142,8 @@ package struct PieceHero: View {
     }
 }
 
-/// O cartão de seguir: a leitura que falta, com a peça como segunda opção, ou a própria peça. Com
-/// tudo resolvido, o cartão `finished` do curso.
+/// The card for moving on: the missing reading, with the piece as a second option, or the piece
+/// itself. With everything solved, the course's `finished` card.
 package struct ResumeCards<Finished: View>: View {
     let app: any PieceCourse
     let finished: Finished
@@ -178,11 +179,11 @@ package struct ResumeCards<Finished: View>: View {
         }
     }
 
-    /// Na Projeção o conceito de cada peça já é uma pergunta.
+    /// In the projection course each piece's concept is already a question.
     private static func sentence(_ concept: String) -> String { concept.hasSuffix("?") ? concept : concept + "." }
 }
 
-/// O cartão do curso pronto. `title` e `text` valem quando todas as peças são do aluno neste idioma.
+/// The finished course card. `title` and `text` apply when all pieces are the learner's in this language.
 package struct FinishedCard: View {
     let app: any PieceCourse
     let title: String
@@ -205,7 +206,7 @@ package struct FinishedCard: View {
     }
 }
 
-/// O título do mapa das peças e quantas delas são do aluno neste idioma.
+/// The piece map's title and how many of them are the learner's in this language.
 package struct PieceMapHeader: View {
     @Environment(\.textScale) private var scale
     let title: String
@@ -213,7 +214,7 @@ package struct PieceMapHeader: View {
     let pieces: [Checkpoint]
     let noun: String
 
-    /// `noun` diz que peças o mapa conta, quando não são todas ("peças da pilha").
+    /// `noun` says which pieces the map counts, when it isn't all of them ("stack pieces").
     package init(_ title: String, app: any PieceCourse, pieces: [Checkpoint], noun: String? = nil) {
         self.title = title
         self.app = app
@@ -242,7 +243,7 @@ package struct PieceMapHeader: View {
     }
 }
 
-/// As peças por parte, na ordem em que o curso as constrói. Escolher uma a mostra no painel.
+/// The pieces by part, in the order the course builds them. Choosing one shows it in the panel.
 package struct PieceMap: View {
     let title: String
     let app: any PieceCourse
@@ -267,7 +268,7 @@ package struct PieceMap: View {
     }
 }
 
-/// As peças de uma parte no mapa, quatro, duas ou uma por linha.
+/// A part's pieces on the map, four, two or one per row.
 package struct PieceLayer: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.textScale) private var scale
@@ -307,16 +308,17 @@ package struct PieceLayer: View {
     }
 }
 
-/// O nome de uma peça no cartão do mapa. O texto do SwiftUI parte no meio a palavra que não cabe na linha
-/// ("compartilhad/o"): a letra encolhe um pouco, e, se não basta, o mapa usa menos colunas.
+/// A piece's name on the map card. SwiftUI's text splits in the middle a word that doesn't fit the
+/// line ("compartilhad/o"): the font shrinks a bit, and, if that isn't enough, the map uses fewer
+/// columns.
 package enum PieceTitle {
     static func natural(_ scale: CGFloat) -> CGFloat { 13 * min(scale, 1.35) }
 
-    /// Quanto da letra natural cabe na maior palavra, num cartão de largura `cell`.
+    /// How much of the natural font size fits in the longest word, on a card of width `cell`.
     private static func fit(_ title: String, cell: CGFloat, scale: CGFloat) -> CGFloat {
         let font = NSFont.monospacedSystemFont(ofSize: natural(scale), weight: .semibold)
         let longest = title.split(separator: " ").map { (String($0) as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
-        // As margens do cartão, o número e o vão entre os dois.
+        // The card's margins, the number and the gap between the two.
         let room = cell - 24 - 4 - 18 * min(scale, 1.3)
         return longest > 0 ? min(1, room / (longest + 1)) : 1
     }
@@ -375,7 +377,7 @@ private struct PieceButton: View {
     }
 }
 
-/// O que cada selo do mapa quer dizer: numa linha, ou um por linha, com as frases quebrando.
+/// What each map badge means: on one line, or one per line, with the sentences wrapping.
 package struct StatusLegend: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -406,7 +408,7 @@ package struct StatusLegend: View {
     }
 }
 
-/// O painel da Visão geral: a peça escolhida no mapa. `lab` abre o laboratório com ela.
+/// The Overview panel: the piece chosen on the map. `lab` opens the lab with it.
 package struct PieceInspector: View {
     @Environment(\.textScale) private var scale
     let app: any PieceCourse
@@ -486,7 +488,7 @@ package struct PieceInspector: View {
     }
 }
 
-/// Uma parte do curso nos atalhos: abre a primeira leitura que falta ou a primeira peça por resolver.
+/// A course part in the shortcuts: opens the first missing reading or the first unsolved piece.
 package struct PartCard: View {
     let app: any PieceCourse
     let part: PiecePart

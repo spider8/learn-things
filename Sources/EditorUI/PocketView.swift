@@ -5,16 +5,16 @@ import PieceCore
 import PieceUI
 import SwiftUI
 
-/// Editor de bolso: o editor que o curso monta, numa página do WebKit, com as peças de referência
-/// ou as do aluno. O painel da direita mostra o que acontece por dentro a cada tecla.
+/// Pocket editor: the editor the course builds, in a WebKit page, with the reference pieces or the
+/// learner's. The right panel shows what happens inside at each key.
 struct PocketView: View {
     @Environment(PocketLab.self) private var lab
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
 
     var body: some View {
-        // A rolagem só aparece quando o desafio e o editor não cabem. Fora dela, a altura mínima dos
-        // textos do desafio passava da janela.
+        // Scrolling only appears when the challenge and the editor don't fit. Outside it, the
+        // minimum height of the challenge texts exceeded the window.
         GeometryReader { space in
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
@@ -119,7 +119,7 @@ struct PocketControls: View {
     }
 }
 
-/// Os comandos do editor. O que não está aqui, a linha de status recusa pelo nome.
+/// The editor's commands. What isn't here, the status line rejects by name.
 struct CommandList: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -169,8 +169,8 @@ extension PocketLab.Buffer {
     }
 }
 
-/// O que o laboratório precisa dizer antes do editor: uma peça do aluno que não carregou, uma
-/// que lançou exceção numa tecla, a página que falhou, o texto gravado.
+/// What the lab needs to say before the editor: a learner's piece that didn't load, one that threw
+/// an exception on a key, the page that failed, the saved text.
 private struct Notices: View {
     @Environment(PocketLab.self) private var lab
     @Environment(\.appLanguage) private var lang
@@ -217,7 +217,7 @@ private struct Notices: View {
     }
 }
 
-/// O lugar da página do laboratório na tela.
+/// The place of the lab's page on screen.
 private struct EditorWebView: NSViewRepresentable {
     let page: EditorWebPage
     let label: String

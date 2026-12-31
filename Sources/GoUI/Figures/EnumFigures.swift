@@ -3,7 +3,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Constantes em sequência: o contador das linhas e as opções que ocupam um bit cada.
+/// Constants in sequence: the line counter and the options that take one bit each.
 enum EnumFigures: String, FigureGroup {
     case iotaLines = "iota-lines"
     case bitFlags = "bit-flags"
@@ -122,7 +122,7 @@ private struct IotaLinesFigure: View {
     }
 }
 
-// MARK: Um bit por opção
+// MARK: One bit per option
 
 private struct BitFlagsFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -131,7 +131,7 @@ private struct BitFlagsFigure: View {
     @State private var flags = FlagSketch(mine: 0b011, asked: 0b110)
     @State private var operation = FlagSketch.Operation.and
 
-    /// O bit de maior valor fica à esquerda, como num número.
+    /// The highest bit goes on the left, as in a number.
     private var options: [(bit: Int, name: String)] { [(4, "Execute"), (2, "Write"), (1, "Read")] }
 
     var body: some View {

@@ -4,8 +4,8 @@ import PieceCore
 import Testing
 @testable import DatabaseCore
 
-/// O laboratório: o motor abre um arquivo, roda comandos e o SQLite de verdade lê o que ele grava.
-/// Um motor por teste: o estado do banco fica nele.
+/// The lab: the engine opens a file, runs statements and the real SQLite reads what it writes. One
+/// engine per test: the database state lives in it.
 
 private func run(_ engine: PocketEngine, _ sql: String, language: AppLanguage = .en) async throws -> CommandResult {
     switch await engine.exec(sql, language: language) {
@@ -20,7 +20,7 @@ private func minePieces(_ language: AppLanguage, code: (Checkpoint) -> String = 
     allCheckpoints(language).map { MinePiece(file: SourceFile(name: $0.id, code: code($0)), names: $0.pieces) }
 }
 
-/// Cria, preenche, indexa, consulta e apaga; depois o sqlite3 confere o arquivo.
+/// Creates, fills, indexes, queries and deletes; then sqlite3 checks the file.
 private func exercise(_ engine: PocketEngine) async throws {
     #expect(try await run(engine, "CREATE TABLE customer (id INTEGER PRIMARY KEY, name TEXT, balance REAL)").ok)
     #expect(try await run(engine, ".fill customer 600").ok)
@@ -53,8 +53,8 @@ private func exercise(_ engine: PocketEngine) async throws {
     #expect(report.counts == ours)
 }
 
-/// Com as soluções no lugar das peças de referência, o arquivo sai igual, byte a byte.
-/// O passo a passo mostra os 600 primeiros passos; as contas são do comando inteiro.
+/// With the solutions in place of the reference pieces, the file comes out the same, byte for byte.
+/// The step-by-step view shows the first 600 steps; the counts are for the whole statement.
 @Test func countsCoverTheWholeCommand() async throws {
     let engine = PocketEngine(sources: sources)
     #expect(await engine.open(bytes: nil, mine: [], language: .en) == .opened)
@@ -70,7 +70,7 @@ private func exercise(_ engine: PocketEngine) async throws {
     #expect(Set(filled.touched).isSuperset(of: tree.levels.flatMap { $0.map(\.page) }))
 }
 
-/// Cada quadro gravado no log diz a página que guarda.
+/// Each frame written to the log says which page it holds.
 @Test func frameWritesNameTheirPage() async throws {
     let engine = PocketEngine(sources: sources)
     #expect(await engine.open(bytes: nil, mine: [], language: .en) == .opened)
@@ -118,8 +118,7 @@ private func exercise(_ engine: PocketEngine) async throws {
     #expect(free.owner == nil)
 }
 
-/// Um arquivo que o SQLite gravou abre no laboratório e continua legível depois que o
-/// laboratório escreve nele.
+/// A file SQLite wrote opens in the lab and stays readable after the lab writes to it.
 @Test func opensAFileSQLiteWrote() async throws {
     let folder = FileManager.default.temporaryDirectory.appendingPathComponent("pocket-\(UUID().uuidString)")
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -167,8 +166,8 @@ private func exercise(_ engine: PocketEngine) async throws {
     #expect(missing.error?.contains("tabela") == true, "\(missing.error ?? "")")
 }
 
-/// SQL que o SQLite aceita e este banco não é recusado pelo nome, e não como erro de sintaxe. Um
-/// `LEFT JOIN` já rodou como junção comum, com `LEFT` de apelido.
+/// SQL that SQLite accepts and this database doesn't is refused by name, not as a syntax error. A
+/// `LEFT JOIN` once ran as a plain join, with `LEFT` as an alias.
 @Test(arguments: [
     ("DROP TABLE t", "DROP"), ("VACUUM", "VACUUM"), ("CREATE VIEW v AS SELECT * FROM t", "VIEW"),
     ("SELECT DISTINCT v FROM t", "DISTINCT"), ("SELECT * FROM t LEFT JOIN u ON t.id = u.id", "LEFT"),
@@ -190,8 +189,9 @@ func unsupportedSQLSaysSo(sql: String, word: String) async throws {
     #expect(try await run(engine, "SELEC 1", language: .pt).error == "perto de \"SELEC\": erro de sintaxe")
 }
 
-/// Sem STRICT, a coluna converte o que dá e guarda o resto; com STRICT, o que não cabe é recusado,
-/// na língua do aluno. As peças do aluno fazem o mesmo que a referência, e o SQLite lê o arquivo.
+/// Without STRICT, the column converts what it can and keeps the rest; with STRICT, what doesn't
+/// fit is refused, in the learner's language. The learner's pieces do the same as the reference,
+/// and SQLite reads the file.
 @Test(arguments: [false, true])
 func affinityConvertsAndStrictRefuses(mine: Bool) async throws {
     let engine = PocketEngine(sources: sources)
@@ -215,7 +215,7 @@ func affinityConvertsAndStrictRefuses(mine: Bool) async throws {
     #expect(await engine.counts() == ["r": 2, "s": 1])
 }
 
-/// Uma peça do aluno que não compila deixa o laboratório na referência e diz qual foi.
+/// A learner's piece that doesn't compile leaves the lab on the reference and says which one it was.
 @Test func brokenStudentPieceFallsBackToTheReference() async throws {
     let engine = PocketEngine(sources: sources)
     let broken = minePieces(.en) { $0.id == "record" ? "export function encodeRecord( {" : $0.solution }
@@ -227,8 +227,8 @@ func affinityConvertsAndStrictRefuses(mine: Bool) async throws {
     #expect(try await run(engine, "CREATE TABLE t (id INTEGER PRIMARY KEY)").ok)
 }
 
-/// Um laço infinito numa peça do aluno é interrompido, e o arquivo volta ao que era. O laço poupa
-/// a página 1, porque o CREATE TABLE também passa pelo insertRow para gravar no sqlite_schema.
+/// An infinite loop in a learner's piece is interrupted, and the file goes back to what it was. The
+/// loop spares page 1, because CREATE TABLE also goes through insertRow to write to sqlite_schema.
 @Test func infiniteLoopInAPieceIsStoppedAndRolledBack() async throws {
     let engine = PocketEngine(sources: sources, timeLimit: 2)
     let looping = minePieces(.en) {
@@ -242,7 +242,7 @@ func affinityConvertsAndStrictRefuses(mine: Bool) async throws {
     #expect(try await run(engine, "SELECT * FROM t").total == 0)
 }
 
-/// O botão Parar: o comando acaba no meio, o arquivo fica como estava, e o próximo roda.
+/// The Stop button: the statement ends halfway, the file stays as it was, and the next one runs.
 @Test func stoppingACommandLeavesTheFileAsItWas() async throws {
     let engine = PocketEngine(sources: sources)
     _ = await engine.open(bytes: nil, mine: [], language: .pt)
@@ -262,7 +262,7 @@ func affinityConvertsAndStrictRefuses(mine: Bool) async throws {
     #expect(try await run(engine, ".fill t 20").ok)
 }
 
-/// Fatiado para ouvir o Parar, o prazo continua valendo.
+/// Sliced up to listen for Stop, the deadline still applies.
 @Test func aStoppableCommandStillHasATimeLimit() async throws {
     let engine = PocketEngine(sources: sources, timeLimit: 1)
     let looping = minePieces(.en) {
@@ -273,7 +273,7 @@ func affinityConvertsAndStrictRefuses(mine: Bool) async throws {
     #expect(await engine.exec("INSERT INTO t VALUES (1)", language: .en, stop: StopSignal()) == .timeout)
 }
 
-/// Um comando que muda a linha precisa dela inteira: nenhum índice cobre. Os planos são os do sqlite3.
+/// A statement that changes the row needs all of it: no index covers it. The plans are those of sqlite3.
 @Test func updateAndDeleteNeverUseACoveringIndex() async throws {
     let engine = PocketEngine(sources: sources)
     _ = await engine.open(bytes: nil, mine: [], language: .en)
@@ -285,7 +285,7 @@ func affinityConvertsAndStrictRefuses(mine: Bool) async throws {
         #expect(!plan[0].contains("COVERING"), "\(sql)")
         #expect(try sqlite3("\(setup.joined(separator: ";")); EXPLAIN QUERY PLAN \(sql);").contains("`--\(plan[0])"), "\(sql): \(plan)")
     }
-    // O sqlite3 esvazia a tabela sem ler as linhas e não mostra plano; aqui o banco as lê.
+    // sqlite3 empties the table without reading the rows and shows no plan; here the database reads them.
     #expect(try await run(engine, "DELETE FROM t").plan == ["SCAN t"])
 }
 
@@ -324,7 +324,8 @@ func affinityConvertsAndStrictRefuses(mine: Bool) async throws {
     #expect(try await run(engine, "SELECT * FROM t LIMIT 3").total == 3)
 }
 
-/// Medido com a máquina ocupada: 34 segundos no maior `.fill`, e 67 no ALTER que regrava as 676 páginas dele.
+/// Measured with the machine busy: 34 seconds on the largest `.fill`, and 67 on the ALTER that
+/// rewrites its 676 pages.
 @Test func theTimeLimitGrowsWithTheWork() {
     #expect(PocketEngine.extraTime(for: ".fill s 100000", pages: 2) == 100)
     #expect(PocketEngine.extraTime(for: ".fill s 100.000", pages: 2) == 100)

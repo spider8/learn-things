@@ -1,17 +1,17 @@
 import CodeCore
 import LearnCore
 
-/// As mensagens do bash e das ferramentas do macOS que mais aparecem para quem começa,
-/// explicadas em inglês e em português. A explicação é escolhida pelo texto da mensagem, que
-/// sai sempre em inglês (o app roda tudo com `LANG=en_US.UTF-8`). Os trechos e a ordem ficam
-/// aqui; o título e o texto de cada explicação, em `Resources/shell/<idioma>/glossary.json`.
+/// The messages from bash and the macOS tools that beginners run into most, explained in English
+/// and Portuguese. The explanation is chosen by the message text, which is always in English (the
+/// app runs everything with `LANG=en_US.UTF-8`). The snippets and the order are here; each
+/// explanation's title and text are in `Resources/shell/<idioma>/glossary.json`.
 public enum ErrorGlossary {
-    /// A primeira explicação cujo trecho aparece na mensagem.
+    /// The first explanation whose snippet shows up in the message.
     public static func match(_ message: String, in language: AppLanguage) -> GlossaryEntry? {
         glossary(language).match(message)
     }
 
-    /// As explicações das linhas de uma saída de erro, sem repetir.
+    /// The explanations for the lines of a standard error output, without repeats.
     public static func matches(in stderr: String, language: AppLanguage) -> [GlossaryEntry] {
         glossary(language).matches(inOutput: stderr)
     }
@@ -27,8 +27,8 @@ public enum ErrorGlossary {
     static let portuguese = MessageGlossary(.shell, .pt, patterns: patterns)
     static let english = MessageGlossary(.shell, .en, patterns: patterns)
 
-    /// Os trechos de cada explicação, pelo id. Em ordem: as mensagens mais específicas antes das
-    /// mais gerais.
+    /// Each explanation's snippets, by id. In order: the more specific messages before the more
+    /// general ones.
     static let patterns: KeyValuePairs<String, [String]> = [
         "crlf": ["$'\\r'", "^M"],
         "bash4": ["-A: invalid option", "mapfile: command not found", "readarray: command not found", "^^}: bad substitution",

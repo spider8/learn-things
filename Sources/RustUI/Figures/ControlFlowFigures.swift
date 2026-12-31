@@ -3,7 +3,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// As figuras de "Controle de fluxo".
+/// The figures of "Control flow".
 enum ControlFlowFigures: String, FigureGroup {
     case ranges = "range-stepper"
     case labels = "labelled-break"
@@ -16,9 +16,9 @@ enum ControlFlowFigures: String, FigureGroup {
     }
 }
 
-// MARK: - Intervalos
+// MARK: - Ranges
 
-/// Os intervalos da figura e o que o corpo do laço recebe de cada um. O teste compara com o rustc.
+/// The ranges of the figure and what the loop body receives from each one. The test compares with rustc.
 nonisolated enum RangeChoice: String, CaseIterable {
     case open = "1..4"
     case closed = "1..=4"
@@ -36,7 +36,7 @@ nonisolated enum RangeChoice: String, CaseIterable {
         }
     }
 
-    /// Onde o intervalo começa e acaba na reta, e se o fim entra.
+    /// Where the range starts and ends on the number line, and whether the end is included.
     var bounds: (start: Int, end: Int, includesEnd: Bool) {
         switch self {
         case .open: (1, 4, false)
@@ -74,7 +74,7 @@ private struct RangeWalk: View {
         }
     }
 
-    /// Um passo antes do laço, um por volta e um no fim.
+    /// One step before the loop, one per iteration, and one at the end.
     private var notes: [String] {
         let items = choice.items, bounds = choice.bounds
         let before = switch choice {
@@ -152,9 +152,10 @@ private struct RangeWalk: View {
     }
 }
 
-// MARK: - break com rótulo
+// MARK: - Labeled break
 
-/// O programa da figura e as voltas que ele dá, tiradas do mesmo laço em Swift. O teste conta as do rustc.
+/// The figure's program and the iterations it makes, taken from the same loop in Swift. The test
+/// counts rustc's.
 nonisolated enum LabelSteps {
     struct Turn: Equatable {
         let row: Int, column: Int
@@ -241,7 +242,7 @@ private struct LabelFigure: View {
                     ForEach(1...3, id: \.self) { column in
                         let turn = LabelSteps.Turn(row: row, column: column)
                         let seen = visited.contains(turn)
-                        // Uma casa que nenhuma volta vai visitar mais: ficou para trás ou o laço acabou.
+                        // A cell that no iteration will visit anymore: it was left behind or the loop ended.
                         let skipped = !seen && !turns.contains(turn) && visited.contains(where: \.found)
                         ZStack {
                             if skipped { Hatching().stroke(Theme.tertiary.opacity(0.5), lineWidth: 1) }

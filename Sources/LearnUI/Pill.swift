@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Pílula de estado ("Resolvido", "3 de 13 testes"), igual em todos os cursos. Fica no conteúdo, então
-/// leva um preenchimento tingido, e não vidro: o vidro é da camada dos controles. O texto fica em
-/// `Theme.text` (>= 10:1 nos dois temas) com o ícone ou ponto levando a cor semântica.
+/// Status pill ("Solved", "3 of 13 tests"), the same in every course. It sits in the content, so it
+/// gets a tinted fill, not glass: glass is for the control layer. The text stays in `Theme.text`
+/// (>= 10:1 in both themes) with the icon or dot carrying the semantic color.
 public struct Pill: View {
     @Environment(\.textScale) private var scale
     private let text: AttributedString
@@ -13,7 +13,7 @@ public struct Pill: View {
         self.init(AttributedString(text), color: color, symbol: symbol)
     }
 
-    /// Com um trecho em outra letra, como um nome de código.
+    /// With a passage in another typeface, such as a code name.
     public init(_ text: AttributedString, color: Color = Theme.secondary, symbol: String? = nil) {
         self.text = text
         self.color = color

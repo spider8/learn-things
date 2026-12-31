@@ -4,8 +4,8 @@ import CodeCore
 @testable import RustCore
 import LearnCore
 
-/// Precisa do Rust instalado: sem ele os testes que compilam são pulados. O mesmo caminho do
-/// app, mas síncrono, porque uma global não pode esperar.
+/// Needs Rust installed: without it the tests that compile are skipped. Same path as the app, but
+/// synchronous, because a global can't await.
 let toolchain: RustToolchain? = RustToolchain.candidates().lazy.compactMap { url -> RustToolchain? in
     guard FileManager.default.isExecutableFile(atPath: url.path) else { return nil }
     let process = Process()
@@ -21,13 +21,13 @@ let toolchain: RustToolchain? = RustToolchain.candidates().lazy.compactMap { url
     guard process.terminationStatus == 0, version.hasPrefix("rustc ") else { return nil }
     return RustToolchain(rustc: url, version: version.trimmingCharacters(in: .whitespacesAndNewlines))
 }.first
-/// O curso nos dois idiomas. Cada teste que olha o conteúdo roda nos dois.
+/// The course in both languages. Every test that looks at the content runs on both.
 let courses: [AppLanguage: Course] = Dictionary(uniqueKeysWithValues: AppLanguage.allCases.map {
     ($0, try! RustLanguage().loadCourse($0))
 })
 let course = courses[.pt]!
 
-/// Os atalhos de antes do modelo comum, para os testes continuarem legíveis.
+/// The shortcuts from before the common model, to keep the tests readable.
 extension RustRunner {
     func run(_ code: String, fileName: String = "main.rs", stdin: String? = nil) async -> RunOutcome {
         await run(Program(code: code, fileName: fileName, stdin: stdin))
@@ -38,12 +38,12 @@ extension RustRunner {
     }
 }
 let allExercises = AppLanguage.allCases.flatMap { courses[$0]!.exercises }
-/// Os exercícios com arquivo para escrever e testes para passar; os de previsão ficam de fora.
+/// Exercises with a file to write and tests to pass; prediction ones are left out.
 let graded = allExercises.filter { $0.kind != .predict }
 let predictions = allExercises.filter { $0.kind == .predict }
 
 extension Exercise {
-    /// `en/forno`: o mesmo id existe nos dois idiomas.
+    /// `en/forno`: the same id exists in both languages.
     var tag: String { (language == .en ? "en/" : "pt/") + id }
 }
 
@@ -55,8 +55,8 @@ extension Exercise {
         #expect(RustLanguage().violations(of: exercise, in: "let a = \(word)ar();\nlet b = x.\(word)();").map(\.line) == [2])
     }
 
-    /// A resposta certa das previsões muda de lugar: toda posição é a certa em alguma, e
-    /// nenhuma em mais de um terço, senão marcar sempre a mesma rende acertos.
+    /// The correct answer in the predictions moves around: every position is correct in some, and
+    /// none in more than a third, or else always picking the same one scores.
     @Test(arguments: AppLanguage.allCases)
     func answerPositionsVary(_ language: AppLanguage) {
         let prediction = courses[language]!.exercises.compactMap(\.prediction)
@@ -67,7 +67,7 @@ extension Exercise {
         #expect(counts.values.allSatisfy { $0 * 3 <= positions.count }, "\(language): posições certas \(counts)")
     }
 
-    /// O motivo de uma palavra proibida ou obrigatória aparece como frase solta no cartão da recusa.
+    /// The reason for a forbidden or required word shows up as a standalone sentence on the refusal card.
     @Test func ruleReasonsAreSentences() {
         for exercise in allExercises {
             for rule in exercise.forbidden + exercise.required {
@@ -94,7 +94,7 @@ extension Exercise {
 }
 
 @Suite(.serialized) struct Grading {
-    /// A solução de referência passa em todos os testes, pelo mesmo caminho que o app usa.
+    /// The reference solution passes every test, along the same path the app uses.
     @Test(.enabled(if: toolchain != nil), arguments: graded)
     func solutionPasses(_ exercise: Exercise) async {
         let runner = RustRunner(toolchain: toolchain!)
@@ -103,14 +103,14 @@ extension Exercise {
             Issue.record("\(exercise.tag): a solução não rodou: \(outcome)")
             return
         }
-        // Um aviso na solução mostrada, ou no arquivo de testes, não ensina nada.
+        // A warning in the solution shown, or in the test file, teaches nothing.
         #expect(warnings.isEmpty, "\(exercise.tag): \(warnings.map(\.rendered).joined(separator: "\n"))")
         for result in results where !result.passed {
             Issue.record("\(exercise.tag) · \(result.test.title): \(result.message ?? "") \(result.obtained ?? "") \(result.expected ?? "")")
         }
     }
 
-    /// O código inicial não passa em tudo: o exercício tem o que fazer.
+    /// The starter code doesn't pass everything: the exercise has something to do.
     @Test(.enabled(if: toolchain != nil), arguments: graded)
     func starterFails(_ exercise: Exercise) async {
         let runner = RustRunner(toolchain: toolchain!)
@@ -118,13 +118,14 @@ extension Exercise {
         switch outcome {
         case .compileFailed(let errors):
             #expect(exercise.kind == .fix, "\(exercise.tag): o código inicial de um exercício de escrever deve compilar")
-            // O código citado no conceito é o primeiro erro, e uma dica que diz "O E0xxx diz…" fala
-            // de um erro que o código inicial dá (outras dicas podem citar o erro de um conserto errado).
+            // The code cited in the concept is the first error, and a hint that says "O E0xxx diz…"
+            // talks about an error the starting code produces (other hints may cite the error of a
+            // wrong fix).
             let codes = errors.compactMap(\.code)
             if let cited = errorCode(in: exercise.concept) {
                 #expect(codes.first == cited, "\(exercise.tag): o conceito cita \(cited), o rustc deu \(codes)")
             }
-            // "O E0382 diz…" no português, "E0382 says…" no inglês.
+            // "O E0382 diz…" in Portuguese, "E0382 says…" in English.
             for hint in exercise.hints {
                 let match = hint.firstMatch(of: /O (E0\d{3}) diz/)?.1 ?? hint.firstMatch(of: /(E0\d{3}) says/)?.1
                 if let match {
@@ -141,10 +142,9 @@ extension Exercise {
         }
     }
 
-    /// Respostas erradas mas plausíveis, em `WrongAnswers/<idioma>/<exercício>/`, não podem
-    /// passar. As dos dois idiomas têm os mesmos nomes de arquivo e a mesma ideia errada; uma
-    /// resposta inglesa que nem compila não provaria nada, por isso ela precisa compilar sempre
-    /// que a portuguesa compila.
+    /// Wrong but plausible answers, in `WrongAnswers/<idioma>/<exercício>/`, must not pass. Both
+    /// languages have the same file names and the same wrong idea; an English answer that doesn't
+    /// even compile would prove nothing, so it has to compile whenever the Portuguese one does.
     @Test(.enabled(if: toolchain != nil), arguments: AppLanguage.allCases)
     func wrongAnswersAreRejected(_ language: AppLanguage) async throws {
         let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("WrongAnswers")
@@ -177,9 +177,9 @@ extension Exercise {
         #expect(checked > 0)
     }
 
-    /// Respostas certas diferentes da solução, em `RightAnswers/<idioma>/<exercício>/`, precisam
-    /// passar: são a prova de que uma regra sobre o texto do código não recusa quem acertou de
-    /// outro jeito.
+    /// Correct answers that differ from the solution, in `RightAnswers/<idioma>/<exercício>/`, must
+    /// pass: they prove that a rule about the code's text doesn't reject someone who got it right
+    /// another way.
     @Test(.enabled(if: toolchain != nil), arguments: AppLanguage.allCases)
     func rightAnswersAreAccepted(_ language: AppLanguage) async throws {
         let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("RightAnswers")
@@ -204,7 +204,7 @@ extension Exercise {
     }
 }
 
-/// A resposta certa de cada previsão é o que o rustc faz de verdade com o programa.
+/// The right answer of each prediction is what rustc really does with the program.
 @Suite(.serialized) struct Predictions {
     @Test(.enabled(if: toolchain != nil), arguments: predictions)
     func answerMatchesTheCompiler(_ exercise: Exercise) async throws {
@@ -225,13 +225,13 @@ extension Exercise {
     }
 }
 
-/// O primeiro código de erro (`E0277`) que um texto cita.
+/// The first error code (`E0277`) a text cites.
 func errorCode(in text: String) -> String? {
     text.firstMatch(of: /E0\d{3}/).map { String($0.output) }
 }
 
-/// Todo exemplo dos capítulos faz o que o texto promete: compila e roda sem erro, entra em
-/// pânico quando é `should_panic`, e não compila quando é `compile_fail`.
+/// Every chapter example does what the text promises: it compiles and runs without errors, panics
+/// when it's `should_panic`, and doesn't compile when it's `compile_fail`.
 @Suite(.serialized) struct ChapterExamples {
     static func examples(_ language: AppLanguage) -> [(chapter: String, index: Int, example: CodeExample)] {
         courses[language]!.chapters.flatMap { chapter in

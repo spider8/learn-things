@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Capítulos 13 e 16: a condição que vira um trecho do índice, e a que não vira.
+/// Chapters 13 and 16: the condition that becomes a range of the index, and the one that doesn't.
 enum C13QueryFigures: String, FigureGroup {
     case sargableRange = "sargable-range"
     case sargableRewrites = "sargable-rewrites"
@@ -81,7 +81,7 @@ private struct SargableStage: View {
     let shown: SargableCase
     let step: Int
 
-    /// Até que fração da tabela a leitura já foi.
+    /// How far through the table, as a fraction, the read has gone.
     private var swept: Double { shown.usesIndex ? 0 : [0, 0.08, min(max(shown.match.upperBound + 0.2, 0.5), 0.9), 1][step] }
     private var found: Bool { shown.usesIndex ? step >= 1 : step >= 2 }
     private var ended: Bool { shown.usesIndex ? step == 2 : step == 3 }
@@ -119,7 +119,7 @@ private struct SargableStage: View {
     private var tableMarks: [Ribbon.Mark] {
         let read = Int(swept * Double(shown.tablePages))
         var marks: [Ribbon.Mark] = read > 0 ? [.init(range: 0..<read, tint: AccessInk.wasted.opacity(0.35))] : []
-        // As páginas com linhas que servem, das que já foram lidas.
+        // The pages with matching rows, among those already read.
         if ended || !shown.usesIndex { marks += shown.hits.filter { shown.usesIndex || $0 < read }.map { .init(range: $0..<($0 + 1), tint: AccessInk.kept) } }
         if !ended, read > 0 { marks.append(.init(range: (read - 1)..<read, tint: AccessInk.now)) }
         return marks
@@ -135,7 +135,7 @@ private struct SargableStage: View {
         }
     }
 
-    /// As chaves nas pontas do que serve, com a conta feita para cada uma.
+    /// The keys at the ends of what matches, with the math done for each.
     private var keys: some View {
         FlowLayout(spacing: 7) {
             ForEach(Array(shown.keys.enumerated()), id: \.element) { i, key in
@@ -155,7 +155,7 @@ private struct SargableStage: View {
         .frame(maxWidth: .infinity)
     }
 
-    /// Se a leitura da tabela já passou por esta chave.
+    /// Whether the table read has already passed this key.
     private func computed(_ i: Int) -> Bool {
         guard !shown.usesIndex else { return false }
         switch step {

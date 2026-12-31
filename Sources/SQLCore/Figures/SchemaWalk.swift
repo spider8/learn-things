@@ -1,9 +1,10 @@
-/// A coluna `users.full_name` virando `name`, passo a passo, com quatro servidores da aplicação no ar.
-/// Em cada passo todos gravam e leem, e o modelo responde o que o PostgreSQL responderia.
+/// The `users.full_name` column turning into `name`, step by step, with four application servers
+/// running. At each step all of them write and read, and the model answers what PostgreSQL would
+/// answer.
 package struct SchemaWalk: Sendable {
     package enum Path: CaseIterable, Sendable { case expandContract, rename, noTrigger, earlyDrop }
 
-    /// - v1: só conhece `full_name`. - v2: lê `name` e grava as duas. - v3: só conhece `name`.
+    /// - v1: only knows `full_name`. - v2: reads `name` and writes both. - v3: only knows `name`.
     package enum Version: Int, CaseIterable, Sendable {
         case v1 = 1, v2, v3
         package var insert: [String] { self == .v1 ? ["full_name"] : self == .v2 ? ["full_name", "name"] : ["name"] }
@@ -40,12 +41,13 @@ package struct SchemaWalk: Sendable {
         }
     }
 
-    /// O que um servidor recebeu ao gravar uma linha e ler a tabela.
+    /// What a server received when writing a row and reading the table.
     package struct Reply: Hashable, Sendable {
-        /// O SQLSTATE da gravação, ou nulo se passou: `42703` é coluna que não existe, `23502` é `NOT NULL`.
+        /// The SQLSTATE of the write, or nil if it passed: `42703` is a column that doesn't exist,
+        /// `23502` is `NOT NULL`.
         package var write: String?
         package var read: String?
-        /// As linhas em que a coluna que ele lê está nula.
+        /// The rows where the column it reads is null.
         package var missing: [Int] = []
         package var works: Bool { write == nil && read == nil && missing.isEmpty }
     }
@@ -58,12 +60,12 @@ package struct SchemaWalk: Sendable {
         package var replies: [Reply] = []
     }
 
-    /// Os ids das linhas gravadas em todo passo: a de uma versão e a da outra.
+    /// The ids of the rows written at every step: that of one version and that of the other.
     package static let written = (first: 900_002, last: 900_001)
 
     package let moments: [Moment]
 
-    /// - rollback: em cada passo, a aplicação volta uma versão antes de gravar e ler.
+    /// - rollback: at each step, the application goes back one version before writing and reading.
     package init(_ path: Path, rollback: Bool = false) {
         let v1 = Version.v1, v2 = Version.v2, v3 = Version.v3
         let script: [(Change?, [Version])] = switch path {
@@ -94,7 +96,7 @@ package struct SchemaWalk: Sendable {
                 if schema[server.select] == .none { reply.read = "42703" } else { reply.missing = after.filter { $0[server.select] == nil }.map(\.id) }
                 replies.append(reply)
             }
-            // Voltar a versão é um "e se": as linhas do ensaio não ficam para o passo seguinte.
+            // Going back a version is a "what if": the trial rows don't carry over to the next step.
             if !rollback { rows = after }
             return Moment(change: change, servers: running, schema: schema, rows: after, replies: replies)
         }
@@ -117,7 +119,7 @@ package struct SchemaWalk: Sendable {
         return (schema, rows)
     }
 
-    /// O erro que a gravação desta versão recebe neste esquema.
+    /// The error this version's write gets on this schema.
     package static func failure(_ version: Version, _ schema: Schema) -> String? {
         if version.insert.contains(where: { schema[$0] == .none }) { return "42703" }
         let missing = ["full_name", "name"].contains { schema[$0] == .required && !version.insert.contains($0) }
@@ -131,6 +133,6 @@ package struct SchemaWalk: Sendable {
         return Row(id: id, old: value("full_name"), new: value("name"))
     }
 
-    /// Se uma versão inteira do código funciona com o esquema, sem olhar as linhas que já estão lá.
+    /// Whether a whole version of the code works with the schema, without looking at the rows already there.
     package static func works(_ version: Version, _ schema: Schema) -> Bool { failure(version, schema) == nil && schema[version.select] != .none }
 }

@@ -2,7 +2,8 @@ import Foundation
 import Testing
 @testable import SQLCore
 
-/// As figuras do capítulo 13: o sorteio de `TABLESAMPLE`, o texto injetado e a virada do mês, contra o servidor.
+/// The figures of chapter 13: the `TABLESAMPLE` draw, the injected text and the turn of the month,
+/// against the server.
 extension DatabaseTests {
     @Test(arguments: TableSample.Method.allCases) func theSampleIsTheServers(_ method: TableSample.Method) async throws {
         let c = try Self.grader(fresh: false)
@@ -21,13 +22,13 @@ extension DatabaseTests {
         _ = try await c.exec("BEGIN; SET LOCAL search_path = public")
         var failure: String?
         do { _ = try await c.exec(query.sql) } catch { failure = "\(error)" }
-        // O `DROP` só muda alguma coisa se rodou: a tabela não existe mais dentro desta transação.
+        // The `DROP` only changes anything if it ran: the table no longer exists inside this transaction.
         if failure == nil, case .parsed(_, let extra) = query.reading {
             #expect(try await c.exec("SELECT to_regclass('public.customers') IS NULL").rows == [[extra.contains { $0.hasPrefix("DROP") } ? "t" : "f"]])
         }
         _ = try await c.exec("ROLLBACK")
         switch query.reading {
-        // Lido e mandado ao servidor: o que ele pode recusar é a coluna que não existe ou a conta de colunas.
+        // Read and sent to the server: what it can refuse is the nonexistent column or the column count.
         case .combined: #expect(failure == nil || failure!.contains("42601") == false || failure!.contains("number of columns"), "\(term): \(failure ?? "")")
         case .unread: #expect(failure == nil, "\(term): a figura disse que não sabe, e é \(failure ?? "")")
         case .parsed: #expect(failure == nil || failure!.contains("2BP01"), "\(term): \(failure ?? "")")

@@ -3,7 +3,8 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Uma linha de fora por passo: quantas vezes a consulta de dentro roda, e com que valor no lugar da correlação.
+/// One outer row per step: how many times the inner query runs, and with what value in place of the
+/// correlation.
 struct CorrelatedFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale

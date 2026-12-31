@@ -3,10 +3,10 @@ import Testing
 import CodeCore
 import LearnCore
 
-/// O que a busca global procura em cada curso de programação.
+/// What global search looks through in each programming course.
 @Suite struct Search {
-    /// Cada capítulo dá um documento com o título dele e um por seção `## `, com a âncora que
-    /// `-anchor` aceita; cada exercício dá um, na ordem do curso.
+    /// Each chapter yields a document with its title and one per `## ` section, with the anchor
+    /// that `-anchor` accepts; each exercise yields one, in course order.
     @Test(arguments: CodeCourse.all, AppLanguage.allCases)
     func documentsFollowTheCourse(_ course: CodeCourse, _ language: AppLanguage) throws {
         let documents = try Course.searchDocuments(from: course.engine.format.resources, language: language)
@@ -28,7 +28,7 @@ import LearnCore
         #expect(documents.allSatisfy { !$0.title.isEmpty && !$0.title.contains("`") && !$0.title.contains("**") })
     }
 
-    /// A busca não pode virar atalho para a resposta.
+    /// Search can't become a shortcut to the answer.
     @Test(arguments: CodeCourse.all, AppLanguage.allCases)
     func leavesHintsAndSolutionsOut(_ course: CodeCourse, _ language: AppLanguage) throws {
         let documents = try Course.searchDocuments(from: course.engine.format.resources, language: language)

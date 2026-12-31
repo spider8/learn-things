@@ -1,17 +1,17 @@
 import Foundation
 import LearnCore
 
-/// Um comando do script: o texto sem comentários nas pontas e onde ele começa (em caracteres
-/// UTF-16, para casar com NSString e com o editor).
+/// A command of the script: the text without comments at the ends and where it starts (in UTF-16
+/// characters, to match NSString and the editor).
 public struct Statement: Hashable, Sendable {
     public let text: String
     public let start: Int
     public let end: Int
 }
 
-/// Divisão em comandos e a classificação que o executor precisa. Porta fiel do núcleo do
-/// Playground de SQL: respeita aspas, E'…', identificadores com aspas, dollar quotes,
-/// comentários aninhados e BEGIN ATOMIC … END.
+/// Splitting into commands and the classification the runner needs. A faithful port of the SQL
+/// Playground's core: it respects quotes, E'…', quoted identifiers, dollar quotes, nested comments
+/// and BEGIN ATOMIC … END.
 public enum SQLText {
     public static func split(_ sql: String) -> [Statement] {
         let s = Array(sql.utf16)
@@ -99,12 +99,12 @@ public enum SQLText {
         return out
     }
 
-    /// Quantas unidades UTF-16 do começo de `raw` foram cortadas por `stripEdges`.
+    /// How many UTF-16 units `stripEdges` cut from the start of `raw`.
     private static func leadingSkip(_ raw: String) -> Int {
         raw.unicodeScalars.prefix(leadingTrivia(Array(raw.unicodeScalars))).reduce(0) { $0 + UTF16.width($1) }
     }
 
-    /// Quantos caracteres de espaço e comentário vêm antes do comando.
+    /// How many characters of whitespace and comments come before the command.
     private static func leadingTrivia(_ s: [Unicode.Scalar]) -> Int {
         var i = 0
         while i < s.count {
@@ -117,7 +117,7 @@ public enum SQLText {
         return i
     }
 
-    /// Tira espaços e comentários do começo, e espaços do fim.
+    /// Strips whitespace and comments from the start, and whitespace from the end.
     public static func stripEdges(_ s: String) -> String {
         let scalars = Array(s.unicodeScalars)
         var kept = scalars[leadingTrivia(scalars)...]
@@ -127,13 +127,13 @@ public enum SQLText {
         return String(out)
     }
 
-    /// As primeiras palavras do comando, em maiúsculas ("SELECT", "CREATE INDEX").
+    /// The first words of the command, in uppercase ("SELECT", "CREATE INDEX").
     public static func leadingWords(_ text: String, count: Int = 3) -> String {
         let t = text.drop { $0.isWhitespace || $0 == "(" }
         return t.split(whereSeparator: { $0.isWhitespace }).prefix(count).joined(separator: " ").uppercased()
     }
 
-    /// O começo do comando como foi escrito, numa linha só, para dizer qual deles falhou.
+    /// The beginning of the command as written, on a single line, to say which one failed.
     public static func excerpt(_ text: String, limit: Int = 40) -> String {
         let line = text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
         guard line.count > limit else { return line }
@@ -148,8 +148,8 @@ public enum SQLText {
         "select", "set", "show", "start", "table", "truncate", "unlisten", "update", "vacuum", "values", "with",
     ]
 
-    /// Se o texto começa como SQL. Num exercício aberto a resposta pode ser uma frase, e ela não é um
-    /// comando com erro de sintaxe.
+    /// Whether the text starts like SQL. In an open exercise the answer may be a sentence, and that
+    /// isn't a command with a syntax error.
     public static func looksLikeSQL(_ text: String) -> Bool {
         let word = stripEdges(text).drop { $0 == "(" || $0.isWhitespace }.prefix { $0.isLetter }
         return sqlVerbs.contains(word.lowercased())
@@ -172,7 +172,8 @@ public enum SQLText {
         return re.firstMatch(in: t, range: NSRange(t.startIndex..., in: t)) != nil
     }
 
-    /// Abre ou fecha uma transação inteira. Os savepoints e o SET TRANSACTION, que agem dentro dela, não contam.
+    /// Opens or closes a whole transaction. Savepoints and SET TRANSACTION, which act inside one,
+    /// don't count.
     public static func isTxControl(_ text: String) -> Bool {
         switch TransactionCommand(text) {
         case .begin, .commit, .rollback, .prepare, .finishPrepared: true
@@ -180,7 +181,7 @@ public enum SQLText {
         }
     }
 
-    /// Um ROLLBACK da transação inteira; o `ROLLBACK TO` de um savepoint não conta.
+    /// A ROLLBACK of the whole transaction; a savepoint's `ROLLBACK TO` doesn't count.
     static func undoesTx(_ text: String) -> Bool {
         if case .rollback = TransactionCommand(text) { true } else { false }
     }
@@ -189,30 +190,31 @@ public enum SQLText {
     public static func isQueryish(_ text: String) -> Bool { matches(queryish, text) }
     public static func isExplainable(_ text: String) -> Bool { matches(explainable, text) }
 
-    /// O comando que o Explicar mede: a última consulta ou escrita, se depois dela só vêm comandos que
-    /// mostram algo (SHOW, EXPLAIN…) ou controlam a transação. Um DDL no fim ficaria sem medir.
+    /// The command Explain measures: the last query or write, if only commands that show something
+    /// (SHOW, EXPLAIN…) or control the transaction come after it. A DDL at the end would go
+    /// unmeasured.
     public static func explainTarget(_ statements: [Statement]) -> Int? {
         guard let i = statements.lastIndex(where: { isExplainable($0.text) }) else { return nil }
         return statements[(i + 1)...].allSatisfy { isTxControl($0.text) || matches(showsRows, $0.text) } ? i : nil
     }
 
-    /// O script controla a própria transação, ou tem um comando que não roda dentro de uma.
+    /// The script controls its own transaction, or has a command that doesn't run inside one.
     public static func runsAsWritten(_ statements: [Statement]) -> Bool {
         statements.contains { isTxControl($0.text) || needsNoTx($0.text) }
     }
 
-    /// Um comentário no meio (`CREATE INDEX /* já */ CONCURRENTLY`) não esconde o comando.
+    /// A comment in the middle (`CREATE INDEX /* já */ CONCURRENTLY`) doesn't hide the command.
     private static func withoutComments(_ text: String) -> String {
         text.contains("--") || text.contains("/*") ? code(text) : text
     }
 
-    /// Tira comentários, para os testes de padrão (forbid, armadilhas).
+    /// Strips comments, for the pattern tests (forbid, traps).
     public static func stripComments(_ s: String) -> String {
         s.replacingOccurrences(of: #"--[^\n]*"#, with: "", options: .regularExpression)
             .replacingOccurrences(of: #"/\*[\s\S]*?\*/"#, with: "", options: .regularExpression)
     }
 
-    /// Tira os comentários `--` e deixa as outras linhas como estão. Um `--` dentro de aspas fica.
+    /// Strips the `--` comments and leaves the other lines as they are. A `--` inside quotes stays.
     public static func withoutLineComments(_ sql: String) -> String {
         sql.components(separatedBy: "\n").compactMap { line -> String? in
             var quoted = false
@@ -226,8 +228,9 @@ public enum SQLText {
         }.joined(separator: "\n")
     }
 
-    /// As expressões de `banned` que o SQL usa, fora de comentários e de textos entre aspas simples.
-    /// `GROUP BY` casa com qualquer espaço no meio e em qualquer caixa, e `(SELECT` com `( select`.
+    /// The expressions in `banned` that the SQL uses, outside comments and single-quoted strings.
+    /// `GROUP BY` matches with any whitespace in between and in any case, and `(SELECT` matches `(
+    /// select`.
     public static func used(_ banned: [String], in sql: String) -> [String] {
         let plain = code(sql).replacingOccurrences(of: #"'[^']*'"#, with: "''", options: .regularExpression)
         return banned.filter { phrase in
@@ -237,9 +240,10 @@ public enum SQLText {
         }
     }
 
-    /// O código sem comentários e com cada sequência de espaços fora de literais virando um
-    /// espaço só. Dois scripts com o mesmo `code` só diferem em comentários e diagramação: é o que
-    /// garante que o SQL do inglês é o mesmo do português. O corpo entre `$$` conta como código.
+    /// The code without comments and with each run of whitespace outside literals turned into a
+    /// single space. Two scripts with the same `code` differ only in comments and layout: that's
+    /// what guarantees the English SQL is the same as the Portuguese. The body between `$$` counts
+    /// as code.
     public static func code(_ sql: String) -> String {
         let s = Array(sql.unicodeScalars)
         var out = String.UnicodeScalarView()
@@ -290,7 +294,7 @@ public enum SQLText {
         return String(out)
     }
 
-    /// Linha e coluna (contando de 1) de um deslocamento UTF-16.
+    /// Line and column (counting from 1) of a UTF-16 offset.
     public static func lineColumn(_ src: String, offset: Int) -> (line: Int, column: Int) {
         let ns = src as NSString
         let off = max(0, min(offset, ns.length))

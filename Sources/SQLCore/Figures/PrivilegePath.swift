@@ -1,9 +1,9 @@
-/// Um comando em `fiscal_invoices` e as ACLs que ele consulta, na ordem.
+/// A statement on `fiscal_invoices` and the ACLs it consults, in order.
 package struct PrivilegePath: Hashable, Sendable {
     package enum Who: String, CaseIterable, Sendable {
         case ana = "c27_ana", bruno = "c27_bruno", brunoReading = "c27_read", app = "c27_app", intruder = "c27_intruder", owner = "c27_owner", superuser = "postgres"
 
-        /// As roles cujos privilégios valem para ela: a própria e as que herda.
+        /// The roles whose privileges apply to it: its own and those it inherits.
         package var identities: [String] {
             switch self {
             case .ana: [rawValue, "c27_read"]
@@ -46,6 +46,7 @@ package struct PrivilegePath: Hashable, Sendable {
     package var tableOpens: Bool { Self.tableACL.contains { opens($0, letter: command.letter) } }
     package var allowed: Bool { who == .superuser || tableOpens || columnACL.contains { opens($0, letter: command.letter) } }
 
-    /// Onde a pergunta passa. O superusuário não consulta ACL nenhuma, e a coluna só é olhada se a tabela não bastou.
+    /// Where the question goes through. The superuser consults no ACL at all, and the column is
+    /// only looked at if the table wasn't enough.
     package var doors: [Door] { who == .superuser ? [.identity] : tableOpens ? [.identity, .schema, .table] : [.identity, .schema, .table, .column] }
 }

@@ -3,8 +3,8 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// O texto dos guias (o `RichTextView` do LearnUI) na escala do texto do app, com o tamanho e a
-/// cor de quem chama e o código com o realce de SQL. `size` é o tamanho na escala 1.
+/// The guides' text (LearnUI's `RichTextView`) at the app's text scale, with the caller's size and
+/// color and code with SQL highlighting. `size` is the size at scale 1.
 struct GuideText: View {
     @Environment(\.textScale) private var scale
     let blocks: [RichBlock]
@@ -29,7 +29,7 @@ struct GuideText: View {
         RichTextView(blocks: blocks, size: max(size * scale, Theme.minimumSize), color: color, design: design, italic: italic, style: Theme.richText) { CodeBlock(code: $0) }
     }
 
-    /// O HTML curto (alternativas, termos) numa linha de texto. `size` já vem na escala.
+    /// Short HTML (options, terms) in a line of text. `size` already comes scaled.
     static func line(_ html: String, size: CGFloat, design: Font.Design = .serif, bold: Bool = false) -> AttributedString {
         var out = AttributedString()
         for block in RichText.parse(html) {
@@ -47,16 +47,16 @@ private extension RichInline {
     }
 }
 
-/// Código só para leitura, na escala do texto. SQL ganha realce; outras linguagens (shell,
-/// texto) saem sem cor.
+/// Read-only code, at the text's scale. SQL gets highlighting; other languages (shell, text) come
+/// out without color.
 struct CodeBlock: View {
     @Environment(\.textScale) private var scale
     @Environment(\.searchHighlight) private var highlighted
     let code: String
     var highlight = true
-    /// Na escala 1.
+    /// At scale 1.
     var size: CGFloat = 12
-    /// Quebra a linha comprida, como o editor, em vez de encolher a letra e rolar.
+    /// Wraps the long line, like the editor, instead of shrinking the text and scrolling.
     var wraps = false
 
     init(code: String, language: String = "sql", size: CGFloat = 12, wraps: Bool = false) {

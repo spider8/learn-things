@@ -3,7 +3,7 @@ import TCPCore
 import PieceCore
 import LearnCore
 
-/// As Boas-vindas contam as peças com `items`, sem carregar o curso: tem de dar a mesma lista.
+/// The Welcome screen counts the pieces with `items`, without loading the course: it must give the same list.
 @Test(arguments: AppLanguage.allCases, Part.allCases)
 func itemsMatchTheLoadedBook(_ language: AppLanguage, _ part: Part) throws {
     let resources = StackSources.resourceDirectory

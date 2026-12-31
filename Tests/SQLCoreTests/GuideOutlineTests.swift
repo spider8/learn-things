@@ -3,8 +3,8 @@ import Testing
 import LearnCore
 import SQLCore
 
-/// As Boas-vindas contam os exercícios do guia sem decodificar o texto: tem de dar os mesmos ids,
-/// na mesma ordem, que o guia carregado, inclusive os que estão dentro de um destaque.
+/// The Welcome screen counts the guide's exercises without decoding the text: it must give the same
+/// ids, in the same order, as the loaded guide, including the ones inside a callout.
 @Test(arguments: AppLanguage.allCases)
 func guideExerciseIDsMatchTheLoadedGuide(_ language: AppLanguage) throws {
     let content = ResourceLocator.content(language)
@@ -14,8 +14,8 @@ func guideExerciseIDsMatchTheLoadedGuide(_ language: AppLanguage) throws {
     #expect(!ids.isEmpty)
 }
 
-/// O catálogo mostra as tabelas de todos os capítulos. Uma consulta que procura `relname = 'x'` sem dizer
-/// o schema devolve também a `x` de outro capítulo, se ele já foi aberto.
+/// The catalog shows the tables of every chapter. A query that looks for `relname = 'x'` without
+/// naming the schema also returns another chapter's `x`, if that chapter has been opened.
 @Test func catalogQueriesSayTheSchema() throws {
     struct Setups: Decodable { let setups: [String: String] }
     let folder = ResourceLocator.content(.pt)

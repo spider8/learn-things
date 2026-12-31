@@ -1,24 +1,25 @@
-/// O custo, para o planner, de cada caminho até uma fração de `events` (capítulo 14): `WHERE column_name BETWEEN 1 AND n`.
-/// Medido com um caminho ligado de cada vez; `AccessFigureTests` mede de novo.
+/// The cost, to the planner, of each path to a fraction of `events` (chapter 14): `WHERE
+/// column_name BETWEEN 1 AND n`. Measured with one path enabled at a time; `AccessFigureTests`
+/// measures again.
 public struct AccessCosts: Sendable {
     public enum Column: String, CaseIterable, Sendable {
-        /// A chave primária, na ordem do arquivo.
+        /// The primary key, in file order.
         case id
-        /// Espalhada pela tabela inteira, com um índice só dela.
+        /// Scattered across the whole table, with an index of its own.
         case user = "user_id"
 
-        public var distinct: Int { self == .id ? EventosTable.rows : EventosTable.users }
+        public var distinct: Int { self == .id ? EventsTable.rows : EventsTable.users }
     }
 
     public enum Path: String, CaseIterable, Sendable { case seqScan = "Seq Scan", indexScan = "Index Scan", bitmap = "Bitmap Heap Scan" }
 
     public struct Point: Sendable {
-        /// Em porcentagem da tabela.
+        /// As a percentage of the table.
         public let share, index, bitmap: Double
         init(_ share: Double, _ index: Double, _ bitmap: Double) { (self.share, self.index, self.bitmap) = (share, index, bitmap) }
     }
 
-    /// 1.525 páginas, 200.000 linhas e duas comparações em cada uma.
+    /// 1,525 pages, 200,000 rows, and two comparisons on each.
     public static let seqScan = 4525.0
     public let points: [Point]
 
@@ -45,7 +46,7 @@ public struct AccessCosts: Sendable {
 
     public func choice(share: Double) -> Path { Path.allCases.min { cost($0, share: share) < cost($1, share: share) }! }
 
-    /// A porcentagem a partir da qual ler tudo é mais barato.
+    /// The percentage from which reading everything is cheaper.
     public var crossing: Double {
         var low = points[0].share, high = 100.0
         while high - low > 0.05 {
@@ -55,12 +56,12 @@ public struct AccessCosts: Sendable {
         return high
     }
 
-    /// Quantas páginas da tabela têm alguma das linhas pedidas.
+    /// How many pages of the table have any of the requested rows.
     public static func pages(_ column: Column, share: Double) -> Int {
-        let table = EventosTable.shared, last = Int((share / 100 * Double(column.distinct)).rounded())
+        let table = EventsTable.shared, last = Int((share / 100 * Double(column.distinct)).rounded())
         guard column == .user else { return last < 1 ? 0 : table.page(last) + 1 }
         var seen = Set<Int>()
-        for id in 1...EventosTable.rows where EventosTable.user(id) <= last {
+        for id in 1...EventsTable.rows where EventsTable.user(id) <= last {
             seen.insert(table.page(id))
             if seen.count == table.pageCount { break }
         }

@@ -16,9 +16,9 @@ enum SedFigures: String, FigureGroup {
     }
 }
 
-// MARK: A volta de cada linha
+// MARK: Each line's cycle
 
-/// As quatro primeiras linhas de `grades.txt`, só com o nome e a primeira nota.
+/// The first four lines of `grades.txt`, with only the name and the first grade.
 nonisolated enum GradeSample {
     static let lines = ["ana 8.5", "bruno 6.0", "carla 9.5", "davi 4.0"]
 }
@@ -79,7 +79,7 @@ private struct SedSteps: View {
         let tallest = max(sketch.steps.compactMap { $0.pattern?.count }.max() ?? 1, sketch.steps.map(\.hold.count).max() ?? 1)
         let listRows = max(sketch.input.count, sketch.output.count)
         let boxHeight = CGFloat(tallest) * row + 10
-        // Larga, a volta fica entre a entrada e a saída; estreita, embaixo das duas.
+        // When wide, the cycle sits between the input and the output; when narrow, below both.
         let middle = wide ? CGRect(x: side + 22, y: 0, width: width - 2 * side - 44, height: 0) : CGRect(x: 0, y: head + CGFloat(listRows) * row + 22, width: width, height: 0)
         let commandTop = middle.minY + head + boxHeight + 14
         let holdTop = commandTop + 46 * unit
@@ -99,7 +99,7 @@ private struct SedSteps: View {
                 let isRead = line < step.read, now = line == step.read - 1 && step.pattern != nil
                 ToolText("\(line + 1)", now ? ToolInk.now : Theme.tertiary, size: 10.5).spot(0, head + row * (CGFloat(line) + 0.5), .leading)
                 ToolText(sketch.input[line], isRead ? Theme.tertiary : Theme.text).spot(16 * unit, head + row * (CGFloat(line) + 0.5), .leading)
-                // A cópia que entra no espaço de padrão.
+                // The copy that goes into the pattern space.
                 ToolText(sketch.input[line], ToolInk.now)
                     .opacity(isRead ? 0 : 0.01)
                     .spot(isRead ? middle.minX + 9 : 16 * unit, isRead ? middle.minY + head + 5 + row / 2 : head + row * (CGFloat(line) + 0.5), .leading)
@@ -110,7 +110,7 @@ private struct SedSteps: View {
                 Color.clear.toolBox(ToolInk.kept, lit: step.hold != [""]).spot(CGRect(x: middle.minX, y: holdTop + head, width: middle.width, height: boxHeight))
                 lines(step.hold, row).spot(middle.minX + 9, holdTop + head + 5)
             }
-            // Cada linha impressa sai do espaço de padrão e vai para o lugar dela na saída.
+            // Each printed line leaves the pattern space and goes to its place in the output.
             ForEach(sketch.output.indices, id: \.self) { line in
                 let out = line < step.output.count
                 ToolText(sketch.output[line], out && line >= printedBefore(step) ? ToolInk.goesOut : Theme.text)
@@ -123,13 +123,13 @@ private struct SedSteps: View {
             + ". " + lang.t("Output", "Saída") + ": " + (step.output.isEmpty ? lang.t("nothing yet", "nada ainda") : step.output.joined(separator: "; ")))
     }
 
-    /// Quantas linhas já tinham saído antes deste passo: as novas ficam acesas.
+    /// How many lines had come out before this step: the new ones are highlighted.
     private func printedBefore(_ step: SedSketch.Step) -> Int {
         guard let index = sketch.steps.firstIndex(of: step), index > 0, step.kind != .done else { return step.output.count }
         return sketch.steps[index - 1].output.count
     }
 
-    /// As linhas de um dos espaços, com a quebra que as separa.
+    /// The lines of one of the spaces, with the break that separates them.
     private func lines(_ text: [String]?, _ row: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array((text ?? []).enumerated()), id: \.offset) { index, line in
@@ -191,7 +191,7 @@ private struct SedSteps: View {
     }
 }
 
-// MARK: Grupos
+// MARK: Groups
 
 private struct SedGroupsFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -227,7 +227,7 @@ private struct SedGroupsFigure: View {
     private func board(_ swap: GroupSwap, _ width: CGFloat) -> some View {
         let unit = scale.figureScale, font = Self.size * unit
         let count = max(GroupSwap.line.count, swap.output.count)
-        // A linha mais comprida manda no corpo da letra, para as duas caberem.
+        // The longest line sets the font size, so that both fit.
         let fitted = min(font, font * (width - 8) / (TextRail.advance(font) * CGFloat(max(count, 1)))), cell = TextRail.advance(fitted)
         let tall = fitted * 1.5, top = 40 * unit, gap = 74 * unit
         let left = (width - cell * CGFloat(GroupSwap.line.count)) / 2, outLeft = (width - cell * CGFloat(swap.output.count)) / 2
@@ -287,7 +287,7 @@ private struct SedGroupsFigure: View {
     }
 }
 
-/// Um fio do grupo até o lugar dele na saída.
+/// A wire from the group to its place in the output.
 private struct SwapWire: Shape {
     var from: CGPoint
     var to: CGPoint
@@ -306,7 +306,7 @@ private struct SwapWire: Shape {
     }
 }
 
-// MARK: A faixa
+// MARK: The range
 
 private struct SedRangeFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -345,7 +345,8 @@ private struct SedRangeFigure: View {
                 ToolLabel(row.wasOpen ? lang.t("looks for `\(end)`", "procura `\(end)`") : lang.t("looks for `\(start)`", "procura `\(start)`"), row.wasOpen ? ToolInk.now : Theme.secondary)
                     .fixedSize()
                     .frame(width: 112 * unit, alignment: .trailing)
-                // A faixa aberta é uma barra contínua: começa na linha que abre e acaba na que fecha.
+                // The open range is a continuous bar: it starts on the line that opens and ends on
+                // the one that closes.
                 VStack(spacing: 0) {
                     Rectangle().fill(row.wasOpen ? ToolInk.now : .clear)
                     Rectangle().fill(row.isOpen ? ToolInk.now : .clear)

@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Capítulo 1: o modelo relacional.
+/// Chapter 1: the relational model.
 enum C01ModelFigures: String, FigureGroup {
     case anatomy = "relation-anatomy"
     case firstPlan = "first-plan"
@@ -22,9 +22,10 @@ enum C01ModelFigures: String, FigureGroup {
     }
 }
 
-// MARK: Lógica de três valores
+// MARK: Three-valued logic
 
-/// A tabela do operador à esquerda, e à direita os mundos em que cada NULL vira TRUE e vira FALSE.
+/// The operator's table on the left, and on the right the worlds in which each NULL becomes TRUE
+/// and becomes FALSE.
 private struct TruthFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -73,7 +74,7 @@ private struct TruthFigure: View {
         }
     }
 
-    // MARK: A tabela-verdade
+    // MARK: The truth table
 
     private func table(_ sketch: TruthSketch) -> some View {
         let columns: [Truth?] = operation == .not ? [nil] : Truth.allCases
@@ -111,13 +112,13 @@ private struct TruthFigure: View {
             .frame(minWidth: 52 * scale.figureScale, minHeight: 22 * scale.figureScale)
     }
 
-    // MARK: Os mundos
+    // MARK: The worlds
 
     private func worlds(_ sketch: TruthSketch) -> some View {
         let count = sketch.worlds.count
         return VStack(spacing: 8) {
             FigureTitle(lang.t("The possible worlds", "Os mundos possíveis"))
-            // O lugar de quatro linhas fica guardado: com dois NULL são quatro mundos.
+            // Room for four rows is reserved: with two NULLs there are four worlds.
             ZStack(alignment: .top) {
                 VStack(spacing: 5) {
                     ForEach(0..<4, id: \.self) { _ in TruthBox(value: .yes) }
@@ -157,7 +158,7 @@ private struct TruthFigure: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// Um valor que estava no lugar de um NULL leva a borda tracejada: é uma suposição.
+    /// A value that stood in for a NULL gets a dashed border: it's an assumption.
     private func value(_ value: Bool, was original: Truth) -> some View {
         TruthBox(value: Truth(value), look: original == .unknown ? .idle : .faded)
             .overlay {
@@ -174,7 +175,7 @@ private struct TruthFigure: View {
 
 // MARK: NOT IN com NULL
 
-/// Uma linha de fora contra cada valor da subconsulta, e a porta do `WHERE` no fim.
+/// An outer row against each value of the subquery, and the `WHERE` door at the end.
 private struct AbsenceFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -262,7 +263,7 @@ private struct AbsenceFigure: View {
         .accessibilityLabel(zip(people, tests).map { "\(id) \(way == .notIn ? "<>" : "=") \($0.referredBy.map { "\($0)" } ?? "NULL"): \($1.rawValue)" }.joined(separator: "; "))
     }
 
-    /// As cinco linhas de `customers`: as que o `WHERE` deixou passar ficam verdes.
+    /// The five rows of `customers`: the ones `WHERE` let through turn green.
     private func score(_ sketch: AbsenceSketch, _ step: Int) -> some View {
         let done = step == steps - 1
         let passed = AbsenceSketch.customers.filter { sketch.result($0.id).isAdmittedByWhere }
@@ -306,9 +307,9 @@ private struct AbsenceFigure: View {
     }
 }
 
-// MARK: Divisão
+// MARK: Division
 
-/// Clientes nas linhas, livros nas colunas. O leitor escolhe os livros exigidos e a linha a percorrer.
+/// Customers as rows, books as columns. The reader picks the required books and the row to walk through.
 private struct DivisionFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -411,9 +412,9 @@ private struct DivisionFigure: View {
     }
 }
 
-// MARK: Anatomia de uma relação
+// MARK: Anatomy of a relation
 
-/// Uma relação que o leitor muda: linhas entram e saem, uma coluna aparece, e embaralhar não muda nada.
+/// A relation the reader changes: rows come in and go out, a column appears, and shuffling changes nothing.
 private struct RelationAnatomyFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -465,7 +466,7 @@ private struct RelationAnatomyFigure: View {
         withAnimation(.spring(duration: 0.5)) { said = what; action() }
     }
 
-    /// Outra ordem, sempre diferente da atual.
+    /// Another order, always different from the current one.
     private func moved(_ items: [Int]) -> [Int] {
         guard items.count > 1 else { return items }
         var next = items.shuffled()
@@ -482,7 +483,7 @@ private struct RelationAnatomyFigure: View {
         }
     }
 
-    // MARK: A tabela, com cada célula no seu lugar
+    // MARK: The table, with each cell in its place
 
     private var table: some View {
         let s = scale.figureScale, height = 30 * s, head = 42 * s, gap = 4 * s
@@ -510,7 +511,7 @@ private struct RelationAnatomyFigure: View {
         .scrollIndicators(.never)
         .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
         .frame(maxWidth: width)
-        // Quatro linhas têm lugar guardado: o INSERT não empurra o texto.
+        // Four rows have room reserved: the INSERT doesn't push the text.
         .frame(height: head + 4 * (height + gap), alignment: .top)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(rows.map { row in columns.map { "\(Self.attributes[$0].name) \(Self.tuples[row]![$0])" }.joined(separator: ", ") }.joined(separator: "; "))
@@ -529,9 +530,9 @@ private struct RelationAnatomyFigure: View {
     }
 }
 
-// MARK: O primeiro plano
+// MARK: The first plan
 
-/// O plano da anti-junção, aceso na ordem em que trabalha: de dentro para fora.
+/// The anti-join's plan, highlighted in the order it works: from the inside out.
 private struct FirstPlanFigure: View {
     @Environment(\.appLanguage) private var lang
 

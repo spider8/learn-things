@@ -3,8 +3,8 @@ import Testing
 import CodeCore
 import LearnCore
 
-/// Os dois idiomas de cada curso têm a mesma forma: mesmos capítulos, exercícios, testes,
-/// opções, respostas e dados. Só o texto muda, e com ele os dados de exemplo.
+/// The two languages of each course have the same shape: same chapters, exercises, tests, options,
+/// answers and data. Only the text changes, and with it the sample data.
 @Suite struct Parity {
     @Test(arguments: CodeCourse.all)
     func sameChaptersAndExercises(_ course: CodeCourse) {
@@ -18,9 +18,9 @@ import LearnCore
         #expect(pt.data.count == en.data.count, "arquivos de dados")
     }
 
-    /// Os blocos de código são os mesmos, na mesma ordem e com as mesmas marcas, e os pipelines
-    /// têm o mesmo número de etapas. Onde o erro esperado é um código, a abertura inteira é a
-    /// mesma; onde é um trecho da mensagem, ele pode mudar, porque cita nomes traduzidos.
+    /// The code blocks are the same, in the same order and with the same marks, and pipelines have
+    /// the same number of stages. Where the expected error is a code, the whole fence line is the
+    /// same; where it's a snippet of the message, it may change, because it cites translated names.
     @Test(arguments: CodeCourse.all)
     func chaptersHaveTheSameShape(_ course: CodeCourse) {
         func shape(_ text: String) -> [String] {
@@ -50,8 +50,8 @@ import LearnCore
             #expect(a.hints.count == b.hints.count, "\(a.id): dicas")
             #expect(a.data.count == b.data.count, "\(a.id): arquivos de dados")
             #expect(a.forbidden.map(\.word) == b.forbidden.map(\.word), "\(a.id): palavras proibidas")
-            // Com `pattern`, a palavra é só o nome mostrado, e pode ser o de uma função ou constante
-            // daquele idioma.
+            // With `pattern`, the word is just the name shown, and it may be that of a function or
+            // constant in that language.
             func words(_ exercise: Exercise) -> [String?] { exercise.required.map { $0.pattern == nil ? $0.word : nil } }
             #expect(words(a) == words(b), "\(a.id): palavras obrigatórias")
             #expect(a.prediction?.options.map(\.id) == b.prediction?.options.map(\.id), "\(a.id): opções")
@@ -65,7 +65,7 @@ import LearnCore
             #expect(a.prediction?.expect.panics == b.prediction?.expect.panics, "\(a.id): pânico esperado")
             #expect((a.prediction?.expect.output == nil) == (b.prediction?.expect.output == nil), "\(a.id): saída esperada")
             #expect(a.prediction?.expect.status == b.prediction?.expect.status, "\(a.id): código esperado")
-            // Os testes ingleses têm título próprio, não o que sai do nome da função.
+            // English tests have their own title, not the one derived from the function name.
             if let untitled = course.untitled {
                 func titled(_ exercise: Exercise) -> Bool {
                     exercise.tests.allSatisfy { $0.title != untitled($0.function ?? "") }
@@ -75,8 +75,8 @@ import LearnCore
         }
     }
 
-    /// O aluno vê o nome do arquivo nas mensagens do compilador e do bash: é código, em inglês nos dois idiomas,
-    /// declarado no `exercise.json`.
+    /// The learner sees the file name in compiler and bash messages: it's code, in English in both
+    /// languages, declared in `exercise.json`.
     @Test(arguments: CodeCourse.all)
     func filesHaveTheSameEnglishName(_ course: CodeCourse) throws {
         let stem = try Regex(course.englishStem)
@@ -93,7 +93,7 @@ import LearnCore
         }
     }
 
-    /// Toda explicação do glossário tem as duas versões.
+    /// Every glossary explanation has both versions.
     @Test(arguments: CodeCourse.all)
     func glossaryHasBothLanguages(_ course: CodeCourse) {
         #expect(!course.glossary(.pt).isEmpty)

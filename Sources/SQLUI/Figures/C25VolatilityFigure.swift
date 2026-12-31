@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// A mesma função com três promessas: quando ela é chamada e quantas páginas a consulta lê.
+/// The same function with three promises: when it's called and how many pages the query reads.
 struct VolatilityFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -31,7 +31,7 @@ struct VolatilityFigure: View {
         }
     }
 
-    /// As 736 páginas de verdade; com o índice, só acendem as cem que guardam a conta 7.
+    /// The 736 real pages; with the index, only the hundred that hold account 7 light up.
     private func pages(lit: Bool) -> some View {
         let columns = 46, rows = 16, fill = (kind == .volatile ? Theme.fail : Theme.pass).opacity(0.75), idle = Theme.secondary.opacity(0.22), index = kind.usesIndex
         return VStack(spacing: 5) {

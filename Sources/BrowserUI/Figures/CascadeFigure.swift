@@ -3,15 +3,15 @@ import LearnUI
 import PieceUI
 import SwiftUI
 
-/// As regras da leitura, o que o aluno mexeu nelas e a fila que formam. O teste confere o vencedor
-/// de cada combinação com a `cascade` do motor.
+/// The reading's rules, what the learner changed in them and the queue they form. The test checks
+/// the winner of each combination against the engine's `cascade`.
 nonisolated struct CascadeSketch: Hashable, Sendable {
     enum Origin: Int, CaseIterable, Sendable { case agent, author, inline }
     enum RuleID: Int, CaseIterable, Sendable { case agent, gray, teal, note, inDiv, inline }
 
     struct Declaration: Sendable {
         let text: String
-        /// A propriedade longa e o valor dela, depois de aberto o atalho.
+        /// The longhand property and its value, after expanding the shorthand.
         let property: String
         let value: String
     }
@@ -30,7 +30,7 @@ nonisolated struct CascadeSketch: Hashable, Sendable {
         var inDiv: Bool { self == .colorInDiv }
     }
 
-    /// A chave que decidiu entre duas vizinhas da fila.
+    /// The key that decided between two neighbors in the queue.
     enum Key: Sendable { case importance, origin, specificity, order }
 
     struct Candidate: Identifiable, Equatable, Sendable {
@@ -40,7 +40,8 @@ nonisolated struct CascadeSketch: Hashable, Sendable {
         let value: String
         let important: Bool
 
-        /// Entre as importantes, a ordem das origens se inverte, mas a do autor continua abaixo do atributo.
+        /// Among the important ones, the order of the origins is reversed, but the author's stays
+        /// below the attribute.
         var rank: Int {
             guard important else { return origin.rawValue }
             return origin == .agent ? 5 : origin.rawValue + 2
@@ -79,10 +80,10 @@ nonisolated struct CascadeSketch: Hashable, Sendable {
         ]),
     ]
 
-    /// Os valores de `NAMED_COLORS` que o exemplo usa.
+    /// The `NAMED_COLORS` values the example uses.
     static let colors: [String: UInt32] = ["gray": 0x808080, "teal": 0x008080, "navy": 0x000080, "red": 0xFF0000, "green": 0x008000]
 
-    /// As regras na ordem em que estão escritas: o botão troca as duas primeiras do autor.
+    /// The rules in the order in which they are written: the button swaps the author's first two.
     var rules: [Rule] {
         var rules = Self.all
         if swapped { rules.swapAt(1, 2) }
@@ -93,7 +94,7 @@ nonisolated struct CascadeSketch: Hashable, Sendable {
         declaration.text + (declaration.property == "color" && important.contains(rule.id) ? " !important" : "")
     }
 
-    /// As declarações que concorrem, da mais fraca para a mais forte.
+    /// The competing declarations, from the weakest to the strongest.
     func candidates(_ question: Question) -> [Candidate] {
         rules.filter { on.contains($0.id) && (question.inDiv || $0.id != .inDiv) }
             .flatMap { rule in
@@ -173,7 +174,7 @@ struct CascadeWinnerFigure: View {
         }
     }
 
-    // MARK: juntar
+    // MARK: collect
 
     private var collect: some View {
         stage(1, lang.t("Collect what matches", "Juntar o que casa")) {
@@ -216,7 +217,7 @@ struct CascadeWinnerFigure: View {
         }
     }
 
-    /// A regra: o interruptor dela, a declaração que concorre acesa, e o botão do `!important`.
+    /// The rule: its switch, the competing declaration highlighted, and the `!important` button.
     private func line(_ rule: CascadeSketch.Rule) -> some View {
         let on = sketch.on.contains(rule.id)
         let far = rule.id == .inDiv && !question.inDiv
@@ -277,13 +278,13 @@ struct CascadeWinnerFigure: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
-    // MARK: ordenar
+    // MARK: sort
 
     private var decide: some View {
         VStack(alignment: .leading, spacing: 18) {
             stage(2, lang.t("Sort, weakest first", "Ordenar, a mais fraca primeiro")) {
                 ZStack(alignment: .topLeading) {
-                    // A fila mais comprida que os interruptores alcançam reserva a altura.
+                    // The longest queue the switches can reach reserves the height.
                     ladder(CascadeSketch(on: Set(CascadeSketch.RuleID.allCases)).candidates(.colorInDiv)).hidden().accessibilityHidden(true)
                     ladder(sketch.candidates(question))
                 }
@@ -371,9 +372,10 @@ struct CascadeWinnerFigure: View {
         }
     }
 
-    // MARK: ficar com a última
+    // MARK: take the last one
 
-    /// O parágrafo numa página branca, como o navegador o pinta: as cores aqui são as do CSS do exemplo.
+    /// The paragraph on a white page, as the browser paints it: the colors here are those of the
+    /// example's CSS.
     private var result: some View {
         let winner = sketch.candidates(question).last?.value
         let ink = sketch.candidates(question == .colorInDiv ? .colorInDiv : .color).last.flatMap { CascadeSketch.colors[$0.value] } ?? 0

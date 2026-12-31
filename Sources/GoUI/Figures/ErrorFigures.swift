@@ -4,7 +4,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Um erro dentro do outro, e o pânico que desce a pilha.
+/// One error inside another, and the panic that goes down the stack.
 enum ErrorFigures: String, FigureGroup {
     case chain = "error-chain"
     case panic = "panic-unwind"
@@ -17,7 +17,7 @@ enum ErrorFigures: String, FigureGroup {
     }
 }
 
-// MARK: - A corrente
+// MARK: - The chain
 
 private struct ErrorChainFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -83,7 +83,7 @@ private struct ErrorChainFigure: View {
     }
 }
 
-// MARK: - O pânico desce
+// MARK: - The panic goes down
 
 private struct PanicUnwindFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -92,7 +92,7 @@ private struct PanicUnwindFigure: View {
     private struct Step {
         let line: Int
         let frames: [CallFrame]
-        /// Quantas linhas já saíram na tela.
+        /// How many lines are already on screen.
         let printed: Int
         var fails = false
         let note: String
@@ -129,7 +129,7 @@ private struct PanicUnwindFigure: View {
     private func print(_ text: String) -> String { "Println(\"\(text)\")" }
     private var broke: String { lang.t("broke", "quebrou") }
 
-    /// Os quadros de `main` até a função pedida; o do topo leva o estado do passo.
+    /// The frames from `main` to the requested function; the top one takes the step's state.
     private func frames(_ top: String, _ state: CallFrame.State, spent: Bool = false) -> [CallFrame] {
         let pending = ["a": print(lang.t("defer of a", "defer de a")), "b": recovers ? "recover()" : print(lang.t("defer of b", "defer de b")), "c": print(lang.t("defer of c", "defer de c"))]
         let all = ["main", "a", "b", "c"]

@@ -7,13 +7,14 @@ import PieceCore
 import PieceUI
 import SwiftUI
 
-/// As telas do curso do navegador.
+/// The screens of the browser course.
 enum Route: Hashable {
-    /// A Visão geral. A chave é "welcome", como nos outros cursos: fica no progresso e no `-route`.
+    /// The Overview. The key is "welcome", as in the other courses: it is kept in the progress and
+    /// in `-route`.
     case overview
     case checkpoint(String)
     case reading(String)
-    /// O Navegador de bolso.
+    /// The pocket Browser.
     case pocket
 
     var key: String {
@@ -63,13 +64,13 @@ extension BrowserPart {
     }
 }
 
-/// O estado do curso: as partes, o progresso, o idioma, a tela aberta e o Navegador de bolso.
+/// The course state: the parts, the progress, the language, the open screen and the pocket Browser.
 @MainActor
 @Observable
 final class CourseModel {
     let engine: BrowserEngine
     private(set) var language: AppLanguage
-    /// Os checkpoints e as leituras de cada parte, na ordem de `BrowserPart.allCases`.
+    /// The checkpoints and readings of each part, in the order of `BrowserPart.allCases`.
     private(set) var books: [BrowserPart: CheckpointBook]
     private(set) var readings: [BrowserPart: [Reading]]
     let progress: PieceProgressStore
@@ -84,7 +85,7 @@ final class CourseModel {
         didSet { progress.lastRoute = route.key }
     }
 
-    /// A peça escolhida no mapa da Visão geral.
+    /// The piece chosen on the Overview map.
     var mapPiece = "tokenizer"
     var readingJump: String?
     var confirmingReset = false
@@ -104,7 +105,7 @@ final class CourseModel {
         allReadings.first { $0.id == id }
     }
 
-    /// A parte da tela aberta, para o caminho na barra.
+    /// The open screen's part, for the path in the toolbar.
     var currentPart: BrowserPart? {
         switch route {
         case .checkpoint: currentCheckpoint.flatMap { BrowserPart(rawValue: $0.part) }
@@ -172,7 +173,7 @@ final class CourseModel {
         }
         if case .reading = route { readingJump = launch.anchor }
         lab.course = self
-        // `-view style` abre o inspetor nessa aba; o Estilo precisa de um elemento escolhido.
+        // `-view style` opens the inspector on that tab; Style needs a chosen element.
         if let tab = launch.view.flatMap(PocketLab.Tab.init(rawValue:)) {
             lab.tab = tab
             if tab == .style { lab.selectAtLaunch = "h1" }
@@ -181,7 +182,7 @@ final class CourseModel {
         Task { if await confirmSolvedPieces() { await lab.refreshPieces() } }
     }
 
-    /// O laboratório lembra se está com as peças do aluno e o último endereço aberto.
+    /// The lab remembers whether it is using the learner's pieces and the last open address.
     static let progressDefaults: [String: JSONValue] = ["myPieces": .bool(false)]
 
     private struct Content {
@@ -200,9 +201,9 @@ final class CourseModel {
         }
     }
 
-    /// O defeito de `-test mistake`: uma cascata que não lê `text-align`. Na página de tortura ele
-    /// desalinha só o texto centrado e o da direita, sem empurrar o resto da página, e as diferenças
-    /// ficam poucas e legíveis sobre os dois lados.
+    /// The defect of `-test mistake`: a cascade that does not read `text-align`. On the torture
+    /// page it misaligns only the centered and right-aligned text, without pushing the rest of the
+    /// page, and the differences stay few and readable over both sides.
     nonisolated static let launchMistake = (
         checkpoint: "cascade",
         find: "if (align?.type === 'ident') style['text-align'] = align.value.toLowerCase() as Style['text-align'];",
@@ -210,10 +211,10 @@ final class CourseModel {
         address: "http://pocket.test/torture.html"
     )
 
-    /// `-test starter`, `-test solution` ou `-test <arquivo.ts>` na linha de comando. No
-    /// laboratório, `-test solution` liga as peças do aluno com as soluções de todos os checkpoints,
-    /// e `-test mistake` faz o mesmo com um defeito na cascata (`launchMistake`), abre a página de
-    /// tortura e escolhe a primeira diferença do WebKit.
+    /// `-test starter`, `-test solution` or `-test <arquivo.ts>` on the command line. In the lab,
+    /// `-test solution` turns on the learner's pieces with the solutions of all checkpoints, and
+    /// `-test mistake` does the same with a defect in the cascade (`launchMistake`), opens the
+    /// torture page and picks the first WebKit difference.
     private func runAtLaunch(_ what: String) {
         switch route {
         case .checkpoint:
@@ -281,7 +282,7 @@ extension CourseModel: PieceCourse {
     }
 
     private func partEnd(_ part: BrowserPart) -> String {
-        // No meio da frase o título perde a maiúscula, e a sigla fica: "parser de CSS".
+        // In the middle of a sentence the title loses its capital, and the acronym stays: "CSS parser".
         let first = (book(part).checkpoints.first?.title ?? "").split(separator: " ")
             .map { $0 == $0.uppercased() ? String($0) : $0.lowercased() }.joined(separator: " ")
         return switch part {
@@ -308,17 +309,17 @@ extension CourseModel: PieceCourse {
         }
     }
 
-    /// O fim da última parte. As partes anteriores podem ter peças por fazer, e o laboratório usa a
-    /// referência no lugar delas.
+    /// The end of the last part. Earlier parts may have pieces still to do, and the lab uses the
+    /// reference in their place.
     private var engineFinished: String {
-        // `allCheckpoints` sai de `parts`, que chama esta função.
+        // `allCheckpoints` comes from `parts`, which calls this function.
         let all = BrowserPart.allCases.flatMap { book($0).checkpoints }
         let own = Set(book(.pixels).checkpoints.map(\.id))
         let missing = all.count { !own.contains($0.id) && !progress.progress($0.id).solved }
         let done = t("Your engine draws the page, follows its links and goes back and forward on its own.",
                      "O seu motor desenha a página, segue os links e volta e avança sozinho.")
         let next = switch missing {
-        // O código é de cada idioma: as peças feitas no outro não entram em Minhas peças daqui.
+        // The code belongs to each language: pieces done in the other one do not count in My pieces here.
         case 0: LabPieces.solved(all: all.count, elsewhere: ownership(of: all).elsewhere, language) ?? t("Open the Pocket Browser and choose My pieces: every page of the site is drawn by your pieces from the first byte to the last pixel.",
                   "Abra o Navegador de bolso e escolha Minhas peças: cada página do site é desenhada pelas suas peças, do primeiro byte ao último pixel.")
         case 1: t("One of the \(all.count) pieces is still the reference. Write it, and every page in the Pocket Browser will be drawn by your code alone.",

@@ -1,9 +1,9 @@
 import Foundation
 import LearnCore
 
-/// Um arquivo de texto aberto no Editor de bolso, que trabalha numa cópia dele.
+/// A text file opened in the pocket editor, which works on a copy of it.
 public enum TextFile {
-    /// O maior arquivo que o Editor de bolso abre: a página guarda o texto a cada tecla na fita.
+    /// The largest file the pocket editor opens: the page keeps the text at each key on the tape.
     public static let limit = 512 * 1024
 
     public enum Failure: Error, Equatable {
@@ -19,7 +19,7 @@ public enum TextFile {
         }
     }
 
-    /// O texto em UTF-8, com as quebras do Windows e do Mac antigo trocadas por `\n`.
+    /// The text in UTF-8, with Windows and old Mac line breaks replaced by `\n`.
     public static func read(_ url: URL) -> Result<String, Failure> {
         guard let data = try? Data(contentsOf: url) else { return .failure(.unreadable) }
         guard data.count <= limit else { return .failure(.tooLarge) }

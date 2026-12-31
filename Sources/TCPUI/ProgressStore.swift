@@ -1,26 +1,26 @@
 import LearnCore
 import PieceUI
 
-/// O que o TCP grava além dos checkpoints e das leituras, nas chaves de sempre.
+/// What TCP saves besides the checkpoints and readings, under the usual keys.
 extension PieceProgressStore {
     static let tcpDefaults: [String: JSONValue] = ["myPieces": .bool(false), "challenges": .array([]), "challengePieces": .object([:])]
 
-    /// A Rede de bolso roda com as peças do aluno no lugar das de referência.
+    /// The pocket network runs with the learner's pieces in place of the reference ones.
     var myPieces: Bool {
         get { extra("myPieces")?.bool ?? false }
         set { setExtra("myPieces", .bool(newValue)) }
     }
 
-    /// Os desafios vencidos com pelo menos uma peça do aluno.
+    /// The challenges beaten with at least one of the learner's pieces.
     var challenges: Set<String> {
         Set(extra("challenges")?.array?.compactMap(\.string) ?? [])
     }
 
-    /// Há desafio vencido no arquivo do outro idioma. Lê do disco.
+    /// There is a beaten challenge in the other language's file. Reads from disk.
     var hasChallengesInOtherLanguage: Bool { extraInOtherLanguage("challenges")?.array?.isEmpty == false }
 
-    /// Com que versão das peças cada desafio foi vencido. Falta nas vitórias gravadas antes de
-    /// este campo existir.
+    /// Which version of the pieces each challenge was beaten with. Missing in wins saved before
+    /// this field existed.
     var challengePieces: [String: String] {
         guard case .object(let saved) = extra("challengePieces") else { return [:] }
         return saved.compactMapValues(\.string)

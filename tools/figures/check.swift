@@ -1,5 +1,5 @@
-// Mede as figuras SVG dos guias com a fonte de verdade e lista o que não cabe: texto que passa da
-// caixa ou da figura, texto cortado por uma linha e dois textos um sobre o outro.
+// Measures the guides' SVG figures with the real font and lists what doesn't fit: text that goes
+// past the box or the figure, text cut by a line and two texts one over the other.
 //   swiftc -O tools/figures/check.swift -o /tmp/figures && /tmp/figures Resources/sql/en/guide.json …
 import AppKit
 
@@ -13,7 +13,7 @@ func mix(_ a: CGPoint, _ b: CGPoint, _ t: CGFloat) -> CGPoint {
     CGPoint(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t)
 }
 
-/// Os pontos por onde um caminho passa: retas, H, V e as curvas em doze pedaços.
+/// The points a path goes through: straight lines, H, V and the curves in twelve segments.
 func trace(_ d: String) -> [[CGPoint]] {
     var strokes: [[CGPoint]] = [], at = CGPoint.zero
     for match in d.matches(of: #/([MLHVCQSTAZmlhvcqstaz])([^MLHVCQSTAZmlhvcqstaz]*)/#) {
@@ -92,7 +92,7 @@ func check(_ svg: String) throws -> [String] {
             found.append("passa da caixa: \(label.text) (\(Int(label.box.width)) em \(Int(own.width)))")
         }
         let core = label.box.insetBy(dx: 0, dy: 1)
-        // Um traço pintado antes da caixa do texto passa por trás dela.
+        // A stroke painted before the text's box passes behind it.
         for stroke in strokes[label.behind...] where zip(stroke, stroke.dropFirst()).contains(where: { crosses($0, $1, core) }) {
             found.append("linha por cima: \(label.text)")
             break

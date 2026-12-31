@@ -1,12 +1,13 @@
-/// `SELECT … WHERE hour BETWEEN 9 AND 14 FOR UPDATE` na sala 1, e outra sessão que chega no meio, no PostgreSQL e no InnoDB.
-/// O PostgreSQL é conferido no servidor. O InnoDB segue o manual do MySQL 8.4 ("InnoDB Locking" e "Locks Set by
-/// Different SQL Statements"): `REPEATABLE READ` trava cada linha lida e o vão antes dela, `READ COMMITTED` só a linha.
+/// `SELECT … WHERE hour BETWEEN 9 AND 14 FOR UPDATE` on room 1, and another session that arrives
+/// midway, in PostgreSQL and in InnoDB. PostgreSQL is checked in the server. InnoDB follows the
+/// MySQL 8.4 manual ("InnoDB Locking" and "Locks Set by Different SQL Statements"): `REPEATABLE
+/// READ` locks each row read and the gap before it, `READ COMMITTED` only the row.
 public struct GapStory: Sendable {
     public enum Engine: String, CaseIterable, Sendable { case postgres, innodb }
     public enum Level: String, CaseIterable, Sendable { case readCommitted, repeatableRead }
 
     public static let booked = [9, 11, 14]
-    /// As horas que B pode escolher. As pontas ficam de fora: o que o InnoDB trava além delas depende da versão.
+    /// The hours B can choose. The ends are left out: what InnoDB locks beyond them depends on the version.
     public static let hours = [10, 11, 12, 13]
 
     public let engine: Engine, level: Level, hour: Int
@@ -34,11 +35,12 @@ public struct GapStory: Sendable {
     public static func locksGaps(_ engine: Engine, _ level: Level) -> Bool { engine == .innodb && level == .repeatableRead }
 
     public var waits: Bool { script.moments[1].waiting["B"] != nil }
-    /// As horas que existem na tabela no passo.
+    /// The hours that exist in the table at the step.
     public func rows(at step: Int) -> [Int] {
         let entered = !Self.booked.contains(hour) && (step == 3 || step >= 1 && !waits)
         return (Self.booked + (entered ? [hour] : [])).sorted()
     }
-    /// O que A recebe ao repetir a leitura: em `REPEATABLE READ` o PostgreSQL usa o snapshot do primeiro comando.
+    /// What A gets when repeating the read: in `REPEATABLE READ` PostgreSQL uses the snapshot of
+    /// the first statement.
     public var secondRead: [Int] { engine == .postgres && level == .repeatableRead ? Self.booked : rows(at: 2) }
 }

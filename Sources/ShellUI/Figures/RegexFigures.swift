@@ -29,9 +29,9 @@ extension RegexSketch.Problem {
     }
 }
 
-// MARK: Guloso
+// MARK: Greedy
 
-/// Os exemplos da figura: o padrão e a linha.
+/// The figure's examples: the pattern and the line.
 nonisolated enum GreedyExample {
     static func all(_ lang: AppLanguage) -> [(pattern: String, line: String)] {
         let tags = lang.t("<b>one</b> and <b>two</b>", "<b>um</b> e <b>dois</b>")
@@ -118,7 +118,7 @@ private struct GreedySteps: View {
             let end = step.spans.last?.upperBound ?? step.at
             return .init(id: index, range: index < step.spans.count ? step.spans[index] : end..<end, tint: ToolInk.part(index), strong: index < step.spans.count)
         }
-        // O que ainda não pegou nada não aparece; o que pegou zero caracteres é um traço.
+        // What hasn't taken anything yet doesn't show; what took zero characters is a dash.
         let visible = current.filter { $0.id < step.spans.count }
         let old = step.found.enumerated().filter { step.spans.isEmpty || $0.element != (step.spans[0].lowerBound..<step.spans[step.spans.count - 1].upperBound) }
         return old.map { .init(id: 1000 + $0.offset, range: $0.element, tint: ToolInk.hit, strong: false) } + visible
@@ -158,9 +158,9 @@ private struct GreedySteps: View {
     }
 }
 
-// MARK: Glob ou expressão regular
+// MARK: Glob or regular expression
 
-/// O mesmo padrão lido pelo shell e pelo `grep`. O teste roda os três com os mesmos nomes numa pasta.
+/// The same pattern read by the shell and by `grep`. The test runs all three with the same names in a folder.
 nonisolated struct PatternReading: Sendable {
     enum Way: Int, CaseIterable, Sendable { case glob, anywhere, wholeLine }
 
@@ -169,11 +169,11 @@ nonisolated struct PatternReading: Sendable {
 
     let pattern: String
     let regex: RegexSketch
-    /// Nula quando nenhuma expressão regular de mesma cara diz o que o glob diz.
+    /// Nil when no regular expression that looks alike says what the glob says.
     let translation: String?
-    /// O que o `echo` recebe do padrão sem aspas, com `.` e `..` se for o caso.
+    /// What `echo` receives from the unquoted pattern, with `.` and `..` if that is the case.
     let glob: [String]
-    /// Um caractere que não é nem de glob nem de expressão regular neste desenho.
+    /// A character that is neither glob nor regular expression in this drawing.
     let unknown: Character?
 
     init(_ pattern: String) {
@@ -185,7 +185,7 @@ nonisolated struct PatternReading: Sendable {
         translation = unknown == nil && translated.isFaithful(Self.names) ? translated.regex : nil
     }
 
-    /// O trecho do nome que casou; nulo, se o nome fica de fora.
+    /// The part of the name that matched; nil if the name is left out.
     func hit(_ way: Way, _ name: String) -> Range<Int>? {
         let whole = 0..<name.count
         switch way {
@@ -222,7 +222,8 @@ private struct GlobOrRegexFigure: View {
             }
             .frame(maxWidth: 620 * scale.figureScale)
             .opacity(reading.unknown == nil ? 1 : 0.4)
-            // Sem conhecer um caractere, a conversão sairia errada: ela some, e o lugar dela fica.
+            // Without knowing a character, the conversion would come out wrong: it disappears, and
+            // its place stays.
             HStack(spacing: 8) {
                 ToolLabel(lang.t("the glob as a regex", "o glob como regex")).fixedSize()
                 ToolText(reading.pattern, ToolInk.hit, size: 13, weight: .semibold)
@@ -288,14 +289,15 @@ private struct GlobOrRegexFigure: View {
     }
 }
 
-// MARK: Anatomia de um IP
+// MARK: Anatomy of an IP
 
-/// `^([0-9]{1,3}\.){3}[0-9]{1,3}` contra uma linha, peça a peça. O teste compara o trecho final com o `grep -oE`.
+/// `^([0-9]{1,3}\.){3}[0-9]{1,3}` against a line, piece by piece. The test compares the final span
+/// with `grep -oE`.
 nonisolated struct AddressWalk: Sendable {
     enum Part: Int, CaseIterable, Sendable { case start, digits, dot, last }
     struct Step: Sendable {
         var part: Part
-        /// A volta do grupo, de 1 a 3.
+        /// The group's iteration, from 1 to 3.
         var lap: Int
         var range: Range<Int>
         var fits: Bool

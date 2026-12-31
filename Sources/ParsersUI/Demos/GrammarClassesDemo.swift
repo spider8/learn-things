@@ -3,9 +3,9 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// O mapa das classes de gramática: regiões aninhadas, de LR(0) até todas as livres de
-/// contexto, com a faixa de LL(1) atravessando. Escolher uma classe, nos botões ou clicando
-/// na região, mostra o que a define e uma gramática que só cabe a partir dali.
+/// The map of grammar classes: nested regions, from LR(0) up to all context-free ones, with the
+/// LL(1) band cutting across. Choosing a class, with the buttons or by clicking the region, shows
+/// what defines it and a grammar that only fits from there on.
 struct GrammarClassesDemo: View {
     @Environment(CourseModel.self) private var app
     let demo: GuideDemo
@@ -16,8 +16,8 @@ struct GrammarClassesDemo: View {
     @Environment(\.demoRoom) private var room
     @Environment(\.pane) private var pane
 
-    /// A região de uma classe no SVG do mapa (viewBox 680 × 420). O que a classe é e o
-    /// exemplo vêm de `demos.json`, pelo mesmo `id`.
+    /// A class's region in the map SVG (viewBox 680 × 420). What the class is and the example come
+    /// from `demos.json`, by the same `id`.
     private struct Region {
         let id: String
         let frame: CGRect
@@ -25,10 +25,10 @@ struct GrammarClassesDemo: View {
     }
 
     private static let mapSize = CGSize(width: 680, height: 420)
-    /// O menor zoom legível: o menor texto do mapa tem 11 pt.
+    /// The smallest readable zoom: the map's smallest text is 11 pt.
     private static let readable = Theme.minimumSize / 11
 
-    // Da região de fora para a de dentro, e a faixa de LL(1) por último, como no SVG.
+    // From the outer region to the inner one, and the LL(1) band last, as in the SVG.
     private static let regions = [
         Region(id: "cfg", frame: CGRect(x: 8, y: 8, width: 664, height: 404), radius: 10),
         Region(id: "unamb", frame: CGRect(x: 28, y: 46, width: 600, height: 340), radius: 10),
@@ -41,8 +41,8 @@ struct GrammarClassesDemo: View {
 
     var body: some View {
         let classes = app.demos.grammarClasses.classes
-        // Com largura, o mapa fica ao lado do texto da classe, e não a uma tela de distância.
-        // Só vale a pena se ele couber inteiro na coluna, sem rolar.
+        // With enough width, the map sits next to the class text, not a screen away. Only worth it
+        // if it fits whole in the column, without scrolling.
         let share: CGFloat = 0.57
         let wide = room >= 860 && (room * scale - 24) * share >= Self.mapSize.width * Self.readable
         Columns(split: .fraction(share), spacing: wide ? 24 : 14, stacked: !wide) {
@@ -63,7 +63,7 @@ struct GrammarClassesDemo: View {
     }
 
     private func detail(_ current: GrammarClasses.Class, stacked: Bool) -> some View {
-        // As colunas 5 : 6 do original, fixas para o texto não pular de largura entre classes.
+        // The original's 5 : 6 columns, fixed so the text doesn't jump in width between classes.
         Columns(split: .fraction(5 / 11), spacing: stacked ? 14 : 24, stacked: stacked) {
             VStack(alignment: .leading, spacing: 6) {
                 Text(current.title)
@@ -86,7 +86,7 @@ struct GrammarClassesDemo: View {
         }
     }
 
-    /// O mapa de sempre, ou, na coluna em que ele só caberia cortado ou ilegível, o mesmo mapa em pé.
+    /// The usual map, or, in a column where it would only fit cropped or unreadable, the same map upright.
     @ViewBuilder private var map: some View {
         if room * scale < Self.mapSize.width * Self.readable {
             tallMap
@@ -182,7 +182,7 @@ struct GrammarClassesDemo: View {
             .allowsHitTesting(false)
     }
 
-    /// A região mais de cima no ponto: a faixa de LL(1), depois da menor para a maior.
+    /// The topmost region at the point: the LL(1) band, then from the smallest to the largest.
     private func region(at point: CGPoint, in regions: [Region], scale: CGFloat) -> String? {
         guard scale > 0 else { return nil }
         let p = CGPoint(x: point.x / scale, y: point.y / scale)

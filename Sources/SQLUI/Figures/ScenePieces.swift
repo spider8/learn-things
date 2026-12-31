@@ -1,10 +1,11 @@
 import LearnUI
 import SwiftUI
 
-// Peças das cenas em que cada coisa tem um lugar calculado, e anda de um lugar ao outro entre os passos.
+// Pieces of the scenes in which each thing has a computed place, and moves from one place to
+// another between steps.
 
-/// A ligação entre duas peças de uma cena; as pontas andam junto com elas. Sai e chega na vertical, ou na
-/// horizontal com `sideways`.
+/// The link between two pieces of a scene; the ends move along with them. It leaves and arrives
+/// vertically, or horizontally with `sideways`.
 struct Tie: Shape {
     var from: CGPoint
     var to: CGPoint
@@ -29,9 +30,9 @@ struct Tie: Shape {
     }
 }
 
-/// Uma linha de tabela, uma chave ou um número dentro de uma cena.
+/// A table row, a key or a number inside a scene.
 struct SceneCell: View {
-    /// - lit: é dela que o passo fala. - ghost: já não está aqui, ou ainda não chegou.
+    /// - lit: it's the one the step talks about. - ghost: no longer here, or not arrived yet.
     enum Look { case plain, lit, ghost }
     @Environment(\.textScale) private var scale
     let text: String
@@ -54,14 +55,14 @@ struct SceneCell: View {
 }
 
 extension View {
-    /// Põe a forma num retângulo da cena, medido do canto de cima.
+    /// Places the shape in a rectangle of the scene, measured from the top corner.
     func framed(_ rect: CGRect, alignment: Alignment = .center) -> some View {
         frame(width: rect.width, height: rect.height, alignment: alignment)
             .position(x: rect.midX, y: rect.midY)
     }
 }
 
-/// Uma chave de ligar e desligar com o nome do que ela liga, na cor que ele tem na cena.
+/// An on/off toggle with the name of what it turns on, in the color it has in the scene.
 struct FlagChip: View {
     @Environment(\.textScale) private var scale
     let name: String

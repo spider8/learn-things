@@ -16,7 +16,7 @@ enum CommandFigures: String, FigureGroup {
     }
 }
 
-// MARK: Da linha aos argumentos
+// MARK: From the line to the arguments
 
 private struct CommandToArgvFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -85,7 +85,7 @@ private struct CommandToArgvFigure: View {
     }
 }
 
-/// Os caracteres da linha, que andam até a caixa da palavra de que fazem parte.
+/// The line's characters, which travel to the box of the word they belong to.
 private struct LineBoard: View {
     @Environment(\.textScale) private var scale
     @Environment(\.appLanguage) private var lang
@@ -162,7 +162,7 @@ private struct LineBoard: View {
             places.height = 16 * scale.figureScale + (tall + 4) * CGFloat(max(rows, 1))
             return places
         }
-        // As palavras enchem a linha uma a uma; um comando novo começa outra.
+        // The words fill the line one by one; a new command starts another.
         let pad: CGFloat = 6, gap: CGFloat = 8, label = 16 * scale.figureScale, row = tall + 6 + label + 6
         var rows: [[(word: Int, width: CGFloat)]] = [], used: CGFloat = 0
         for index in sketch.words.indices {
@@ -192,7 +192,7 @@ private struct LineBoard: View {
                 x += wide + gap
             }
         }
-        // O que separa cai no fim da palavra de antes, apagado.
+        // What separates lands at the end of the previous word, faded.
         var last = CGPoint(x: 0, y: label)
         for index in sketch.glyphs.indices {
             if sketch.glyphs[index].word != nil { last = CGPoint(x: places.glyphs[index].x + cell, y: places.glyphs[index].y) } else { places.glyphs[index] = last }
@@ -202,10 +202,10 @@ private struct LineBoard: View {
     }
 }
 
-// MARK: Quem é o comando
+// MARK: Which one is the command
 
-/// A busca de um comando na ordem do bash, com o `PATH` do curso. O teste pergunta ao bash com `type -t` e
-/// roda cada um.
+/// A command lookup in bash order, with the course's `PATH`. The test asks bash with `type -t` and
+/// runs each one.
 nonisolated struct CommandLookup: Sendable {
     enum Stop: Hashable, Sendable { case slash, function, builtin, folder(String), here }
     enum Name: String, CaseIterable, Sendable { case cd, ls, awk, typo = "ehco", script = "greeting.sh", path = "./greeting.sh" }
@@ -216,15 +216,15 @@ nonisolated struct CommandLookup: Sendable {
     let name: Name
     let shadowed: Bool
     let executable: Bool
-    /// As paradas em ordem; a última é onde a busca acabou.
+    /// The stops in order; the last is where the search ended.
     let visited: [Stop]
     let found: Bool
-    /// O que o `type -t` responde: vazio se ninguém tem esse nome.
+    /// What `type -t` answers: empty if nothing has that name.
     let kind: String
     let status: Int
 
-    /// - shadowed: o script definiu uma função `ls`.
-    /// - executable: `greeting.sh` tem o bit `x`.
+    /// - shadowed: the script defined an `ls` function.
+    /// - executable: `greeting.sh` has the `x` bit.
     init(_ name: Name, shadowed: Bool = false, executable: Bool = false) {
         self.name = name
         self.shadowed = shadowed
@@ -340,7 +340,7 @@ private struct LookupBoard: View {
     private func row(_ stop: CommandLookup.Stop, _ title: String, mono: Bool) -> some View {
         let index = lookup.visited.firstIndex(of: stop)
         let seen = index.map { $0 <= step } ?? false
-        // A busca que não achou nada não para na última pasta: ela também respondeu "não".
+        // A search that found nothing doesn't stop at the last folder: that one also said "no".
         let here = reached == stop && (!over || lookup.found)
         let hit = here && lookup.found && stop == lookup.visited.last
         let tint = hit ? (lookup.status == 0 ? Theme.pass : Theme.warn) : here ? ShellInk.program : Theme.tertiary
@@ -385,12 +385,12 @@ private struct LookupBoard: View {
     }
 }
 
-// MARK: Permissões
+// MARK: Permissions
 
-/// Os nove bits de um arquivo, e o que o dono consegue com os três dele. O teste muda os bits de verdade e
-/// tenta cada coisa.
+/// The nine bits of a file, and what the owner can do with their three. The test changes the real
+/// bits and tries each thing.
 nonisolated struct FileMode: Hashable, Sendable {
-    /// Na ordem do `ls -l`: rwx do dono, do grupo e dos outros.
+    /// In `ls -l` order: rwx for owner, group and others.
     var bits: [Bool]
 
     init(octal: Int) { bits = (0..<9).map { octal >> (8 - $0) & 1 == 1 } }
@@ -401,7 +401,7 @@ nonisolated struct FileMode: Hashable, Sendable {
 
     enum Action: String, CaseIterable, Sendable { case run = "./s.sh", hand = "bash s.sh", read = "cat s.sh", append = "echo >> s.sh" }
 
-    /// O código com que cada tentativa do dono termina.
+    /// The code each of the owner's attempts exits with.
     func status(_ action: Action) -> Int {
         let read = bits[0], write = bits[1], execute = bits[2]
         return switch action {

@@ -1,6 +1,6 @@
-/* As peças de referência da parte 4, a queda. O WAL é o do SQLite, byte a byte: o sqlite3 recupera
-   o que estas peças gravam, e a recuperação lê o que o sqlite3 grava. Cada trecho entre dois
-   marcadores "Checkpoint N" é a solução de um checkpoint. */
+/* The reference pieces of part 4, the crash. The WAL is SQLite's, byte for byte: sqlite3 recovers
+   what these pieces write, and the recovery reads what sqlite3 writes. Each snippet between two
+   "Checkpoint N" markers is the solution of a checkpoint. */
 
 /* ---------- Checkpoint 13 ---------- */
 

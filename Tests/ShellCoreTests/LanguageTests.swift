@@ -4,11 +4,11 @@ import CodeCore
 @testable import ShellCore
 import LearnCore
 
-// A paridade entre os idiomas, as sobras de um idioma no outro e o conteúdo dos capítulos e
-// exercícios são testados uma vez para Rust, Go e Shell, em Tests/CodeCoursesTests. Aqui fica
-// o que só o Shell tem.
+// Parity between the languages, leftovers of one language in the other and the contents of chapters
+// and exercises are tested once for Rust, Go and Shell, in Tests/CodeCoursesTests. Only what is
+// specific to Shell stays here.
 
-/// A mensagem do bash escolhe a mesma entrada do glossário nos dois idiomas.
+/// The bash message picks the same glossary entry in both languages.
 @Suite struct LanguageChoice {
     @Test func glossaryMatchesInBothLanguages() {
         let message = "syntax error near unexpected token `fi'"

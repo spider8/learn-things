@@ -4,9 +4,9 @@ import PieceCore
 import Testing
 @testable import DatabaseCore
 
-/// As partes 3 e 4 no laboratório: o SQLite lê o -wal que o banco grava, as consultas devolvem as
-/// mesmas linhas que as dele, duas conexões veem os seus snapshots, a Queda de energia e os
-/// Desafios passam com a referência.
+/// Parts 3 and 4 in the lab: SQLite reads the -wal the database writes, queries return the same
+/// rows as SQLite's, two connections see their snapshots, Power failure and Challenges pass with
+/// the reference.
 
 private func run(_ engine: PocketEngine, _ sql: String, on connection: String = "A") async throws -> CommandResult {
     switch await engine.exec(sql, connection: connection, language: .en) {
@@ -53,14 +53,14 @@ private func opened() async -> PocketEngine {
     }
     #expect(SQLiteCheck.sameRows(ours.rows ?? [], theirs, ordered: true), "\(ours.rows ?? []) × \(theirs)")
 
-    // Depois do checkpoint o log está todo copiado, e o arquivo sozinho já basta.
+    // After the checkpoint the log is fully copied, and the file alone is enough.
     #expect(try await run(engine, "PRAGMA wal_checkpoint").ok)
     let alone = try await SQLiteCheck.run(bytes: try #require(await engine.bytes()), tables: ["customer"]).get()
     #expect(alone.isOK)
     #expect(alone.counts == report.counts)
 }
 
-/// Cada consulta roda nas peças e no sqlite3, e as linhas batem: na ordem quando há ORDER BY.
+/// Each query runs on the pieces and on sqlite3, and the rows match: in order when there is an ORDER BY.
 @Test func queriesReturnWhatSQLiteReturns() async throws {
     let engine = await opened()
     for sql in [
@@ -122,7 +122,7 @@ private func opened() async -> PocketEngine {
     nonisolated init() {}
 }
 
-/// Com o log, todo corte sobrevive; sem ele, algum corte nas inserções quebra o arquivo.
+/// With the log, every cut survives; without it, some cut during the inserts breaks the file.
 @Test func everyCutSurvivesWithTheLog() async throws {
     let engine = await opened()
     for scenario in CrashScenario.allCases {
@@ -141,15 +141,15 @@ private func opened() async -> PocketEngine {
     let failure = try #require(summary.firstFailure)
     #expect(summary.survived < summary.total)
 
-    // O corte que quebrou, reaberto e conferido: o veredito diz o que falhou, em português.
+    // The cut that broke, reopened and checked: the verdict says what failed, in Portuguese.
     let verdict = try #require(await engine.crashCut(failure.point, lose: failure.lose, torn: failure.torn, language: .pt))
     #expect(!verdict.survived)
     #expect(verdict.outcome == "broken")
     #expect(failure.problem?.hasSuffix(".") == true)
 }
 
-/// Sem o log, um corte no meio de uma transferência perde dinheiro, e o veredito diz de que conta. O
-/// sqlite3 acha o mesmo arquivo inteiro: ele confere a estrutura, e não os saldos.
+/// Without the log, a cut in the middle of a transfer loses money, and the verdict says from which
+/// account. sqlite3 finds the same file intact: it checks the structure, not the balances.
 @Test func aBrokenTransferSaysWhichBalancesAreWrong() async throws {
     let engine = await opened()
     let recording = try #require(await engine.crashRecord(.transfer, mode: .off, language: .pt))
@@ -165,7 +165,7 @@ private func opened() async -> PocketEngine {
     #expect(try #require(await engine.crashCut(0, lose: false, torn: false, language: .pt)).damage == nil)
 }
 
-/// No meio de um commit com o log, os dois arquivos que sobram passam no integrity_check.
+/// In the middle of a commit with the log, the two files left behind pass integrity_check.
 @Test func aCutInTheLogIsReadableBySQLite() async throws {
     let engine = await opened()
     let recording = try #require(await engine.crashRecord(.transfer, mode: .wal, language: .pt))
@@ -189,8 +189,8 @@ private func opened() async -> PocketEngine {
     }
 }
 
-/// O desafio do intervalo tem saída: as regras do checkpoint 12, mais uma conta quando há
-/// estatísticas, passam nele e continuam passando no checkpoint.
+/// The range challenge has a way out: the rules of checkpoint 12, plus one more calculation when
+/// there are statistics, pass it and keep passing the checkpoint.
 @Test func aPlannerThatComparesCostsPassesTheRangeChallenge() async throws {
     let planner = try #require(checkpoint("planner", .en))
     let rule = "?? indexes.find(i => on(position(i)).length > 0);"

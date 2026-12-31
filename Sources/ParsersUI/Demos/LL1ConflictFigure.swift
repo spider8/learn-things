@@ -3,8 +3,8 @@ import LearnUI
 import ParsersCore
 import SwiftUI
 
-/// A tabela LL(1) de quatro gramáticas, preenchida produção por produção, com os conjuntos que se cruzam em cada
-/// célula de duas entradas e o botão que reescreve a gramática.
+/// The LL(1) table of four grammars, filled production by production, with the sets that overlap in
+/// each two-entry cell and the button that rewrites the grammar.
 struct LL1ConflictFigure: View {
     enum Example: CaseIterable { case expression, prefix, danglingElse }
 
@@ -13,7 +13,7 @@ struct LL1ConflictFigure: View {
     @Environment(\.demoRoom) private var room
     @Environment(\.figureStep) private var photographed
     @State var example = Example.expression
-    /// A gramática reescrita ou, no else, a célula resolvida à mão.
+    /// The rewritten grammar or, in the else, the cell resolved by hand.
     @State var fixed = false
     @State var step = 0
     @State private var picked: LL1Analysis.Conflict?
@@ -81,7 +81,7 @@ struct LL1ConflictFigure: View {
                         ParseTableCellView(text: row, tone: .axis)
                         ForEach(study.sets.terminals, id: \.self) { column in
                             let all = study.cells[row]?[column] ?? []
-                            // Escolher à mão é apagar as outras produções da célula.
+                            // Choosing by hand means erasing the cell's other productions.
                             let kept = example == .danglingElse && fixed && all.count > 1 ? [all[0]] : all
                             let rules = kept.filter { $0 <= current }
                             let mine = study.conflicts.first { $0.row == row && $0.column == column }
@@ -110,7 +110,7 @@ struct LL1ConflictFigure: View {
         }
     }
 
-    /// Os conjuntos que decidem as colunas, um por linha, alinhados token a token.
+    /// The sets that decide the columns, one per line, aligned token by token.
     @ViewBuilder
     private func strips(_ study: LL1Analysis, _ current: Int, _ conflict: LL1Analysis.Conflict?) -> some View {
         let lines = conflict.map { lines(study, $0) } ?? (current < study.grammar.rules.count ? lines(study, current) : [])
@@ -126,7 +126,7 @@ struct LL1ConflictFigure: View {
                 }
                 ForEach(lines, id: \.name) { line in
                     GridRow {
-                        // O nome fala pela linha: um rótulo na `GridRow` seria lido uma vez por bolinha.
+                        // The name speaks for the row: a label on the `GridRow` would be read once per dot.
                         Text(line.name).foregroundStyle(Theme.text)
                             .accessibilityLabel("\(line.name): \(study.sets.ordered(line.tokens).joined(separator: " "))")
                         ForEach(study.sets.terminals, id: \.self) { token in
@@ -143,7 +143,7 @@ struct LL1ConflictFigure: View {
             }
             .font(.system(size: 12.5 * min(scale, 1.4), weight: .semibold, design: .monospaced))
             .fixedSize()
-            // O lugar de três linhas: o prefixo comum é o caso maior.
+            // Room for three lines: the common prefix is the largest case.
             .frame(minHeight: side * 4.6, alignment: .topLeading)
         }
     }

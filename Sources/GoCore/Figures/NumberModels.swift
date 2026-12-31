@@ -1,15 +1,15 @@
-/// Um inteiro de oito bits, com ou sem sinal, que dá a volta quando a conta não cabe.
+/// An eight-bit integer, signed or unsigned, that wraps around when the result doesn't fit.
 package struct WrappingByte: Sendable, Equatable {
     package enum Event: Sendable, Equatable {
         case none
-        /// A conta pedia o valor `exact`, que passa do limite de cima ou de baixo.
+        /// The math asked for the value `exact`, which goes past the upper or lower limit.
         case above(exact: Int), below(exact: Int)
     }
 
     package private(set) var bits: UInt8
     package let signed: Bool
     package private(set) var event = Event.none
-    /// A soma acendeu um nono bit, que não tem onde ficar.
+    /// The sum lit a ninth bit, which has nowhere to stay.
     package private(set) var carry = false
 
     package init(_ value: Int, signed: Bool) {
@@ -20,7 +20,7 @@ package struct WrappingByte: Sendable, Equatable {
     package var value: Int { signed ? Int(Int8(bitPattern: bits)) : Int(bits) }
     package var range: ClosedRange<Int> { signed ? -128...127 : 0...255 }
 
-    /// O peso de cada bit, da esquerda para a direita.
+    /// Each bit's weight, from left to right.
     package var weights: [Int] { (0..<8).reversed().map { $0 == 7 && signed ? -128 : 1 << $0 } }
     package var digits: [Bool] { (0..<8).reversed().map { bits >> $0 & 1 == 1 } }
 
@@ -31,14 +31,14 @@ package struct WrappingByte: Sendable, Equatable {
         bits = UInt8(truncatingIfNeeded: exact)
     }
 
-    /// A soma dos pesos acesos, que é o número.
+    /// The sum of the lit weights, which is the number.
     package var sum: String {
         let lit = zip(weights, digits).filter(\.1).map(\.0)
         return (lit.isEmpty ? "0" : lit.map(String.init).joined(separator: " + ")) + (lit.count == 1 ? "" : lit.isEmpty ? "" : " = \(value)")
     }
 }
 
-/// A conversão depois e antes de dividir.
+/// The conversion after and before dividing.
 package enum ConversionOrder {
     package static let after = "float64(liters / bottles)"
     package static let before = "float64(liters) / float64(bottles)"

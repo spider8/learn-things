@@ -1,6 +1,6 @@
 import Foundation
 
-/// Os onze estados de uma conexão, com os nomes da RFC 9293.
+/// The eleven states of a connection, with the names from RFC 9293.
 package enum TCPState: String, Hashable, Sendable, CaseIterable {
     case closed = "CLOSED"
     case listen = "LISTEN"
@@ -14,7 +14,7 @@ package enum TCPState: String, Hashable, Sendable, CaseIterable {
     case closeWait = "CLOSE_WAIT"
     case lastAck = "LAST_ACK"
 
-    /// O nome que a rede de bolso mostra: ela junta e deixa de fora alguns estados.
+    /// The name the pocket network shows: it merges and leaves out some states.
     package var pocketName: String? {
         switch self {
         case .finWait1, .finWait2: "FIN_WAIT"
@@ -25,8 +25,8 @@ package enum TCPState: String, Hashable, Sendable, CaseIterable {
     }
 }
 
-/// As duas pontas de uma conexão e os segmentos entre elas: a Figura 5 da RFC 9293, posta para andar.
-/// Cada sentido entrega na ordem em que mandou, e nada se perde.
+/// The two ends of a connection and the segments between them: Figure 5 of RFC 9293, set in motion.
+/// Each direction delivers in the order sent, and nothing is lost.
 package struct ConnectionStates: Hashable, Sendable {
     package enum Side: Int, Hashable, Sendable, CaseIterable {
         case ana, web
@@ -38,9 +38,9 @@ package struct ConnectionStates: Hashable, Sendable {
         package let id: Int
         package let from: Side
         package let kind: Kind
-        /// O ack deste segmento cobre o FIN de quem o recebe.
+        /// This segment's ack covers the receiver's FIN.
         package let coversFIN: Bool
-        /// Um ack que ainda não saiu: ele espera um instante por uma carona no segmento seguinte.
+        /// An ack that hasn't left yet: it waits a moment for a ride on the next segment.
         package var held = false
     }
 
@@ -48,9 +48,9 @@ package struct ConnectionStates: Hashable, Sendable {
         case connect
         case close(Side)
         case abort(Side)
-        /// Entrega o segmento mais antigo que vem desta ponta.
+        /// Delivers the oldest segment coming from this end.
         case deliver(from: Side)
-        /// Passaram duas vidas máximas de um segmento.
+        /// Two maximum segment lifetimes have passed.
         case expire(Side)
     }
 
@@ -58,14 +58,14 @@ package struct ConnectionStates: Hashable, Sendable {
     package private(set) var web = TCPState.listen
     package private(set) var wire: [Segment] = []
     private var sent = 0
-    /// Quem já mandou FIN, para o ack seguinte saber o que cobre.
+    /// Who has already sent FIN, so the next ack knows what it covers.
     private var gotFIN: Set<Side> = []
 
     package init() {}
 
     package func state(_ side: Side) -> TCPState { side == .ana ? ana : web }
 
-    /// Um CLOSED de antes de conectar não é o fim.
+    /// A CLOSED from before connecting isn't the end.
     package var finished: Bool { sent > 0 && wire.isEmpty && ana == .closed && (web == .closed || web == .listen) }
 
     package var possible: [Action] {
@@ -94,7 +94,8 @@ package struct ConnectionStates: Hashable, Sendable {
                 send(side, .fin)
             }
         case .abort(let side):
-            // Em SYN_SENT o outro lado não tem conexão para derrubar: a RFC 9293 (3.10.5) só apaga a daqui.
+            // In SYN_SENT the other side has no connection to tear down: RFC 9293 (3.10.5) only
+            // deletes the local one.
             let alone = state(side) == .synSent
             move(side, to: .closed)
             wire.removeAll { $0.from == side && $0.held }
@@ -110,7 +111,7 @@ package struct ConnectionStates: Hashable, Sendable {
     private mutating func receive(_ segment: Segment, at side: Side) {
         let state = state(side)
         if segment.kind == .rst {
-            // Quem estava à escuta volta a escutar; o resto acaba.
+            // Whoever was listening goes back to listening; the rest ends.
             if state != .listen, state != .closed { move(side, to: state == .synReceived ? .listen : .closed) }
             return
         }
@@ -161,7 +162,7 @@ package struct ConnectionStates: Hashable, Sendable {
         if side == .ana { ana = state } else { web = state }
     }
 
-    // MARK: Percursos prontos
+    // MARK: Ready-made paths
 
     package enum Route: String, Hashable, Sendable, CaseIterable {
         case normal, together, simultaneous, half, reset

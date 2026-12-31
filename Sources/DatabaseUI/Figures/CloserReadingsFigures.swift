@@ -21,9 +21,9 @@ enum CloserReadingsFigures: String, FigureGroup {
     }
 }
 
-// Os exemplos, que o CloserReadingsFigureTests confere no motor de referência.
+// The examples, which CloserReadingsFigureTests checks against the reference engine.
 nonisolated extension CloserReadingsFigures {
-    /// Um texto do esquema com o que sai e o que entra nele. `name` só destaca.
+    /// A schema text with what leaves it and what enters. `name` only highlights.
     enum Edit {
         case keep(String), name(String), cut(String), add(String)
 
@@ -40,7 +40,7 @@ nonisolated extension CloserReadingsFigures {
     enum Rename: CaseIterable {
         case stored, column, table
 
-        /// O comando, sobre a tabela e o índice como foram criados.
+        /// The command, on the table and the index as they were created.
         var sql: String? {
             switch self {
             case .stored: nil
@@ -65,7 +65,7 @@ nonisolated extension CloserReadingsFigures {
             }
         }
 
-        /// O nome da tabela, como está no `name` e no `tbl_name`.
+        /// The table name, as it appears in `name` and `tbl_name`.
         var owner: [Edit] { self == .table ? [.cut("customer"), .add("client")] : [.keep("customer")] }
     }
 
@@ -88,10 +88,10 @@ nonisolated extension CloserReadingsFigures {
         AffinityRule(pieces: [], affinity: "NUMERIC", examples: ["NUMERIC", "DECIMAL(10, 2)", "BOOLEAN", "DATE", "STRING"]),
     ]
 
-    /// Os tipos que a figura deixa escolher; o vazio é a coluna sem tipo.
+    /// The types the figure lets you pick; the empty one is a column without a type.
     static let triedTypes = ["FLOATING POINT", "CHARINT", "VARCHAR(80)", "DOUBLE", "STRING", ""]
 
-    /// A primeira regra que bate num tipo em maiúsculas, e o pedaço dele que bateu.
+    /// The first rule that matches an uppercase type, and the piece of it that matched.
     static func decide(_ type: String) -> (rule: Int, piece: Range<String.Index>?) {
         for (index, rule) in rules.enumerated() {
             if let piece = rule.pieces.lazy.compactMap({ type.range(of: $0) }).first { return (index, piece) }
@@ -107,7 +107,7 @@ nonisolated extension CloserReadingsFigures {
         let rows: Bool
     }
 
-    /// As quatro formas sobre `person`; `…` está no lugar de `INTEGER PRIMARY KEY`.
+    /// The four forms on `person`; `…` stands for `INTEGER PRIMARY KEY`.
     static let forms = [
         Form(sql: "RENAME TO client", text: [.keep("CREATE TABLE "), .cut("person"), .add("\"client\""), .keep("(id …, name TEXT) STRICT")], indexes: true, rows: false),
         Form(sql: "RENAME COLUMN name TO full_name", text: [.keep("CREATE TABLE person(id …, "), .cut("name"), .add("full_name"), .keep(" TEXT) STRICT")], indexes: true, rows: false),
@@ -118,7 +118,7 @@ nonisolated extension CloserReadingsFigures {
 
 private typealias Edit = CloserReadingsFigures.Edit
 
-/// O SQL guardado, com o que saiu riscado e o que entrou ao lado.
+/// The stored SQL, with what left struck through and what came in beside it.
 private struct EditedText: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -128,7 +128,7 @@ private struct EditedText: View {
 
     var body: some View {
         Text(edits.reduce(into: AttributedString()) { text, edit in
-            // Um respiro entre o que saiu e o que entrou, só no desenho.
+            // A gap between what left and what came in, only in the drawing.
             if case .add = edit, text.runs.last?.strikethroughStyle != nil { text += AttributedString("\u{2009}") }
             text += styled(edit)
         })
@@ -162,7 +162,7 @@ private struct EditedText: View {
     }
 }
 
-/// As linhas da tabela e do índice na `sqlite_schema`, e o que cada RENAME troca nelas.
+/// The rows of the table and the index in `sqlite_schema`, and what each RENAME changes in them.
 private struct SchemaRenameFigure: View {
     @Environment(\.appLanguage) private var lang
     private static let indexName = [Edit.keep("cust_city")]
@@ -203,7 +203,7 @@ private struct SchemaRenameFigure: View {
         }
     }
 
-    /// - reserving: os valores do campo nas duas linhas, para as colunas de uma caírem sob as da outra.
+    /// - reserving: the field's values in both rows, so the columns of one fall under those of the other.
     private func field(_ name: String, _ value: [Edit], reserving: [[Edit]] = []) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             FigureNote(name)
@@ -227,7 +227,7 @@ private struct SchemaRenameFigure: View {
     }
 }
 
-/// Uma linha gravada antes do ADD COLUMN e uma depois: os bytes do registro e o que o SELECT lê.
+/// A row written before ADD COLUMN and one after: the record's bytes and what SELECT reads.
 private struct ShortRecordFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -309,7 +309,7 @@ private struct ShortRecordFigure: View {
     }
 }
 
-/// O DROP COLUMN no texto do esquema, e num registro: o valor sai e o seguinte muda de casa.
+/// DROP COLUMN in the schema text, and in a record: the value leaves and the next one changes slot.
 private struct DropColumnFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -371,7 +371,7 @@ private struct DropColumnFigure: View {
     }
 }
 
-/// De cada casa de cima à de baixo; a que saiu não vai a lugar nenhum.
+/// From each slot on top to the one below; the one that left goes nowhere.
 private struct ShiftLines: Shape {
     let count: Int
     let gone: Int
@@ -396,7 +396,7 @@ private struct ShiftLines: Shape {
     }
 }
 
-/// Um tipo declarado descendo pelas cinco regras até a primeira que bate.
+/// A declared type going down the five rules to the first one that matches.
 private struct AffinityRulesFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -463,7 +463,7 @@ private struct AffinityRulesFigure: View {
         return lang.t("contains ", "contém ") + list + (rule.affinity == "BLOB" ? lang.t(", or no type", ", ou sem tipo") : "")
     }
 
-    /// Tem sempre a largura do maior, para os exemplos ao lado não quebrarem linha a cada escolha.
+    /// Always as wide as the longest one, so the examples beside it don't rewrap with each choice.
     private func verdict(_ index: Int, decided: Int) -> some View {
         let all = [(lang.t("no", "não"), "xmark"), (lang.t("matches", "bate"), "checkmark"), (lang.t("not tried", "nem tenta"), "minus")]
         let current = index < decided ? 0 : index == decided ? 1 : 2
@@ -482,7 +482,7 @@ private struct AffinityRulesFigure: View {
     }
 }
 
-/// O que cada forma do ALTER TABLE edita no texto da tabela, e se ela mexe nas linhas.
+/// What each form of ALTER TABLE edits in the table's text, and whether it touches the rows.
 private struct AlterFormsFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale

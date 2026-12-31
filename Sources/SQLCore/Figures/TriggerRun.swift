@@ -1,6 +1,7 @@
-/// Os triggers de um `INSERT` de duas linhas em `accounts`, na ordem em que o PostgreSQL os chama.
+/// The triggers of a two-row `INSERT` into `accounts`, in the order PostgreSQL calls them.
 package struct TriggerRun: Sendable {
-    /// O que o primeiro trigger faz com o saldo negativo: conserta a linha ou a descarta com `RETURN NULL`.
+    /// What the first trigger does with the negative balance: fixes the row or discards it with
+    /// `RETURN NULL`.
     package enum Fix: CaseIterable, Sendable { case correct, discard }
     package enum After: CaseIterable, Sendable { case rows, statement, deferred }
     package enum Stage: Int, CaseIterable, Sendable { case start, first, second, end, commit }
@@ -11,10 +12,10 @@ package struct TriggerRun: Sendable {
         package var balance: Int
     }
 
-    /// Um lugar na linha do tempo: a chamada de um trigger ou a gravação de uma linha.
+    /// A place on the timeline: the call of a trigger or the write of a row.
     package struct Slot: Hashable, Sendable, Identifiable {
         package let stage: Stage
-        /// Sem nome, é a gravação da linha.
+        /// With no name, it is the row write.
         package let trigger: String?
         package let row: Int?
         package var id: String { "\(stage.rawValue)-\(trigger ?? "")-\(row ?? 0)" }
@@ -31,26 +32,26 @@ package struct TriggerRun: Sendable {
     }
 
     package struct Frame: Sendable {
-        /// Nulo no começo e no `COMMIT`.
+        /// Nil at the start and at `COMMIT`.
         package var slot: Slot?
         package var effects: [String: Effect] = [:]
         package var table: [Row] = []
         package var queue: [Slot] = []
         package var failed = false
-        /// O `COMMIT` chegou; as chamadas adiadas ainda rodam antes de ele terminar.
+        /// The `COMMIT` has arrived; the deferred calls still run before it finishes.
         package var committing = false
-        /// Terminou, e as outras sessões veem as linhas.
+        /// It finished, and the other sessions see the rows.
         package var committed = false
     }
 
     package static let rows = [Row(id: 10, name: "Fábio", balance: 50), Row(id: 11, name: "Gisele", balance: -5)]
 
-    /// Todas as chamadas possíveis, inclusive as que não chegam a acontecer.
+    /// All possible calls, including those that never happen.
     package let slots: [Slot]
     package let frames: [Frame]
 
     package init(fixer: String, fix: Fix, after: After) {
-        // Entre triggers do mesmo tipo só o nome decide.
+        // Among triggers of the same type only the name decides.
         let before = [fixer, "recusa"].sorted()
         var slots = [Slot(stage: .start, trigger: "before_cmd", row: nil)]
         for (stage, row) in zip([Stage.first, .second], Self.rows) {
@@ -102,6 +103,6 @@ package struct TriggerRun: Sendable {
         (self.slots, self.frames) = (slots, frames)
     }
 
-    /// As chamadas de `AFTER` que a mesma instrução faria com mais linhas.
+    /// The `AFTER` calls the same statement would make with more rows.
     package static func afterCalls(_ after: After, rows: Int) -> Int { after == .statement ? 1 : rows + 1 }
 }

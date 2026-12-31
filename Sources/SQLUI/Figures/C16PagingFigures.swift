@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Capítulo 16: a paginação, em profundidade e na virada de uma página para a outra.
+/// Chapter 16: pagination, deep in and at the turn from one page to the next.
 enum C16PagingFigures: String, FigureGroup {
     case offsetVsKeyset = "offset-vs-keyset"
     case pageTurn = "page-turn"
@@ -16,7 +16,7 @@ enum C16PagingFigures: String, FigureGroup {
     }
 }
 
-// MARK: A profundidade
+// MARK: Depth
 
 private struct DeepPageFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -55,7 +55,7 @@ private struct DeepPageFigure: View {
             Text(lang.t("index on (created_at, id): 120,000 entries, from the oldest to the newest", "índice em (created_at, id): 120.000 entradas, da mais velha à mais nova"))
                 .font(font).foregroundStyle(Theme.secondary).fixedSize(horizontal: false, vertical: true)
             GeometryReader { proxy in
-                // Por onde o scan entra no índice.
+                // Where the scan enters the index.
                 Image(systemName: "arrow.down").font(font.weight(.bold)).foregroundStyle(AccessInk.now)
                     .position(x: min(max((form == .keyset ? at : 0) * proxy.size.width + 2, 6), proxy.size.width - 6), y: proxy.size.height / 2)
             }
@@ -103,7 +103,7 @@ private struct DeepPageFigure: View {
     }
 }
 
-// MARK: A virada
+// MARK: The page turn
 
 private struct PageTurnFigure: View {
     @Environment(\.appLanguage) private var lang

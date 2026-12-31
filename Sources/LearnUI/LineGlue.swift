@@ -1,24 +1,28 @@
 import AppKit
 
-/// O que mantém um código curto inteiro na linha: um espaço que não quebra entre símbolos, e entre os outros
-/// caracteres um que não aparece (`U+2060`). Ninguém os leva do app: o que se copia sai sem eles (`CleanCopy`), e o
-/// campo de código tira os do texto colado (`EditorTextView.paste`).
+/// What keeps a short code span whole on one line: a non-breaking space between symbols, and
+/// between other characters an invisible one (`U+2060`). Neither leaves the app: copied text comes
+/// out without them (`CleanCopy`), and the code field strips them from pasted text
+/// (`EditorTextView.paste`).
 nonisolated enum LineGlue {
     private static let joiner = "\u{2060}"
     private static let space = "\u{00A0}"
-    /// Cabe na coluna mais estreita com a letra a 150%. Um pedaço maior só não separa o `$` do que ele abre.
+    /// Fits in the narrowest column with the text at 150%. A longer piece just doesn't separate the
+    /// `$` from what it opens.
     static let longest = 24
 
-    /// Um código no meio do texto. A linha quebra nos espaços dele, e em mais lugar nenhum: `local n=$(ls)` não acaba
-    /// em `$`, nem `n[$1]++` em `+`. Um caminho e uma palavra composta ainda se partem depois da barra e do hífen.
+    /// Code in the middle of text. The line breaks at its spaces and nowhere else: `local n=$(ls)`
+    /// doesn't end on `$`, nor `n[$1]++` on `+`. A path and a compound word can still split after
+    /// the slash and the hyphen.
     static func code(_ code: String) -> String { tokens(closingEmptyPairs(code)) { _ in true } }
 
-    /// Um título ou um conceito, que não marcam o que é código: `read -a no cabeçalho e "${!a[@]}"`.
+    /// A title or a concept, which don't mark what is code: `read -a no cabeçalho e "${!a[@]}"`.
     static func words(_ text: String) -> String {
         tokens(closingEmptyPairs(text)) { $0.contains("${") || $0.contains("$(") || $0.contains(space) }
     }
 
-    /// O texto sem a cola, como ele se busca, e em que caractere do original cada um dos dele estava.
+    /// The text without the glue, as it is searched, and the character of the original where each
+    /// of its characters was.
     static func loosened(_ text: String) -> (text: String, places: [Int]) {
         var out = "", places: [Int] = []
         for (place, char) in text.enumerated() where String(char) != joiner {
@@ -28,8 +32,8 @@ nonisolated enum LineGlue {
         return (out, places)
     }
 
-    /// O que está na área de transferência sem a cola, no texto puro e no formatado. O que veio de uma página (HTML) não
-    /// passou por aqui, e fica como está.
+    /// What is on the pasteboard without the glue, in plain and formatted text. What came from a
+    /// page (HTML) didn't go through here, and stays as it is.
     static func loosen(_ pasteboard: NSPasteboard) {
         guard pasteboard.availableType(from: [.html]) == nil, let text = pasteboard.string(forType: .string), text.contains(joiner) || text.contains(space) else { return }
         let rich = pasteboard.data(forType: .rtf).flatMap { NSMutableAttributedString(rtf: $0, documentAttributes: nil) }
@@ -42,7 +46,7 @@ nonisolated enum LineGlue {
         pasteboard.setData(rich.rtf(from: NSRange(location: 0, length: rich.length)), forType: .rtf)
     }
 
-    /// `$( )`, `$(( ))`, `[[ ]]`: o espaço ali é o lugar do que falta.
+    /// `$( )`, `$(( ))`, `[[ ]]`: the space there is where the missing part goes.
     private static func closingEmptyPairs(_ text: String) -> String { text.replacing(#/([(\[{]) (?=[)\]}])/#) { "\($0.1)\(space)" } }
 
     private static func tokens(_ text: String, where isWhole: (Substring) -> Bool) -> String {
@@ -51,8 +55,8 @@ nonisolated enum LineGlue {
         }.joined(separator: " ")
     }
 
-    /// O macOS só quebra depois de um símbolo, e nunca depois de abrir nem antes de fechar. Antes de uma letra, só depois
-    /// de alguns: `main.go` e `n=1` não precisam de cola.
+    /// macOS only breaks after a symbol, and never after an opening one or before a closing one.
+    /// Before a letter, only after some: `main.go` and `n=1` don't need glue.
     private static func whole(_ token: Substring) -> String {
         func isWord(_ char: Character?) -> Bool { char.map { $0.isLetter || $0.isNumber } ?? false }
         let isPlain = !token.contains { "([{$".contains($0) }
@@ -70,6 +74,7 @@ nonisolated enum LineGlue {
 }
 
 public extension String {
-    /// Um texto sem crases (um título, um conceito) em que `"${!a[@]}"` e `$( )` não se partem no fim da linha.
+    /// Text without backticks (a title, a concept) in which `"${!a[@]}"` and `$( )` don't split at
+    /// the end of a line.
     nonisolated var keepingExpressionsWhole: String { LineGlue.words(self) }
 }

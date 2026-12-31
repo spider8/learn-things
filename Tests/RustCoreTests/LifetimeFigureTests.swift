@@ -10,7 +10,7 @@ import Testing
                 let body = function == .longest
                     ? "if a.len() >= b.len() { a } else { b }"
                     : "match text.find(separator) { Some(i) => &text[..i], None => text }"
-                // O programa vai primeiro, para a linha do erro ser a da figura.
+                // The program goes first, so the error's line is the figure's.
                 let code = "fn main() {" + overlap.program(lang) + "}\n\n\(names.signature) { \(body) }"
                 if overlap.compiles {
                     #expect(try await RustProbe.lines(code) == [function == .longest ? names.outerText : "name"])
@@ -32,7 +32,7 @@ import Testing
             }
             if let explicit = elision.explicit {
                 _ = try await RustProbe.output(program(elision.short))
-                // Com o outro lifetime na saída, o corpo não cumpriria a assinatura.
+                // With the other lifetime on the output, the body wouldn't satisfy the signature.
                 _ = try await RustProbe.output(program(explicit))
                 if example == .method {
                     let other = explicit.replacingOccurrences(of: "-> &'r1", with: "-> &'r2")

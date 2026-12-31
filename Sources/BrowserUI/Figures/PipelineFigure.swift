@@ -3,7 +3,7 @@ import LearnUI
 import PieceUI
 import SwiftUI
 
-/// A página da leitura e o que cada etapa do motor de referência tira dela, numa janela de 800 px.
+/// The reading's page and what each stage of the reference engine gets out of it, in an 800 px window.
 nonisolated enum HelloPage {
     static let html = "<!doctype html>\n<style>p { color: navy }</style>\n<p>Hello, <b>world</b>!</p>"
     static let css = "p { color: navy }"
@@ -17,13 +17,13 @@ nonisolated enum HelloStage: Int, CaseIterable {
     case url, bytes, characters, tokens, tree, cssText, rules, style, boxes, layout, list, pixels, hit, link
 }
 
-/// Um pedaço da página de exemplo e o que ele é em cada etapa. Onde ele não é nada, não há linhas.
+/// A piece of the example page and what it is at each stage. Where it is nothing, there are no lines.
 nonisolated enum HelloPiece: Int, CaseIterable {
     case style, paragraph, text, bold, html
 
     struct Line {
         let text: String
-        /// Se a linha é do pedaço, e não do que está em volta dele.
+        /// Whether the line belongs to the piece, and not to what surrounds it.
         let own: Bool
 
         init(_ text: String, own: Bool = true) {
@@ -32,7 +32,7 @@ nonisolated enum HelloPiece: Int, CaseIterable {
         }
     }
 
-    /// Como o pedaço está escrito na página. O `<html>` não está.
+    /// How the piece is written in the page. `<html>` isn't.
     var source: String {
         switch self {
         case .style: "<style>"
@@ -45,7 +45,7 @@ nonisolated enum HelloPiece: Int, CaseIterable {
 
     var name: String { self == .text ? "\"Hello, \"" : source }
 
-    /// Onde se clica para achar o pedaço, quando dá.
+    /// Where to click to find the piece, when that is possible.
     var click: (x: Int, y: Int)? {
         switch self {
         case .paragraph: (20, 26)
@@ -106,7 +106,8 @@ nonisolated enum HelloPiece: Int, CaseIterable {
         stage == .pixels ? self == .text || self == .bold : !lines(at: stage, .en).isEmpty
     }
 
-    /// As paradas de quem segue o pedaço: onde ele é alguma coisa e onde falta por um motivo que vale contar.
+    /// The stops for someone following the piece: where it is something, and where it is missing
+    /// for a reason worth telling.
     func stops(_ lang: AppLanguage) -> [(stage: HelloStage, note: String)] {
         switch self {
         case .style: [
@@ -195,7 +196,7 @@ struct PipelineFigure: View {
     }
 }
 
-/// Uma etapa: o verbo, o que ela produz e como isso fica na página de exemplo.
+/// A stage: the verb, what it produces, and how that looks on the example page.
 private struct Stage: Identifiable {
     let id: HelloStage
     let verb: String
@@ -228,7 +229,7 @@ private struct Stage: Identifiable {
     }
 }
 
-/// O caminho inteiro, com uma amostra em cada etapa.
+/// The whole path, with a sample at each stage.
 private struct PipelineStages: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -241,8 +242,8 @@ private struct PipelineStages: View {
         }
     }
 
-    /// Três etapas por linha, como um texto: a seta que abre uma linha vem do fim da de cima. A árvore
-    /// e as regras são as duas entradas do estilo, e por isso a árvore desce até ele.
+    /// Three stages per row, like text: the arrow that opens a row comes from the end of the one
+    /// above. The tree and the rules are the two inputs of style, and so the tree goes down to it.
     private func rows(_ stages: [Stage]) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             row(stages[0..<3])
@@ -308,9 +309,10 @@ private struct PipelineStages: View {
     }
 }
 
-/// Um pedaço seguido: o mapa das etapas, com a do passo acesa, e o que ele era antes ao lado do que virou.
-/// O caminho inteiro, com as amostras, tem mais de mil pontos na coluna da leitura, e o botão que anda o
-/// passo ficava longe da etapa que ele acende.
+/// A piece being followed: the map of the stages, with the step's one highlighted, and what the
+/// piece was before next to what it became. The whole path, with the samples, is over a thousand
+/// points tall in the reading column, and the button that advances the step was far from the stage
+/// it highlights.
 private struct PipelineFollow: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -355,7 +357,7 @@ private struct PipelineFollow: View {
                                         style: StrokeStyle(lineWidth: here ? 2 : 1, dash: piece.exists(at: stage.id) ? [] : [3, 3])))
     }
 
-    /// Antes da primeira etapa, o pedaço é o que está escrito na página.
+    /// Before the first stage, the piece is what is written in the page.
     private var source: some View {
         box(Theme.secondary) {
             FigureTitle(lang.t("in the page", "na página"), color: Theme.secondary)
@@ -384,7 +386,7 @@ private struct PipelineFollow: View {
     private func box(_ tint: Color, @ViewBuilder content: () -> some View) -> some View {
         FigureTile(tint: tint) {
             VStack(alignment: .leading, spacing: 6) { content() }
-                // O maior pedaço tem três linhas: a altura não muda de um passo ao outro.
+                // The largest piece has three lines: the height doesn't change from one step to the next.
                 .frame(minHeight: 72 * scale.figureScale, alignment: .topLeading)
         }
         .accessibilityElement(children: .combine)
@@ -403,7 +405,7 @@ private struct StageVerb: View {
     }
 }
 
-/// Como a página de exemplo, ou um pedaço dela, está numa etapa.
+/// How the example page, or a piece of it, looks at a stage.
 private struct StageSample: View {
     @Environment(\.appLanguage) private var lang
     let stage: Stage
@@ -421,7 +423,7 @@ private struct StageSample: View {
 private struct StageLines: View {
     @Environment(\.textScale) private var scale
     let lines: [HelloPiece.Line]
-    /// Se as linhas do pedaço ficam em negrito, separadas das do que está em volta.
+    /// Whether the piece's lines are in bold, set apart from those around them.
     let own: Bool
 
     var body: some View {
@@ -436,7 +438,7 @@ private struct StageLines: View {
     }
 }
 
-/// A página pronta, nas cores dela. Sem nada para seguir, o ponteiro fica sobre o `world`.
+/// The finished page, in its own colors. With nothing to follow, the pointer rests on `world`.
 private struct PagePixels: View {
     @Environment(\.textScale) private var scale
     let piece: HelloPiece?
@@ -466,7 +468,7 @@ private struct PagePixels: View {
     }
 }
 
-/// Da árvore DOM, à esquerda, até o estilo na linha de baixo.
+/// From the DOM tree, on the left, down to style on the row below.
 private struct TreeElbow: Shape {
     let end: CGFloat
 

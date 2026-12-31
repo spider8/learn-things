@@ -1,10 +1,10 @@
-// Aplica cada resposta errada de Tests/BrowserCoreTests/WrongAnswers.json à solução do checkpoint
-// e confere que pelo menos um teste falha, em inglês e em português. Uma resposta errada que passa
-// em tudo quer dizer que falta teste.
+// Applies each wrong answer in Tests/BrowserCoreTests/WrongAnswers.json to the checkpoint's
+// solution and checks that at least one test fails, in English and in Portuguese. A wrong answer
+// that passes everything means a test is missing.
 //
-//   node tools/browser/wrong.mjs          todas
-//   node tools/browser/wrong.mjs -v       com o teste que pegou cada uma
-//   node tools/browser/wrong.mjs tokenizer só as de um checkpoint
+//   node tools/browser/wrong.mjs          all of them
+//   node tools/browser/wrong.mjs -v       with the test that caught each one
+//   node tools/browser/wrong.mjs tokenizer only those of one checkpoint
 
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';

@@ -1,9 +1,9 @@
-// O que as figuras da tela e dos modos mostram: um editor de brinquedo com as teclas que elas usam, a
-// janela, as tabulações, o que precisa ser repintado e os estados. Os testes comparam com o motor.
+// What the screen and mode figures show: a toy editor with the keys they use, the window, the tabs,
+// what needs repainting and the states. The tests compare it with the engine.
 
-/// Um editor pequeno: as linhas, o cursor com a coluna desejada, e a janela.
+/// A small editor: the lines, the cursor with the desired column, and the window.
 public struct MiniEditor: Equatable, Sendable {
-    /// Uma coluna depois de todas, o `want` que o `$` deixa.
+    /// A column past all of them, the `want` that `$` leaves.
     public static let endOfLine = Int.max
 
     public private(set) var lines: [String]
@@ -20,13 +20,13 @@ public struct MiniEditor: Equatable, Sendable {
         scroll()
     }
 
-    /// O que a janela mostra, com `~` depois do fim.
+    /// What the window shows, with `~` past the end.
     public var rows: [String] { (top..<top + height).map { $0 < lines.count ? lines[$0] : "~" } }
 
     public mutating func press(_ key: String) {
         let last = lines[cursor.row].count - 1
         switch key {
-        // Um passo que não anda falha, e a coluna desejada fica.
+        // A step that doesn't move fails, and the desired column stays.
         case "h": if cursor.col > 0 { place(cursor.row, cursor.col - 1) }
         case "l": if cursor.col < last { place(cursor.row, cursor.col + 1) }
         case "0": place(cursor.row, 0)
@@ -54,7 +54,7 @@ public struct MiniEditor: Equatable, Sendable {
         scroll()
     }
 
-    /// Põe o cursor no começo de uma linha, como um clique.
+    /// Puts the cursor at the start of a line, like a click.
     public mutating func jump(to row: Int) {
         place(row, 0)
         scroll()
@@ -65,18 +65,18 @@ public struct MiniEditor: Equatable, Sendable {
         want = col
     }
 
-    /// Só o que o cursor precisa.
+    /// Only what the cursor needs.
     private mutating func scroll() {
         if cursor.row < top { top = cursor.row }
         if cursor.row >= top + height { top = cursor.row - height + 1 }
     }
 }
 
-/// O que falta escrever para a tela que está lá virar a que deveria estar.
+/// What is left to write for the screen that is there to become the one that should be.
 public struct RepaintSketch: Equatable, Sendable {
-    /// As linhas da tela que diferem, escritas uma a uma.
+    /// The screen lines that differ, written one by one.
     public let changed: [Int]
-    /// Com um terminal que sabe rolar: que faixa ele empurra, quantas linhas para cima, e as que faltam.
+    /// With a terminal that can scroll: which band it pushes, how many lines up, and the missing ones.
     public let scrolled: (region: ClosedRange<Int>, by: Int)?
     public let written: [Int]
 
@@ -106,7 +106,7 @@ public struct RepaintSketch: Equatable, Sendable {
     }
 }
 
-/// Uma linha com tabulações, com a coluna da tela de cada caractere.
+/// A line with tabs, with the screen column of each character.
 public struct TabSketch: Equatable, Sendable {
     public static let stop = 4
 
@@ -117,10 +117,10 @@ public struct TabSketch: Equatable, Sendable {
     }
 
     public let cells: [Cell]
-    /// A coluna da tela logo depois do último caractere.
+    /// The screen column right after the last character.
     public let end: Int
 
-    /// A linha da figura: umas letras, uma tabulação, `b`, outra tabulação e `c`.
+    /// The figure's line: some letters, a tab, `b`, another tab and `c`.
     public static func line(letters: Int) -> String { String(repeating: "a", count: letters) + "\tb\tc" }
 
     public init(_ line: String) {
@@ -134,11 +134,11 @@ public struct TabSketch: Equatable, Sendable {
     }
 }
 
-/// O editor visto como uma máquina de estados: o que uma tecla faz depende do estado em que ela cai.
+/// The editor seen as a state machine: what a key does depends on the state it lands in.
 public struct ModeSketch: Equatable, Sendable {
     public enum State: CaseIterable, Sendable { case normal, waiting, insert, command }
 
-    /// O que a tecla quer dizer no estado de agora.
+    /// What the key means in the current state.
     public enum Meaning: Equatable, Sendable {
         case startDelete, startChange, wholeLine, nextWord, inside, around, theWord
         case insertBefore, insertAfter, deleteLetter, commandLine, letter, run, back, nothing
@@ -148,7 +148,7 @@ public struct ModeSketch: Equatable, Sendable {
 
     public private(set) var state = State.normal
     public private(set) var pending = ""
-    /// O que já foi digitado na linha de comando.
+    /// What has been typed on the command line so far.
     public private(set) var typed = ""
     public private(set) var line = Array("cor = verde")
     public private(set) var column = 6
@@ -203,7 +203,7 @@ public struct ModeSketch: Equatable, Sendable {
         case .nextWord: apply(pending == "c" && column < line.count && kind(column) != 0 ? column..<run(column).upperBound : column..<nextWord())
         case .wholeLine: apply(0..<line.count)
         case .theWord: apply(object(around: pending.hasSuffix("a")))
-        // Uma tecla que não continua o comando o desfaz.
+        // A key that doesn't continue the command cancels it.
         case .nothing: if state == .waiting { rest() }
         }
     }
@@ -222,7 +222,7 @@ public struct ModeSketch: Equatable, Sendable {
         column = changes ? range.lowerBound : min(range.lowerBound, max(line.count - 1, 0))
     }
 
-    /// 0 branco, 1 pontuação, 2 letra, como no `charClass` da peça 9.
+    /// 0 blank, 1 punctuation, 2 letter, as in the `charClass` of piece 9.
     private func kind(_ i: Int) -> Int { line[i] == " " ? 0 : line[i].isLetter ? 2 : 1 }
 
     private func run(_ i: Int) -> Range<Int> {
@@ -244,19 +244,19 @@ public struct ModeSketch: Equatable, Sendable {
         let word = run(column)
         guard around else { return word }
         if word.upperBound < line.count, kind(column) == 0 || kind(word.upperBound) == 0 { return word.lowerBound..<run(word.upperBound).upperBound }
-        // Sem espaço depois, o `aw` leva o de antes, menos o recuo da linha.
+        // With no space after, `aw` takes the one before, except the line's indentation.
         guard word.lowerBound > 0, kind(word.lowerBound - 1) == 0, run(word.lowerBound - 1).lowerBound > 0 else { return word }
         return run(word.lowerBound - 1).lowerBound..<word.upperBound
     }
 }
 
-/// As seis teclas que entram na Inserção, na linha `··dois` com o cursor no `o`.
+/// The six keys that enter Insert mode, on the line `··dois` with the cursor on the `o`.
 public struct InsertEntry: Equatable, Sendable {
     public static let line = "  dois"
     public static let cursor = 3
 
     public let key: String
-    /// O texto depois da tecla, a linha e a coluna onde a digitação começa, e a coluna depois do `<Esc>`.
+    /// The text after the key, the line and column where typing starts, and the column after `<Esc>`.
     public let lines: [String]
     public let row: Int
     public let column: Int
@@ -272,7 +272,7 @@ public struct InsertEntry: Equatable, Sendable {
     ]
 }
 
-/// O tempo para mandar letras por um modem: dez bits por letra, com os de começo e de fim.
+/// The time to send letters over a modem: ten bits per letter, with the start and stop ones.
 public enum ModemSketch {
     public static let columns = 80, rows = 24
     public static let speeds = [300, 1200, 9600]
@@ -280,7 +280,7 @@ public enum ModemSketch {
     public static func seconds(letters: Int, baud: Int) -> Double { Double(letters) * 10 / Double(baud) }
 }
 
-/// O estado inteiro do editor depois de cada tecla de `f:wcwazul<Esc>u<C-r>`, em `cor: verde↵fim`.
+/// The whole state of the editor after each key of `f:wcwazul<Esc>u<C-r>`, on `cor: verde↵fim`.
 public struct EditorMoment: Equatable, Sendable {
     public var key = ""
     public var line = "cor: verde"
@@ -323,13 +323,13 @@ public struct EditorMoment: Equatable, Sendable {
     }()
 }
 
-/// O que a tecla Control faz com o código de uma letra: apaga os dois bits de cima dos sete.
+/// What the Control key does to a letter's code: it clears the top two of the seven bits.
 public struct ControlSketch: Equatable, Sendable {
     public let letter: Character
     public let code: UInt8
     public var sent: UInt8 { code & 0b001_1111 }
 
-    /// As letras da figura e a tecla que manda o mesmo byte, quando há uma.
+    /// The figure's letters and the key that sends the same byte, when there is one.
     public static let all: [(letter: Character, twin: String?)] = [("[", "Esc"), ("M", "Return"), ("I", "Tab"), ("H", "Backspace"), ("R", nil)]
 
     public init(_ letter: Character) {

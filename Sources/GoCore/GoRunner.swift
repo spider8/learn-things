@@ -2,20 +2,20 @@ import Foundation
 import CodeCore
 import LearnCore
 
-/// Compila e roda Go com o `go` da máquina. Cada rodada usa uma pasta temporária própria,
-/// apagada no fim; o cache de compilação do Go é o de sempre, então a segunda vez é rápida.
+/// Compiles and runs Go with the machine's `go`. Each run uses its own temporary folder, deleted at
+/// the end; Go's build cache is the usual one, so the second time is fast.
 public actor GoRunner: CodeRunner {
     public let toolchain: GoToolchain
 
-    /// Prazo de cada teste e de cada programa. Um laço sem fim é interrompido aqui.
+    /// Time limit for each test and each program. An endless loop is interrupted here.
     public static let testTimeLimit: Duration = .seconds(3)
     public static let runTimeLimit: Duration = .seconds(5)
     static let compileTimeLimit: Duration = .seconds(90)
     public nonisolated var testTimeLimit: Duration { Self.testTimeLimit }
     public nonisolated var runTimeLimit: Duration { Self.runTimeLimit }
-    /// O nome do módulo de tudo o que o app compila.
+    /// The module name of everything the app compiles.
     static let module = "exercise"
-    /// O idioma das mensagens do próprio app; as do Go são as dele.
+    /// The language of the app's own messages; Go's are its own.
     public let language: AppLanguage
 
     public init(toolchain: GoToolchain, language: AppLanguage = .en) {
@@ -25,11 +25,11 @@ public actor GoRunner: CodeRunner {
 
     private func t(_ en: String, _ pt: String) -> String { language.t(en, pt) }
 
-    // MARK: Exercícios
+    // MARK: Exercises
 
-    /// Compila o arquivo do aluno com os testes (o `go test -c` passa também pelo `go vet`) e
-    /// roda cada teste num processo próprio, para um laço sem fim num teste não levar os
-    /// outros junto.
+    /// Compiles the learner's file with the tests (`go test -c` also goes through `go vet`) and
+    /// runs each test in its own process, so an endless loop in one test doesn't take the others
+    /// with it.
     public func test(_ exercise: Exercise, code: String, course: Course) async -> SuiteOutcome {
         let violations = GoLanguage().violations(of: exercise, in: code)
         if !violations.isEmpty { return .rejected(violations) }
@@ -68,7 +68,7 @@ public actor GoRunner: CodeRunner {
             return diagnostics.isEmpty ? .failed(t("go failed without saying why.", "O go falhou sem dizer por quê.")) : .compileFailed(diagnostics)
         }
 
-        // O `go test` só passa um pedaço do vet, sem o aviso de mutex copiado: aqui passa o inteiro.
+        // `go test` only runs part of vet, without the copied mutex warning: here the whole thing runs.
         async let vet = try? go(["vet", "."], in: dir)
         let file = exercise.fileName
         let language = language
@@ -119,11 +119,11 @@ public actor GoRunner: CodeRunner {
                           fatal: report.fatal, output: report.output)
     }
 
-    // MARK: Programas
+    // MARK: Programs
 
-    /// Compila um programa com `func main` e roda; em paralelo, passa o `go vet`, cujas queixas
-    /// voltam como avisos. O arquivo se chama `fileName`, e é esse o nome que aparece nas
-    /// mensagens.
+    /// Compiles a program with `func main` and runs it; in parallel, runs `go vet`, whose
+    /// complaints come back as warnings. The file is called `fileName`, and that is the name that
+    /// shows up in the messages.
     public func run(_ program: Program) async -> RunOutcome {
         await run(program.code, fileName: program.fileName, race: GoLanguage.usesRaceDetector(program.code))
     }
@@ -162,7 +162,7 @@ public actor GoRunner: CodeRunner {
                 }
                 return RunOutcome(diagnostics: diagnostics, process: nil, compileTime: compileTime, panic: nil)
             }
-            // De outro pacote, o `go build` compila e grava um arquivo que não é um programa.
+            // From another package, `go build` compiles and writes a file that isn't a program.
             if let other = Self.notMain(code, fileName: fileName) {
                 return RunOutcome(diagnostics: [other], process: nil, compileTime: compileTime, panic: nil)
             }
@@ -185,9 +185,10 @@ public actor GoRunner: CodeRunner {
         }
     }
 
-    // MARK: Apoio
+    // MARK: Support
 
-    /// O arquivo é de outro pacote. A frase é a do `go run`, que o `go build` e o `go test` não dizem.
+    /// The file is from another package. The sentence is that of `go run`, which `go build` and `go
+    /// test` don't say.
     static func notMain(_ code: String, fileName: String) -> Diagnostic? {
         let lines = GoLanguage().withoutCommentsAndStrings(code).components(separatedBy: "\n")
         guard let index = lines.firstIndex(where: { !$0.allSatisfy(\.isWhitespace) }),
@@ -198,10 +199,11 @@ public actor GoRunner: CodeRunner {
                           rendered: Diagnostic.snippet(code, line: index + 1, column: column, counting: .bytes) ?? "")
     }
 
-    /// `check(t, "Double(2)", Double(2), 4)`: compara com `reflect.DeepEqual` e, se diferem,
-    /// escreve as linhas `got:` e `want:` que o app lê. Os `%#v` mostram as aspas de um texto e o tipo de um
-    /// slice; o prefixo `main.` dos tipos do aluno sai. Dois `error` saem pelo texto deles, a não ser
-    /// que seja o mesmo: `&errors.errorString{s:"…"}` é o Go por dentro.
+    /// `check(t, "Double(2)", Double(2), 4)`: compares with `reflect.DeepEqual` and, if they
+    /// differ, writes the `got:` and `want:` lines the app reads. The `%#v` shows a text's quotes
+    /// and a slice's type; the `main.` prefix of the learner's types is removed. Two `error`s are
+    /// written by their text, unless it is the same: `&errors.errorString{s:"…"}` is Go from the
+    /// inside.
     static let helper = """
         package main
 
@@ -270,7 +272,7 @@ public actor GoRunner: CodeRunner {
     static func appError(_ message: String) -> Diagnostic { .appError(message) }
 }
 
-/// Lê o que um executável de testes do Go escreve com `-test.v`.
+/// Reads what a Go test executable writes with `-test.v`.
 enum TestOutput {
     struct Report {
         var passed = false
@@ -308,7 +310,7 @@ enum TestOutput {
         }
         report.output = printed.joined(separator: "\n").trimmingCharacters(in: .newlines)
 
-        // Corrida de dados (com -race): o relatório vai para a saída de erro.
+        // Data race (with -race): the report goes to the error output.
         let all = stdout + "\n" + stderr
         if let race = DataRace(in: all, file: studentFile, source: source) {
             report.failed = true
@@ -342,7 +344,7 @@ enum TestOutput {
             }
             if report.location == nil { report.location = SourceLocation(file: entry.file, line: entry.line, column: nil) }
             let text = rest.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
-            // Cada `t.Errorf` com os dois valores é uma comparação, e o texto dele diz de quê.
+            // Each `t.Errorf` with the two values is a comparison, and its text says of what.
             if let obtained, let expected {
                 report.comparisons.append(ValueComparison(text.isEmpty ? nil : text, obtained: obtained, expected: expected))
             } else {
@@ -356,19 +358,19 @@ enum TestOutput {
         return report
     }
 
-    /// Num deadlock, o Go escreve a pilha de todas as goroutines, e mil delas passam do teto de
-    /// saída. O programa já tinha acabado: o resultado volta como o de qualquer erro fatal, e não
-    /// como o de um laço que imprime sem parar.
+    /// In a deadlock, Go writes the stack of every goroutine, and a thousand of them exceed the
+    /// output cap. The program had already ended: the result comes back as that of any fatal error,
+    /// and not as that of a loop that prints nonstop.
     static func withoutFloodedStack(_ result: ProcessResult) -> ProcessResult {
         guard result.truncated, let crash = result.stderr.firstMatch(of: /(?m)^(?:fatal error|panic): .*$/),
               result.stderr[crash.range.upperBound...].contains("\ngoroutine ") else { return result }
-        // A última pilha foi cortada, e `saque.go:1` podia ser a linha 17.
+        // The last stack was cut off, and `saque.go:1` could have been line 17.
         let end = result.stderr.range(of: "\n\ngoroutine ", options: .backwards)?.lowerBound ?? result.stderr.endIndex
         return ProcessResult(status: 2, stdout: result.stdout, stderr: String(result.stderr[..<end]),
                              timedOut: false, truncated: false, duration: result.duration)
     }
 
-    /// `panic: …` ou `fatal error: …`, com a primeira linha do arquivo indicado na pilha.
+    /// `panic: …` or `fatal error: …`, with the first line of the file given in the stack.
     static func panic(in text: String, file: String, language: AppLanguage) -> RunOutcome.Panic? {
         let lines = text.components(separatedBy: "\n")
         guard let i = lines.firstIndex(where: { $0.hasPrefix("panic: ") || $0.hasPrefix("fatal error: ") }) else { return nil }
@@ -394,10 +396,10 @@ enum TestOutput {
         return RunOutcome.Panic(message: message, location: location, fatal: fatal)
     }
 
-    /// O `Lock` que travou o programa. Primeiro, o que está dentro de um método que outro método do
-    /// aluno chamou: quase sempre é da goroutine que já tinha o mutex, e não de uma das que só esperam
-    /// a vez. Sem ele, vale qualquer um, desde que nenhuma goroutine do aluno esteja parada por outro
-    /// motivo, como um canal.
+    /// The `Lock` that froze the program. First, the one inside a method that another of the
+    /// learner's methods called: it is almost always from the goroutine that already had the mutex,
+    /// and not from one of those just waiting their turn. Without it, any one will do, as long as
+    /// none of the learner's goroutines is stopped for another reason, such as a channel.
     private static func stuckLock(in stack: String, file: String) -> [SourceLocation]? {
         let stopped = stack.components(separatedBy: "\n\n").compactMap { goroutine -> (state: Substring, calls: [SourceLocation])? in
             let calls = frames(in: goroutine.components(separatedBy: "\ncreated by ")[0], file: file)
@@ -409,8 +411,8 @@ enum TestOutput {
         return stopped.allSatisfy { $0.state.contains("Mutex.") || $0.state.contains("WaitGroup.") } ? locks.first?.calls : nil
     }
 
-    /// O relatório do `-race` e as mensagens do `go` sem o caminho da pasta temporária: `main.go:9`
-    /// em vez de `/var/folders/…/main.go:9`.
+    /// The `-race` report and `go`'s messages without the temporary folder path: `main.go:9`
+    /// instead of `/var/folders/…/main.go:9`.
     static func withoutFolder(_ dir: URL, _ result: ProcessResult) -> ProcessResult {
         let stderr = ["/private" + dir.path, dir.path].reduce(result.stderr) {
             $0.replacingOccurrences(of: $1 + "/", with: "").replacingOccurrences(of: " in " + $1, with: "")
@@ -419,7 +421,7 @@ enum TestOutput {
                              truncated: result.truncated, duration: result.duration)
     }
 
-    /// As linhas da pilha que caem no arquivo, na ordem: `\t/caminho/double.go:7 +0x84`.
+    /// The stack lines that fall in the file, in order: `\t/caminho/double.go:7 +0x84`.
     static func frames(in text: String, file: String) -> [SourceLocation] {
         text.components(separatedBy: "\n").compactMap { line in
             guard let m = line.firstMatch(of: /^\s+(?:\S*\/)?([^\/\s]+\.go):(\d+)(?: \+0x[0-9a-f]+)?$/),

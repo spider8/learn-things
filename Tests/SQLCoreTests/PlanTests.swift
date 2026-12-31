@@ -1,7 +1,7 @@
 import Testing
 import SQLCore
 
-/// O subtítulo de um nó sem tabela nem índice usa o primeiro detalhe; um número vai com a unidade.
+/// The subtitle of a node with no table or index uses the first detail; a number comes with its unit.
 @Test func planSubtitleGivesBareNumbersAUnit() throws {
     let json = """
     [{"Plan": {"Node Type": "Hash Join", "Hash Cond": "(i.order_id = p.id)", "Plans": [
@@ -18,8 +18,8 @@ import SQLCore
     #expect(subtitles == ["(i.order_id = p.id)", "items i", "9 kB", "2 workers", "orders p"])
 }
 
-/// Quem parou de ser lido por causa de um Limit não errou a estimativa; quem está abaixo do Sort
-/// foi lido até o fim e conta. Um Limit que não encheu não cortou nada.
+/// A node that stopped being read because of a Limit didn't misestimate; one below the Sort was
+/// read to the end and counts. A Limit that didn't fill up cut nothing.
 @Test func rowsCutByALimitAreNotAnEstimateError() throws {
     func plan(limitRows: Int, sortRows: Int) throws -> [String: Double?] {
         let json = """
@@ -39,14 +39,14 @@ import SQLCore
     #expect(whole["Sort"] == 100)
 }
 
-/// Planos medidos no PostgreSQL 18, só com os campos que o app lê.
+/// Plans measured in PostgreSQL 18, with only the fields the app reads.
 struct MeasuredPlanTests {
     private func nodes(_ json: String) throws -> [PlanNode] {
         try #require(Plan(json: json)).root.flattened.map(\.node)
     }
 
-    /// `SELECT count(*) FROM order_items a JOIN order_items b ON a.product_id = b.product_id`: 600 linhas
-    /// guardadas, e 10.977 lidas, porque o Merge Join volta atrás a cada chave repetida.
+    /// `SELECT count(*) FROM order_items a JOIN order_items b ON a.product_id = b.product_id`: 600
+    /// rows stored, and 10,977 read, because the Merge Join backs up at each repeated key.
     @Test func rowsReadAgainByAMergeJoinAreNotAnEstimateError() throws {
         let nodes = try nodes(Self.merge)
         let inner = try #require(nodes.first { $0.nodeType == "Materialize" })
@@ -55,7 +55,7 @@ struct MeasuredPlanTests {
         #expect(nodes.allSatisfy { !$0.estimateIsOff })
     }
 
-    /// Um lado interno que rende menos que o estimado, e que ninguém cortou, continua sendo erro.
+    /// An inner side that yields less than estimated, and that nobody cut, is still an error.
     @Test func theInnerSideOfAMergeJoinCanStillBeWrong() throws {
         let json = """
         [{"Plan": {"Node Type": "Merge Join", "Join Type": "Full", "Plan Rows": 600, "Actual Rows": 600, "Actual Loops": 1, "Plans": [
@@ -66,7 +66,7 @@ struct MeasuredPlanTests {
         #expect(try nodes(json)[2].estimateError == 200)
     }
 
-    /// Num semi-join, a busca de cada cliente para no primeiro pedido: 9 estimados, 0,9 em média.
+    /// In a semi-join, each customer's search stops at the first order: 9 estimated, 0.9 on average.
     @Test func aSemiJoinStopsAtTheFirstMatch() throws {
         let nodes = try nodes(Self.semi)
         #expect(nodes.last?.mayStopEarly == true)
@@ -84,7 +84,7 @@ struct MeasuredPlanTests {
         #expect(nodes[2].estimateError == 9027.0 / 9000)
     }
 
-    /// Com o Hash vazio, o Hash Join lê uma linha do outro lado e para.
+    /// With an empty Hash, the Hash Join reads one row from the other side and stops.
     @Test func anEmptyHashEndsTheJoin() throws {
         let nodes = try nodes(Self.emptyHash)
         #expect(nodes[1].actualRows == 1)
@@ -96,14 +96,15 @@ struct MeasuredPlanTests {
         #expect(try nodes(Self.disabled).filter(\.disabled).map(\.nodeType) == ["Nested Loop"])
     }
 
-    /// A estimativa vale para uma execução: 1 linha por loop é uma estimativa certa, e não 240 contra 27.
+    /// The estimate applies to one execution: 1 row per loop is a correct estimate, not 240 against 27.
     @Test func theErrorIsMeasuredPerExecution() throws {
         let probe = try #require(try nodes(Self.disabled).first { $0.nodeType == "Memoize" })
         #expect(probe.loops == 240)
         #expect(probe.estimateError == 1)
     }
 
-    /// O EXPLAIN pendura a CTE no nó de cima com o tempo já dentro do CTE Scan: o tempo dela não é dele.
+    /// EXPLAIN hangs the CTE on the top node with its time already inside the CTE Scan: the CTE's
+    /// time isn't the node's.
     @Test func aCTEIsNotChargedToItsReader() throws {
         let nodes = try nodes(Self.cte)
         let own = try #require(nodes[0].exclusiveTime)

@@ -1,5 +1,5 @@
-/// As figuras dos capítulos e enunciados. No Markdown, cada uma é um bloco ```` ```figure <id> ````
-/// com a legenda dentro; o desenho mora no EditorUI.
+/// The figures of the chapters and statements. In Markdown, each one is a ```` ```figure <id> ````
+/// block with the caption inside; the drawing lives in EditorUI.
 public enum EditorFigure: String, CaseIterable, Sendable {
     case bytes, openText = "open-text", bufferContract = "buffer-contract"
     case lineArray = "line-array", gapBuffer = "gap-buffer", pieceTable = "piece-table", lineIndex = "line-index", costs
@@ -20,7 +20,7 @@ public struct TextPos: Equatable, Sendable {
     }
 }
 
-/// Um trecho de texto: caracteres, com o fim de fora, ou linhas inteiras.
+/// A span of text: characters, with the end excluded, or whole lines.
 public enum TextSpan: Equatable, Sendable {
     case chars(TextPos, TextPos)
     case lines(Int, Int)
@@ -37,20 +37,20 @@ public enum TextSpan: Equatable, Sendable {
     }
 }
 
-/// Um comando rodado num texto pequeno, com tudo o que uma figura mostra dele. Os testes rodam cada
-/// um no editor de referência e comparam.
+/// A command run on a small text, with everything a figure shows of it. The tests run each one in
+/// the reference editor and compare.
 public struct EditExample: Equatable, Sendable {
     public let keys: String
     public let before: [String]
     public let cursor: TextPos
     public let after: [String]
     public let landing: TextPos
-    /// O que o operador levou, em `before`.
+    /// What the operator took, in `before`.
     public let taken: TextSpan?
-    /// O que a colagem pôs, em `after`.
+    /// What the paste put in, in `after`.
     public let added: TextSpan?
     public let register: String
-    /// Se o comando termina no modo Inserção.
+    /// Whether the command ends in Insert mode.
     public let inserting: Bool
 
     init(_ keys: String, _ before: [String], _ cursor: TextPos, to after: [String], _ landing: TextPos,
@@ -81,7 +81,7 @@ extension EditExample {
     public static let diw = EditExample("diw", text, .init(0, 3), to: ["um  tres", "mais uma", "fim"], .init(0, 3),
                                         taken: .chars(.init(0, 3), .init(0, 7)), register: "dois")
 
-    // As exceções do Vim.
+    // Vim's exceptions.
     public static let cw = EditExample("cw", ["um dois tres"], .init(0, 3), to: ["um  tres"], .init(0, 3),
                                        taken: .chars(.init(0, 3), .init(0, 7)), register: "dois", inserting: true)
     public static let dwAtLineEnd = EditExample("dw", ["um dois", "tres"], .init(0, 3), to: ["um ", "tres"], .init(0, 2),
@@ -94,13 +94,13 @@ extension EditExample {
     public static let dl = EditExample("dl", ["um"], .init(0, 1), to: ["u"], .init(0, 0),
                                        taken: .chars(.init(0, 1), .init(0, 2)), register: "m")
 
-    // O registrador e a colagem.
+    // The register and the paste.
     public static let yyp = EditExample("yyp", ["um", "dois"], .init(0, 1), to: ["um", "um", "dois"], .init(1, 0),
                                         taken: .lines(0, 0), added: .lines(1, 1), register: "um\n")
     public static let ywp = EditExample("ywp", ["um dois"], .init(0, 0), to: ["uum m dois"], .init(0, 3),
                                         taken: .chars(.init(0, 0), .init(0, 3)), added: .chars(.init(0, 1), .init(0, 4)), register: "um ")
 
-    // Onde o cursor cai.
+    // Where the cursor lands.
     public static let dd = EditExample("dd", ["um", "  dois"], .init(0, 0), to: ["  dois"], .init(0, 2),
                                        taken: .lines(0, 0), register: "um\n")
     public static let yiw = EditExample("yiw", ["um dois"], .init(0, 5), to: ["um dois"], .init(0, 3),
@@ -112,12 +112,12 @@ extension EditExample {
     public static let yypIndented = EditExample("yyp", ["um", "  dois"], .init(1, 4), to: ["um", "  dois", "  dois"], .init(2, 2),
                                                 taken: .lines(1, 1), added: .lines(2, 2), register: "  dois\n")
 
-    // O laço do editor, uma tecla por volta.
+    // The editor's loop, one key per turn.
     public static let l = EditExample("l", ["um dois"], .init(0, 0), to: ["um dois"], .init(0, 1))
     public static let x = EditExample("x", ["um dois"], .init(0, 1), to: ["u dois"], .init(0, 1),
                                       taken: .chars(.init(0, 1), .init(0, 2)), register: "m")
 
-    /// `cwazul<Esc>`, uma tecla a mais de cada vez.
+    /// `cwazul<Esc>`, one more key each time.
     public static let recorded: [EditExample] = [
         ("cw", "cor = ", 6), ("cwa", "cor = a", 7), ("cwaz", "cor = az", 8), ("cwazu", "cor = azu", 9),
         ("cwazul", "cor = azul", 10), ("cwazul<Esc>", "cor = azul", 9),
@@ -131,7 +131,7 @@ extension EditExample {
     ] + recorded + RangeExample.all.map(\.edit)
 }
 
-/// O gap buffer da figura: células com identidade, para o desenho saber qual caractere andou.
+/// The figure's gap buffer: cells with identity, so the drawing knows which character moved.
 public struct GapSketch: Sendable {
     public struct Cell: Identifiable, Equatable, Sendable {
         public let id: Int
@@ -141,9 +141,9 @@ public struct GapSketch: Sendable {
     public private(set) var cells: [Cell]
     public private(set) var gapStart: Int
     public private(set) var gapEnd: Int
-    /// As células dos caracteres que a última ação copiou de um lugar do array para outro.
+    /// The cells of the characters the last action copied from one place in the array to another.
     public private(set) var moved: Set<Int> = []
-    /// Quantos caracteres todas as ações copiaram até aqui.
+    /// How many characters all the actions have copied so far.
     public private(set) var total = 0
     private var nextID: Int
 
@@ -159,7 +159,7 @@ public struct GapSketch: Sendable {
     public var copied: Int { moved.count }
     public var isFull: Bool { gapStart == gapEnd }
 
-    /// Como no `insert` da peça: um buraco cheio dobra o array, e isso copia o texto inteiro.
+    /// As in the piece's `insert`: a full gap doubles the array, and that copies the whole text.
     public mutating func type(_ char: Character) {
         moved = []
         if isFull {
@@ -174,7 +174,7 @@ public struct GapSketch: Sendable {
         gapStart += 1
     }
 
-    /// Apaga o caractere antes do buraco: a casa dele passa a ser do buraco, e nada se move.
+    /// Erases the character before the gap: its slot now belongs to the gap, and nothing moves.
     public mutating func erase() {
         guard gapStart > 0 else { return }
         moved = []
@@ -182,7 +182,7 @@ public struct GapSketch: Sendable {
         cells[gapStart] = Cell(id: cells[gapStart].id, char: nil)
     }
 
-    /// Leva o buraco para a posição `target` do texto.
+    /// Takes the gap to position `target` of the text.
     public mutating func move(to target: Int) {
         moved = []
         while gapStart > target {
@@ -201,10 +201,10 @@ public struct GapSketch: Sendable {
     }
 }
 
-/// A piece table da figura: as duas strings, a lista de pedaços e o que a última edição fez dela.
+/// The figure's piece table: the two strings, the list of pieces and what the last edit did to it.
 public struct PieceSketch: Equatable, Sendable {
     public struct Piece: Identifiable, Equatable, Sendable {
-        /// O pedaço que cresce ou perde uma ponta continua o mesmo; o que nasce de um corte é outro.
+        /// The piece that grows or loses an end stays the same one; one born of a cut is another.
         public let id: Int
         public let added: Bool
         public let start: Int
@@ -214,9 +214,9 @@ public struct PieceSketch: Equatable, Sendable {
 
     public enum Outcome: Equatable, Sendable {
         case opened
-        /// A inserção caiu no meio de um pedaço, numa divisa, ou onde o último texto digitado acabou.
+        /// The insertion fell in the middle of a piece, on a boundary, or where the last typed text ended.
         case split, border, grew
-        /// Quantos pedaços a remoção cortou e quantos ela tirou da lista.
+        /// How many pieces the removal cut and how many it took out of the list.
         case removed(cut: Int, gone: Int)
     }
 
@@ -291,7 +291,7 @@ public struct PieceSketch: Equatable, Sendable {
         outcome = .removed(cut: cut, gone: gone)
     }
 
-    /// Os quatro momentos que a figura guarda como atalho: abrir, inserir no meio, digitar em seguida, apagar.
+    /// The four moments the figure keeps as shortcuts: open, insert in the middle, type right after, erase.
     public static let moments: [PieceSketch] = {
         var sketch = PieceSketch(), all = [sketch]
         sketch.insert(2, " e"); all.append(sketch)
@@ -301,7 +301,7 @@ public struct PieceSketch: Equatable, Sendable {
     }()
 }
 
-/// O índice das linhas da figura: onde cada linha começa.
+/// The figure's line index: where each line starts.
 public struct LineIndexSketch: Sendable {
     public static let example = "um\ndois\ntres"
 
@@ -313,7 +313,7 @@ public struct LineIndexSketch: Sendable {
         starts = [0] + text.enumerated().filter { $0.element == "\n" }.map { $0.offset + 1 }
     }
 
-    /// A linha de uma posição: o último começo que não passa dela.
+    /// The line of a position: the last start that doesn't go past it.
     public func row(of position: Int) -> Int {
         var low = 0, high = starts.count - 1
         while low < high {
@@ -324,10 +324,11 @@ public struct LineIndexSketch: Sendable {
     }
 }
 
-/// Uma edição vista pelo índice das linhas: que começos ficam, quais são somados, quais somem e quais nascem.
+/// An edit seen by the line index: which starts stay, which are added to, which disappear and which are born.
 public struct LineIndexEdit: Sendable {
     public struct Start: Equatable, Sendable {
-        /// - shifted: o quanto a edição somou. - gone: a linha perdeu a quebra que vinha antes. - born: veio de uma quebra nova.
+        /// - shifted: how much the edit added. - gone: the line lost the break that came before. -
+        ///   born: came from a new break.
         public enum Fate: Equatable, Sendable { case kept, shifted(Int), gone, born }
         public let value: Int
         public let fate: Fate
@@ -340,7 +341,7 @@ public struct LineIndexEdit: Sendable {
 
     public let before: LineIndexSketch
     public let after: LineIndexSketch
-    /// Os começos de antes, com o que acontece com cada um, e os de depois, com o que os trouxe.
+    /// The starts from before, with what happens to each one, and those from after, with what brought them.
     public let old: [Start]
     public let new: [Start]
 

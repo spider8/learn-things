@@ -3,8 +3,8 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-// Parte 1, leitura das árvores: a que acha uma posição somando o que há à esquerda, a que gira para
-// ficar baixa e a que nunca muda.
+// Part 1, the trees reading: the one that finds a position by adding up what is on the left, the
+// one that rotates to stay shallow and the one that never changes.
 
 enum TreeFigure: String, FigureGroup {
     case pieceTree = "piece-tree", treeBalance = "tree-balance", ropeVersions = "rope-versions"
@@ -18,7 +18,7 @@ enum TreeFigure: String, FigureGroup {
     }
 }
 
-/// Um nó de árvore dentro de um `NodeStage`: o que ele guarda e, embaixo, o que ele sabe da esquerda.
+/// A tree node inside a `NodeStage`: what it holds and, below, what it knows about the left.
 private struct TreeNode: View {
     enum Look { case plain, lit, dim }
 
@@ -53,7 +53,7 @@ private struct TreeNode: View {
 
 // MARK: - piece-tree
 
-/// Sete pedaços numa árvore: achar uma posição, achar uma linha e editar, com as somas da esquerda.
+/// Seven pieces in a tree: find a position, find a line and edit, with the left sums.
 private struct PieceTreeFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -99,7 +99,7 @@ private struct PieceTreeFigure: View {
         }
     }
 
-    // MARK: Achar
+    // MARK: Find
 
     private var search: some View {
         let tree = PieceTreeSketch()
@@ -149,7 +149,7 @@ private struct PieceTreeFigure: View {
         }
     }
 
-    // MARK: Editar
+    // MARK: Edit
 
     private var editing: some View {
         let climb = edited.ancestors(piece)
@@ -163,7 +163,7 @@ private struct PieceTreeFigure: View {
         .motionSafeAnimation(.snappy, value: piece)
     }
 
-    /// Se o pedaço editado está na subárvore da esquerda do nó.
+    /// Whether the edited piece is in the node's left subtree.
     private func isLeft(of node: Int) -> Bool { piece < node }
 
     private func editNote(climb: [Int], changed: [Int]) -> String {
@@ -187,7 +187,7 @@ private struct PieceTreeFigure: View {
                "De A até a raiz há 2 nós. Muda quem tem A à esquerda: **B**: 88 → 88, **D**: 88 → 88. Os outros 4 nós nem foram lidos.")
     }
 
-    // MARK: O desenho
+    // MARK: The drawing
 
     private func center(_ i: Int, depth: Int) -> CGPoint { CGPoint(x: (CGFloat(i) + 0.5) * Self.column, y: 24 + CGFloat(depth) * 78) }
 
@@ -220,7 +220,7 @@ private struct PieceTreeFigure: View {
         }.joined(separator: ". ")
     }
 
-    /// O texto que os pedaços formam, em ordem, cada um do tamanho das letras dele, com as quebras.
+    /// The text the pieces form, in order, each the size of its letters, with the breaks.
     private func strip(_ tree: PieceTreeSketch, lit: Int?, mark: Int?) -> some View {
         let total = CGFloat(tree.total.letters), height = 24 * scale.figureScale
         return VStack(alignment: .leading, spacing: 5) {
@@ -259,7 +259,7 @@ private struct PieceTreeFigure: View {
 
 // MARK: - tree-balance
 
-/// Sete pedaços digitados no fim, numa árvore que não gira e numa que gira.
+/// Seven pieces typed at the end, into a tree that doesn't rotate and one that does.
 private struct TreeBalanceFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -298,7 +298,7 @@ private struct TreeBalanceFigure: View {
     @ViewBuilder private func tree(_ frame: TreeGrowthSketch.Frame, tint: Color, zoom: CGFloat) -> some View {
         let depths = frame.depths()
         let place = { (i: Int) in CGPoint(x: (CGFloat(i) + 0.5) * Self.gap * zoom, y: (CGFloat(depths[i]) + 0.5) * Self.level * zoom) }
-        // A ligação é do filho: num giro ela troca de pai e desliza junto.
+        // The link belongs to the child: in a rotation it changes parent and slides along.
         ForEach(frame.nodes.indices, id: \.self) { child in
             if let parent = frame.nodes.firstIndex(where: { $0.left == child || $0.right == child }) {
                 Wire(from: place(parent), to: place(child)).stroke(tint.opacity(0.55), lineWidth: 1.5)
@@ -339,7 +339,7 @@ private struct TreeBalanceFigure: View {
 
 // MARK: - rope-versions
 
-/// Trocar uma folha de uma rope: o caminho até a raiz nasce de novo, e o resto fica nas duas versões.
+/// Replacing a leaf of a rope: the path to the root is created anew, and the rest stays in both versions.
 private struct RopeVersionsFigure: View {
     @Environment(\.appLanguage) private var lang
     @State private var changed = 1
@@ -385,7 +385,7 @@ private struct RopeVersionsFigure: View {
         ]
     }
 
-    /// O lugar de cada parte: a folha nova fica à direita da que ela troca.
+    /// Each part's place: the new leaf sits to the right of the one it replaces.
     private func place(_ part: Int) -> CGPoint {
         let slot = { (leaf: Int) in CGFloat(leaf == 7 ? changed + 1 : leaf + (leaf > changed ? 1 : 0)) + 0.5 }
         let isLeft = changed < 2, crowded = (slot(isLeft ? 0 : 2) + slot(isLeft ? 1 : 3) + slot(7)) / 3

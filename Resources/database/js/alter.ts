@@ -1,6 +1,6 @@
-/* A peça de referência do ALTER TABLE, da parte 5. O trecho depois do marcador "Checkpoint 18" é a
-   solução do checkpoint, como em pieces.ts. Roda depois de query.ts: usa o Catalog, o tokenize e o
-   parse do sql.ts, e as peças da árvore para regravar linhas. */
+/* The ALTER TABLE reference piece, from part 5. The snippet after the "Checkpoint 18" marker is the
+   checkpoint's solution, as in pieces.ts. Runs after query.ts: it uses the Catalog, the tokenize
+   and parse from sql.ts, and the tree pieces to rewrite rows. */
 
 /* ---------- Checkpoint 18 ---------- */
 

@@ -4,7 +4,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// As etapas do `go build` e os pontos e vírgulas que ele põe sozinho.
+/// The stages of `go build` and the semicolons it adds on its own.
 enum BuildFigures: String, FigureGroup {
     case pipeline = "build-pipeline"
     case semicolons = "semicolon-insertion"
@@ -49,7 +49,7 @@ private struct BuildPipelineFigure: View {
         let build = build
         VStack(spacing: 14) {
             FigurePicker(label: lang.t("Program", "Programa"), selection: Binding(get: { build }, set: { chosen = $0 }), options: BuildPipeline.allCases.map { ($0, label($0)) })
-            // O lugar do maior programa: trocar de um para outro não empurra o texto do capítulo.
+            // Room for the largest program: switching from one to another doesn't push the chapter text.
             ZStack(alignment: .top) {
                 ForEach(BuildPipeline.allCases, id: \.self) { stages($0).hidden().accessibilityHidden(true) }
                 stages(build)
@@ -100,7 +100,7 @@ private struct BuildPipelineFigure: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// O arquivo pronto, com os pedaços em escala, ou o lugar dele.
+    /// The finished file, with the parts to scale, or its placeholder.
     private func executable(_ build: BuildPipeline) -> some View {
         let parts: [(name: String, bytes: Int, tint: Color)] = [
             (lang.t("your code", "seu código"), BuildPipeline.mine, GoInk.now),
@@ -124,7 +124,7 @@ private struct BuildPipelineFigure: View {
                 if ready {
                     HStack(spacing: 1) {
                         ForEach(parts, id: \.name) { part in
-                            // O seu código não chega a um pixel: a risca é o menor traço visível.
+                            // Your code doesn't reach one pixel: the sliver is the smallest visible mark.
                             Rectangle().fill(part.tint.opacity(0.6)).frame(width: max((proxy.size.width - 8) * CGFloat(part.bytes) / CGFloat(BuildPipeline.total), 3))
                         }
                     }
@@ -166,7 +166,7 @@ private struct BuildPipelineFigure: View {
     }
 }
 
-// MARK: - Os pontos e vírgulas
+// MARK: - The semicolons
 
 private struct SemicolonFigure: View {
     @Environment(\.appLanguage) private var lang

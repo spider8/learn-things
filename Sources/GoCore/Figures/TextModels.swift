@@ -1,17 +1,17 @@
 import Foundation
 import LearnCore
 
-/// Uma runa, os bytes dela e o papel de cada bit.
+/// A rune, its bytes and the role of each bit.
 package struct RuneSketch: Sendable, Equatable, Identifiable {
     package struct Byte: Sendable, Equatable {
         package let value: UInt8
-        /// O começo do byte, que diz quantos bytes a runa tem ou que ele é continuação.
+        /// The start of the byte, which says how many bytes the rune has or that it is a continuation.
         package let prefix: String
-        /// Os bits que sobram, pedaços do número da runa.
+        /// The remaining bits, pieces of the rune's number.
         package let payload: String
     }
 
-    /// Em que byte do texto ela começa.
+    /// At which byte of the text it starts.
     package let offset: Int
     package let text: String
     package let number: Int
@@ -33,7 +33,7 @@ package struct RuneSketch: Sendable, Equatable, Identifiable {
         }
     }
 
-    /// As letras da tela, cada uma com as suas runas.
+    /// The letters on screen, each with its runes.
     package static func letters(of text: String) -> [(text: String, runes: [RuneSketch])] {
         var rest = runes(of: text)[...]
         return text.map { letter in
@@ -44,25 +44,26 @@ package struct RuneSketch: Sendable, Equatable, Identifiable {
     }
 }
 
-/// Um texto digitado, contado inteiro. O desenho para nas primeiras letras, e a figura diz quantas ficaram de fora.
+/// A typed text, counted whole. The drawing stops at the first letters, and the figure says how
+/// many were left out.
 package struct TypedText: Sendable, Equatable {
     package static let drawn = 8
 
     package let text: String
     package init(_ text: String) { self.text = text }
 
-    /// O que o leitor vê como letra; o Go não tem uma função para isso.
+    /// What the reader sees as a letter; Go has no function for that.
     package var letterCount: Int { text.count }
-    /// O `utf8.RuneCountInString(s)`.
+    /// The `utf8.RuneCountInString(s)`.
     package var runeCount: Int { text.unicodeScalars.count }
-    /// O `len(s)`.
+    /// The `len(s)`.
     package var byteCount: Int { text.utf8.count }
 
     package var shown: [(text: String, runes: [RuneSketch])] { RuneSketch.letters(of: String(text.prefix(Self.drawn))) }
     package var hidden: Int { max(letterCount - Self.drawn, 0) }
 }
 
-/// Um verbo do `Printf` montado peça por peça, com o que ele escreve.
+/// A `Printf` verb built piece by piece, with what it writes.
 package struct VerbSketch: Sendable, Equatable {
     package enum Value: CaseIterable, Sendable {
         case decimal, text, integer
@@ -89,8 +90,9 @@ package struct VerbSketch: Sendable, Equatable {
     package var zeros = false
     package var width = 8
     private var places: Int?
-    /// Num inteiro não há casas: `%08.2d` seria outra coisa, o mínimo de algarismos, que ainda desliga os zeros. A
-    /// escolha fica guardada para quando o valor voltar a ter casas.
+    /// An integer has no decimal places: `%08.2d` would be something else, the minimum number of
+    /// digits, which also turns off the zeros. The choice is kept for when the value has decimal
+    /// places again.
     package var precision: Int? {
         get { value == .integer ? nil : places }
         set { places = newValue }
@@ -111,7 +113,7 @@ package struct VerbSketch: Sendable, Equatable {
     package var verb: String { parts.joined() }
     package var call: String { "fmt.Printf(\"\(verb)\", \(value.literal))" }
 
-    /// O valor em texto, antes de completar a largura.
+    /// The value as text, before padding to the width.
     package var content: String {
         switch value {
         case .decimal: String(format: "%.\(precision ?? 6)f", 4.5)
@@ -132,10 +134,10 @@ package struct VerbSketch: Sendable, Equatable {
     package static let samples = Value.allCases.map { VerbSketch(value: $0, precision: $0 == .integer ? nil : 2) }
 }
 
-/// Os bytes copiados para montar um texto de um em um.
+/// The bytes copied to build a text one by one.
 package struct ConcatCost: Sendable, Equatable {
     package struct Growth: Sendable, Equatable {
-        /// Quantos bytes já havia, todos copiados para o bloco novo.
+        /// How many bytes there already were, all copied to the new block.
         package let copied: Int
         package let capacity: Int
     }
@@ -143,7 +145,7 @@ package struct ConcatCost: Sendable, Equatable {
     package let rounds: Int
     package init(rounds: Int) { self.rounds = rounds }
 
-    /// Com `+=`, a volta `n` copia os `n - 1` bytes que já existem.
+    /// With `+=`, turn `n` copies the `n - 1` bytes that already exist.
     package var concatenated: Int { rounds * (rounds - 1) / 2 }
 
     package var growths: [Growth] {

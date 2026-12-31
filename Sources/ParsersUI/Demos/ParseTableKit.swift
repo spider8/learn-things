@@ -3,17 +3,17 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-// Peças comuns aos diagramas de parser por tabela (LL(1), LR e conflitos): os símbolos da pilha e
-// as células das tabelas de análise.
+// Pieces shared by the table-driven parser diagrams (LL(1), LR and conflicts): the stack symbols
+// and the parse table cells.
 
 enum GrammarSymbol {
-    /// A categoria de cor de um símbolo de gramática, como `termKind` do guia.
+    /// The color category of a grammar symbol, like the guide's `termKind`.
     static func kind(_ symbol: String, nonterminal: Bool) -> String {
         nonterminal ? "nt" : SymbolKind.of(symbol)
     }
 }
 
-/// Um símbolo na pilha do parser. Nas pilhas LR leva o estado à esquerda.
+/// A symbol on the parser's stack. On LR stacks it carries the state on the left.
 struct StackSymbolChip: View {
     @Environment(\.textScale) private var scale
     let symbol: String?
@@ -52,8 +52,8 @@ struct StackSymbolChip: View {
     }
 }
 
-/// Uma célula das tabelas de análise. As linhas da grade são o contorno de cada célula, então
-/// a grade em volta precisa de espaçamento zero.
+/// A parse table cell. The grid lines are each cell's outline, so the surrounding grid needs zero
+/// spacing.
 struct ParseTableCellView: View {
     enum Tone { case body, empty, header, group, axis, hot, warm, clash }
 
@@ -61,7 +61,7 @@ struct ParseTableCellView: View {
 
     let text: String
     var tone: Tone = .body
-    /// A cor do conteúdo no corpo da tabela (shift, reduce, goto...).
+    /// The content color in the table body (shift, reduce, goto...).
     var color: Color = Theme.text
     var bold = false
 
@@ -114,7 +114,7 @@ struct ParseTableCellView: View {
 }
 
 extension View {
-    /// Uma tabela de análise no tamanho dela, que só rola de lado, com a pista, quando não cabe.
+    /// A parse table at its own size, which only scrolls sideways, with the hint, when it doesn't fit.
     func scrollingTable() -> some View {
         ViewThatFits(in: .horizontal) {
             padding(1)

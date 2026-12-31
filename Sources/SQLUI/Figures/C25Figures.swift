@@ -1,7 +1,7 @@
 import LearnUI
 import SwiftUI
 
-/// Capítulo 25: funções e triggers.
+/// Chapter 25: functions and triggers.
 enum C25Figures: String, FigureGroup {
     case triggers = "trigger-timeline"
     case volatility = "volatility-calls"

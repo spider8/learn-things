@@ -9,11 +9,11 @@ import Testing
 @testable import CodeUI
 @testable import ShellUI
 
-/// Um script que imprime sem parar, do bash até a tela: o painel desenhava uma linha de texto por
-/// `echo`, milhares de uma vez, na thread principal, e a janela ficava presa por muitos segundos.
+/// A script that prints without stopping, from bash to the screen: the panel drew one text line per
+/// `echo`, thousands at once, on the main thread, and the window stayed stuck for many seconds.
 @MainActor
 @Suite(.serialized) struct EndlessOutputTests {
-    /// O que cada laço enche: linhas curtas, uma linha só sem fim, e a saída de erro.
+    /// What each loop fills up: short lines, a single endless line, and standard error.
     nonisolated static let loops = [
         "while true; do echo oi; done",
         "while true; do printf x; done",
@@ -34,8 +34,8 @@ import Testing
         while !done() { try await Task.sleep(for: .milliseconds(20)) }
     }
 
-    /// Quanto a thread principal gasta para montar e medir a tela, em segundos de CPU: o relógio
-    /// contaria também o que os outros testes fazem.
+    /// How much the main thread spends building and measuring the screen, in CPU seconds:
+    /// wall-clock time would also count what the other tests are doing.
     private func layoutCost(_ view: some View, app: CodeUI.CourseModel) -> Double {
         let start = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
         let host = NSHostingView(rootView: view.environment(app).environment(\.codeLanguage, app.engine)

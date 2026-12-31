@@ -1,14 +1,15 @@
-/// O arquivo de uma tabela de 1 milhão de linhas enquanto uma coluna nova é preenchida. Os tamanhos de partida e o da
-/// versão nova foram medidos; o resto é conta, e o teste a compara com o servidor.
+/// The file of a 1-million-row table while a new column is being filled. The starting sizes and
+/// that of the new version were measured; the rest is arithmetic, and the test compares it with the
+/// server.
 package struct BackfillSpace: Sendable {
     package enum Way: CaseIterable, Sendable { case once, batches, vacuumed }
 
     package struct Moment: Sendable, Equatable {
-        /// Páginas com a versão antiga ainda válida, com linhas mortas, livres e com a versão nova.
+        /// Pages with the old version still valid, with dead rows, free, and with the new version.
         package var old: Double, dead = 0.0, free = 0.0, new = 0.0
         package var batch = 0
         package var vacuum = false
-        /// A transação ainda não terminou, e as versões antigas não podem sair.
+        /// The transaction hasn't finished yet, and the old versions can't be removed.
         package var open = false
         package var pages: Double { old + dead + free + new }
     }
@@ -54,7 +55,7 @@ package struct BackfillSpace: Sendable {
         moments = all
     }
 
-    /// Os momentos que a figura mostra: os primeiros lotes de perto, e o fim.
+    /// The moments the figure shows: the first batches up close, and the end.
     package var shown: [Int] {
         switch way {
         case .once: Array(moments.indices)
@@ -62,6 +63,6 @@ package struct BackfillSpace: Sendable {
         case .vacuumed: [0, 1, 2, 3, 4, 20, 40]
         }
     }
-    /// As linhas que ficam travadas de uma vez.
+    /// The rows that are locked at once.
     package var locked: Int { way == .once ? Self.rows : Self.rows / Self.batches }
 }

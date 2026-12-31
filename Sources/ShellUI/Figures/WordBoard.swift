@@ -2,19 +2,19 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Palavras feitas de caracteres que andam: quando uma palavra se parte, cada letra vai com o pedaço dela.
-/// O que estava protegido por aspas tem o fundo verde.
+/// Words made of characters that move: when a word splits, each letter goes with its part. What was
+/// protected by quotes has a green background.
 struct WordBoard: View {
     @Environment(\.textScale) private var scale
     @Environment(\.appLanguage) private var lang
     let words: [ExpansionSketch.Word]
-    /// As outras fases, para a altura não mudar de uma para a outra.
+    /// The other phases, so the height doesn't change from one to another.
     var reserving: [[ExpansionSketch.Word]]
     let width: CGFloat
     var size: CGFloat
-    /// O número da primeira palavra; nulo não numera.
+    /// The number of the first word; nil means no numbering.
     var first: Int?
-    /// O fundo verde do que as aspas protegem.
+    /// The green background of what the quotes protect.
     var shield: Bool
 
     init(_ words: [ExpansionSketch.Word], reserving: [[ExpansionSketch.Word]] = [], width: CGFloat, size: CGFloat = 12.5, first: Int? = nil, shield: Bool = true) {

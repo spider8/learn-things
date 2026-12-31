@@ -1,6 +1,10 @@
 --- a/guide-engine.js
 +++ b/guide-engine.js
-@@ -3,6 +3,11 @@
+@@ -1,8 +1,13 @@
+-/* Motor do guia: lexer, parsers e geradores de rastro usados pelos diagramas.
+-   Sem DOM aqui, para poder ser testado fora do navegador. */
++/* The guide engine: lexer, parsers and trace generators used by the diagrams.
++   No DOM here, so it can be tested outside the browser. */
  const Engine = (() => {
    'use strict';
  
@@ -17,18 +21,20 @@
        else if (c === '(') type = 'lparen';
        else if (c === ')') type = 'rparen';
 -      else type = 'bad';
-+      /* o caractere inteiro: metade de um emoji não é texto */
++      /* the whole character: half an emoji is not text */
 +      else { type = 'bad'; j = i + new Intl.Segmenter().segment(src).containing(i).segment.length; }
        toks.push({ type, text: src.slice(i, j), start: i, end: j });
        i = j;
      }
-@@ -35,8 +41,11 @@
+@@ -34,9 +40,12 @@
+     return toks;
    }
  
-   /* nome do terminal que um token representa nas gramáticas dos diagramas */
+-  /* nome do terminal que um token representa nas gramáticas dos diagramas */
 -  const term = (t) => (t.type === 'num' ? 'num' : t.type === 'eof' ? '$' : t.text);
 -  const show = (t) => (t.type === 'eof' ? 'o fim da entrada' : `"${t.text}"`);
-+  /* "$" e "num" digitados não são o fim da entrada nem um número, que as tabelas escrevem com esses nomes */
++  /* name of the terminal a token represents in the diagram grammars */
++  /* a typed "$" or "num" is neither the end of input nor a number, which the tables write with those names */
 +  const isNamesake = (t) => (t.type === 'bad' && t.text === '$') || (t.type === 'id' && t.text === 'num');
 +  const term = (t) => (t.type === 'num' ? 'num' : t.type === 'eof' ? '$' : isNamesake(t) ? `“${t.text}”` : t.text);
 +  const show = (t) => (t.type === 'eof' ? (isPt() ? 'o fim da entrada' : 'end of input')
@@ -84,7 +90,7 @@
      return ast;
    }
  
-@@ -125,7 +134,7 @@
+@@ -125,13 +134,13 @@
    function astToTree(a) {
      if (a.type === 'num') return { label: a.text, kind: 'num' };
      if (a.type === 'id') return { label: a.name, kind: 'id' };
@@ -93,6 +99,13 @@
      return { label: a.op, kind: 'op', children: [astToTree(a.left), astToTree(a.right)] };
    }
  
+   const countNodes = (n) => 1 + (n.children || []).reduce((s, c) => s + countNodes(c), 0);
+ 
+-  /* ---------- descida recursiva: rastro ---------- */
++  /* ---------- recursive descent: trace ---------- */
+   function rdTrace(tokens) {
+     const steps = [];
+     const stack = [];
 @@ -141,21 +150,25 @@
        steps.push({ type, msg, pos, stack: stack.slice(), roots: roots.slice(), fresh });
      const peek = () => tokens[pos];
@@ -124,7 +137,7 @@
          const right = sub(`<code>${name}()</code>`);
          left = build(op, left, right);
        }
-@@ -171,33 +184,49 @@
+@@ -171,38 +184,54 @@
          pos++;
          const node = { label: t.text, kind: 'num' };
          roots.push(node);
@@ -184,7 +197,13 @@
      }
      return { steps, ok };
    }
-@@ -220,14 +249,14 @@
+ 
+-  /* CST da gramática em EBNF (expr / term / factor), para comparar com a AST */
++  /* CST of the EBNF grammar (expr / term / factor), to compare with the AST */
+   function cst(tokens) {
+     let pos = 0;
+     const peek = () => tokens[pos];
+@@ -220,18 +249,18 @@
        if (t.type === 'num') return { label: 'factor', kind: 'nt', children: [leaf()] };
        if (t.type === 'lparen') {
          const kids = [leaf(), expr()];
@@ -202,6 +221,11 @@
      return tree;
    }
  
+-  /* ---------- análise de gramática: FIRST / FOLLOW ---------- */
++  /* ---------- grammar analysis: FIRST / FOLLOW ---------- */
+   function analyze(rules, start) {
+     const nts = [];
+     for (const [A] of rules) if (!nts.includes(A)) nts.push(A);
 @@ -309,15 +338,21 @@
        const a = term(tokens[pos]);
        const base = { stack: stack.slice(), pos, out: out.slice() };
@@ -274,7 +298,7 @@
          fresh = { label: tok.text, kind: leafKind(tok) };
          stack.push({ state: act.to, sym: a, node: fresh });
          pos++;
-@@ -442,14 +488,19 @@
+@@ -442,21 +488,26 @@
          const to = lr.goto[under][A];
          steps.push({
            ...base, type: 'reduce', act, gotoCell: [under, A],
@@ -297,6 +321,32 @@
          return { steps, ok: true, tree: stack[stack.length - 1].node };
        }
      }
+     return { steps, ok: false };
+   }
+ 
+-  /* derivação mais à esquerda / mais à direita, a partir da árvore */
++  /* leftmost / rightmost derivation, from the tree */
+   function derivation(tree, mode) {
+     let form = [tree];
+     const lines = [];
+@@ -506,7 +557,7 @@
+     return { sets, accepted, rules };
+   }
+ 
+-  /* ---------- PEG: custo com e sem memoização ---------- */
++  /* ---------- PEG: cost with and without memoization ---------- */
+   function pegCalls(depth, useMemo) {
+     const src = '('.repeat(depth) + '1' + ')'.repeat(depth);
+     let calls = 0;
+@@ -542,7 +593,7 @@
+     return { calls, ok, src };
+   }
+ 
+-  /* ---------- layout de árvore ---------- */
++  /* ---------- tree layout ---------- */
+   function layoutForest(roots, o = {}) {
+     const charW = o.charW || 7.9, padX = 11, gapX = o.gapX || 12, gapY = o.gapY || 22, rootGap = o.rootGap || 22;
+     let anyTag = false;
 @@ -586,6 +637,7 @@
    }
  

@@ -12,8 +12,8 @@ import Testing
 @testable import SQLUI
 @testable import TCPUI
 
-/// A rolagem de um capítulo nas telas de verdade: volta ao ponto de leitura, abre na seção pedida e
-/// não é puxada de volta à seção depois que o aluno rola.
+/// Scrolling a chapter on the real screens: it returns to the reading position, opens at the
+/// requested section and isn't pulled back to the section after the learner scrolls.
 @MainActor @Suite(.serialized) struct ChapterScrollTests {
     @Test(.timeLimit(.minutes(6))) func parsers() async throws {
         var launch = LaunchOptions(defaults: UserDefaults())
@@ -73,8 +73,9 @@ import Testing
         }
     }
 
-    /// A pilha preguiçosa estima a altura do capítulo, e a estimativa pode encolher para menos do que a página já
-    /// rolou: a coluna ficava em branco. A página volta à linha que estava à vista.
+    /// The lazy stack estimates the chapter's height, and the estimate can shrink to less than the
+    /// page has already scrolled: the column went blank. The page returns to the line that was in
+    /// view.
     @Test(.timeLimit(.minutes(2))) func aSQLPagePastTheEndComesBack() async throws {
         let app = try SQLUI.CourseModel(language: .pt, launchTest: "nenhum", study: .none(.sql))
         defer { withExtendedLifetime(app) {} }
@@ -107,8 +108,9 @@ import Testing
         #expect(app.study.readingPlaces["c22"].row == row)
     }
 
-    /// Ir ao fim do capítulo, mudar a largura três vezes, voltar e encolher a janela: a leitura saltava para o fim. A
-    /// tela inteira do curso, com a barra lateral e o painel.
+    /// Going to the end of the chapter, changing the width three times, coming back and shrinking
+    /// the window: the reading position jumped to the end. The whole course screen, with the
+    /// sidebar and the panel.
     @Test(.timeLimit(.minutes(9)), arguments: [false, true]) func aVisitToTheEndDoesNotPullThePageBack(_ byJumping: Bool) async throws {
         let app = try SQLUI.CourseModel(language: .pt, launchTest: "nenhum", study: .none(.sql))
         defer { withExtendedLifetime(app) {} }
@@ -135,7 +137,8 @@ import Testing
             let content = try #require(window.contentView)
             return try #require(scrolls(content).max { ($0.documentView?.frame.height ?? 0) < ($1.documentView?.frame.height ?? 0) })
         }
-        /// Aos poucos, como quem lê. Um evento de roda não serve: com a tela do Mac apagada, a página não anda.
+        /// Little by little, like someone reading. A wheel event won't do: with the Mac's display
+        /// off, the page doesn't move.
         func roll(_ step: CGFloat, until done: (NSScrollView) -> Bool) async throws {
             for _ in 0..<4000 {
                 let view = try scroll()
@@ -149,7 +152,8 @@ import Testing
             }
         }
         func atEnd(_ view: NSScrollView) -> Bool { view.contentView.bounds.maxY > (view.documentView?.frame.height ?? 0) - 4 }
-        /// As linhas na tela, pelas vistas que o AppKit mostra, sem passar pelo que o app diz que leu.
+        /// The lines on screen, from the views AppKit shows, without going through what the app
+        /// says was read.
         func onScreen() throws -> [String] {
             func markers(_ view: NSView) -> [LearnUI.RowMarker.Marker] { ((view as? LearnUI.RowMarker.Marker).map { [$0] } ?? []) + view.subviews.flatMap(markers) }
             let clip = try scroll().contentView
@@ -184,7 +188,8 @@ import Testing
         for (size, pushed) in [(narrow, false), (wide, false), (narrow, true), (wide, true)] {
             resize(size)
             if pushed {
-                // O que o SwiftUI faz por conta própria quando a estimativa da altura muda: outra distância do topo.
+                // What SwiftUI does on its own when the height estimate changes: a different
+                // distance from the top.
                 try await Task.sleep(for: .milliseconds(30))
                 let view = try scroll()
                 view.contentView.scroll(to: NSPoint(x: 0, y: (view.documentView?.frame.height ?? 0) - view.contentView.bounds.height))
@@ -196,8 +201,9 @@ import Testing
         }
     }
 
-    /// Saltar para um exercício logo depois de abrir o capítulo: o SwiftUI não avisa que ele ficou visível, e a linha
-    /// guardada era outra. A primeira mudança de largura levava a página a ela.
+    /// Jumping to an exercise right after opening the chapter: SwiftUI doesn't report that it
+    /// became visible, and the saved line was another one. The first width change took the page to
+    /// it.
     @Test(.timeLimit(.minutes(2))) func aJumpIntoAFreshChapterKeepsItsPlace() async throws {
         let app = try SQLUI.CourseModel(language: .pt, launchTest: "nenhum", study: .none(.sql))
         defer { withExtendedLifetime(app) {} }
@@ -234,8 +240,9 @@ import Testing
         var body: some View { page.environment(\.textScale, letter.scale).environment(\.appLanguage, letter.language) }
     }
 
-    /// Aumentar a letra no meio de uma leitura levava a outra seção, e a janela estreita também: a distância do topo
-    /// ficava, e o texto crescia. A linha no alto é a mesma depois de cada mudança, e um salto continua a valer.
+    /// Enlarging the text in the middle of a reading led to another section, and so did a narrow
+    /// window: the distance from the top stayed, and the text grew. The line at the top is the same
+    /// after each change, and a jump still holds.
     @Test(.timeLimit(.minutes(6)), arguments: ["parsers", "biblioteca", "code", "pieces", "sql"])
     func theLetterAndTheWindowKeepTheLine(_ kind: String) async throws {
         var launch = LaunchOptions(defaults: UserDefaults())
@@ -298,7 +305,7 @@ import Testing
             let content = try #require(window.contentView)
             return try #require(scrolls(content).max { ($0.documentView?.frame.height ?? 0) < ($1.documentView?.frame.height ?? 0) })
         }
-        /// A linha no alto da tela, medida nas vistas do AppKit.
+        /// The line at the top of the screen, measured on the AppKit views.
         func top() throws -> String {
             func markers(_ view: NSView) -> [LearnUI.RowMarker.Marker] { ((view as? LearnUI.RowMarker.Marker).map { [$0] } ?? []) + view.subviews.flatMap(markers) }
             let clip = try scroll().contentView
@@ -320,7 +327,7 @@ import Testing
         try await change("letra a 1,5 depois do salto", to: section) { letter.scale = 1.5 }
         try await change("letra a 1", to: section) { letter.scale = 1 }
 
-        // Mais abaixo, no meio de um parágrafo ou de uma figura.
+        // Farther down, in the middle of a paragraph or a figure.
         let view = try scroll()
         view.contentView.scroll(to: NSPoint(x: 0, y: view.contentView.bounds.minY + 1130))
         view.reflectScrolledClipView(view.contentView)
@@ -333,7 +340,7 @@ import Testing
         try await change("janela estreita", to: line) { window.setContentSize(narrow) }
         try await change("letra a 2 na janela estreita", to: line) { letter.scale = 2 }
         try await change("letra a 1 e janela larga", to: line) { letter.scale = 1; window.setContentSize(wide) }
-        // Cinco ⌘+ seguidos, sem esperar a página parar.
+        // Five ⌘+ in a row, without waiting for the page to settle.
         for scale in [1.1, 1.2, 1.3, 1.5, 2] as [CGFloat] {
             letter.scale = scale
             try await settle(100)
@@ -341,18 +348,18 @@ import Testing
         try await change("cinco toques seguidos", to: line) {}
 
         letter.scale = 1
-        // Noutro idioma a página é a mesma, com outro texto.
+        // In another language the page is the same, with different text.
         for language in [AppLanguage.en, .pt] {
             try await change("em \(language.rawValue)", to: line) { translate(language); letter.language = language }
         }
 
-        // O salto vence o que segurava a página.
+        // The jump beats whatever was holding the page.
         open(sections[2])
         try await settle(2500)
         #expect(try top() == section, "o salto não levou à seção")
     }
 
-    /// `open` abre o primeiro ou o segundo capítulo, numa seção ou não.
+    /// `open` opens the first or second chapter, at a section or not.
     private func check(_ page: some View, sections: [String], open: (Int, String?) -> Void) async throws {
         let window = OffscreenWindow(NSSize(width: 900, height: 700), styleMask: .borderless)
         window.contentView = NSHostingView(rootView: page)

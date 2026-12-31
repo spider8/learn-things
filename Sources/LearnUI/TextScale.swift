@@ -2,30 +2,30 @@ import LearnCore
 import SwiftUI
 
 public extension EnvironmentValues {
-    /// Escala do texto escolhida em Visualizar ▸ Aumentar o texto (⌘+). O app a põe uma vez, na
-    /// raiz do curso aberto; num curso que não escala o texto, fica 1.
+    /// The text scale chosen in View ▸ Make Text Bigger (⌘+). The app sets it once, at the root of
+    /// the open course; in a course that doesn't scale text, it stays 1.
     @Entry var textScale: CGFloat = 1
-    /// O idioma escolhido, posto uma vez pelo app na raiz da janela.
+    /// The chosen language, set once by the app at the window root.
     @Entry var appLanguage: AppLanguage = .en
 }
 
-/// Chaves do UserDefaults dos ajustes que valem para todos os cursos, para `@AppStorage`. São os
-/// nomes dos apps avulsos: trocar um deles faz o aluno perder o que escolheu.
+/// UserDefaults keys of the settings that apply to every course, for `@AppStorage`. They are the
+/// names from the standalone apps: changing one makes the learner lose what they chose.
 public enum SettingsKey {
-    /// `Double`, um dos `TextScale.steps`.
+    /// `Double`, one of `TextScale.steps`.
     public static let textScale = "textScale"
-    /// `Bool`, ligado de início: o painel à direita de cada curso.
+    /// `Bool`, on by default: each course's right panel.
     public static let showInspector = "showInspector"
     public static let inspectorClosedForWidth = "inspectorClosedForWidth"
-    /// `Double`: a largura que o aluno deu ao painel. A da barra lateral, o macOS guarda.
+    /// `Double`: the width the learner gave the panel. The sidebar's is kept by macOS.
     public static let inspectorWidth = "inspectorWidth"
-    /// `Bool`, desligado de início: Editar ▸ Modo vim.
+    /// `Bool`, off by default: Edit ▸ Vim Mode.
     public static let vimMode = "vimMode"
-    /// `Bool`, ligado de início: com o modo vim, a margem conta as linhas a partir do cursor.
+    /// `Bool`, on by default: with vim mode, the margin counts lines from the cursor.
     public static let relativeLineNumbers = "relativeLineNumbers"
 }
 
-/// Os passos de Visualizar ▸ Aumentar/Diminuir o texto, até o dobro do tamanho.
+/// The steps of View ▸ Make Text Bigger/Smaller, up to double the size.
 public enum TextScale {
     public static let steps: [Double] = [0.85, 1, 1.15, 1.3, 1.5, 1.75, 2]
 

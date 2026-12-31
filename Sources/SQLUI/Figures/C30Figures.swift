@@ -1,7 +1,7 @@
 import LearnUI
 import SwiftUI
 
-/// Capítulo 30: SQL na aplicação.
+/// Chapter 30: SQL in the application.
 enum C30Figures: String, FigureGroup {
     case pool = "pool-transaction-mode"
     case retry = "idempotent-retry"

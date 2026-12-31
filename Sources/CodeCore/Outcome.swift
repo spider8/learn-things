@@ -1,18 +1,18 @@
 import Foundation
 import LearnCore
 
-/// Um programa (do Rascunho, de um exemplo de capítulo ou de uma previsão) depois de rodar.
+/// A program (from the Playground, from a chapter example, or from a prediction) after running.
 public struct RunOutcome: Sendable {
-    /// Os erros de compilação ou de sintaxe (e aí `process` é nil), ou os avisos e as
-    /// reclamações de um programa que rodou.
+    /// The compile or syntax errors (and then `process` is nil), or the warnings and complaints of
+    /// a program that ran.
     public let diagnostics: [Diagnostic]
-    /// Nil quando não compilou, ou quando a sintaxe foi recusada.
+    /// Nil when it didn't compile, or when the syntax was refused.
     public let process: ProcessResult?
-    /// Quanto o compilador levou; nil numa linguagem que não compila (o shell).
+    /// How long the compiler took; nil in a language that doesn't compile (shell).
     public let compileTime: Duration?
-    /// O pânico que derrubou o programa, se foi isso.
+    /// The panic that brought the program down, if that was it.
     public let panic: Panic?
-    /// O que o app leu num relatório da saída de erro que sozinho não se explica: a corrida de dados do Go.
+    /// What the app read in a report on standard error that doesn't explain itself: Go's data race.
     public let finding: Finding?
 
     public init(diagnostics: [Diagnostic], process: ProcessResult?, compileTime: Duration? = nil, panic: Panic? = nil,
@@ -37,7 +37,7 @@ public struct RunOutcome: Sendable {
     public struct Panic: Sendable, Hashable {
         public let message: String
         public let location: SourceLocation?
-        /// `fatal error:` do Go em vez de `panic:`: um deadlock, que nem `recover` pega.
+        /// Go's `fatal error:` instead of `panic:`: a deadlock, which not even `recover` catches.
         public let fatal: Bool
 
         public init(message: String, location: SourceLocation?, fatal: Bool = false) {
@@ -47,46 +47,46 @@ public struct RunOutcome: Sendable {
         }
     }
 
-    /// Compilou (ou passou pela leitura da sintaxe) e rodou.
+    /// It compiled (or passed the syntax read) and ran.
     public var ran: Bool { process != nil }
     public var errors: [Diagnostic] { diagnostics.filter { $0.level == .error } }
     public var warnings: [Diagnostic] { diagnostics.filter { $0.level == .warning } }
 }
 
-/// O resultado de um teste.
+/// The result of a test.
 public struct TestResult: Sendable, Hashable {
     public enum Outcome: Sendable, Hashable {
         case passed, failed, timedOut
-        /// Passou do teto de saída e foi interrompido: quase sempre um laço que não termina.
+        /// It went past the output cap and was interrupted: almost always a loop that doesn't end.
         case printedTooMuch
     }
 
     public let index: Int
     public let test: TestCase
     public let outcome: Outcome
-    /// O que o teste disse ao falhar, ou a mensagem do pânico.
+    /// What the test said when it failed, or the panic message.
     public let message: String?
-    /// Os dois lados de uma comparação de valores (`assert_eq!`, `check`): o que o código do
-    /// aluno deu e o que se esperava.
+    /// The two sides of a value comparison (`assert_eq!`, `check`): what the learner's code gave
+    /// and what was expected.
     public let obtained: String?
     public let expected: String?
-    /// Num teste com várias comparações que falharam, cada uma com os seus dois lados.
+    /// In a test with several failed comparisons, each one with its two sides.
     public let comparisons: [ValueComparison]
-    /// Onde quebrou: a linha do pânico no arquivo do aluno, ou a linha do teste que reclamou.
+    /// Where it broke: the panic's line in the learner's file, or the line of the test that complained.
     public let location: SourceLocation?
-    /// Foi um pânico, e não uma reclamação do teste.
+    /// It was a panic, not a complaint from the test.
     public let panicked: Bool
-    /// O pânico é um `fatal error:` do Go, como um deadlock.
+    /// The panic is a Go `fatal error:`, such as a deadlock.
     public let fatal: Bool
-    /// O que o código imprimiu durante o teste.
+    /// What the code printed during the test.
     public let output: String
-    /// Num teste que roda o programa inteiro, o que não bateu.
+    /// In a test that runs the whole program, what didn't match.
     public let mismatches: [Mismatch]
-    /// A execução, num teste que roda o programa inteiro.
+    /// The execution, in a test that runs the whole program.
     public let process: ProcessResult?
-    /// As reclamações do programa que apontam uma linha dele.
+    /// The program's complaints that point at one of its lines.
     public let diagnostics: [Diagnostic]
-    /// Falha do app, e não do código do aluno.
+    /// A failure of the app, not of the learner's code.
     public let failure: String?
 
     public init(index: Int, test: TestCase, outcome: Outcome, message: String? = nil, obtained: String? = nil,
@@ -114,9 +114,9 @@ public struct TestResult: Sendable, Hashable {
     public var passed: Bool { outcome == .passed }
 }
 
-/// Uma comparação de valores que falhou.
+/// A value comparison that failed.
 public struct ValueComparison: Sendable, Hashable {
-    /// O que foi comparado, como o teste o nomeia: `Conceito(90)`.
+    /// What was compared, as the test names it: `Conceito(90)`.
     public let what: String?
     public let obtained: String
     public let expected: String
@@ -128,36 +128,36 @@ public struct ValueComparison: Sendable, Hashable {
     }
 }
 
-/// O que não bateu num teste que roda o programa inteiro.
+/// What didn't match in a test that runs the whole program.
 public enum Mismatch: Sendable, Hashable {
     case stdout(expected: String, got: String)
     case status(expected: ExitRule, got: Int32)
-    /// A saída de erro devia conter `expected`.
+    /// Standard error should contain `expected`.
     case stderr(expected: String, got: String)
-    /// O arquivo devia ter este conteúdo.
+    /// The file should have this content.
     case file(name: String, expected: String, got: String)
-    /// O arquivo devia estar na pasta com este conteúdo. `existed`: estava lá antes de o programa
-    /// rodar, e foi ele que o apagou ou trocou de nome.
+    /// The file should be in the folder with this content. `existed`: it was there before the
+    /// program ran, and the program deleted or renamed it.
     case missing(name: String, expected: String, existed: Bool)
-    /// O arquivo não devia estar na pasta. `existed`: estava lá antes, e o programa devia tê-lo
-    /// apagado; senão, foi o programa que o criou.
+    /// The file shouldn't be in the folder. `existed`: it was there before, and the program should
+    /// have deleted it; otherwise, the program created it.
     case leftover(name: String, existed: Bool)
 }
 
 public enum SuiteOutcome: Sendable {
-    /// Os testes rodaram; `warnings` são os avisos do compilador de um código que compilou.
+    /// The tests ran; `warnings` are the compiler warnings of code that compiled.
     case ran([TestResult], warnings: [Diagnostic])
-    /// Não compilou (ou a sintaxe foi recusada, ou o verificador que roda antes dos testes
-    /// reclamou): nenhum teste rodou.
+    /// It didn't compile (or the syntax was refused, or the checker that runs before the tests
+    /// complained): no test ran.
     case compileFailed([Diagnostic])
-    /// O código usa o que o exercício proíbe, e nem chegou a rodar; ou passou em tudo sem usar o que
-    /// ele exige, e aí `passed` traz os testes.
+    /// The code uses what the exercise forbids, and didn't even run; or it passed everything
+    /// without using what the exercise requires, and then `passed` carries the tests.
     case rejected([Exercise.Violation], passed: [TestResult] = [])
-    /// O app não conseguiu rodar (sem compilador, disco cheio): não é culpa do código do aluno.
+    /// The app couldn't run it (no compiler, disk full): the learner's code is not to blame.
     case failed(String)
 }
 
-/// Uma etapa de um pipeline e o que sai dela.
+/// A stage of a pipeline and what comes out of it.
 public struct StageResult: Sendable, Hashable, Identifiable {
     public let index: Int
     public let command: String
@@ -171,14 +171,14 @@ public struct StageResult: Sendable, Hashable, Identifiable {
     }
 }
 
-/// Um pipeline do fim de um exemplo, para rodar etapa por etapa: o que vem antes dele e cada
-/// comando, como aparece e como roda.
+/// A pipeline at the end of an example, to run stage by stage: what comes before it and each
+/// command, as it shows and as it runs.
 public struct PipelineTrace: Sendable, Hashable {
-    /// O que roda antes do pipeline (variáveis, funções, `cd`).
+    /// What runs before the pipeline (variables, functions, `cd`).
     public let preamble: String
-    /// Cada etapa como aparece na tela, numa linha.
+    /// Each stage as it shows on screen, on one line.
     public let stages: [String]
-    /// Cada etapa como está no código, com as quebras de linha dela.
+    /// Each stage as it is in the code, with its line breaks.
     public let sources: [String]
 
     public init(preamble: String, stages: [String], sources: [String]) {
@@ -187,20 +187,21 @@ public struct PipelineTrace: Sendable, Hashable {
         self.sources = sources
     }
 
-    /// O script que roda só até a etapa `index`. O que o começo do bloco imprime fica de fora: com
-    /// dois pipelines seguidos, a saída do primeiro aparecia no alto de cada etapa do segundo.
+    /// The script that runs only up to stage `index`. What the start of the block prints is left
+    /// out: with two pipelines in a row, the first one's output showed at the top of each stage of
+    /// the second.
     public func script(through index: Int) -> String {
         let pipeline = sources[...index].joined(separator: " | ")
         if preamble.isEmpty { return pipeline + "\n" }
-        // Depois de `&&` ou `||`, o pipeline depende do comando anterior, e nada entra entre os dois.
+        // After `&&` or `||`, the pipeline depends on the previous command, and nothing goes between the two.
         if preamble.hasSuffix("&&") || preamble.hasSuffix("||") { return preamble + "\n" + pipeline + "\n" }
-        // `exec`, e não `{ }` nem `( )`: as variáveis, as funções e o `cd` continuam valendo, e as
-        // linhas do código ficam nos mesmos números.
+        // `exec`, not `{ }` or `( )`: the variables, the functions, and the `cd` stay in effect,
+        // and the code's lines keep the same numbers.
         return "exec 3>&1 >/dev/null; " + preamble + "\nexec >&3 3>&-; " + pipeline + "\n"
     }
 }
 
 public extension Duration {
-    /// Os segundos inteiros, para as mensagens de prazo.
+    /// The whole seconds, for the time limit messages.
     var seconds: Int { Int(components.seconds) }
 }

@@ -13,7 +13,7 @@ enum FacingFigures: String, FigureGroup {
     }
 }
 
-/// A `box(2, 3, 5)` dos exemplos do texto, com o que se calcula de cada face.
+/// The `box(2, 3, 5)` of the text's examples, with what is computed for each face.
 enum StudyBox {
     static let vertices = FigureMath.boxVertices(2, 3, 5)
     static let rings = FigureMath.boxFaces.map { $0.map { vertices[$0] } }
@@ -27,15 +27,15 @@ enum StudyBox {
         }
     }
 
-    /// O nome curto, para o desenho.
+    /// The short name, for the drawing.
     static func tag(_ face: Int, _ lang: AppLanguage) -> String {
         face < 2 ? name(face, lang) : ["y = 0", "x = 2", "y = 3", "x = 0"][face - 2]
     }
 
-    /// O meio da face.
+    /// The middle of the face.
     static func center(_ face: Int) -> [Double] { FigureMath.scale(FigureMath.add(rings[face][0], rings[face][2]), 0.5) }
 
-    /// A área com sinal da face no desenho, numa câmera de escala 1.
+    /// The signed area of the face in the drawing, on a camera at scale 1.
     static func areaOnScreen(_ face: Int, _ view: OrbitView) -> Double {
         let lens = OrbitLens(view, scale: 1, middle: .zero)
         let area = FigureMath.signedArea(rings[face].map { let p = lens.point($0); return [p.x, p.y] })
@@ -47,7 +47,8 @@ enum StudyBox {
     }
 }
 
-/// A caixa com as seis normais: girar a vista troca o sinal do produto de cada face no instante em que ela some.
+/// The box with the six normals: rotating the view flips the sign of each face's product the
+/// instant it disappears.
 private struct FacingOrbitFigure: View {
     enum Measure { case product, area }
 

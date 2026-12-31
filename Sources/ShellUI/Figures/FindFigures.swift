@@ -16,9 +16,10 @@ enum FindFigures: String, FigureGroup {
     }
 }
 
-// MARK: O caminho do find
+// MARK: find's path
 
-/// A pasta dos exemplos e o que o `find` faz em cada entrada dela. O teste cria a pasta e roda os comandos.
+/// The examples folder and what `find` does at each entry in it. The test creates the folder and
+/// runs the commands.
 nonisolated struct FindSketch: Sendable {
     struct Entry: Sendable, Equatable {
         let path: String
@@ -61,7 +62,7 @@ nonisolated struct FindSketch: Sendable {
 
     static let trash = "photos/trash"
 
-    /// Em ordem alfabética. A ordem de visita é a do sistema de arquivos.
+    /// In alphabetical order. The visit order is the file system's.
     static var folder: [Entry] {
         "photos/|photos/2025/|photos/2025/IMG_0042.JPG|photos/2025/beach.jpg|photos/2026/|photos/2026/christmas/|photos/2026/christmas/dinner.jpeg|photos/2026/christmas/tree.png|photos/2026/new year party.jpg|photos/2026/video.mov|photos/readme.txt|photos/trash/|photos/trash/a.tmp|photos/trash/b.tmp"
             .split(separator: "|").map { path in
@@ -104,7 +105,7 @@ private struct FindSteps: View {
     @Environment(\.textScale) private var scale
     let sketch: FindSketch
 
-    /// As entradas que o `find` visita, na ordem. O último passo é o resumo.
+    /// The entries `find` visits, in order. The last step is the summary.
     private var stops: [Int] { sketch.visits.indices.filter { sketch.visits[$0] != .skipped } }
 
     var body: some View {
@@ -177,9 +178,9 @@ private struct FindSteps: View {
     }
 }
 
-// MARK: Um processo por arquivo ou um para todos
+// MARK: One process per file or one for all
 
-/// Quantas vezes o comando é chamado. O teste conta as chamadas.
+/// How many times the command is called. The test counts the calls.
 nonisolated enum ExecWay: Int, CaseIterable, Sendable {
     case each, hundred, all
 
@@ -192,7 +193,7 @@ nonisolated enum ExecWay: Int, CaseIterable, Sendable {
     }
 
     static let counts = [2, 10, 50, 100, 500, 1000, 2000]
-    /// Medido com 2.000 arquivos e o comando `true`: 2,8 a 3,2 s com `\;`.
+    /// Measured with 2,000 files and the `true` command: 2.8 to 3.2 s with `\;`.
     static let perProcess = 0.0015
 }
 
@@ -236,7 +237,7 @@ private struct ExecFigure: View {
             }
             MeasuredWidth { width in
                 let side = 5.5 * unit, per = max(Int(width / side), 1)
-                // A altura é a de 2.000 arquivos, para o cartão não pular quando a quantidade muda.
+                // The height is that for 2,000 files, so the card doesn't jump when the amount changes.
                 let rows = (way.calls(ExecWay.counts.last ?? 1) + per - 1) / per
                 Canvas { context, _ in
                     for dot in 0..<calls {
@@ -252,17 +253,17 @@ private struct ExecFigure: View {
     }
 }
 
-// MARK: Onde o xargs corta
+// MARK: Where xargs cuts
 
-/// O `xargs` do macOS: onde ele corta a entrada, e as chamadas que faz. O teste roda o `xargs`.
+/// macOS `xargs`: where it cuts the input, and the calls it makes. The test runs `xargs`.
 nonisolated struct XargsSketch: Sendable, Equatable {
     enum Mode: Int, CaseIterable, Sendable { case plain, null, pairs, each }
 
     let mode: Mode
-    /// A entrada como o `xargs` a recebe, com `\n` ou `\0` depois de cada nome.
+    /// The input as `xargs` receives it, with `\n` or `\0` after each name.
     let input: [Character]
     private(set) var calls: [[String]] = []
-    /// O trecho da entrada de onde saiu cada argumento, na ordem.
+    /// The span of the input each argument came from, in order.
     private(set) var pieces: [Range<Int>] = []
     private(set) var unterminated = false
 
@@ -274,7 +275,7 @@ nonisolated struct XargsSketch: Sendable, Equatable {
             defer { argument = ""; quoted = false; from = nil }
             guard let start = from, !argument.isEmpty || quoted else { return }
             if mode == .each {
-                // As palavras da linha voltam a ser um argumento só, com um espaço entre elas.
+                // The line's words become a single argument again, with a space between them.
                 waiting = [waiting.isEmpty || waiting[0].isEmpty ? argument : waiting[0] + " " + argument]
                 line = (line.isEmpty ? start : line.lowerBound)..<end
             } else {
@@ -322,7 +323,7 @@ nonisolated struct XargsSketch: Sendable, Equatable {
         if !unterminated { call() }
     }
 
-    /// A entrada com `\n` e `\0` escritos por extenso, em duas casas, e os trechos nas posições novas.
+    /// The input with `\n` and `\0` spelled out, in two cells, and the spans at their new positions.
     var shown: (text: String, pieces: [Range<Int>]) {
         var text = "", starts: [Int] = []
         for char in input {

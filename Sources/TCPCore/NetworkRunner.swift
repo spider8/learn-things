@@ -3,25 +3,25 @@ import JavaScriptCore
 import LearnCore
 import PieceCore
 
-/// Os fontes do motor: o sucrase, para tirar os tipos, e a pilha e a rede em TypeScript.
+/// The engine's sources: sucrase, to strip the types, and the stack and the network in TypeScript.
 public struct StackSources: Sendable {
     public let sucrase: String
-    /// As peças de referência; o aluno pode ler depois de passar.
+    /// The reference pieces; the learner can read them after passing.
     public let stack: String
-    /// As peças de referência do HTTP/1.1, que rodam em cima da pilha.
+    /// The HTTP/1.1 reference pieces, which run on top of the stack.
     public let http: String
     /// The reference pieces below TCP: bits, protocols in bytes, and the card's driver.
     public let bits: String
     public let wire: String
     public let driver: String
-    /// As peças de referência da parte opcional. A rede não as usa.
+    /// The optional part's reference pieces. The network doesn't use them.
     public let beyond: String
     public let net: String
     /// The full path, from the driver to HTTP, on top of `net`.
     public let path: String
-    /// A lista das peças que o aluno troca, em `__reference`.
+    /// The list of the pieces the learner swaps, in `__reference`.
     public let reference: String
-    /// O harness dos testes das peças, comum aos cursos de peças.
+    /// The piece tests' harness, shared by the courses with pieces.
     public let harness: String
 
     public static func load(from resources: URL) throws -> StackSources {
@@ -44,7 +44,7 @@ public struct StackSources: Sendable {
         )
     }
 
-    /// `Resources/tcp`: `js/` e uma pasta por idioma.
+    /// `Resources/tcp`: `js/` and one folder per language.
     public static var resourceDirectory: URL { LearnResources.directory(for: .tcp) }
 }
 
@@ -54,18 +54,19 @@ public typealias PathOutcome = EngineOutcome<PathRun>
 public enum EngineOutcome<Run: Hashable & Sendable>: Hashable, Sendable {
     case finished(Run)
     case compileFailed(CompileError)
-    /// O JavaScript passou do prazo: provável laço infinito numa peça do aluno, a que rodava na hora
-    /// (nil quando o laço está fora dos métodos dela).
+    /// The JavaScript exceeded its time limit: probably an infinite loop in a learner's piece, the
+    /// one running at the time (nil when the loop is outside its methods).
     case timeout(piece: String?)
-    /// O motor falhou fora da simulação. É defeito do app, não do aluno.
+    /// The engine failed outside the simulation. It's a bug in the app, not the learner's.
     case failed(String)
 }
 
-/// Roda a rede de bolso no JavaScriptCore, com as peças do aluno no lugar das de referência.
-/// Os testes de cada checkpoint rodam em `pieces`, com quem a rede divide a fila e o sucrase.
+/// Runs the pocket network on JavaScriptCore, with the learner's pieces in place of the reference
+/// ones. Each checkpoint's tests run on `pieces`, with which the network shares the queue and
+/// sucrase.
 ///
-/// Cada execução ganha um contexto novo, e o relógio da rede é virtual: o mesmo cenário com
-/// o mesmo código dá sempre o mesmo registro. Um laço infinito é interrompido pelo watchdog.
+/// Each run gets a new context, and the network clock is virtual: the same scenario with the same
+/// code always gives the same log. An infinite loop is interrupted by the watchdog.
 public final class NetworkRunner: Sendable {
     public static let timeLimit: TimeInterval = 5
 
@@ -108,7 +109,7 @@ public final class NetworkRunner: Sendable {
         }
     }
 
-    /// O que a tela diz de uma execução que passou do prazo.
+    /// What the screen says about a run that exceeded its time limit.
     public static func timeoutMessage(piece: String?, language: AppLanguage) -> String {
         guard let piece else {
             return language.t(

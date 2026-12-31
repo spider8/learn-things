@@ -15,7 +15,8 @@ struct ContentView: View {
         case .screen:
             DetailView(route: nav.route)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                // Sem a faixa do banco: a tela que se ajusta à altura não conta com o lugar dela.
+                // Without the database banner: a screen that fits itself to the height doesn't
+                // count on its space.
                 .measuresPane()
                 .safeAreaInset(edge: .bottom, spacing: 0) { DatabaseBanner() }
                 .confirmationDialog(lang.t("Reset progress?", "Zerar o progresso?"), isPresented: Bindable(app).confirmingProgressReset) {
@@ -60,7 +61,7 @@ struct ContentView: View {
     }
 }
 
-/// O andamento e o fim de uma restauração do banco store, na mesma faixa.
+/// The progress and the end of a store database restore, in the same banner.
 private struct StoreResetNotice: View {
     @Environment(CourseModel.self) private var app
     let reset: CourseModel.StoreReset
@@ -88,7 +89,8 @@ private struct StoreResetNotice: View {
     }
 }
 
-/// O que o app teve de desfazer para o curso abrir. Fica até ser fechado: pode ter custado o que o aluno gravou.
+/// What the app had to undo so the course could open. Stays until closed: it may have cost what the
+/// learner saved.
 private struct RescueNotice: View {
     @Environment(CourseModel.self) private var app
     let rescue: StoreDatabase.Rescue
@@ -127,8 +129,8 @@ private struct RescueNotice: View {
     }
 }
 
-/// Faixa encaixada no rodapé enquanto o banco sobe pela primeira vez ou quando falha, reservando
-/// espaço sem cobrir botões nem texto do conteúdo.
+/// Banner docked at the bottom while the database starts for the first time or when it fails,
+/// reserving space without covering buttons or content text.
 private struct DatabaseBanner: View {
     @Environment(CourseModel.self) private var app
 
@@ -155,7 +157,7 @@ private struct DatabaseBanner: View {
             }
             .accessibilityElement(children: .combine)
         case .failed(let message):
-            // Falta instalar ou reabrir é um passo a dar, em laranja; o resto é erro de verdade.
+            // Needing to install or reopen is a step to take, in orange; the rest is a real error.
             let db = app.db
             let tint = db.failureCommand != nil ? Theme.warn : Theme.fail
             VStack(spacing: 0) {

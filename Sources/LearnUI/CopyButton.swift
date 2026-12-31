@@ -2,7 +2,7 @@ import LearnCore
 import AppKit
 import SwiftUI
 
-/// Um botão que copia `text` e diz por dois segundos que copiou.
+/// A button that copies `text` and says for two seconds that it copied.
 public struct CopyButton: View {
     @Environment(\.appLanguage) private var lang
     @State private var copies = 0

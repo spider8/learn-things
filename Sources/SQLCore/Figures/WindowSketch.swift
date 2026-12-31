@@ -1,11 +1,11 @@
 import Foundation
 
-/// Os dias de janeiro com venda: cada um menos o seu número de linha cai na chave da ilha.
+/// The days of January with a sale: each one minus its row number gives the island key.
 package enum IslandSketch {
     package struct Day: Sendable, Equatable, Identifiable {
         package let day: Int, number: Int
         package var id: Int { day }
-        /// O dia de janeiro em que a subtração cai.
+        /// The January day the subtraction lands on.
         package var key: Int { day - number }
     }
 
@@ -16,7 +16,7 @@ package enum IslandSketch {
     }
 }
 
-/// Os pedidos do cliente 2: a bandeira acende quando a distância passa do limite, e a soma numera a sessão.
+/// Customer 2's orders: the flag goes up when the gap exceeds the limit, and the sum numbers the session.
 package struct SessionSketch: Sendable {
     package struct Order: Sendable { package let date: String, gap: Int? }
 
@@ -31,11 +31,11 @@ package struct SessionSketch: Sendable {
 
     package var flags: [Int] { Self.orders.map { $0.gap.map { $0 > limit ? 1 : 0 } ?? 1 } }
     package var sessions: [Int] { flags.reduce(into: []) { $0.append(($0.last ?? 0) + $1) } }
-    /// Dias desde o primeiro pedido.
+    /// Days since the first order.
     package static var offsets: [Int] { orders.reduce(into: []) { $0.append(($0.last ?? 0) + ($1.gap ?? 0)) } }
 }
 
-/// O placar do capítulo, com um empate de dois e um de três.
+/// The chapter's scoreboard, with a two-way tie and a three-way tie.
 package enum RankSketch {
     package enum Kind: String, CaseIterable, Sendable { case row = "row_number", rank, dense = "dense_rank" }
 
@@ -55,7 +55,7 @@ package enum RankSketch {
     package static func passing(_ kind: Kind, _ cut: Int) -> Int { board.indices.filter { value(kind, $0) <= cut }.count }
 }
 
-/// Seis produtos e a média da categoria: no lugar das linhas, ao lado delas, ou acumulada.
+/// Six products and the category average: in place of the rows, next to them, or running.
 package struct OverSketch: Sendable {
     package enum Mode: CaseIterable, Sendable { case group, partition, ordered }
     package struct Row: Sendable { package let id: Int, name: String, category: Int, cents: Int }
@@ -69,12 +69,12 @@ package struct OverSketch: Sendable {
     package let mode: Mode
     package init(_ mode: Mode) { self.mode = mode }
 
-    /// As linhas que entram na média mostrada nesta: a categoria toda, ou até ela.
+    /// The rows that go into the average shown on this one: the whole category, or up to it.
     package func frame(_ index: Int) -> [Int] {
         Self.rows.indices.filter { Self.rows[$0].category == Self.rows[index].category && (mode != .ordered || $0 <= index) }
     }
 
-    /// Em centavos, arredondada como o `round(…, 2)`.
+    /// In cents, rounded like `round(…, 2)`.
     package func average(_ index: Int) -> Int {
         let cents = frame(index).map { Self.rows[$0].cents }
         return Int((Double(cents.reduce(0, +)) / Double(cents.count)).rounded())

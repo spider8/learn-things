@@ -33,7 +33,7 @@ struct LanguageTests {
         #expect(AppLanguage.resolve(launch: LaunchOptions(defaults: unknown).language, defaults: unknown, preferred: ["pt-BR"]) == .pt)
     }
 
-    /// Um teste que abre um curso sem dizer onde ele guarda o progresso não chega ao do aluno.
+    /// A test that opens a course without saying where it keeps progress doesn't reach the learner's.
     @Test func theTestsNeverReachTheStudentsFolder() {
         for course in CourseID.allCases {
             #expect(LearnResources.supportDirectory(for: course).path.hasPrefix(FileManager.default.temporaryDirectory.path))
@@ -53,7 +53,7 @@ struct LanguageTests {
         #expect(LearnResources.importLegacyProgress(for: .rust, from: legacy, to: target) == ["progresso.json"])
         #expect(FileManager.default.fileExists(atPath: old.appendingPathComponent("progresso.json").path))
         #expect(!FileManager.default.fileExists(atPath: target.appendingPathComponent("pgdata").path))
-        // Uma segunda vez não sobrescreve o que o curso já gravou aqui.
+        // A second time doesn't overwrite what the course has already saved here.
         #expect(LearnResources.importLegacyProgress(for: .rust, from: legacy, to: target).isEmpty)
     }
 
@@ -63,7 +63,7 @@ struct LanguageTests {
         let old = root.appendingPathComponent("legacy").appendingPathComponent(CourseID.sql.legacySupportFolder!)
         try FileManager.default.createDirectory(at: old, withIntermediateDirectories: true)
         try Data("{}".utf8).write(to: old.appendingPathComponent("progresso.json"))
-        // O servidor do SQL pode ter criado a pasta antes da primeira abertura do curso.
+        // The SQL server may have created the folder before the course was first opened.
         let target = root.appendingPathComponent("new/sql")
         try FileManager.default.createDirectory(at: target.appendingPathComponent("run"), withIntermediateDirectories: true)
 

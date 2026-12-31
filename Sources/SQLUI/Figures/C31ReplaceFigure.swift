@@ -2,7 +2,8 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// A caneta do estoque e os movimentos que apontam para ela, com `DO UPDATE` e com `REPLACE`. Os valores são os de `c31-x24` e `x28`.
+/// The pen in stock and the movements that point to it, with `DO UPDATE` and with `REPLACE`. The
+/// values are those of `c31-x24` and `x28`.
 struct ReplaceFigure: View {
     @Environment(\.appLanguage) private var lang
     @State private var replaces = true

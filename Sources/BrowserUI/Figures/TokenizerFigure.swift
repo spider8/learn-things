@@ -3,7 +3,7 @@ import LearnUI
 import PieceUI
 import SwiftUI
 
-/// O tokenizador como máquina de estados: a fita, o grafo e os tokens, um caractere por passo.
+/// The tokenizer as a state machine: the tape, the graph, and the tokens, one character per step.
 struct TokenizerFigure: View {
     @Environment(\.appLanguage) private var lang
     @State private var example = Self.examples[0]
@@ -25,7 +25,7 @@ struct TokenizerFigure: View {
     }
 }
 
-/// Um campo curto de código, para o aluno pôr a própria entrada.
+/// A short code field, for the learner to enter their own input.
 struct SketchField: View {
     @Environment(\.textScale) private var scale
     let prompt: String
@@ -100,7 +100,7 @@ private extension TokenizerSketch.Token {
     var isText: Bool { if case .text = self { true } else { false } }
 }
 
-/// A fita de caracteres, com a cabeça de leitura no da vez.
+/// The tape of characters, with the read head on the current one.
 private struct Tape: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -155,7 +155,8 @@ private struct Tape: View {
     }
 }
 
-/// Os doze estados numa grade. As setas já usadas ficam apagadas, e a do passo, acesa, com o caractere.
+/// The twelve states in a grid. The arrows already used are dimmed, and the step's one is
+/// highlighted, with the character.
 private struct StateGraph: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -169,7 +170,7 @@ private struct StateGraph: View {
         let states = TokenizerSketch.State.allCases
         let step = steps[current]
         let height = 34 * s, gap = 26 * s
-        // As setas que pulam um estado fazem a curva por fora da grade.
+        // The arrows that skip a state curve around the outside of the grid.
         let margin = 14 * s
         GeometryReader { proxy in
             let side = 26 * s
@@ -222,8 +223,8 @@ private struct StateGraph: View {
     }
 }
 
-/// Uma seta de uma caixa a outra. A ida e a volta passam por lados diferentes, e a que pula uma
-/// caixa faz a curva por fora dela.
+/// An arrow from one box to another. The way there and the way back go along different sides, and
+/// one that skips a box curves around the outside of it.
 private struct Arrow: Shape {
     let from: CGRect
     let to: CGRect
@@ -231,7 +232,7 @@ private struct Arrow: Shape {
     func path(in rect: CGRect) -> Path {
         let across = to.midX - from.midX, down = to.midY - from.midY
         let length = max(hypot(across, down), 1)
-        // À esquerda de quem anda: ida e volta não se cobrem.
+        // To the left of the direction of travel: there and back don't overlap.
         let normal = CGVector(dx: down / length, dy: -across / length)
         let skips = abs(across) > from.width * 1.6 || abs(down) > from.height * 2.6
         let straight = abs(across) < 1 || abs(down) < 1
@@ -252,7 +253,7 @@ private struct Arrow: Shape {
         }
     }
 
-    /// Onde a reta de um ponto de dentro até outro de fora corta a borda, com uma folga.
+    /// Where the line from a point inside to another outside crosses the edge, with some slack.
     private func edge(of box: CGRect, inside: CGPoint, toward: CGPoint) -> CGPoint {
         let box = box.insetBy(dx: -3, dy: -3)
         let dx = toward.x - inside.x, dy = toward.y - inside.y
@@ -283,7 +284,7 @@ extension TokenizerSketch.State {
 }
 
 extension TokenizerSketch.Step {
-    /// O passo em palavras: o que foi lido, em que estado, e o que a máquina decidiu.
+    /// The step in words: what was read, in which state, and what the machine decided.
     func note(_ input: [Unicode.Scalar], _ lang: AppLanguage) -> String {
         let c = at < input.count ? visibleGlyph(Character(input[at])) : ""
         let next = "**\(to.name(lang))**"
@@ -320,7 +321,7 @@ extension TokenizerSketch.Step {
         case .doctypeEnds: return lang.t("`>` closes the doctype, and it goes out.", "`>` fecha o doctype, e ele sai.")
         case .referenceGoesOn: return lang.t("`\(c)` may be part of a name or a number: it waits.", "`\(c)` pode ser parte de um nome ou de um número: fica guardado.")
         case .referenceEnds(let char):
-            // Cinco números da faixa ficam de fora da tabela do Windows também no navegador.
+            // Five numbers in the range are left out of the Windows table in the browser too.
             if let code = char.unicodeScalars.first?.value, (0x80...0x9F).contains(code), ![0x81, 0x8D, 0x8F, 0x90, 0x9D].contains(code) {
                 let name = String(format: "U+%04X", code)
                 return lang.t("The number ends here and stands for `\(name)`, a control character with no drawing. A browser reads the numbers from `0x80` to `0x9F` in the Windows table, which the course leaves out.",

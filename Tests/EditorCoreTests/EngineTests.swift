@@ -5,11 +5,11 @@ import PieceCore
 import Testing
 @testable import EditorCore
 
-/// O motor de referência, no JavaScriptCore do app: os casos que o Vim rodou batem nas três
-/// estruturas de texto, e a página do Editor de bolso monta com as peças do aluno ou sem elas.
+/// The reference engine, in the app's JavaScriptCore: the cases Vim ran match in all three text
+/// structures, and the pocket editor page builds with the learner's pieces or without them.
 
-/// Roda os casos do Vim num contexto com o kernel, as peças e a referência, e devolve os que
-/// diferem.
+/// Runs the Vim cases in a context with the kernel, the pieces and the reference, and returns the
+/// ones that differ.
 private func vimMismatches(kind: String) async throws -> (total: Int, wrong: [String]) {
     let output = await engine.pieces.perform { () -> String? in
         guard let ctx = JSContext(virtualMachine: JSVirtualMachine()) else { return nil }
@@ -69,7 +69,7 @@ func pageBuildsWithTheReference(language: AppLanguage) async throws {
     #expect(scripts == page.html.components(separatedBy: "<script").count - 1, "um </script> do texto fechou o script antes da hora")
 }
 
-/// Com as soluções no lugar das peças, a página carrega todas e não usa a referência no lugar.
+/// With the solutions in place of the pieces, the page loads them all and doesn't use the reference instead.
 @Test(arguments: AppLanguage.allCases)
 func pageTakesEveryStudentPiece(language: AppLanguage) async throws {
     let page = try await engine.page(mine: solutionPieces(language), text: "x\n", buffer: "gap", title: "t", language: language).get()
@@ -95,10 +95,10 @@ func pageTakesEveryStudentPiece(language: AppLanguage) async throws {
     #expect(page.refused?.message.contains("boom") == true)
 }
 
-/// O prazo é tempo de CPU e a fila do `engine` é dividida com os outros testes, então medir o
-/// relógio de parede em volta da página falhava com a máquina carregada. O teste usa um motor
-/// próprio com prazo curto e um laço que só terminaria sozinho em 60 s: se o motor não cortar,
-/// a página carrega sem recusa e o teste falha, em vez de travar.
+/// The deadline is CPU time and the `engine` queue is shared with the other tests, so measuring
+/// wall-clock time around the page failed on a loaded machine. The test uses its own engine with a
+/// short deadline and a loop that would only end by itself in 60 s: if the engine doesn't cut it
+/// off, the page loads without a refusal and the test fails, instead of hanging.
 @Test func endlessLoopWhileLoadingIsCutByTheLoadLimit() async throws {
     let quick = EditorEngine(sources: sources, loadLimit: 0.2)
     let looping = MinePiece(file: SourceFile(name: "view", code: "const end = Date.now() + 60000; while (Date.now() < end) {}"),
@@ -108,8 +108,8 @@ func pageTakesEveryStudentPiece(language: AppLanguage) async throws {
     #expect(page.refused?.message.contains("laço sem fim") == true)
 }
 
-/// Os laços das peças do aluno vão para a página com prazo: sem ele, um que não termina prendia o
-/// Editor de bolso, e nem a Referência voltava.
+/// The loops in the learner's pieces go to the page with a deadline: without it, one that never
+/// ends froze the pocket editor, and not even Reference came back.
 @Test(arguments: AppLanguage.allCases)
 func studentLoopsReachThePageWithALimit(language: AppLanguage) async throws {
     let looping = MinePiece(file: SourceFile(name: "keys", code: "function keyName(e) { while (true) {} }"), names: ["keyName"], title: "Teclas")

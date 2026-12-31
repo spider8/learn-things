@@ -1,42 +1,43 @@
 import Foundation
 import LearnCore
 
-/// O registro de uma execução da rede de bolso, como o `net.ts` produz.
+/// The log of one run of the pocket network, as `net.ts` produces it.
 ///
-/// É a fonte única da interface: a tela da rede, o diagrama de sequência e o gráfico
-/// tempo × sequência são leituras deste registro.
+/// It is the interface's single source: the network screen, the sequence diagram and the time ×
+/// sequence chart are readings of this log.
 public struct Simulation: Decodable, Hashable, Sendable {
     public enum Status: String, Decodable, Sendable {
-        /// Todos os fluxos chegaram íntegros e as conexões fecharam.
+        /// All flows arrived intact and the connections closed.
         case ok
-        /// O tempo do cenário acabou antes disso.
+        /// The scenario's time ran out before that.
         case incomplete
-        /// Uma peça lançou exceção ou quebrou o contrato.
+        /// A piece threw an exception or broke the contract.
         case crash
     }
 
     public let scenario: String
     public let status: Status
-    /// Milissegundo do relógio virtual em que a execução parou.
+    /// Millisecond of the virtual clock at which the run stopped.
     public let endedAt: Int
     public let events: [NetEvent]
-    /// Cada quadro posto no fio; `NetEvent.frame` é o índice aqui.
+    /// Each frame put on the wire; `NetEvent.frame` is the index here.
     public let frames: [Frame]
-    /// O estado das conexões, guardado só quando muda; `NetEvent.state` aponta para cá.
+    /// The state of the connections, stored only when it changes; `NetEvent.state` points here.
     public let states: [StateSnapshot]
     public let flows: [FlowSummary]
     public let crash: Crash?
-    /// O que o código do aluno escreveu com `console.log`.
+    /// What the learner's code wrote with `console.log`.
     public let logs: [String]
     public let topology: Topology
 
-    /// O estado das conexões depois do passo que produziu o evento.
+    /// The state of the connections after the step that produced the event.
     public func connections(after event: NetEvent) -> [ConnectionState] {
         states.indices.contains(event.state) ? states[event.state].conns : []
     }
 
-    /// Quantas vezes um emissor repetiu um segmento. O roteador põe o mesmo segmento num quadro novo em cada
-    /// enlace, e a marca de repetido vai junto: só conta o quadro que saiu de quem escreveu o datagrama.
+    /// How many times a sender repeated a segment. The router puts the same segment in a new frame
+    /// on each link, and the repeat mark goes along: only the frame that left whoever wrote the
+    /// datagram counts.
     public var retransmissions: Int {
         frames.count { frame in
             frame.tcp?.retransmit == true && topology.owner(ofMAC: frame.src)?.ifaces.contains { $0.ip == frame.ip?.src } == true
@@ -44,11 +45,11 @@ public struct Simulation: Decodable, Hashable, Sendable {
     }
 }
 
-/// A rede que rodou: nós, interfaces, enlaces e a tabela do roteador.
+/// The network that ran: nodes, interfaces, links and the router's table.
 public struct Topology: Decodable, Hashable, Sendable {
     public struct Node: Decodable, Hashable, Sendable {
         public let name: String
-        /// "host" ou "router".
+        /// "host" or "router".
         public let kind: String
         public let ifaces: [Interface]
     }
@@ -62,7 +63,7 @@ public struct Topology: Decodable, Hashable, Sendable {
 
     public struct Link: Decodable, Hashable, Sendable {
         public let name: String
-        /// Atraso de uma ponta à outra, em ms.
+        /// Delay from one end to the other, in ms.
         public let latency: Int
     }
 
@@ -81,18 +82,18 @@ public struct Topology: Decodable, Hashable, Sendable {
         nodes.first { $0.name == name }
     }
 
-    /// A interface número `index` de um nó, na ordem em que o motor as criou.
+    /// Interface number `index` of a node, in the order the engine created them.
     public func iface(_ index: Int, of node: String) -> Interface? {
         guard let ifaces = self.node(node)?.ifaces, ifaces.indices.contains(index) else { return nil }
         return ifaces[index]
     }
 
-    /// Quem tem este endereço Ethernet.
+    /// Who has this Ethernet address.
     public func owner(ofMAC mac: String) -> Node? {
         nodes.first { $0.ifaces.contains { $0.mac == mac } }
     }
 
-    /// Os nós ligados a um enlace.
+    /// The nodes attached to a link.
     public func nodes(on link: String) -> [Node] {
         nodes.filter { $0.ifaces.contains { $0.link == link } }
     }
@@ -100,21 +101,21 @@ public struct Topology: Decodable, Hashable, Sendable {
 
 public struct NetEvent: Decodable, Hashable, Sendable {
     public enum Kind: String, Decodable, Sendable {
-        /// Uma aplicação abriu, escreveu, leu ou fechou.
+        /// An application opened, wrote, read or closed.
         case app
-        /// Um quadro saiu de uma interface.
+        /// A frame left an interface.
         case send
-        /// Um quadro chegou a uma interface (`ignored` quando não era para ela).
+        /// A frame reached an interface (`ignored` when it wasn't meant for it).
         case arrive
-        /// Um quadro se perdeu no enlace.
+        /// A frame got lost on the link.
         case drop
-        /// A execução parou numa exceção; os detalhes estão em `Simulation.crash`.
+        /// The run stopped on an exception; the details are in `Simulation.crash`.
         case crash
     }
 
     public let t: Int
     public let kind: Kind
-    /// Índice em `Simulation.states`; −1 antes de existir alguma conexão.
+    /// Index into `Simulation.states`; −1 before any connection exists.
     public let state: Int
     public let node: String?
     public let iface: Int?
@@ -123,7 +124,7 @@ public struct NetEvent: Decodable, Hashable, Sendable {
     public let text: String?
     public let reason: String?
     public let ignored: Bool?
-    /// No roteador: a rota que a tabela manda usar, para comparar com o que a peça fez.
+    /// On the router: the route the table says to use, to compare with what the piece did.
     public let expectedRoute: ExpectedRoute?
 }
 
@@ -131,7 +132,7 @@ public struct ExpectedRoute: Decodable, Hashable, Sendable {
     public let route: String?
     public let iface: Int?
     public let nextHop: String?
-    /// "sem rota" ou "TTL esgotado" quando o certo é descartar.
+    /// "no route" or "TTL expired" when the right thing is to drop.
     public let drop: String?
 }
 
@@ -139,7 +140,7 @@ public struct Frame: Decodable, Hashable, Sendable {
     public let id: Int
     public let src: String
     public let dst: String
-    /// "ipv4" ou "arp".
+    /// "ipv4" or "arp".
     public let type: String
     public let arp: ARPHeader?
     public let ip: IPHeader?
@@ -172,10 +173,10 @@ public struct TCPHeader: Decodable, Hashable, Sendable {
     public let window: Int
     public let flags: [String]
     public let kind: Kind
-    /// Bytes de dados, sem contar SYN e FIN.
+    /// Data bytes, not counting SYN and FIN.
     public let len: Int
     public let preview: String
-    /// Número de sequência relativo ao ISN de quem mandou (o SYN é 0).
+    /// Sequence number relative to the sender's ISN (the SYN is 0).
     public let relSeq: Int?
     public let relAck: Int?
     public let retransmit: Bool
@@ -188,11 +189,11 @@ public struct StateSnapshot: Decodable, Hashable, Sendable {
 
 public struct ConnectionState: Decodable, Hashable, Sendable {
     public let node: String
-    /// "client" ou "server".
+    /// "client" or "server".
     public let role: String
     public let local: String
     public let remote: String
-    /// LISTEN, SYN_SENT, ESTABLISHED, FIN_WAIT, CLOSED e afins, deduzido do que passou pelo fio.
+    /// LISTEN, SYN_SENT, ESTABLISHED, FIN_WAIT, CLOSED and the like, deduced from what went over the wire.
     public let state: String
     public let sender: SenderState
     public let receiver: ReceiverState
@@ -202,23 +203,23 @@ public struct SenderState: Decodable, Hashable, Sendable {
     public let inFlight: Int
     public let retransmissions: Int
     public let buffered: Int
-    /// Só quando o emissor tem `inspect()`, como o de referência.
+    /// Only when the sender has `inspect()`, like the reference one.
     public let timer: RetransmissionTimer?
 }
 
 public struct RetransmissionTimer: Decodable, Hashable, Sendable {
     public let rto: Double
-    /// Milissegundo em que o temporizador vence; nil quando está parado.
+    /// Millisecond at which the timer expires; nil when it is stopped.
     public let deadline: Double?
 
-    /// Quanto falta para vencer no instante `clock`; nil com o temporizador parado.
+    /// How long until it expires at instant `clock`; nil with the timer stopped.
     public func remaining(at clock: Int) -> Int? {
         deadline.map { max(0, Int($0) - clock) }
     }
 }
 
 public struct ReceiverState: Decodable, Hashable, Sendable {
-    /// Relativo ao ISN do outro lado; nil antes do SYN.
+    /// Relative to the other side's ISN; nil before the SYN.
     public let ackno: Int?
     public let window: Int
     public let pending: Int
@@ -235,26 +236,26 @@ public struct FlowSummary: Decodable, Hashable, Sendable {
     public let intact: Bool
     public let closed: Bool
     public let aborted: Bool
-    /// O cenário espera que este fluxo não complete (destino inalcançável).
+    /// The scenario expects this flow not to complete (unreachable destination).
     public let expectFailure: Bool
-    /// Só nos cenários HTTP: os bytes do pedido e da resposta.
+    /// Only in HTTP scenarios: the bytes of the request and the response.
     public let http: HTTPExchange?
 }
 
-/// Uma conversa HTTP na rede de bolso. Cada caractere é um byte, como no fio.
+/// An HTTP conversation on the pocket network. Each character is a byte, as on the wire.
 public struct HTTPExchange: Decodable, Hashable, Sendable {
-    /// O que ana mandou.
+    /// What ana sent.
     public let request: String
-    /// O que chegou a ana pela pilha TCP.
+    /// What reached ana through the TCP stack.
     public let response: String
-    /// O que o HTTPConnection de web escreveu; igual a `response` quando a pilha entregou tudo.
+    /// What web's HTTPConnection wrote; equal to `response` when the stack delivered everything.
     public let served: String
 }
 
 public struct Crash: Decodable, Hashable, Sendable {
     public struct Location: Decodable, Hashable, Sendable {
         public let function: String?
-        /// Nome do arquivo do aluno, sem `.ts`.
+        /// Name of the learner's file, without `.ts`.
         public let file: String
         public let line: Int
         public let column: Int
@@ -262,8 +263,8 @@ public struct Crash: Decodable, Hashable, Sendable {
 
     public let name: String
     public let message: String
-    /// A peça que quebrou o contrato, quando foi isso.
+    /// The piece that broke the contract, when that was it.
     public let piece: String?
-    /// Onde no código do aluno; nil quando a exceção nasceu fora dele.
+    /// Where in the learner's code; nil when the exception came from outside it.
     public let at: Location?
 }

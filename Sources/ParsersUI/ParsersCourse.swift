@@ -3,7 +3,7 @@ import LearnUI
 import ParsersCore
 import SwiftUI
 
-/// O curso de Parsers dentro do Learn Things.
+/// The Parsers course inside Learn Things.
 public enum ParsersCourse {
     public static let entry = CourseEntry(id: .parsers, open: { language, route, launch, study in
         UnavailableCourseHost.open(.parsers, language: language) { try ParsersHost(language: language, route: route, launch: launch, study: study) }
@@ -32,7 +32,7 @@ public enum ParsersCourse {
         return items.map { StudyItem(id: $0.id, title: $0.title, review: .redo) }
     }
 
-    /// Exercícios resolvidos; o progresso da barra lateral também conta os capítulos lidos.
+    /// Exercises solved; the sidebar progress also counts the chapters read.
     static func summary(_ language: AppLanguage) -> CourseSummary {
         let unit = language.t("exercises", "exercícios")
         guard let items = try? ExerciseBook.items(from: ResourceLocator.directory(for: language)) else {
@@ -54,8 +54,8 @@ final class ParsersHost: CourseHost {
         app = try CourseModel(language: language, launch: launch, study: study)
         let saved = app.progress.state.lastRoute.flatMap(Route.init(key:))
         navigator = Navigator(start: route.flatMap(Route.init(key:)) ?? saved ?? .overview)
-        // `-anchor demo-lr` (um diagrama) ou `-anchor conflitos` (uma seção) rola o capítulo ou a
-        // biblioteca aberta por `-route` até lá.
+        // `-anchor demo-lr` (a diagram) or `-anchor conflitos` (a section) scrolls the chapter or
+        // library opened by `-route` there.
         navigator.anchor = launch.anchor
         navigator.follow { [app] in app.showModule(of: $0) }
         if let test = launch.test { app.runAtLaunch(test, on: navigator.route) }
@@ -88,7 +88,7 @@ final class ParsersHost: CourseHost {
 
     func courseMenus(_ library: LibraryActions) -> [MenuContent] { [navigateMenu(library)] }
 
-    /// Voltar e avançar nas telas do app, e as quatro telas fixas do curso.
+    /// Back and forward through the app's screens, and the course's four fixed screens.
     private func navigateMenu(_ library: LibraryActions) -> MenuContent {
         MenuContent(title: app.t("Navigate", "Navegar"), items: [
             .init(app.t("Back", "Voltar"), enabled: library.back != nil) { library.back?.go() },
@@ -125,7 +125,7 @@ final class ParsersHost: CourseHost {
     }
 }
 
-/// O curso com o que as telas dele leem do ambiente.
+/// The course with what its screens read from the environment.
 private struct ParsersRoot: View {
     let app: CourseModel
     let navigator: Navigator
@@ -139,8 +139,7 @@ private struct ParsersRoot: View {
 }
 
 extension ExerciseSession {
-    /// O menu Exercício enquanto este exercício está aberto. Fora dele o ⌘↩ passa para o
-    /// Analisar da bancada.
+    /// The Exercise menu while this exercise is open. Outside it ⌘↩ goes to the bench's Analyze.
     func menu(_ app: CourseModel) -> MenuContent {
         MenuContent(title: app.t("Exercise", "Exercício"), items: [
             .init(app.t("Run Tests", "Testar"), shortcut: .run) { self.runTests() },

@@ -4,14 +4,14 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Editor livre contra o banco store: executa desfazendo ao final ou gravando, mede o plano e
-/// mostra resultado e plano lado a lado.
+/// Free editor against the store database: runs with rollback or saving, measures the plan and
+/// shows result and plan side by side.
 struct QueryEditorView: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     @State private var revealLine: LineReveal?
     @State private var outputHeight: CGFloat = 0
-    /// O texto da abertura: é por ele que o editor ganha altura, e escrever não move o divisor.
+    /// The text at opening: the editor takes its height from it, and typing doesn't move the divider.
     @State private var openingText: String?
 
     private var model: QueryEditorModel { app.queryEditor }
@@ -38,9 +38,9 @@ struct QueryEditorView: View {
         CGFloat((openingText ?? text.wrappedValue).split(separator: "\n", omittingEmptySubsequences: false).count) * 17 * scale + 40
     }
 
-    /// A altura para uma tabela na área de resultado, sem o rótulo, o respiro e a faixa de números.
-    /// Com mais de um resultado, o começo do seguinte aparece embaixo. O `ResultGrid` multiplica
-    /// pela escala do texto.
+    /// The height for one table in the result area, without the label, the padding and the stats
+    /// strip. With more than one result, the start of the next one shows below. `ResultGrid`
+    /// multiplies by the text scale.
     private func gridHeight(_ run: ScriptRun) -> CGFloat {
         let several = run.statements.count { $0.result?.hasRows == true } > 1
         return max((outputHeight - 150 * scale) * (several ? 0.7 : 1), 160) / scale
@@ -66,7 +66,7 @@ struct QueryEditorView: View {
                 transactionPicker(editor).pickerStyle(.menu).fixedSize()
                 actions(editor)
             }
-            // Com letra grande na janela mínima nem o menu cabe ao lado dos botões.
+            // With large text in the minimum window not even the menu fits beside the buttons.
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 10) {
                     outputPicker(editor)
@@ -252,7 +252,7 @@ struct QueryEditorView: View {
     }
 }
 
-/// O painel lateral do editor: tabelas e colunas da loja para inserir no texto, e o histórico.
+/// The editor's side panel: the store's tables and columns to insert into the text, and the history.
 struct QueryEditorInspector: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -292,7 +292,7 @@ struct QueryEditorInspector: View {
         }
     }
 
-    /// As do banco agora; até a primeira leitura, as da loja original.
+    /// The database's current ones; until the first read, the original store's.
     private var tables: [EditorTable] {
         app.queryEditor.tables ?? app.info.storeTables.map { table in
             EditorTable(name: table.name, rows: table.rows, columns: table.columns.map { .init(name: $0.name, type: $0.type, key: $0.key) })
@@ -397,7 +397,7 @@ struct QueryEditorInspector: View {
         }
     }
 
-    /// Acrescenta o nome no fim do texto, com um espaço quando ele não terminaria colado.
+    /// Appends the name to the end of the text, with a space when it wouldn't end up attached.
     private func insert(_ name: String) {
         let current = app.progress.editor ?? QueryEditorModel.defaultText(for: app.language)
         let joiner = current.last.map { $0.isWhitespace || "(,.".contains($0) } ?? true ? "" : " "
@@ -412,7 +412,7 @@ struct QueryEditorInspector: View {
     }
 }
 
-/// Um nome clicável do painel: insere no editor; o menu de contexto também copia.
+/// A clickable name in the panel: inserts into the editor; the context menu also copies.
 private struct NameButton<Label: View>: View {
     @Environment(\.appLanguage) private var lang
     let name: String

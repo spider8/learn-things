@@ -3,7 +3,8 @@ import LearnCore
 import Testing
 @testable import BrowserUI
 
-/// O leitor de endereços da figura aceita o que o aluno digitar, e por isso é comparado com a peça em casos de todo tipo.
+/// The figure's address reader accepts whatever the learner types, and so it is compared with the
+/// piece on all kinds of cases.
 @Test func urlFigureResolvesLikeTheEngine() async throws {
     let pages = [AddressSketch.page, "https://a.test:8443/", "http://a.test/x/y/", "http://A.test:80/p?q", "http://a.test/%2e/b/../c?é#ç", "x.html", "ftp://a.test/", "http:///a.test", ""]
     let links = AddressSketch.links + [
@@ -36,7 +37,7 @@ import Testing
     #expect(["mosaic.html", "../index.html", "?v=3", "#top", "//other.test/x", "https://a.test/b?c"].map(sources) == ["pppl", "ppl", "ppppl", "ppppp", "pll", "llll"])
 }
 
-/// Cem sequências de visitas e botões, com a `History` de referência ao lado.
+/// A hundred sequences of visits and buttons, with the reference `History` alongside.
 @Test func historyFigureFollowsTheEngine() async throws {
     var random = SystemRandomNumberGenerator()
     let runs = (0..<100).map { _ in (0..<14).map { _ in Int.random(in: 0...4, using: &random) } }

@@ -4,22 +4,22 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Uma tabela de resultado: cabeçalho, linhas em monoespaçada, NULL em cinza e números à direita.
-/// Fica na largura dos dados; quando ela não cabe, os textos longos quebram, e só rola de lado
-/// quando nem as maiores palavras cabem.
+/// A result table: header, monospaced rows, NULL in gray and numbers right-aligned. It stays at the
+/// width of the data; when that doesn't fit, long texts wrap, and it only scrolls sideways when not
+/// even the longest words fit.
 struct ResultGrid: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     @Environment(\.pane) private var pane
     let result: PGResult
-    /// Total de linhas antes do corte para exibição (o executor guarda até 500).
+    /// Total rows before truncating for display (the executor keeps up to 500).
     var total: Int?
-    /// Quantas linhas mostrar antes de "mais N linhas".
+    /// How many rows to show before "mais N linhas".
     var maxRows = 200
-    /// Cor de fundo por linha, para apontar diferenças contra o esperado.
+    /// Background color per row, to point out differences from the expected.
     var rowTint: [Int: Color] = [:]
-    /// Sem ela, a tabela rola quando passa de boa parte da altura da tela. Na escala 1: com o
-    /// texto maior, o teto cresce junto e mostra as mesmas linhas.
+    /// Without it, the table scrolls once it exceeds a good part of the screen height. At scale 1:
+    /// with larger text, the cap grows along and shows the same rows.
     var maxHeight: CGFloat?
     @State private var available: CGFloat = 0
 
@@ -34,7 +34,7 @@ struct ResultGrid: View {
             let widths = columns.widths(in: space)
             VStack(alignment: .leading, spacing: 6) {
                 VStack(alignment: .leading, spacing: 0) {
-                    // A largura ideal é a dos dados: é ela que um `wideBlock` usa para crescer.
+                    // The ideal width is the data's: it's what a `wideBlock` uses to grow.
                     Color.clear.frame(idealWidth: columns.natural, maxWidth: .infinity, minHeight: 0, maxHeight: 0)
                         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { available = $0 }
                     if widths.reduce(0, +) > space + 1 {
@@ -45,8 +45,8 @@ struct ResultGrid: View {
                         table(columns, widths)
                     }
                 }
-                // Na primeira medida `space` é um palpite: sem o mínimo zero, uma tabela mais larga
-                // que o cartão o alargava, e a medida seguinte confirmava o erro.
+                // On the first measurement `space` is a guess: without the zero minimum, a table
+                // wider than the card widened it, and the next measurement confirmed the mistake.
                 .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
                 if hidden > 0 {
                     Text(lang.t(
@@ -60,7 +60,7 @@ struct ResultGrid: View {
         }
     }
 
-    /// A largura em que nenhuma linha quebra, para quem decide como dispor duas tabelas.
+    /// The width at which no line wraps, for whoever decides how to lay out two tables.
     static func naturalWidth(_ result: PGResult, maxRows: Int, scale: CGFloat) -> CGFloat {
         GridColumns(result, maxRows: maxRows, scale: scale).natural
     }
@@ -79,7 +79,7 @@ struct ResultGrid: View {
                 }
             }
             Theme.hairline.frame(height: 1)
-            // Só as linhas rolam: o cabeçalho fica à vista.
+            // Only the rows scroll: the header stays in view.
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(Array(result.rows.prefix(maxRows).enumerated()), id: \.offset) { r, row in
@@ -114,7 +114,7 @@ struct ResultGrid: View {
     @ViewBuilder private func cell(_ value: String?, wraps: Bool) -> some View {
         if let value {
             let shown = GridColumns.shown(value, rows: result.rows.count)
-            // Numa linha de plano que quebra, o recuo vira margem: a continuação fica sob o nó.
+            // On a plan line that wraps, the indent becomes a margin: the continuation sits under the node.
             let indent = wraps && !shown.contains("\n") ? shown.prefix { $0 == " " }.count : 0
             Text(indent > 0 ? String(shown.dropFirst(indent)) : shown)
                 .font(Theme.scaled(GridColumns.size, scale: scale, design: .monospaced))
@@ -130,16 +130,16 @@ struct ResultGrid: View {
     }
 }
 
-/// As larguras das colunas de um resultado. Na monoespaçada elas saem da contagem de caracteres,
-/// sem medir célula por célula.
+/// The column widths of a result. In monospaced type they come from the character count, without
+/// measuring cell by cell.
 private struct GridColumns {
     static let size: CGFloat = 12
     static let inset: CGFloat = 10
-    /// Uma palavra maior que isto (um hash, um JSON sem espaços) pode quebrar no meio.
+    /// A word longer than this (a hash, JSON with no spaces) may break in the middle.
     private static let longestWord = 40
     private static let numericTypes: Set<UInt32> = [20, 21, 23, 26, 700, 701, 790, 1700]
 
-    /// A largura de cada coluna numa linha só, e a da maior palavra dela.
+    /// The width of each column on a single line, and that of its longest word.
     let naturals: [CGFloat]
     private let minimums: [CGFloat]
     var natural: CGFloat { naturals.reduce(0, +) }
@@ -178,36 +178,36 @@ private struct GridColumns {
         return ("0" as NSString).size(withAttributes: [.font: font]).width
     }
 
-    /// Um valor enorme não trava a tabela. Com poucas linhas (uma definição de view, um JSON) há
-    /// lugar para bem mais dele.
+    /// A huge value doesn't freeze the table. With few rows (a view definition, a JSON) there's
+    /// room for much more of it.
     static func shown(_ value: String, rows: Int) -> String {
         let limit = rows <= 20 ? 2000 : 300
         return value.count > limit ? String(value.prefix(limit)) + "…" : value
     }
 
-    /// Quantos caracteres de largura: um ideograma ou emoji ocupa dois.
+    /// How many characters wide: an ideogram or emoji takes two.
     private static func cells(_ text: Substring) -> Int {
         text.utf8.count == text.count ? text.count : text.reduce(0) { $0 + ($1.unicodeScalars.first!.value >= 0x2E80 ? 2 : 1) }
     }
 }
 
-/// A saída de um script: um bloco por comando com resultado, o erro com a posição, avisos e a
-/// faixa de números (linhas, comando, tempo).
+/// A script's output: one block per command with a result, the error with its position, notices and
+/// the stats strip (rows, command, time).
 struct RunOutputView: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     let run: ScriptRun
-    /// Código do erro que o exemplo quer provocar: aparece como esperado, não como falha.
+    /// Code of the error the example wants to provoke: shown as expected, not as a failure.
     var expectError: String?
-    /// Todo erro do exemplo é proposital: ele continua depois de cada um, para mostrar vários.
+    /// Every error in the example is on purpose: it carries on after each one, to show several.
     var expectsErrors = false
-    /// O que o corretor rodou depois do script do aluno: é dele o último resultado.
+    /// What the grader ran after the learner's script: the last result belongs to it.
     var tail: GuideVerdict.Tail?
-    /// Os dados são os do caso extra que recusou a resposta, não os da loja.
+    /// The data is from the extra case that rejected the answer, not the store's.
     var inCase = false
     var caseChangesRows = false
     var inExercise = false
-    /// O veredito logo acima já conta o erro.
+    /// The verdict just above already reports the error.
     var errorShown = false
     var maxHeight: CGFloat?
 
@@ -230,7 +230,7 @@ struct RunOutputView: View {
                 ErrorBox(title: lang.t("Failed to prepare scenario", "Falha ao preparar o cenário"), message: failure)
                     .asksNoWidth()
             }
-            // Os avisos (NOTICE) vêm antes dos resultados, como no psql; o texto do guia conta com isso.
+            // Notices (NOTICE) come before the results, as in psql; the guide text relies on that.
             if !run.notices.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
                     ForEach(Array(run.notices.enumerated()), id: \.offset) { _, n in
@@ -302,14 +302,15 @@ struct RunOutputView: View {
 
     private func note(_ text: String, symbol: String) -> some View { RunNote(text: text, symbol: symbol) }
 
-    /// Com muitos comandos sem linhas (INSERTs de preparo), só os que devolveram colunas ou falharam.
-    /// O plano em JSON que a correção leu já está desenhado no veredito.
+    /// With many commands that return no rows (setup INSERTs), only those that returned columns or
+    /// failed. The JSON plan the grader read is already drawn in the verdict.
     private var shown: [StatementRun] {
         let all = run.statements.filter { $0.result?.hasRows == true || ($0.error != nil && !errorShown) }
         return tail == .plan && run.error == nil ? all.dropLast() : all
     }
 
-    /// O número conta só os resultados à vista: antes do primeiro pode haver um SET e um PREPARE, sem linhas.
+    /// The number counts only the results in view: before the first there may be a SET and a
+    /// PREPARE, with no rows.
     private func label(for st: StatementRun) -> String {
         let number = shown.count { $0.error == nil && $0.id <= st.id }
         let verifies = tail == .verification && run.error == nil && st.id == shown.last?.id
@@ -320,7 +321,7 @@ struct RunOutputView: View {
     }
 }
 
-/// O que o aluno precisa saber de uma execução e o resultado dela não diz.
+/// What the learner needs to know about a run and its result doesn't say.
 private struct RunNote: View {
     @Environment(\.textScale) private var scale
     let text: String
@@ -336,7 +337,8 @@ private struct RunNote: View {
     }
 }
 
-/// O que um script do Editor, ou um comando do modo livre da Concorrência, mudou no servidor inteiro. Vazio se nada.
+/// What an Editor script, or a Concurrency free-mode command, changed across the whole server.
+/// Empty if nothing.
 struct ServerChangeNote: View {
     @Environment(\.appLanguage) private var lang
     let kinds: Set<ServerState.Kind>
@@ -379,7 +381,7 @@ private extension ServerState.Kind {
     }
 }
 
-/// Ao lado do indicador, enquanto outra consulta usa a conexão da loja.
+/// Next to the indicator, while another query is using the store connection.
 struct WaitingTurn: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -394,7 +396,7 @@ struct WaitingTurn: View {
     }
 }
 
-/// A faixa de baixo: comandos sem linhas ("UPDATE 1"), modo da transação e tempo total.
+/// The bottom strip: commands without rows ("UPDATE 1"), transaction mode and total time.
 struct RunStats: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -427,7 +429,7 @@ struct RunStats: View {
     }
 }
 
-/// Erro do PostgreSQL: código SQLSTATE, mensagem, detalhe e dica.
+/// PostgreSQL error: SQLSTATE code, message, detail and hint.
 struct ErrorBox: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -486,7 +488,7 @@ struct ErrorBox: View {
             }
         }
         .textSelection(.enabled)
-        // Sem isto a mensagem comprida sai cortada numa linha, e o fim dela é o nome da constraint.
+        // Without this a long message is cut off at one line, and its end is the constraint name.
         .fixedSize(horizontal: false, vertical: true)
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -496,7 +498,7 @@ struct ErrorBox: View {
 }
 
 extension ScriptRun {
-    /// Linha (contando de 1) do comando que falhou, para marcar no editor.
+    /// Line (counting from 1) of the command that failed, to mark in the editor.
     func errorLine(in source: String) -> LineMark? {
         guard let st = errorStatement, let e = error, !e.interrupted else { return nil }
         let offset = st.start + max(0, (e.position ?? 1) - 1)

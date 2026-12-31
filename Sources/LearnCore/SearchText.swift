@@ -1,9 +1,10 @@
 import Foundation
 
-/// O Markdown dos capítulos (cursos de programação, leituras do TCP) do jeito que a busca o lê.
+/// The chapters' Markdown (programming courses, TCP readings) the way the search reads it.
 public enum SearchText {
-    /// As seções `## ` do texto, sem olhar dentro dos blocos de código. A primeira, sem título, é
-    /// o que vem antes do primeiro `## `, e vem mesmo vazia: é onde o título do capítulo entra.
+    /// The `## ` sections of the text, without looking inside code blocks. The first, untitled, is
+    /// what comes before the first `## `, and it comes even when empty: it is where the chapter
+    /// title goes.
     public static func sections(_ markdown: String) -> [(heading: String?, text: String)] {
         var sections: [(heading: String?, lines: [String])] = [(nil, [])]
         var inCode = false
@@ -19,9 +20,9 @@ public enum SearchText {
         return sections.map { ($0.heading, plain($0.lines.joined(separator: "\n"))) }
     }
 
-    /// Markdown em texto corrido: sem cercas de código, marcas de título, lista e nota, crases,
-    /// ênfase nem o endereço dos links. O código fica como foi escrito, nos blocos e entre crases:
-    /// é o que se procura nele, e `a | b` ou `2 ** 3` perderiam os símbolos.
+    /// Markdown as running text: without code fences, heading, list and quote marks, backticks,
+    /// emphasis or link addresses. Code stays as written, in blocks and between backticks: it is
+    /// what people search for in it, and `a | b` or `2 ** 3` would lose the symbols.
     public static func plain(_ markdown: String) -> String {
         var pieces: [String] = []
         var prose: [String] = []
@@ -45,16 +46,16 @@ public enum SearchText {
                 trimmed = String(trimmed.dropFirst(marker.count))
                 break
             }
-            // A nota vazia (`>`) e a linha que separa o cabeçalho de uma tabela (`|---|---|`).
+            // The empty quote (`>`) and the line that separates a table's header (`|---|---|`).
             if trimmed == ">" || (trimmed.contains("-") && trimmed.allSatisfy { "|-: ".contains($0) }) { continue }
-            // As colunas de uma tabela viram palavras separadas.
+            // A table's columns become separate words.
             if trimmed.hasPrefix("|") {
                 trimmed = trimmed.replacingOccurrences(of: #"[ \t]*\|[ \t]*"#, with: " ", options: .regularExpression)
             }
             prose.append(trimmed)
         }
         flush()
-        // A indentação do código some: a busca e o trecho de um resultado não olham espaços.
+        // Code indentation goes away: the search and a result's passage don't look at spaces.
         var text = pieces.joined(separator: "\n")
         text = text.replacingOccurrences(of: #"[ \t]{2,}"#, with: " ", options: .regularExpression)
         text = text.components(separatedBy: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.joined(separator: "\n")
@@ -62,7 +63,7 @@ public enum SearchText {
         return text.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    /// As marcas do meio do texto. O que está entre crases sai de cena enquanto elas são tiradas.
+    /// The inline marks. What is between backticks steps out while they are removed.
     private static func inline(_ prose: String) -> String {
         var spans: [String] = []
         var text = ""

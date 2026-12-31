@@ -1,8 +1,8 @@
-/// As classes de caractere da peça 9.
+/// The character classes of piece 9.
 public enum CharClass: Int, Sendable {
     case blank, punctuation, word
 
-    /// - big: as PALAVRAS do `W`, em que só há brancos e o resto.
+    /// - big: the WORDS of `W`, in which there are only blanks and the rest.
     public init(_ char: Character?, big: Bool) {
         guard let char, char != " ", char != "\t" else { self = .blank; return }
         guard !big, let code = char.utf16.first else { self = .punctuation; return }
@@ -11,9 +11,9 @@ public enum CharClass: Int, Sendable {
     }
 }
 
-/// O `Walker` do kernel em Swift, para as figuras andarem sem o motor. Ele guarda por onde passou.
+/// The kernel's `Walker` in Swift, so the figures can walk without the engine. It keeps where it has been.
 public struct TextWalker: Equatable, Sendable {
-    /// Por que a caminhada deu um passo: é o que a figura pinta.
+    /// Why the walk took a step: it's what the figure paints.
     public enum Phase: Sendable { case first, run, blanks, back }
 
     public struct Visit: Equatable, Sendable {
@@ -30,11 +30,11 @@ public struct TextWalker: Equatable, Sendable {
         self.at = at
     }
 
-    /// O caractere no lugar, ou nulo no fim da linha.
+    /// The character at the place, or nil at the end of the line.
     public var char: Character? { at.col < lines[at.row].count ? lines[at.row][at.col] : nil }
     public var onEmptyLine: Bool { lines[at.row].isEmpty }
 
-    /// 0 andou na linha, 2 caiu no fim dela, 1 passou para a seguinte, -1 não havia para onde ir.
+    /// 0 moved along the line, 2 landed at its end, 1 went on to the next one, -1 there was nowhere to go.
     @discardableResult public mutating func inc(_ phase: Phase = .first) -> Int {
         let length = lines[at.row].count
         if at.col < length {
@@ -46,7 +46,7 @@ public struct TextWalker: Equatable, Sendable {
         return 1
     }
 
-    /// 0 voltou na linha, 1 subiu para o fim da de cima, -1 já estava no começo.
+    /// 0 moved back along the line, 1 went up to the end of the one above, -1 was already at the start.
     @discardableResult public mutating func dec(_ phase: Phase = .first) -> Int {
         if at.col > 0 {
             move(to: TextPos(at.row, at.col - 1), phase)
@@ -63,17 +63,17 @@ public struct TextWalker: Equatable, Sendable {
     }
 }
 
-/// Um movimento de palavra do modo Normal, com o caminho que ele fez.
+/// A Normal mode word motion, with the path it took.
 public struct WordWalk: Equatable, Sendable {
     public static let keys = ["w", "b", "e", "ge"]
     public static let bigKeys = ["W", "B", "E", "gE"]
 
     public let key: String
     public let from: TextPos
-    /// Onde o cursor fica.
+    /// Where the cursor ends up.
     public let to: TextPos
     public let trail: [TextWalker.Visit]
-    /// Falso quando não havia para onde ir: o editor apita.
+    /// False when there was nowhere to go: the editor beeps.
     public let ok: Bool
 
     public init(_ key: String, in lines: [String], from: TextPos) {
@@ -88,7 +88,7 @@ public struct WordWalk: Equatable, Sendable {
         default: walker.toEndBehind(big)
         }
         trail = walker.trail
-        // O cursor do modo Normal não fica depois do último caractere.
+        // The Normal mode cursor doesn't sit past the last character.
         to = TextPos(walker.at.row, min(walker.at.col, max(walker.lines[walker.at.row].count - 1, 0)))
     }
 }
@@ -96,7 +96,7 @@ public struct WordWalk: Equatable, Sendable {
 private extension TextWalker {
     func isClass(_ other: CharClass, _ big: Bool) -> Bool { CharClass(char, big: big) == other }
 
-    /// O `forwardWord` da peça 9.
+    /// The `forwardWord` of piece 9.
     mutating func toNextStart(_ big: Bool) -> Bool {
         let start = CharClass(char, big: big), last = at.row == lines.count - 1
         let first = inc(start == .blank ? .blanks : .run)
@@ -111,7 +111,7 @@ private extension TextWalker {
         return true
     }
 
-    /// O `backWord`.
+    /// The `backWord`.
     mutating func toStartBehind(_ big: Bool) -> Bool {
         if dec() == -1 { return false }
         while isClass(.blank, big) {
@@ -124,7 +124,7 @@ private extension TextWalker {
         return true
     }
 
-    /// O `endWord`.
+    /// The `endWord`.
     mutating func toNextEnd(_ big: Bool) -> Bool {
         let start = CharClass(char, big: big)
         if inc() == -1 { return false }
@@ -137,7 +137,7 @@ private extension TextWalker {
         return true
     }
 
-    /// O `backEndWord`.
+    /// The `backEndWord`.
     mutating func toEndBehind(_ big: Bool) -> Bool {
         let start = CharClass(char, big: big)
         if dec(start == .blank ? .blanks : .run) == -1 { return false }
@@ -152,18 +152,18 @@ private extension TextWalker {
     }
 }
 
-/// O `%` andando de um parêntese até o par, com quantos estão abertos a cada passo.
+/// `%` walking from a parenthesis to its match, with how many are open at each step.
 public struct BracketWalk: Equatable, Sendable {
     public struct Step: Equatable, Sendable {
         public let col: Int
-        /// Quantos parênteses estão abertos depois de ler este caractere, contando o de partida.
+        /// How many parentheses are open after reading this character, counting the starting one.
         public let open: Int
     }
 
     public let line: [Character]
     public let start: Int
     public let steps: [Step]
-    /// O par, se a conta voltou a zero.
+    /// The match, if the count got back to zero.
     public let pair: Int?
     public var forward: Bool { line[start] == "(" }
 
@@ -185,22 +185,22 @@ public struct BracketWalk: Equatable, Sendable {
 
     public static let nested = "f(a, (b), c)"
     public static let quoted = "f(\")\", x)"
-    /// Aonde o `%` do Vim vai em `quoted`, que ele lê sabendo das aspas.
+    /// Where Vim's `%` goes in `quoted`, which it reads knowing about the quotes.
     public static let vimPairInQuoted = [1: 8, 8: 1]
 }
 
-/// Um objeto de texto numa linha só, com contagem 1 e sem barra invertida: as duas pontas, achadas a
-/// partir do cursor.
+/// A text object on a single line, with count 1 and no backslash: the two ends, found from the
+/// cursor.
 public struct ObjectSketch: Equatable, Sendable {
     public static let keys = ["iw", "aw", "i\"", "a\"", "i(", "a("]
     public static let samples = ["soma(a, \"um dois\") + 1", "f(a, (b), c)", "x = \"a\" + \"b\""]
 
     public let line: [Character]
     public let cursor: Int
-    /// Nulo quando não há objeto. O fim fica de fora.
+    /// Nil when there is no object. The end is excluded.
     public let range: Range<Int>?
-    /// O cursor ainda não chegou à aspa ou ao parêntese que abre. O trecho do `a"` não diz: ele pode começar nos brancos
-    /// de antes, onde o cursor está.
+    /// The cursor hasn't reached the opening quote or parenthesis yet. The range of `a"` doesn't
+    /// tell: it can start in the preceding blanks, where the cursor is.
     public let isAhead: Bool
 
     public init(_ key: String, in line: String, cursor: Int) {
@@ -238,7 +238,7 @@ public struct ObjectSketch: Equatable, Sendable {
             return run.upperBound < line.count ? run.lowerBound..<self.run(line, at: run.upperBound).upperBound : nil
         }
         if isBlank(line, run.upperBound) { return run.lowerBound..<self.run(line, at: run.upperBound).upperBound }
-        // Sem brancos depois, os de antes; o recuo da linha nunca.
+        // With no blanks after, the ones before; never the line's indentation.
         guard isBlank(line, run.lowerBound - 1) else { return run }
         let before = self.run(line, at: run.lowerBound - 1)
         return before.lowerBound > 0 ? before.lowerBound..<run.upperBound : run
@@ -248,12 +248,13 @@ public struct ObjectSketch: Equatable, Sendable {
         let marks = line.indices.filter { line[$0] == "\"" }
         let open: Int, close: Int
         if let index = marks.firstIndex(of: cursor) {
-            // Em cima de uma aspa, os pares desde o começo da linha dizem se ela abre ou fecha.
+            // On top of a quote, the pairs from the start of the line tell whether it opens or closes.
             let first = index - index % 2
             guard first + 1 < marks.count else { return nil }
             (open, close) = (marks[first], marks[first + 1])
         } else {
-            // Fora de uma aspa ninguém conta pares: vale a de antes e a seguinte, ou o primeiro par adiante.
+            // Outside a quote nobody counts pairs: the previous one and the next one apply, or the
+            // first pair ahead.
             guard let start = marks.last(where: { $0 < cursor }) ?? marks.first, let end = marks.first(where: { $0 > max(start, cursor) }) else { return nil }
             (open, close) = (start, end)
         }
@@ -265,7 +266,7 @@ public struct ObjectSketch: Equatable, Sendable {
     }
 
     private static func brackets(_ line: [Character], _ cursor: Int, around: Bool) -> Range<Int>? {
-        /// Anda até um parêntese que ninguém fechou (para trás) ou abriu (para a frente).
+        /// Walks to a parenthesis that nobody closed (backward) or opened (forward).
         func unmatched(from col: Int, _ step: Int) -> Int? {
             var depth = 0, i = col + step
             let wanted: Character = step > 0 ? ")" : "("
@@ -283,13 +284,13 @@ public struct ObjectSketch: Equatable, Sendable {
         return around ? open..<close + 1 : open + 1..<close
     }
 
-    /// A linha depois do operador. O `y` não a muda.
+    /// The line after the operator. `y` doesn't change it.
     public func line(after op: String) -> [Character] {
         guard let range, op != "y" else { return line }
         return Array(line[..<range.lowerBound] + line[range.upperBound...])
     }
 
-    /// Onde o cursor fica depois do operador.
+    /// Where the cursor ends up after the operator.
     public func landing(after op: String) -> Int {
         guard let range else { return cursor }
         return op == "d" ? min(range.lowerBound, max(line(after: op).count - 1, 0)) : range.lowerBound

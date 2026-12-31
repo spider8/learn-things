@@ -1,7 +1,7 @@
 import LearnCore
 
-/// FIRST e FOLLOW calculados por repetição até nada mudar, com o rastro: cada terminal que entra num
-/// conjunto lembra a regra que o pôs ali e o fato de que ele veio.
+/// FIRST and FOLLOW computed by repetition until nothing changes, with the trace: each terminal
+/// that enters a set remembers the rule that put it there and the fact it came from.
 public struct FirstFollow: Sendable {
     public enum Fact: Hashable, Sendable {
         case nullable(String)
@@ -10,15 +10,15 @@ public struct FirstFollow: Sendable {
     }
 
     public enum Reason: Hashable, Sendable {
-        /// `$` em FOLLOW do símbolo inicial.
+        /// `$` in FOLLOW of the start symbol.
         case start
-        /// O terminal está escrito na regra, na posição `at`.
+        /// The terminal is written in the rule, at position `at`.
         case terminal(rule: Int, at: Int)
-        /// Veio do FIRST do não-terminal na posição `at`.
+        /// Came from the FIRST of the nonterminal at position `at`.
         case first(rule: Int, at: Int)
-        /// Tudo no lado direito pode sumir.
+        /// Everything on the right-hand side can vanish.
         case vanishes(rule: Int)
-        /// Veio do FOLLOW do lado esquerdo, porque nada (ou só o que some) vem depois.
+        /// Came from the FOLLOW of the left-hand side, because nothing (or only what vanishes) comes after.
         case parent(rule: Int)
 
         public var rule: Int? {
@@ -31,10 +31,10 @@ public struct FirstFollow: Sendable {
 
     public struct Event: Hashable, Sendable {
         public let fact: Fact
-        /// A passada em que entrou, a contar de 1; o `$` inicial entra na 0.
+        /// The pass in which it entered, counting from 1; the initial `$` enters in 0.
         public let pass: Int
         public let reason: Reason
-        /// O fato anterior de que este foi copiado.
+        /// The earlier fact this one was copied from.
         public let source: Fact?
     }
 
@@ -44,7 +44,7 @@ public struct FirstFollow: Sendable {
     public private(set) var follow: [String: Set<String>] = [:]
     public private(set) var firstEvents: [Event] = []
     public private(set) var followEvents: [Event] = []
-    /// Quantas passadas rodaram, contando a última, que não muda nada.
+    /// How many passes ran, counting the last one, which changes nothing.
     public private(set) var firstPasses = 0
     public private(set) var followPasses = 0
 
@@ -57,7 +57,7 @@ public struct FirstFollow: Sendable {
 
     public var terminals: [String] { grammar.terminals + ["$"] }
 
-    /// As regras que começam por um não-terminal de FIRST ainda vazio quando a primeira passada chega nelas.
+    /// The rules that start with a nonterminal whose FIRST is still empty when the first pass reaches them.
     public var idleFirstRules: [Int] {
         let filled = firstEvents.filter { $0.pass == 1 }
         return grammar.rules.indices.filter { r in
@@ -72,7 +72,7 @@ public struct FirstFollow: Sendable {
         }
     }
 
-    /// O FIRST de uma sequência, e se ela inteira pode sumir.
+    /// The FIRST of a sequence, and whether all of it can vanish.
     public func first(of sequence: some Collection<String>) -> (terminals: Set<String>, vanishes: Bool) {
         var found: Set<String> = []
         for symbol in sequence {
@@ -83,7 +83,7 @@ public struct FirstFollow: Sendable {
         return (found, true)
     }
 
-    /// O caminho por onde um fato chegou, do mais recente à origem.
+    /// The path a fact arrived by, from the most recent to the origin.
     public func path(to fact: Fact) -> [Event] {
         let events = Dictionary(uniqueKeysWithValues: (firstEvents + followEvents).map { ($0.fact, $0) })
         var path: [Event] = [], current: Fact? = fact
@@ -163,17 +163,17 @@ public struct FirstFollow: Sendable {
         return true
     }
 
-    /// Um conjunto na ordem das colunas da tabela, para o rastro ser sempre o mesmo.
+    /// A set in the order of the table's columns, so the trace is always the same.
     public func ordered(_ set: Set<String>) -> [String] { terminals.filter(set.contains) }
 }
 
-/// A tabela LL(1) de uma gramática qualquer, com as células que recebem mais de uma produção.
+/// The LL(1) table of any grammar, with the cells that receive more than one production.
 public struct LL1Analysis: Sendable {
     public struct Conflict: Hashable, Sendable {
         public enum Kind: Sendable {
-            /// Duas alternativas podem começar pelo mesmo token.
+            /// Two alternatives can start with the same token.
             case firstFirst
-            /// Uma alternativa começa por um token que também pode vir depois da que some.
+            /// An alternative starts with a token that can also come after the one that vanishes.
             case firstFollow
         }
 
@@ -185,7 +185,7 @@ public struct LL1Analysis: Sendable {
 
     public let grammar: ContextFreeGrammar
     public let sets: FirstFollow
-    /// Linha, coluna, e as produções que caem ali.
+    /// Row, column, and the productions that fall there.
     public let cells: [String: [String: [Int]]]
     public let conflicts: [Conflict]
 
@@ -212,11 +212,11 @@ public struct LL1Analysis: Sendable {
         return sets.ordered(vanishes ? terminals.union(sets.follow[rule.lhs]!) : terminals)
     }
 
-    /// As colunas em que uma produção entra.
+    /// The columns a production goes into.
     public func columns(of rule: Int) -> [String] { Self.columns(of: grammar.rules[rule], sets) }
 
-    /// A árvore de `tokens` pela tabela, com uma folha ε para cada não-terminal que some. `nil` se há erro ou
-    /// conflito no caminho.
+    /// The tree of `tokens` by the table, with an ε leaf for each nonterminal that vanishes. `nil`
+    /// if there is an error or conflict along the way.
     public func parse(_ tokens: [(symbol: String, text: String)]) -> GuideTree? {
         var at = 0, ids = 0
         func node(_ label: String, _ kind: String, _ children: [GuideTree] = []) -> GuideTree {
@@ -245,7 +245,7 @@ public struct LL1Analysis: Sendable {
     }
 }
 
-/// A categoria de cor de um terminal, como `termKind` do guia.
+/// A terminal's color category, like the guide's `termKind`.
 public enum SymbolKind {
     public static func of(_ symbol: String) -> String {
         switch symbol {

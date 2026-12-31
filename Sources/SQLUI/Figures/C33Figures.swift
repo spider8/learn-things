@@ -1,7 +1,7 @@
 import LearnUI
 import SwiftUI
 
-/// Capítulo 33: o catálogo.
+/// Chapter 33: the catalog.
 enum C33Figures: String, FigureGroup {
     case rows = "create-table-rows"
     case tuple = "tuple-needs-catalog"

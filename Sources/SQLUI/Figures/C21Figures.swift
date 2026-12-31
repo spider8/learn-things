@@ -1,7 +1,7 @@
 import LearnUI
 import SwiftUI
 
-/// Capítulo 21, além do protocolo (`ProtocolFigures`): as etapas de uma consulta e o que a sessão segura.
+/// Chapter 21, beyond the protocol (`ProtocolFigures`): a query's stages and what the session holds.
 enum C21Figures: String, FigureGroup {
     case pipeline = "query-pipeline"
     case guess = "where-it-stops"

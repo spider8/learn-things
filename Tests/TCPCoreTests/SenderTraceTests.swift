@@ -72,8 +72,9 @@ private func trace(_ scenario: String, client: String = "ana", language: AppLang
     #expect(tracePT.receiver == "provedor")
 }
 
-/// O SYN espera o ARP na interface: o emissor já o conta em voo, com o temporizador correndo, e a
-/// tela do Emissor tem de mostrar o mesmo número que a Rede de bolso, em todo passo.
+/// The SYN waits for ARP at the interface: the sender already counts it as in flight, with the
+/// timer running, and the Sender screen has to show the same number as the Pocket network, at every
+/// step.
 @Test(arguments: ["handshake", "perda", "janela", "roteamento"])
 func senderScreenAgreesWithTheNetworkOnWhatIsInFlight(scenario: String) async throws {
     let (trace, sim) = try await trace(scenario)

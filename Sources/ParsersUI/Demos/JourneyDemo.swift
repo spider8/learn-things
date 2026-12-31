@@ -3,9 +3,9 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// "Da fila à árvore": a declaração `let total = price * (1 + rate);` vira caracteres, tokens,
-/// tokens sem espaços e, por fim, uma árvore. No original o texto de cada etapa passa com a
-/// rolagem; aqui as etapas são botões, e o texto da escolhida fica ao lado da figura.
+/// "From queue to tree": the statement `let total = price * (1 + rate);` turns into characters,
+/// tokens, tokens without spaces and, finally, a tree. In the original each stage's text goes by
+/// with scrolling; here the stages are buttons, and the chosen one's text sits beside the figure.
 struct JourneyDemo: View {
     let demo: GuideDemo
     @Environment(CourseModel.self) private var app
@@ -26,7 +26,7 @@ struct JourneyDemo: View {
 
     var body: some View {
         let steps = demo.steps ?? []
-        // Na janela mínima as duas colunas não cabem lado a lado: o texto das etapas desce.
+        // In the minimum window the two columns don't fit side by side: the stage text moves down.
         let narrow = room < 600
         let layout = narrow ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16)) : AnyLayout(HStackLayout(alignment: .top, spacing: 20 * scale))
         layout {
@@ -66,14 +66,14 @@ struct JourneyDemo: View {
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.45), value: stage)
     }
 
-    /// O título de cada etapa traz o número num <span>; aqui o número já está no botão.
+    /// Each stage's title carries its number in a <span>; here the number is already on the button.
     private static func withoutNumber(_ html: String) -> String {
         html.replacing(/<span>\d+<\/span>/, with: "")
     }
 }
 
-/// Os 31 caracteres da linha. Cada pedaço ocupa a largura proporcional ao seu tamanho; da
-/// etapa 3 em diante os espaços encolhem, e na 5 a pontuação que não virou nó fica riscada.
+/// The line's 31 characters. Each piece takes a width proportional to its size; from stage 3 on the
+/// spaces shrink, and in 5 the punctuation that didn't become a node is struck through.
 private struct CharacterRow: View {
     @Environment(\.textScale) private var scale
     let stage: Int
@@ -81,9 +81,9 @@ private struct CharacterRow: View {
 
     private struct Part {
         let text: String
-        /// Categoria do token, ou nil para espaço.
+        /// Token category, or nil for a space.
         let kind: String?
-        /// Token que não vira nó na árvore.
+        /// A token that doesn't become a node in the tree.
         var gone = false
     }
 
@@ -170,7 +170,7 @@ private struct Legend: View {
     }
 }
 
-/// Os botões numerados de etapa, como `.stage-nav` do guia.
+/// The numbered stage buttons, like the guide's `.stage-nav`.
 private struct StageButtonStyle: ButtonStyle {
     @Environment(\.textScale) private var scale
     var selected: Bool

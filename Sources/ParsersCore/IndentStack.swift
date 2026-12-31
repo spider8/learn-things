@@ -1,7 +1,7 @@
 import LearnCore
 
-/// O algoritmo com que o lexer do Python tira INDENT e DEDENT dos recuos (The Python Language
-/// Reference, 2.1.8): uma pilha de recuos que começa em 0 e só cresce.
+/// The algorithm Python's lexer uses to get INDENT and DEDENT out of the indentation (The Python
+/// Language Reference, 2.1.8): a stack of indentation levels that starts at 0 and only grows.
 public struct IndentStack: Sendable {
     public struct Line: Sendable, Hashable, Identifiable {
         public let id: Int
@@ -18,11 +18,11 @@ public struct IndentStack: Sendable {
     public enum Mark: String, Sendable { case indent = "INDENT", dedent = "DEDENT" }
 
     public struct Reading: Sendable, Hashable {
-        /// As fichas que nascem antes da linha.
+        /// The tokens born before the line.
         public let marks: [Mark]
-        /// A pilha depois da linha.
+        /// The stack after the line.
         public let stack: [Int]
-        /// O recuo não é nenhum dos que estão na pilha.
+        /// The indentation is none of those on the stack.
         public let isError: Bool
     }
 
@@ -31,9 +31,9 @@ public struct IndentStack: Sendable {
         Line(id: 2, text: "if y:", indent: 4), Line(id: 3, text: "b", indent: 8), Line(id: 4, text: "c", indent: 0),
     ]
 
-    /// Uma leitura por linha, até a primeira que dá erro.
+    /// One reading per line, up to the first one that fails.
     public let readings: [Reading]
-    /// Os DEDENT que o fim do arquivo emite, um por recuo ainda aberto.
+    /// The DEDENTs the end of file emits, one per indentation still open.
     public let atEnd: Int
 
     public init(_ lines: [Line]) {

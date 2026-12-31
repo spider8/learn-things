@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// A pilha de schemas em que a função privilegiada procura um nome, e quem chegou primeiro nela.
+/// The stack of schemas where the privileged function looks for a name, and who got there first in it.
 struct LookupFigure: View {
     @Environment(\.appLanguage) private var lang
     @State private var lookup = NameLookup(.function, .trapFirst, .none)
@@ -63,7 +63,7 @@ private struct LookupStack: View {
             ForEach(Array(lookup.order.enumerated()), id: \.element) { floor($0, $1) }
         }
         .frame(maxWidth: 430 * k)
-        // A pilha tem de dois a quatro andares, e o cartão não muda de altura com eles.
+        // The stack has two to four floors, and the card doesn't change height with them.
         .frame(height: 4 * 41 * k + 26 * k, alignment: .top)
     }
 

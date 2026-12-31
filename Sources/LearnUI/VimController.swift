@@ -2,8 +2,8 @@ import AppKit
 import Carbon.HIToolbox
 import LearnCore
 
-/// Liga o motor do modo vim a um editor: entrega as teclas, desenha o cursor em bloco e mostra o
-/// modo na faixa de baixo.
+/// Connects the vim mode engine to an editor: delivers the keys, draws the block cursor and shows
+/// the mode in the bottom bar.
 @MainActor final class VimController: VimText {
     private unowned let textView: EditorTextView
     private let engine = VimEngine()
@@ -12,9 +12,9 @@ import LearnCore
     private let statusBar: VimStatusBar
     private weak var gutter: LineNumberGutter?
     private let insertionColor: NSColor
-    /// As mudanças que saem daqui não voltam como se fossem de fora.
+    /// Changes that come from here don't come back as if they were from outside.
     private var isApplying = false
-    /// O acento que espera a letra, numa busca ou depois de um `f`.
+    /// The accent waiting for its letter, in a search or after an `f`.
     private var deadKey: UInt32 = 0
 
     init(_ textView: EditorTextView, statusBar: VimStatusBar, gutter: LineNumberGutter?, palette: EditorPalette, pasteboard: NSPasteboard = .general) {
@@ -46,24 +46,24 @@ import LearnCore
         refresh()
     }
 
-    // MARK: o que acontece no editor
+    // MARK: what happens in the editor
 
-    /// No modo Inserir quem anda é o cursor do editor, e o do motor espera o Esc.
+    /// In Insert mode the editor's cursor is the one that moves, and the engine's waits for Esc.
     var cursor: Int { isInserting ? textView.selectedRange().location : engine.cursor }
     var isInserting: Bool { engine.mode == .insert }
     var wantsEscape: Bool { engine.wantsEscape }
-    /// Numa página com vários editores, só o que tem o foco mostra o cursor e a numeração a partir dele.
+    /// On a page with several editors, only the one with focus shows the cursor and the numbering from it.
     var showsCursor: Bool { isFocused || !statusBar.isQuiet }
     private var isFocused: Bool { textView.window?.firstResponder === textView }
 
-    /// Falso quando a tecla segue para o editor.
+    /// False when the key goes on to the editor.
     func handle(_ e: NSEvent) -> Bool {
         if e.modifierFlags.contains(.command) || textView.hasMarkedText() { return false }
         if !isInserting, e.keyCode == kVK_Tab {
             if e.modifierFlags.contains(.shift) { textView.window?.selectPreviousKeyView(textView) } else { textView.window?.selectNextKeyView(textView) }
             return true
         }
-        // O ⌥Esc abre o autocomplete, e só no modo Inserir.
+        // ⌥Esc opens autocomplete, and only in Insert mode.
         if e.keyCode == kVK_Escape, e.modifierFlags.contains(.option), textView.completion.complete != nil { return !isInserting }
         guard let k = translate(e) else { return !isInserting }
         return deliver(k)
@@ -76,18 +76,18 @@ import LearnCore
         return handled
     }
 
-    /// ⌘/ e o recuo de linhas mexem no texto sem que ninguém o tenha digitado: o `.` não os repete.
+    /// ⌘/ and line indentation change the text without anyone having typed it: `.` doesn't repeat them.
     func editWithoutTyping(_ edit: () -> Void) {
         guard isInserting, !isApplying else { return edit() }
         apply { engine.resumeInsertion(self, after: edit) }
     }
 
-    /// O texto inteiro vai ser trocado: o que se digitava acaba aqui.
+    /// The whole text is about to be replaced: what was being typed ends here.
     func leaveInsert() {
         if isInserting { _ = deliver(.esc) }
     }
 
-    /// Chamado a cada mudança do texto, também as de ⌘V, ⌘Z e "Recomeçar".
+    /// Called on every text change, including those from ⌘V, ⌘Z and "Start over".
     func textChanged() {
         let u = textView.undoManager
         apply { engine.textChangedOutside(self, undoing: u?.isUndoing == true || u?.isRedoing == true); engine.selectionChangedOutside(self) }
@@ -97,7 +97,7 @@ import LearnCore
         guard !isApplying, !(isInserting && (textView.isTyping || textView.hasMarkedText())), textView.textStorage?.editedMask.isEmpty != false else { return }
         let u = textView.undoManager
         apply {
-            // O ⌘Z seleciona o que trouxe de volta, e isso não é um pedido do modo visual.
+            // ⌘Z selects what it brought back, and that isn't a request for visual mode.
             if !isInserting, u?.isUndoing == true || u?.isRedoing == true { selection.length = 0 }
             engine.selectionChangedOutside(self)
         }
@@ -145,11 +145,11 @@ import LearnCore
         closeUndoGroup()
         guard let s else { if can(u) { perform(u) }; return }
         while textView.string != s, can(u) { perform(u) }
-        // Os passos do sistema podem não parar onde os do vim param.
+        // The system's steps may not stop where vim's do.
         if textView.string != s { replace(NSRange(location: 0, length: text.length), with: s) }
     }
 
-    // MARK: teclado
+    // MARK: keyboard
 
     private func translate(_ e: NSEvent) -> VimKey? {
         switch Int(e.keyCode) {
@@ -175,14 +175,14 @@ import LearnCore
         }
         if isInserting { return nil }
         if deadKey == 0, let c = e.characters?.first {
-            // As teclas de função chegam como caracteres de uso privado.
+            // Function keys arrive as private use characters.
             return c.unicodeScalars.first.map { 0xF700...0xF8FF ~= $0.value } == true ? nil : .character(c)
         }
         return withDeadKey(e)
     }
 
-    /// Num teclado em que `^ ~ ' "` esperam a letra seguinte, o comando vale na hora; numa busca,
-    /// o acento se junta à letra como em qualquer lugar.
+    /// On a keyboard where `^ ~ ' "` wait for the next letter, the command takes effect
+    /// immediately; in a search, the accent combines with the letter as anywhere else.
     private func withDeadKey(_ e: NSEvent) -> VimKey? {
         if !engine.awaitsText { deadKey = 0 }
         guard let s = Self.characters(of: e, deadKey: &deadKey, composing: engine.awaitsText), let c = s.first else { return nil }
@@ -205,7 +205,7 @@ import LearnCore
         return status == noErr && n > 0 ? String(utf16CodeUnits: output, count: n) : nil
     }
 
-    // MARK: o que se vê
+    // MARK: what is seen
 
     func refresh() {
         if !isInserting { textView.completion.close() }

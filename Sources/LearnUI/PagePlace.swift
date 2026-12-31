@@ -2,67 +2,77 @@ import AppKit
 import LearnCore
 import SwiftUI
 
-/// Onde a leitura está, e quem a segura quando a página muda de forma. O lugar é uma linha da página e a que altura da
-/// tela ela estava. Quem manda na rolagem, em cada momento:
+/// Where the reading is, and who holds it there when the page changes shape. The place is a row of
+/// the page and the height on screen it was at. Who is in charge of scrolling, at each moment:
 ///
-/// 1. Um salto (`isJumping`): a página é do app até chegar, e aí o lugar é onde ela parou. Na pilha preguiçosa, a linha em
-///    que ele parou fica presa (`pin`) até ele terminar: os exemplos de cima rodam nessa hora, e o resultado deles cresce.
-/// 2. O leitor: a rolagem mudou e as linhas continuam onde estavam no documento. O lugar passa a ser o que ele vê.
-/// 3. Esta classe: as linhas mudaram de lugar no documento, porque a coluna, a letra, o idioma ou uma figura mudaram. A
-///    página anda o que a linha andou, na mesma passada de layout, antes de o quadro ser desenhado.
+/// 1. A jump (`isJumping`): the page belongs to the app until it arrives, and then the place is
+///    where it stopped. In the lazy stack, the row where
+///    it stopped is pinned (`pin`) until it finishes: the examples above run at that moment, and
+///    their output grows.
+/// 2. The reader: the scroll changed and the rows are still where they were in the document. The
+///    place becomes what they see.
+/// 3. This class: the rows moved in the document, because the column, the font, the language or a
+///    figure changed. The
+///    page moves as far as the row moved, in the same layout pass, before the frame is drawn.
 ///
-/// O terceiro caso se reconhece pelas linhas, e não por uma largura. A barra lateral e o painel são vidro por cima da
-/// rolagem, que tem sempre a largura da janela: abrir ou fechar um deles muda o texto sem mudar o tamanho dela.
+/// The third case is recognized by the rows, not by a width. The sidebar and the panel are glass
+/// over the scroll view, which is always the width of the window: opening or closing one of them
+/// changes the text without changing its size.
 ///
-/// Cada linha desenhada tem um marcador, uma `NSView` do tamanho dela, e a pergunta é sempre à vista, na hora: o SwiftUI
-/// não avisa toda vez que as linhas à vista mudam. A pilha preguiçosa do SQL (`bring`) só estima a altura do que não
-/// desenhou, e a estimativa muda a cada rolagem: lá só conta como outra forma o que a tela diz em `resized`, e a volta
-/// leva algumas passadas, porque a linha pode ter saído do que está desenhado.
+/// Each drawn row has a marker, an `NSView` of its size, and the question is always asked of what
+/// is visible, on the spot: SwiftUI doesn't report every time the visible rows change. SQL's lazy
+/// stack (`bring`) only estimates the height of what it hasn't drawn, and the estimate changes on
+/// every scroll: there only what the screen says in `resized` counts as a new shape, and getting
+/// back takes a few passes, because the row may have left what is drawn.
 @MainActor
 public final class PagePlace {
-    /// As linhas à vista mudaram.
+    /// The visible rows changed.
     public var changed: ([String]) -> Void = { _ in }
-    /// A leitura está noutro ponto. Não é chamada enquanto a página se acerta.
+    /// The reading is at another point. Not called while the page is settling.
     var anchored: (ReadingAnchor) -> Void = { _ in }
-    /// A página acabou de se acertar depois de mudar de coluna, de letra ou de idioma.
+    /// The page has just settled after a change of column, font or language.
     var settled: () -> Void = {}
-    /// Traz ao topo uma linha que não está desenhada. `nil` na coluna que desenha todas.
+    /// Brings to the top a row that isn't drawn. `nil` in the column that draws them all.
     public var bring: ((String) -> Void)?
-    /// Durante um salto quem manda é ele.
+    /// During a jump, the jump is in charge.
     public var isJumping: () -> Bool = { false }
 
     public init() {}
 
-    /// Por linha, e o último é o que vale. Um bloco trocado por outro sai da tela devagar, e até lá a linha tem dois
-    /// marcadores, em alturas diferentes: o SwiftUI só atualiza o que está ficando.
+    /// Per row, and the last one is the one that counts. A block replaced by another leaves the
+    /// screen slowly, and until then the row has two markers, at different heights: SwiftUI only
+    /// updates the one that is staying.
     private var markers: [String: [RowMarker.Marker]] = [:]
     private weak var scroll: NSScrollView?
     private var observers: [any NSObjectProtocol] = []
     private var anchor: ReadingAnchor?
-    /// Como a página era quando se soube o lugar pela última vez.
+    /// What the page was like the last time the place was known.
     private var known: Shape?
-    /// A largura de cada linha: se nenhuma mudou, o texto não quebrou de outro jeito.
+    /// The width of each row: if none changed, the text didn't wrap differently.
     private var widths: [String: CGFloat] = [:]
-    /// Na pilha preguiçosa, onde a linha ficou quando a página se acertou. Perto do fim ela não chega ao lugar pedido:
-    /// enquanto ninguém rola, o lugar continua a ser a linha de antes.
+    /// In the lazy stack, where the row ended up when the page settled. Near the end it doesn't
+    /// reach the requested spot: while nobody scrolls, the place is still the previous row.
     private var settledY: Double?
-    /// A linha que o salto segura, e onde.
+    /// The row the jump holds, and where.
     private var pinned: ReadingAnchor?
     private var visible: [String] = []
     private var holding: Task<Void, Never>?
     private var isScheduled = false
     private var isMoving = false
-    /// Como a linha do lugar estava escrita quando ele foi lido. `nil`, o texto pode ser outro.
+    /// How the place's row was written when it was read. `nil`, the text may be different.
     private var anchorLook: RowMarker.Look?
-    /// Onde a rolagem estava quando o lugar foi lido ou reposto. O AppKit a arredonda depois para um ponto inteiro, e isso
-    /// não é o leitor rolando: ler de novo a cada arredondamento faria a linha andar um pouco a cada ⌘+.
+    /// Where the scroll was when the place was read or restored. AppKit later rounds it to a whole
+    /// point, and that isn't the reader scrolling: reading again on every rounding would move the
+    /// row a bit on every ⌘+.
     private var placedAt: CGFloat?
-    /// O leitor acabou de rolar, e as linhas que entraram na tela ainda podem ter o quadro de quando saíram dela.
+    /// The reader has just scrolled, and rows that came on screen may still have the frame from
+    /// when they left it.
     private var isFresh = false
-    /// Quantas vezes a letra, o idioma ou a coluna mudaram: outra mudança no meio recomeça a espera.
+    /// How many times the font, the language or the column have changed: another change midway
+    /// restarts the wait.
     private var changes = 0
 
-    /// A página ainda se acerta: o que passa pela tela ninguém leu.
+    /// The page is still settling: nobody has read what goes by on screen.
     var isHolding: Bool { holding != nil }
 
     private struct Shape: Equatable {
@@ -70,7 +80,7 @@ public final class PagePlace {
         var row: CGRect?
     }
 
-    // MARK: - Os marcadores
+    // MARK: - The markers
 
     fileprivate func add(_ marker: RowMarker.Marker) {
         if !markers[marker.row, default: []].contains(where: { $0 === marker }) { markers[marker.row, default: []].append(marker) }
@@ -117,10 +127,11 @@ public final class PagePlace {
         release()
     }
 
-    // MARK: - A leitura
+    // MARK: - The reading
 
-    /// A página rolou. Com as linhas onde estavam, foi o leitor, ou alguém por ele: o lugar é lido na hora, antes que
-    /// uma mudança de forma que venha logo atrás o devolva ao de antes.
+    /// The page scrolled. With the rows where they were, it was the reader, or someone on their
+    /// behalf: the place is read right away, before a shape change that comes right after puts it
+    /// back where it was.
     private func scrolled() {
         guard !isMoving else { return }
         keepPinned()
@@ -131,8 +142,9 @@ public final class PagePlace {
         schedule()
     }
 
-    /// O documento ou a janela da rolagem mudou de tamanho. Neste instante as linhas ainda podem estar no lugar antigo:
-    /// o marcador é avisado quando a passada de layout chega nele, com todas já postas e nada desenhado.
+    /// The document or the scroll view's window changed size. At this instant the rows may still be
+    /// in the old spot: the marker is notified when the layout pass reaches it, with everything
+    /// placed and nothing drawn.
     private func reshaped() {
         if bring == nil { (anchor.flatMap { marker(of: $0.row) } ?? markers.values.first?.last)?.needsLayout = true }
         schedule()
@@ -146,7 +158,7 @@ public final class PagePlace {
         if let pinned, isJumping() { move(to: pinned, isSameText: true) }
     }
 
-    /// Mede depois que a passada de layout acabar.
+    /// Measures after the layout pass is over.
     private func schedule() {
         guard !isScheduled else { return }
         isScheduled = true
@@ -160,7 +172,7 @@ public final class PagePlace {
         }
     }
 
-    /// A tela apareceu, ou um salto acabou: o lugar é onde a página está.
+    /// The screen appeared, or a jump ended: the place is where the page is.
     public func refresh() {
         visible = []
         pinned = nil
@@ -171,7 +183,7 @@ public final class PagePlace {
     }
 
     private func readAnchor() {
-        // Dois cartões lado a lado começam na mesma altura: o desempate não pode sair da ordem de um dicionário.
+        // Two cards side by side start at the same height: the tie can't be broken by a dictionary's order.
         let first = frames.filter { $0.y + $0.height > 1 }.min { ($0.y.rounded(), $0.row) < ($1.y.rounded(), $1.row) }
         guard let first else { return }
         anchor = first
@@ -185,7 +197,7 @@ public final class PagePlace {
 
     private func readVisible() {
         let seen = frames.sorted { ($0.y.rounded(), $0.row) < ($1.y.rounded(), $1.row) }.filter { row in
-            // Um título que só começa a aparecer embaixo não é onde a leitura está.
+            // A heading that is only starting to show at the bottom isn't where the reading is.
             let shown = min(row.y + row.height, viewport) - max(row.y, 0)
             return shown > 0 && shown >= min(row.height, viewport) / 2
         }.map(\.row)
@@ -228,8 +240,8 @@ public final class PagePlace {
 
     private func marker(of row: String) -> RowMarker.Marker? { markers[row]?.last }
 
-    /// As linhas desenhadas, onde elas estão agora. A que saiu da tela o SwiftUI guarda escondida, com o quadro de
-    /// quando saiu: depois de outra largura, ela diz estar onde agora há outra.
+    /// The drawn rows, where they are now. SwiftUI keeps one that left the screen hidden, with the
+    /// frame from when it left: after a width change, it claims to be where another one is now.
     private var frames: [ReadingAnchor] { markers.keys.compactMap(frame(of:)) }
 
     private func frame(of row: String) -> ReadingAnchor? {
@@ -240,25 +252,27 @@ public final class PagePlace {
         return ReadingAnchor(row: row, y: frame.minY - clip.bounds.minY - clip.contentInsets.top, height: frame.height)
     }
 
-    /// A pilha preguiçosa parou depois do fim do conteúdo, com a coluna em branco. O elástico da rolagem não vai tão longe.
+    /// The lazy stack stopped past the end of the content, with a blank column. The scroll view's
+    /// rubber banding doesn't go that far.
     private var isPastTheEnd: Bool {
         guard let scroll, let page = scroll.documentView else { return false }
         let clip = scroll.contentView
         return page.frame.height > 0 && clip.bounds.minY + clip.contentInsets.top > page.frame.height - 64
     }
 
-    // MARK: - Segurar
+    // MARK: - Holding
 
-    /// A letra, o idioma ou a coluna mudou: a página fica na linha em que estava.
+    /// The font, the language or the column changed: the page stays on the row it was on.
     public func resized() {
         changes += 1
         bring == nil ? waitForQuiet() : hold()
     }
 
-    /// Reabre a página na linha em que a leitura parou, com a coluna e o texto de agora.
+    /// Reopens the page on the row where the reading stopped, with today's column and text.
     func resume(at saved: ReadingAnchor) {
         anchor = saved
-        // O texto pode ser outro desde então: do que já tinha passado em parte, vale a mesma fração.
+        // The text may have changed since then: for what had already partly gone by, the same
+        // fraction applies.
         anchorLook = nil
         isFresh = false
         known = nil
@@ -266,12 +280,12 @@ public final class PagePlace {
         bring == nil ? schedule() : hold()
     }
 
-    /// Na coluna que desenha tudo: se as linhas mudaram de lugar, a página anda o que a do alto andou.
+    /// In the column that draws everything: if the rows moved, the page moves as far as the top one did.
     private func keep() {
         guard !isJumping(), let now = shape, now != known else { return }
         guard let anchor, frame(of: anchor.row) != nil else { return readAnchor() }
         let look = marker(of: anchor.row)?.look, isReflow = rowWidths != widths
-        // A página tem o mesmo tamanho e o texto é o mesmo: a linha não mudou de lugar, só o quadro dela estava velho.
+        // The page is the same size and the text is the same: the row didn't move, only its frame was stale.
         if isFresh, now.page == known?.page, look == anchorLook { return readAnchor() }
         isFresh = false
         move(to: anchor, isSameText: look == anchorLook)
@@ -279,7 +293,7 @@ public final class PagePlace {
         if isReflow { waitForQuiet() }
     }
 
-    /// O lugar não depende disto, que só diz quando a página parou de mudar.
+    /// The place doesn't depend on this, which only tells when the page stopped changing.
     private func waitForQuiet() {
         holding?.cancel()
         holding = Task { @MainActor [weak self] in
@@ -291,7 +305,8 @@ public final class PagePlace {
         }
     }
 
-    /// Na pilha preguiçosa: devolve a linha à altura em que ela estava, medindo de novo até a página parar de mudar.
+    /// In the lazy stack: puts the row back at the height it was at, measuring again until the page
+    /// stops changing.
     private func hold() {
         guard holding == nil, anchor != nil else { return }
         holding = Task { @MainActor [weak self] in
@@ -299,7 +314,7 @@ public final class PagePlace {
             for _ in 0..<80 where still < 8 {
                 try? await Task.sleep(for: .milliseconds(still == 0 ? 16 : 50))
                 guard !Task.isCancelled, let self, !isJumping() else { break }
-                // Outra mudança no meio, como a do painel que abre ou outro ⌘+: o lugar é o mesmo.
+                // Another change midway, such as the panel opening or another ⌘+: the place is the same.
                 if changes != self.changes { changes = self.changes; still = 0 }
                 still = bringBack() ? still + 1 : 0
             }
@@ -313,7 +328,7 @@ public final class PagePlace {
 
     private func bringBack() -> Bool {
         guard let anchor else { return true }
-        // Depois do fim, o quadro de uma linha não vale.
+        // Past the end, a row's frame doesn't count.
         guard !isPastTheEnd, frame(of: anchor.row) != nil else {
             bring?(anchor.row)
             return false
@@ -321,11 +336,11 @@ public final class PagePlace {
         return move(to: anchor, isSameText: false)
     }
 
-    /// Se a linha já está onde estava. Se não, anda o que falta.
+    /// Whether the row is already where it was. If not, moves the rest of the way.
     @discardableResult private func move(to anchor: ReadingAnchor, isSameText: Bool) -> Bool {
         guard let scroll, let page = scroll.documentView, let now = frame(of: anchor.row) else { return true }
-        // Do que é mais alto que a tela e já passou em parte, vale a mesma fração; de uma figura que cresceu no lugar, a
-        // mesma distância.
+        // For what is taller than the screen and had partly gone by, the same fraction applies; for
+        // a figure that grew in place, the same distance.
         let wanted: CGFloat = anchor.y >= 0 ? min(anchor.y, viewport / 2)
             : isSameText ? max(anchor.y, 1 - now.height) : anchor.y * now.height / anchor.height
         let clip = scroll.contentView
@@ -340,22 +355,23 @@ public final class PagePlace {
         return false
     }
 
-    /// O salto parou nesta linha: até ele terminar, o que mudar de altura acima dela é descontado antes de o quadro ser
-    /// desenhado. Perto do fim da página a linha não chega ao alto, e aí quem a leva é o salto.
+    /// The jump stopped on this row: until it finishes, any height change above it is subtracted
+    /// before the frame is drawn. Near the end of the page the row doesn't reach the top, and then
+    /// the jump is what carries it.
     public func pin(_ row: String) {
         pinned = frame(of: row).flatMap { $0.y < viewport / 2 ? $0 : nil }
     }
 
-    /// A linha está desenhada no alto da página. É a `NSView` que responde: a medida do SwiftUI já diz que chegou quando
-    /// as linhas de cima ainda vão crescer.
+    /// The row is drawn at the top of the page. The `NSView` answers: SwiftUI's measurement already
+    /// says it has arrived while the rows above are still going to grow.
     public func isAtTop(_ row: String) -> Bool {
         frame(of: row).map { abs($0.y) < 3 } ?? false
     }
 
-    /// A linha presa está na tela, e a página não depende da rolagem do salto.
+    /// The pinned row is on screen, and the page doesn't depend on the jump's scrolling.
     public var isPinned: Bool { pinned.map { frame(of: $0.row) != nil } ?? false }
 
-    /// O aluno começou a rolar, ou vai saltar: a página é dele.
+    /// The learner started scrolling, or is about to jump: the page is theirs.
     public func release() {
         settledY = nil
         pinned = nil
@@ -365,7 +381,7 @@ public final class PagePlace {
     }
 }
 
-/// O marcador de uma linha: não desenha nada, não recebe cliques e não aparece para a acessibilidade.
+/// A row's marker: draws nothing, takes no clicks and doesn't show up for accessibility.
 public struct RowMarker: NSViewRepresentable {
     let row: String
     let place: PagePlace
@@ -375,7 +391,7 @@ public struct RowMarker: NSViewRepresentable {
         self.place = place
     }
 
-    /// O que faz o texto da linha quebrar de outro jeito.
+    /// What makes the row's text wrap differently.
     struct Look: Equatable {
         var width: CGFloat
         var scale: CGFloat
@@ -420,17 +436,17 @@ public struct RowMarker: NSViewRepresentable {
 }
 
 extension EnvironmentValues {
-    /// Quem segura a página de leitura aberta, posto pelo `tracksReading`.
+    /// Who holds the open reading page, set by `tracksReading`.
     @Entry var pagePlace: PagePlace?
-    /// O trecho da página em que um `MarkdownText` está: cada bloco dele é uma linha. Fora de uma leitura, `nil`.
+    /// The page segment a `MarkdownText` is in: each of its blocks is a row. Outside a reading, `nil`.
     @Entry var pageSegment: String?
 }
 
 public extension View {
-    /// Uma linha da página de leitura: um bloco que não é prosa, o cabeçalho, o rodapé.
+    /// A row of the reading page: a block that isn't prose, the header, the footer.
     func pageRow(_ id: String) -> some View { modifier(PageRow(id: id)) }
 
-    /// Um trecho de prosa da página de leitura, em que cada parágrafo é uma linha.
+    /// A prose segment of the reading page, in which each paragraph is a row.
     func pageSegment(_ id: String) -> some View { environment(\.pageSegment, id) }
 }
 
@@ -443,7 +459,7 @@ private struct PageRow: ViewModifier {
     }
 }
 
-/// Um bloco do `MarkdownText`: só é linha dentro de um trecho da página de leitura.
+/// A block of `MarkdownText`: it is only a row inside a segment of the reading page.
 struct SegmentRow: ViewModifier {
     @Environment(\.pagePlace) private var place
     @Environment(\.pageSegment) private var segment

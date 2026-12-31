@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// A subconsulta lateral refeita para cada cliente, com o id dele escrito no lugar de `c.id`.
+/// The lateral subquery redone for each customer, with their id written in place of `c.id`.
 struct LateralFigure: View {
     @Environment(\.appLanguage) private var lang
     @State private var keepsEmpty = false
@@ -35,7 +35,7 @@ struct LateralFigure: View {
         }
     }
 
-    /// Os pedidos que a subconsulta acha para o cliente da vez, já ordenados; o `LIMIT` corta o resto.
+    /// The orders the subquery finds for the current customer, already sorted; `LIMIT` cuts off the rest.
     private func inside(_ turn: Int, sent: Bool) -> some View {
         let orders = LateralSketch.customers[turn].orders
         return VStack(alignment: .leading, spacing: 5) {

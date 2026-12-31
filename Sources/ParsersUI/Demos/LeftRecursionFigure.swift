@@ -3,8 +3,9 @@ import LearnUI
 import ParsersCore
 import SwiftUI
 
-/// A soma em descida recursiva escrita de três jeitos, com a pilha de chamadas: a tradução literal, que nunca sai
-/// do primeiro token, o laço, e a regra invertida, que termina com outra conta.
+/// Addition in recursive descent written three ways, with the call stack: the literal translation,
+/// which never gets past the first token, the loop, and the inverted rule, which ends with a
+/// different result.
 struct LeftRecursionFigure: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -94,7 +95,7 @@ struct LeftRecursionFigure: View {
     }
 }
 
-/// A pilha de chamadas crescendo para cima, uma laje por chamada.
+/// The call stack growing upward, one slab per call.
 private struct CallTower: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale

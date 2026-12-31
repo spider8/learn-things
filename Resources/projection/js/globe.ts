@@ -1,20 +1,20 @@
-/* Do mapa ao globo: a experiência que a etapa 10 abre. Quatro estágios, cada um reaproveitando as
-   peças da placa: a direção unitária (sphere), o produto escalar (dot), a base da câmera
-   (cameraBasis) e a interpolação (lerpPoint).
+/* From map to globe: the experiment that step 10 opens. Four stages, each reusing the board's
+   pieces: the unit direction (sphere), the dot product (dot), the camera basis (cameraBasis) and
+   interpolation (lerpPoint).
 
-   As coordenadas geográficas (Greenwich, leste, norte) são de mão direita, e a placa desenhada
-   no curso é de mão esquerda. A ponte é trocar as duas primeiras componentes: com isso a mesma
-   cameraBasis(λ₀, φ₀) do aluno dá a direita, o alto e a frente da vista do globo. */
+   Geographic coordinates (Greenwich, east, north) are right-handed, and the board drawn in the
+   course is left-handed. The bridge is swapping the first two components: with that, the learner's
+   same cameraBasis(λ₀, φ₀) gives the right, up and forward of the globe view. */
 
 type GlobeState = {
-  /* 1 o retângulo e a esfera, 2 a esfera na tela, 3 o lado de trás, 4 do mapa ao globo. */
+  /* 1 the rectangle and the sphere, 2 the sphere on screen, 3 the back side, 4 from map to globe. */
   stage: number;
-  /* O centro da vista, em graus: λ₀ e φ₀. */
+  /* The center of the view, in degrees: λ₀ and φ₀. */
   longitude: number; latitude: number;
   zoom: number;
   hide: boolean; parallels: boolean; meridians: boolean; cloud: boolean; profile: boolean;
   t: number;
-  /* O lugar escolhido: 0 é A, 1 é B e 2 é o ponto livre P, que mora em `place` (graus). */
+  /* The chosen place: 0 is A, 1 is B and 2 is the free point P, which lives in `place` (degrees). */
   site: number;
   place: Vec2;
 };
@@ -30,8 +30,8 @@ function sample(longitude: number, latitude: number): Sample {
   return { longitude: lambda, latitude: phi, p: sphere(lambda, phi) };
 }
 
-/* Os pontos que não mudam de um quadro para o outro: os senos e cossenos deles são calculados
-   uma vez só, e cada quadro paga apenas os produtos escalares com a base da vista. */
+/* The points that do not change from one frame to the next: their sines and cosines are computed
+   only once, and each frame pays only for the dot products with the view basis. */
 let fixedSamples: { parallels: Sample[][]; meridians: Sample[][]; patch: Sample[]; cloud: Sample[] } | undefined;
 
 function samples() {
@@ -60,8 +60,8 @@ function samples() {
   return fixedSamples;
 }
 
-/* A base da vista em componentes geográficas: a da câmera do aluno com as duas primeiras
-   componentes trocadas. */
+/* The view basis in geographic components: the learner's camera basis with the first two components
+   swapped. */
 function globeView(longitude: number, latitude: number, center: Vec2, radius: number): GlobeView {
   const swap = (v: Vec3): Vec3 => [v[1], v[0], v[2]];
   const basis = cameraBasis(longitude, latitude);
@@ -76,17 +76,17 @@ function onMap(center: Vec2, scale: number, place: Sample): Vec2 {
   return [center[0] + scale * place.longitude, center[1] - scale * place.latitude];
 }
 
-/* O cosseno entre o lugar e o observador, limpo: nunca fora de −1 a 1, e um resíduo de ponto
-   flutuante em volta de zero vira zero, para um lugar sobre a borda não piscar. */
+/* The cosine between the place and the observer, cleaned up: never outside −1 to 1, and a floating
+   point residue around zero becomes zero, so that a place on the edge does not flicker. */
 function horizon(cosc: number): number {
   return settled(Math.max(-1, Math.min(1, cosc)));
 }
 
-/* Onde um ponto está no instante t da passagem do mapa (t = 0) ao globo (t = 1), ou null quando
-   ele já não aparece. Na frente, uma interpolação direta. Atrás há duas regras: a de um
-   prazo só, que some com o hemisfério oculto logo no começo, e a de um prazo por ponto, em que
-   cada um anda até a borda do globo e some no seu, 1 + cosc: os de perto do horizonte por
-   último, o antípoda antes de todos. */
+/* Where a point is at instant t of the passage from the map (t = 0) to the globe (t = 1), or null
+   when it no longer shows. In front, a direct interpolation. Behind there are two rules: the one
+   with a single deadline, which vanishes with the hidden hemisphere right at the start, and the one
+   with a deadline per point, in which each one walks to the edge of the globe and vanishes at its
+   own, 1 + cosc: those near the horizon last, the antipode before all. */
 function transition(flat: Vec2, globe: Vec2, cosc: number, center: Vec2, radius: number, t: number, rim: boolean): Vec2 | null {
   if (t <= 0) return flat;
   const c = horizon(cosc);
@@ -145,7 +145,8 @@ function drawSites(sketch: Sketch, sites: Site[], chosen: Site, place: (site: Si
   for (const label of labels) sketch.text(V.add(label.at, [9, -9]), label.names.join('/'), sketch.colors.ink);
 }
 
-/* Estágio 1: o mapa retangular, e ao lado o mesmo lugar visto de lado e de cima na esfera. */
+/* Stage 1: the rectangular map, and next to it the same place seen from the side and from above on
+   the sphere. */
 function drawGlobeMap(sketch: Sketch, sites: Site[], chosen: Site): void {
   const c = sketch.colors;
   const center: Vec2 = [175, 150];
@@ -170,7 +171,7 @@ function drawGlobeMap(sketch: Sketch, sites: Site[], chosen: Site): void {
   for (const [latitude, text] of [[-1, '90°'], [0, '0°'], [1, '−90°']] as [number, string][]) {
     sketch.text([center[0] + halfWidth + 6, center[1] + latitude * (halfHeight - 6)], text, c.note);
   }
-  // As duas coordenadas do lugar, medidas a partir de Greenwich e do equador.
+  // The place's two coordinates, measured from Greenwich and from the equator.
   const flatPlace = onMap(center, scale, chosen);
   sketch.line([[center[0], flatPlace[1]], flatPlace], c.x, 2);
   sketch.line([[flatPlace[0], center[1]], flatPlace], c.z, 2);
@@ -184,7 +185,7 @@ function drawGlobeMap(sketch: Sketch, sites: Site[], chosen: Site): void {
   const ring = Math.cos(chosen.latitude);
   const height = Math.sin(chosen.latitude);
 
-  // De lado: a latitude dá a altura e o raio do paralelo.
+  // From the side: the latitude gives the height and the radius of the parallel.
   const side: Vec2 = [490, 118];
   sketch.text([side[0] - radius, side[1] - radius - 10], sketch.t('From the side', 'De lado'), c.note);
   sketch.circle(side, radius, c.globe, c.soft);
@@ -199,7 +200,7 @@ function drawGlobeMap(sketch: Sketch, sites: Site[], chosen: Site): void {
   sketch.text([high[0] + 8, (side[1] + high[1]) / 2 + 4], sin + ' φ', c.z);
   sketch.dot(high, chosen.color, 5.5);
 
-  // De cima, a partir do polo norte: a longitude gira em volta do paralelo.
+  // From above, from the north pole: the longitude turns around the parallel.
   const above: Vec2 = [490, 300];
   sketch.text([above[0] - radius, above[1] - radius - 25], sketch.t('From above', 'De cima'), c.note);
   sketch.circle(above, radius, c.globe, c.soft);
@@ -228,14 +229,14 @@ function drawGlobeMap(sketch: Sketch, sites: Site[], chosen: Site): void {
   unit.push({ label: sketch.t('length', 'comprimento'), value: sketch.n(V.size(chosen.p)) });
 }
 
-/* O ângulo de um lugar a partir da direção para a direita, com a letra no meio do arco. */
+/* A place's angle from the rightward direction, with the letter at the middle of the arc. */
 function drawAngle(sketch: Sketch, center: Vec2, angle: number, name: string, color: number): void {
   if (Math.abs(angle) < 14) return;
   sketch.arc(center, 22, 0, angle, color, 2);
   sketch.text(V.add(center, V.scale(V.polar(angle / 2), 34)), name, color, 1);
 }
 
-/* Um traço sobre a esfera. Com o lado de trás escondido ele se parte onde cruza a borda. */
+/* A stroke over the sphere. With the back side hidden it breaks where it crosses the edge. */
 function drawStrip(sketch: Sketch, view: GlobeView, strip: Sample[], hide: boolean, color: number): void {
   let run: Vec2[] = [];
   const flush = () => {
@@ -249,7 +250,7 @@ function drawStrip(sketch: Sketch, view: GlobeView, strip: Sample[], hide: boole
   flush();
 }
 
-/* Estágios 2 e 3: a esfera projetada, e depois o hemisfério de trás escondido. */
+/* Stages 2 and 3: the projected sphere, and then the back hemisphere hidden. */
 function drawGlobeView(sketch: Sketch, state: GlobeState, sites: Site[], chosen: Site): void {
   const c = sketch.colors;
   const view = globeView(state.longitude, state.latitude, [320, 200], 100 * state.zoom);
@@ -265,7 +266,7 @@ function drawGlobeView(sketch: Sketch, state: GlobeState, sites: Site[], chosen:
       for (const place of fixed.patch) if (!hide || facing(place)) sketch.dot(onGlobe(view, place.p), c.good, 2.2);
     }
   } else {
-    // As duas direções da tela, com o tamanho do raio.
+    // The two screen directions, with the length of the radius.
     sketch.arrow(view.center, V.add(view.center, [view.radius + 26, 0]), c.x, 2);
     sketch.text(V.add(view.center, [view.radius + 30, 4]), sketch.t('right', 'direita'), c.x);
     sketch.arrow(view.center, V.sub(view.center, [0, view.radius + 26]), c.z, 2);
@@ -310,8 +311,8 @@ function drawGlobeView(sketch: Sketch, state: GlobeState, sites: Site[], chosen:
   }
 }
 
-/* A vista de perfil: o observador fica à direita, e a borda do globo vira uma linha vertical.
-   À esquerda dela, cosc é negativo. */
+/* The profile view: the observer is on the right, and the edge of the globe becomes a vertical
+   line. To the left of it, cosc is negative. */
 function drawProfile(sketch: Sketch, view: GlobeView, sites: Site[]): void {
   const c = sketch.colors;
   const middle: Vec2 = [82, 304];
@@ -333,8 +334,8 @@ function drawProfile(sketch: Sketch, view: GlobeView, sites: Site[]): void {
   }
 }
 
-/* Estágio 4: o mapa vira globo. Lado a lado, as duas regras para o hemisfério de trás, no mesmo
-   instante e com a mesma câmera. */
+/* Stage 4: the map turns into a globe. Side by side, the two rules for the back hemisphere, at the
+   same instant and with the same camera. */
 function drawGlobeMorph(sketch: Sketch, state: GlobeState, sites: Site[], chosen: Site): void {
   const c = sketch.colors;
   const t = Math.max(0, Math.min(1, state.t));
@@ -344,7 +345,7 @@ function drawGlobeMorph(sketch: Sketch, state: GlobeState, sites: Site[], chosen
     [sketch.t('A deadline per point', 'Um prazo por ponto'), [475, 212], true],
   ];
   const fixed = samples();
-  // Os dois painéis compartilham a base. A régua do mapa precisa caber em meia tela mesmo com zoom.
+  // The two panels share the basis. The map's scale has to fit in half a screen even with zoom.
   const mapScale = 48;
   const basis = globeView(state.longitude, state.latitude, panels[0][1], radius);
   const views = panels.map(([, center]) => ({ ...basis, center }));
@@ -393,7 +394,7 @@ function drawGlobeMorph(sketch: Sketch, state: GlobeState, sites: Site[], chosen
   const each = sketch.section(panels[1][0]);
   const deadline = 1 + cosc;
   each.push({ label: 'deadline = 1 + cosc', value: sketch.n(deadline) });
-  // Vencido o prazo o ponto já sumiu, e não há fração do caminho a mostrar.
+  // Past the deadline the point is already gone, and there is no fraction of the way to show.
   if (t < deadline) each.push({ label: 'fraction = t / deadline', value: `${sketch.n(t)} / ${sketch.n(deadline)} = ${sketch.n(t / deadline)}` });
   each.push({ label: sketch.t('position', 'posição'), value: show(transition(flat, globe, cosc, center, radius, t, true)), focus: true });
 }

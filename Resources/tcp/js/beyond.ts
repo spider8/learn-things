@@ -1,5 +1,5 @@
-/* As peças da parte "Além do CS 144". Nenhuma tem outra peça por baixo: cada uma é uma conta que o
-   TCP de verdade faz e a pilha do curso dispensa. Roda depois de driver.ts. */
+/* The pieces of the "Beyond CS 144" part. None has another piece underneath: each is a computation
+   that real TCP does and the course's stack leaves out. Runs after driver.ts. */
 
 /* ---------- Checkpoint 1 ---------- */
 

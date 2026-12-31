@@ -2,7 +2,7 @@ import AppKit
 import LearnCore
 import SwiftUI
 
-/// A cor de cada curso, nos selos e nas barras de progresso.
+/// Each course's color, on badges and progress bars.
 public extension CourseID {
     var color: Color {
         switch self {
@@ -19,7 +19,7 @@ public extension CourseID {
         }
     }
 
-    /// Versão adaptável com contraste >= 5,1:1 para rótulos sobre cartões claros e escuros.
+    /// Adaptive version with contrast >= 5.1:1 for labels on light and dark cards.
     var accessibleColor: Color {
         switch self {
         case .tcp: .adaptive(dark: 0x45D0BB, light: 0x0E7364)
@@ -35,7 +35,7 @@ public extension CourseID {
         }
     }
 
-    /// Selo colorido de 16×16 pt para itens de menu nativos (seletor de curso).
+    /// Colored 16×16 pt badge for native menu items (course switcher).
     @MainActor var menuBadgeImage: NSImage {
         let size: CGFloat = 16
         let bgHex: UInt32 = switch self {
@@ -67,7 +67,7 @@ public extension CourseID {
     }
 }
 
-/// O selo do curso: o monograma em branco sobre a cor dele.
+/// The course badge: the monogram in white over the course color.
 public struct CourseBadge: View {
     let course: CourseID
     var size: CGFloat = 28
@@ -94,9 +94,9 @@ public struct CourseBadge: View {
     }
 }
 
-/// O topo da barra lateral de cada curso: o selo e o nome do curso, num menu que troca de curso
-/// ou volta às Boas-vindas. Embaixo do nome, o que o curso quiser dizer (o compilador achado, o
-/// servidor ligado).
+/// The top of each course's sidebar: the course badge and name, in a menu that switches courses or
+/// goes back to Welcome. Below the name, whatever the course wants to say (the compiler found, the
+/// server running).
 public struct CourseSwitcher: View {
     @Environment(\.library) private var library
     @Environment(\.appLanguage) private var lang

@@ -3,7 +3,7 @@ import SwiftUI
 import TCPCore
 
 extension WireScript {
-    /// A conversa entre ana e web, um acontecimento por linha, na ordem em que o modelo os registrou.
+    /// The conversation between ana and web, one event per line, in the order the model recorded them.
     init(_ exchange: Exchange, windows: Bool = false, lang: AppLanguage) {
         self.init(lanes: ["ana", "web"])
         trips = exchange.packets.map { packet in
@@ -23,7 +23,7 @@ extension WireScript {
             case .reads(let count): Entry(time: moment.time, item: .happens(lane: 1, lang.t("reads \(count)", "lê \(count)")))
             }
         }
-        // O temporizador que venceu: do último zero dele até a retransmissão.
+        // The timer that expired: from its last reset to the retransmission.
         for (index, moment) in exchange.moments.enumerated() {
             guard case .departs(let id) = moment.happening, exchange.packets[id].retransmit, index > 0,
                   exchange.moments[index - 1].deadline == moment.time else { continue }
@@ -33,7 +33,7 @@ extension WireScript {
     }
 }
 
-/// O que cada passo de uma conversa muda, em palavras.
+/// What each step of a conversation changes, in words.
 struct ExchangeStory {
     let exchange: Exchange
     let beats: [Int]

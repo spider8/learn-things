@@ -4,8 +4,8 @@ import LearnUI
 import PieceUI
 import SwiftUI
 
-/// Dois processos: o roteiro à esquerda, um passo por vez, e à direita o que os dois processos
-/// dividem depois do último passo: as travas, o cabeçalho do `-shm`, as marcas e o `-wal`.
+/// Two processes: the script on the left, one step at a time, and on the right what the two
+/// processes share after the last step: the locks, the `-shm` header, the marks and the `-wal`.
 struct ProcessesView: View {
     @Environment(ProcessesLab.self) private var lab
     @Environment(\.appLanguage) private var lang
@@ -37,7 +37,8 @@ struct ProcessesView: View {
                 } else {
                     ScrollView {
                         VStack(spacing: 14) {
-                            // Cabe com o cabeçalho na janela mínima: a caixa de comando aparece sem rolar.
+                            // Fits with the header in the minimum window: the command box shows
+                            // without scrolling.
                             StepsPanel().frame(height: max(geo.size.height * 0.6, 380))
                             SharedPanel()
                         }
@@ -113,10 +114,10 @@ extension ProcessActor {
     }
 }
 
-// MARK: O roteiro
+// MARK: The script
 
 private struct StepsPanel: View {
-    /// Os comandos do aluno ganham ids longe dos passos, para a rolagem achar o último.
+    /// The learner's commands get ids far from the steps, so scrolling can find the last one.
     static let ownID = 10_000
     @Environment(ProcessesLab.self) private var lab
     @Environment(\.appLanguage) private var lang
@@ -134,8 +135,8 @@ private struct StepsPanel: View {
         lab.extra.isEmpty ? max(lab.step - 1, 0) : Self.ownID + lab.extra.count - 1
     }
 
-    /// Os passos que rodaram, os comandos do aluno logo depois deles (foi ali que rodaram), e os
-    /// passos que faltam.
+    /// The steps that have run, the learner's commands right after them (that's where they ran),
+    /// and the remaining steps.
     private var rows: [Row] {
         let steps = lab.scenario?.steps ?? []
         let ran = steps.indices.prefix(lab.step).map { Row(id: $0, index: $0, step: steps[$0], record: lab.records[$0], own: false) }
@@ -159,7 +160,7 @@ private struct StepsPanel: View {
             }
             ScrollViewReader { proxy in
                 ScrollView {
-                    // Sem Lazy: a linha que acabou de rodar já existe quando a rolagem a procura.
+                    // No Lazy: the row that just ran already exists when scrolling looks for it.
                     VStack(alignment: .leading, spacing: 6) {
                         ForEach(rows) { row in
                             StepRow(index: row.index, step: row.step, record: row.record, own: row.own).id(row.id)
@@ -169,7 +170,8 @@ private struct StepsPanel: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .scrollBounceBehavior(.basedOnSize)
-                // A janela que passa de larga a estreita cria o painel de novo: ele volta ao último passo.
+                // A window that goes from wide to narrow creates the panel again: it returns to the
+                // last step.
                 .onAppear { proxy.scrollTo(lastRow, anchor: .center) }
                 .onChange(of: lab.step + lab.extra.count) {
                     proxy.scrollTo(lastRow, anchor: .center)
@@ -200,7 +202,7 @@ private struct StepRow: View {
             ? lang.t("Your command, \(step.who.name(lang)): \(step.sql)", "O seu comando, \(step.who.name(lang)): \(step.sql)")
             : lang.t("Step \(index + 1), \(step.who.name(lang)): \(step.sql)", "Passo \(index + 1), \(step.who.name(lang)): \(step.sql)"))
         if own {
-            // Sem botão: um botão desligado apaga o texto, e o comando já rodou.
+            // No button: a disabled button dims the text, and the command has already run.
             content(ran: ran, last: last)
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel(title)
@@ -214,8 +216,8 @@ private struct StepRow: View {
         }
     }
 
-    /// O que o passo imprimiu e a explicação dele: um botão é um elemento só, e o texto de dentro não
-    /// se lê à parte.
+    /// What the step printed and its explanation: a button is a single element, and the text inside
+    /// isn't read separately.
     private var spoken: String {
         guard let output = record?.output else { return lang.t("not run yet", "não rodou") }
         let printed = output.shown.isEmpty ? [output.message ?? "ok"] : output.shown
@@ -224,7 +226,7 @@ private struct StepRow: View {
 
     private func content(ran: Bool, last: Bool) -> some View {
         HStack(alignment: .top, spacing: 10) {
-            // Os comandos do aluno não são passos do roteiro: um traço no lugar do número.
+            // The learner's commands aren't script steps: a dash in place of the number.
             Text(own ? "–" : "\(index + 1)")
                 .font(Theme.scaled(11, scale: scale, maxFactor: 1.35, weight: .semibold).monospacedDigit())
                 .foregroundStyle(Theme.tertiary)
@@ -269,7 +271,7 @@ private struct StepRow: View {
     }
 }
 
-/// O que um passo imprimiu: as linhas, ou o erro em vermelho, ou um traço quando não houve nada.
+/// What a step printed: the lines, or the error in red, or a dash when there was nothing.
 private struct OutputLines: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -287,7 +289,7 @@ private struct OutputLines: View {
                 Label {
                     Text(error)
                 } icon: {
-                    // O cadeado é o assunto da tela: só para uma trava que o outro processo segura.
+                    // The padlock is the screen's subject: only for a lock the other process holds.
                     Image(systemName: error.contains("database is locked") ? "lock.fill" : "xmark.circle.fill").accessibilityHidden(true)
                 }
                 .foregroundStyle(Theme.fail)
@@ -337,7 +339,8 @@ private struct StepBar: View {
         }
     }
 
-    /// O próximo passo conta com os arquivos como o anterior os deixou, e o comando do aluno mexeu neles.
+    /// The next step counts on the files as the previous one left them, and the learner's command
+    /// changed them.
     private var paused: Bool { !lab.extra.isEmpty }
 
     private var pause: String {
@@ -346,7 +349,7 @@ private struct StepBar: View {
     }
 }
 
-/// Um comando do aluno, num dos dois processos, depois do roteiro.
+/// A command from the learner, in one of the two processes, after the script.
 private struct OwnCommand: View {
     @Environment(ProcessesLab.self) private var lab
     @Environment(\.appLanguage) private var lang
@@ -361,8 +364,8 @@ private struct OwnCommand: View {
             .labelsHidden()
             .fixedSize()
             .help(lang.t("The process that runs your command", "O processo que roda o seu comando"))
-            // Em pé, um comando comprido quebra em vez de rolar: esvaziado depois de rolar de lado, o campo mostrava só o
-            // fim do texto de exemplo.
+            // Vertical, a long command wraps instead of scrolling: emptied after scrolling
+            // sideways, the field showed only the end of the placeholder text.
             TextField(lang.t("Your command", "Um comando seu"), text: $lab.input, axis: .vertical)
                 .lineLimit(1...4)
                 .textFieldStyle(.roundedBorder)
@@ -378,7 +381,7 @@ private struct OwnCommand: View {
     }
 }
 
-// MARK: O que os dois dividem
+// MARK: What the two share
 
 private struct SharedPanel: View {
     @Environment(ProcessesLab.self) private var lab
@@ -405,7 +408,7 @@ private struct SharedPanel: View {
     }
 }
 
-/// Os nove bytes de trava do `-shm`, e quem segura cada um.
+/// The nine lock bytes of the `-shm`, and who holds each one.
 private struct LocksTable: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -460,7 +463,7 @@ private struct LockChip: View {
     }
 }
 
-/// As duas cópias do cabeçalho do `-shm`.
+/// The two copies of the `-shm` header.
 private struct HeaderCopies: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -495,7 +498,7 @@ private struct HeaderCopies: View {
             }
             .font(Theme.scaled(12, scale: scale, maxFactor: 1.35))
             .foregroundStyle(Theme.text)
-            // Os sais de cada cópia, numa linha própria: na grade eles quebravam em duas.
+            // Each copy's salts, on a line of their own: in the grid they wrapped in two.
             ForEach(Array(salts.enumerated()), id: \.offset) { _, line in
                 Text(line)
                     .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35).monospaced())
@@ -504,7 +507,7 @@ private struct HeaderCopies: View {
         }
     }
 
-    /// Uma linha quando as cópias têm os mesmos sais, como quase sempre; uma por cópia quando não.
+    /// One line when the copies have the same salts, as almost always; one per copy when not.
     private var salts: [String] {
         let each = state.copies.map { WalView.hex(Int($0.salt1)) + " " + WalView.hex(Int($0.salt2)) }
         if Set(each).count <= 1 { return each.first.map { [lang.t("salts \($0)", "sais \($0)")] } ?? [] }
@@ -512,7 +515,7 @@ private struct HeaderCopies: View {
     }
 }
 
-/// O backfill e as cinco marcas de leitura, com quem lê com cada uma.
+/// The backfill and the five read marks, with who reads with each one.
 private struct MarksRow: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -556,7 +559,8 @@ private struct MarksRow: View {
     }
 }
 
-/// O `-wal` quadro a quadro: a página, o commit, se já foi copiado, e a vaga do hash no `-shm`.
+/// The `-wal` frame by frame: the page, the commit, whether it has been copied, and the hash slot
+/// in the `-shm`.
 private struct LogStrip: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -608,7 +612,7 @@ private struct FrameChip: View {
     @Environment(\.textScale) private var scale
     let frame: SharedState.Frame
     let copied: Bool
-    /// Até onde o cabeçalho do `-shm` diz que vai o log; depois disso é lixo de um log mais velho.
+    /// How far the `-shm` header says the log goes; past that it is garbage from an older log.
     let live: Bool
 
     var body: some View {
@@ -633,7 +637,7 @@ private struct FrameChip: View {
     }
 }
 
-// MARK: Painel
+// MARK: Panel
 
 struct ProcessesInspector: View {
     @Environment(ProcessesLab.self) private var lab

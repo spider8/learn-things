@@ -1,7 +1,7 @@
 import LearnUI
 import SwiftUI
 
-/// Capítulo 18: transações e isolamento.
+/// Chapter 18: transactions and isolation.
 enum C18Figures: String, FigureGroup {
     case savepoints = "savepoint-stack"
     case unique = "when-unique-checks"

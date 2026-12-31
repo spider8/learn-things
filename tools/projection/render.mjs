@@ -1,5 +1,5 @@
-// Desenha a cena de cada etapa fora do app, para olhar: carrega os scripts como o app carrega e
-// grava um SVG por caso. Uso: node tools/projection/render.mjs <pasta> [en|pt] [dark]
+// Draws each stage's scene outside the app, to look at: loads the scripts as the app does and
+// writes one SVG per case. Usage: node tools/projection/render.mjs <pasta> [en|pt] [dark]
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';

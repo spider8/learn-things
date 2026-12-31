@@ -1,11 +1,11 @@
 import Foundation
 
-/// Uma sonda do `traceroute` por um caminho de roteadores até o destino, com o TTL em cada enlace.
+/// A `traceroute` probe along a path of routers to the destination, with the TTL on each link.
 package struct RouteProbe: Hashable, Sendable {
     package struct Node: Hashable, Sendable {
         package let name: String
         package let ip: String
-        /// O atraso do enlace que chega nele, só a ida, em ms.
+        /// The delay of the link that arrives at it, one way, in ms.
         package let delay: Int
     }
 
@@ -14,7 +14,7 @@ package struct RouteProbe: Hashable, Sendable {
         package let to: Int
         package let sent: Int
         package let arrival: Int
-        /// O TTL com que o datagrama viaja neste enlace; `nil` na volta.
+        /// The TTL the datagram travels with on this link; `nil` on the way back.
         package let ttl: Int?
     }
 
@@ -24,7 +24,7 @@ package struct RouteProbe: Hashable, Sendable {
     ]
 
     package private(set) var hops: [Hop] = []
-    /// Quem respondeu, pela posição no caminho.
+    /// Who answered, by position in the path.
     package private(set) var answerer = 0
     package var expired: Bool { answerer < Self.path.count - 1 }
     package var roundTrip: Int { hops.last!.arrival }
@@ -39,7 +39,7 @@ package struct RouteProbe: Hashable, Sendable {
         }
         repeat {
             cross(to: at + 1, ttl: left)
-            // Um roteador que recebe com TTL 1 não encaminha; o destino não tira nada.
+            // A router that receives with TTL 1 doesn't forward; the destination subtracts nothing.
             if at == end || left <= 1 { break }
             left -= 1
         } while true

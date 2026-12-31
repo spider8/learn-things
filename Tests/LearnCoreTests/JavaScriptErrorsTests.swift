@@ -7,7 +7,8 @@ struct JavaScriptErrorsTests {
         return JavaScriptErrors.syntax(raw, position: position, line: line, in: code, language: .pt)
     }
 
-    /// O `}` que falta é o do `if`: o da função fechou o `if`, e o arquivo acaba com ela aberta.
+    /// The missing `}` is the `if`'s: the function's closed the `if`, and the file ends with the
+    /// function open.
     @Test func aMissingBraceIsFoundByTheIndentation() {
         let error = pt("Unexpected token", at: "", in: "function f() {\n  if (a) {\n    b();\n}\n", line: 5)
         #expect(error.message == "falta um } para fechar o { da linha 2")
@@ -32,7 +33,7 @@ struct JavaScriptErrorsTests {
         #expect(inside.line == 4)
     }
 
-    /// Chaves dentro de textos, de RegExps e de comentários não contam.
+    /// Braces inside strings, RegExps and comments don't count.
     @Test func bracesInTextDoNotCount() {
         let code = "const a = '{'; // {\nconst b = /[{(]/;\nconst c = `{${a}`;\nconst d = 3 3;\n"
         let error = pt("Unexpected token, expected \";\"", at: "3;", in: code, line: 4)

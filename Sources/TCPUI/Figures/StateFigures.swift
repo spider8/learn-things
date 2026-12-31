@@ -4,7 +4,7 @@ import PieceUI
 import SwiftUI
 import TCPCore
 
-/// A máquina de estados da conexão, com uma ficha para cada ponta.
+/// The connection state machine, with one token for each end.
 enum StateFigures: String, FigureGroup {
     case machine = "tcp-state-machine"
 
@@ -89,7 +89,7 @@ private struct StateMachineFigure: View {
     }
 }
 
-/// O que cada ação faz, em palavras.
+/// What each action does, in words.
 @MainActor private enum StateStory {
     typealias Machine = ConnectionStates
 
@@ -165,7 +165,7 @@ private struct StateMachineFigure: View {
     }
 }
 
-/// O tabuleiro: os estados no lugar deles, as passagens entre eles e as duas fichas.
+/// The board: the states in their places, the transitions between them and the two tokens.
 private struct StateBoard: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -177,7 +177,7 @@ private struct StateBoard: View {
     private struct Edge {
         let from: TCPState
         let to: TCPState
-        /// O que faz passar de um para o outro.
+        /// What makes it move from one to the other.
         let label: String
         let at: CGPoint
         var trailing = false
@@ -199,9 +199,10 @@ private struct StateBoard: View {
         .accessibilityLabel(spoken)
     }
 
-    // MARK: Lugares
+    // MARK: Places
 
-    /// CLOSED aparece duas vezes, no começo e no fim: a ficha não precisa atravessar o desenho para acabar.
+    /// CLOSED appears twice, at the start and at the end: the token doesn't need to cross the
+    /// drawing to finish.
     private var places: [(index: Int, state: TCPState, point: CGPoint)] {
         TCPState.allCases.enumerated().map { ($0, $1, Self.point($1)) } + [(TCPState.allCases.count, .closed, Self.end)]
     }
@@ -244,7 +245,7 @@ private struct StateBoard: View {
         ]
     }
 
-    // MARK: Desenho
+    // MARK: Drawing
 
     private func state(_ state: TCPState, _ point: CGPoint, _ zoom: CGFloat) -> some View {
         let here = ConnectionStates.Side.allCases.contains { machine.state($0) == state && place($0) == point }
@@ -281,7 +282,7 @@ private struct StateBoard: View {
         }
     }
 
-    /// Onde a linha entre dois centros cruza a borda da caixa, com uma folga.
+    /// Where the line between two centers crosses the box edge, with some slack.
     private func border(_ center: CGPoint, toward other: CGPoint) -> CGPoint {
         let dx = other.x - center.x, dy = other.y - center.y
         let t = min(dx == 0 ? .infinity : (Self.box.width / 2 + 3) / abs(dx), dy == 0 ? .infinity : (Self.box.height / 2 + 3) / abs(dy))

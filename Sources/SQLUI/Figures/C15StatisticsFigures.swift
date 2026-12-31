@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Capítulo 15: como as estatísticas de uma coluna viram uma estimativa.
+/// Chapter 15: how a column's statistics become an estimate.
 enum C15StatisticsFigures: String, FigureGroup {
     case histogramSelectivity = "histogram-selectivity"
 
@@ -32,7 +32,7 @@ private struct HistogramFigure: View {
     }
 }
 
-/// `value < x`: os 100 baldes de 1% das linhas, cada um com a largura dos limites dele.
+/// `value < x`: the 100 buckets of 1% of the rows, each as wide as its bounds.
 private struct BucketStage: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -93,7 +93,7 @@ private struct BucketStage: View {
         .accessibilityLabel(lang.t("The histogram of valor: 100 buckets with 1% of the rows each", "O histograma de valor: 100 baldes com 1% das linhas cada"))
     }
 
-    /// O balde cortado, de perto.
+    /// The cut bucket, up close.
     private func magnified(_ cut: OrderStatistics.Cut) -> some View {
         let bounds = OrderStatistics.bounds, i = min(cut.full, bounds.count - 2), s = scale.figureScale
         let shape = RoundedRectangle(cornerRadius: Theme.chipRadius, style: .continuous)
@@ -123,7 +123,7 @@ private struct BucketStage: View {
     }
 }
 
-/// `customer_id = x`: a lista dos mais comuns e, para quem está fora dela, a média.
+/// `customer_id = x`: the list of the most common ones and, for those outside it, the average.
 private struct CommonValuesStage: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -183,7 +183,7 @@ private struct CommonValuesStage: View {
         }
     }
 
-    /// A altura é logarítmica: o cliente 1 tem 4.309 pedidos, e o 600, 20.
+    /// The height is logarithmic: customer 1 has 4,309 orders, and customer 600, 20.
     private var bars: some View {
         Canvas { context, size in
             let unit = size.width / CGFloat(Self.shown.count), top = log10(6000.0)

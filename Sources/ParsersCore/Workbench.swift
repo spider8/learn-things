@@ -1,10 +1,10 @@
 import Foundation
 import LearnCore
 
-/// O motor da Bancada de parsing: a linguagem da calculadora (números, + - * / ^, menos
-/// unário e parênteses) analisada por três técnicas que chegam à mesma árvore por caminhos
-/// diferentes. Cada técnica registra eventos: token consumido, nó completo, decisão. Assim dá
-/// para voltar no tempo e ver a árvore só até um passo.
+/// The engine of the Parsing Bench: the calculator language (numbers, + - * / ^, unary minus and
+/// parentheses) parsed by three techniques that reach the same tree by different paths. Each
+/// technique records events: token consumed, node complete, decision. That makes it possible to go
+/// back in time and see the tree only up to a step.
 public enum Workbench {
     public enum Technique: String, CaseIterable, Sendable, Codable {
         case descent, pratt, shiftReduce
@@ -17,14 +17,14 @@ public enum Workbench {
             }
         }
 
-        /// Monta a árvore da raiz para as folhas, ou o contrário.
+        /// Builds the tree from the root to the leaves, or the opposite.
         public var isTopDown: Bool { self != .shiftReduce }
     }
 
     public struct Options: Sendable, Hashable {
         public var technique: Technique = .pratt
         public var powerAssociatesRight = true
-        /// O laço em que a descida cai com a gramática do projeto (`GrammarAnalysis.descentLoop`).
+        /// The loop descent falls into with the project's grammar (`GrammarAnalysis.descentLoop`).
         public var descentLoop: [String] = []
         public var language: AppLanguage
 
@@ -40,7 +40,7 @@ public enum Workbench {
             self.language = language
         }
 
-        /// Forças de Pratt: + e - 10·11, * e / 20·21, ^ 31·30 (ou 30·31 se associar à esquerda).
+        /// Pratt binding powers: + and - 10·11, * and / 20·21, ^ 31·30 (or 30·31 if left-associative).
         public func bindingPower(_ op: String) -> (left: Int, right: Int)? {
             switch op {
             case "+", "-": (10, 11)
@@ -77,7 +77,7 @@ public enum Workbench {
         public let label: String
         public let isOperator: Bool
         public fileprivate(set) var children: [Int]
-        /// Quantos filhos o nó terá quando estiver completo.
+        /// How many children the node will have when complete.
         public let arity: Int
     }
 
@@ -97,16 +97,16 @@ public enum Workbench {
     }
 
     public struct Event: Sendable, Hashable {
-        /// Olhou o próximo token para decidir, consumindo ou não.
+        /// Looked at the next token to decide, consuming it or not.
         public let advancesToken: Bool
-        /// Completou um nó (uma folha ou um operador com todos os filhos).
+        /// Completed a node (a leaf or an operator with all its children).
         public let completesNode: Bool
         public let message: String
-        /// Tokens consumidos até aqui.
+        /// Tokens consumed so far.
         public let consumed: Int
-        /// Nós criados até aqui: os de id menor que isto existem neste passo.
+        /// Nodes created so far: those with an id lower than this exist in this step.
         public let created: Int
-        /// Nós com todos os filhos até aqui.
+        /// Nodes with all their children so far.
         public let completed: Set<Int>
         public let stack: [String]
         public let decision: Decision?
@@ -125,7 +125,8 @@ public enum Workbench {
 
         public var value: Double? { root.flatMap(value(of:)) }
 
-        /// A altura da árvore, ou da mais alta das que ficaram na tela quando a análise parou num erro.
+        /// The height of the tree, or of the tallest of those left on screen when parsing stopped
+        /// on an error.
         public var depth: Int {
             func depth(_ id: Int) -> Int { 1 + (nodes[id].children.map(depth).max() ?? 0) }
             return (events.last.map(roots(at:)) ?? []).map(depth).max() ?? 0
@@ -149,15 +150,15 @@ public enum Workbench {
             }
         }
 
-        /// Os passos de um modo: os que consomem token ou os que completam nó. O último passo
-        /// é sempre o estado final.
+        /// The steps of a mode: those that consume a token or those that complete a node. The last
+        /// step is always the final state.
         public func steps(byToken: Bool) -> [Event] {
             var steps = events.filter { byToken ? $0.advancesToken : $0.completesNode }
             if let last = events.last, steps.last != last { steps.append(last) }
             return steps
         }
 
-        /// As raízes da floresta num passo: nós já criados cujo pai ainda não existe.
+        /// The roots of the forest at a step: nodes already created whose parent doesn't exist yet.
         public func roots(at event: Event) -> [Int] {
             var hasParent = Set<Int>()
             for node in nodes where node.id < event.created {
@@ -166,7 +167,7 @@ public enum Workbench {
             return (0..<event.created).filter { !hasParent.contains($0) }
         }
 
-        /// A árvore como S-expressão, com ? onde falta um filho: (+ 1 (* 2 ?)).
+        /// The tree as an S-expression, with ? where a child is missing: (+ 1 (* 2 ?)).
         public func sExpression(at event: Event) -> String {
             func render(_ id: Int) -> String {
                 let node = nodes[id]
@@ -199,7 +200,7 @@ public enum Workbench {
                 continue
             }
             if c == "." {
-                // Um ponto fora de lugar leva os dígitos que o seguem: em 1.2.3, o ".3".
+                // A misplaced point takes the digits that follow it: in 1.2.3, the ".3".
                 var j = i
                 while j < chars.count, chars[j] == "." || isDigit(chars[j]) { j += 1 }
                 tokens.append(Token(kind: .invalid, text: String(chars[i..<j]), start: i))
@@ -255,7 +256,7 @@ public enum Workbench {
     }
 }
 
-// MARK: - Registro
+// MARK: - Recording
 
 private final class Recorder {
     let tokens: [Workbench.Token]
@@ -308,7 +309,7 @@ private final class Recorder {
         ))
     }
 
-    /// O próximo token é um pedaço de número que o lexer não aceitou.
+    /// The next token is a piece of a number the lexer didn't accept.
     private var malformedNumber: Workbench.Failure? {
         guard peek.kind == .invalid, peek.text.hasPrefix(".") else { return nil }
         return Workbench.Failure(
@@ -348,8 +349,8 @@ private final class Recorder {
         log(error.message, error: true)
     }
 
-    /// A descida traduzida de `expr = expr ...`: chama a si mesma sem consumir nada. `loop` são as
-    /// chamadas até a primeira que se repete.
+    /// The translated descent of `expr = expr ...`: calls itself without consuming anything. `loop`
+    /// is the calls up to the first that repeats.
     func loopForever(_ loop: [String]) throws {
         guard let rule = loop.last, let start = loop.firstIndex(of: rule), start < loop.count - 1 else { return }
         let cycle = loop[start...].dropLast()
@@ -357,7 +358,7 @@ private final class Recorder {
         for (depth, name) in calls.enumerated() {
             stack.append("\(name)()")
             let next = depth < loop.count - 1 ? loop[depth + 1] : cycle[start + (depth + 1 - start) % cycle.count]
-            // Cada chamada olha o mesmo token: conta como passo por token, sem avançar.
+            // Each call looks at the same token: it counts as a per-token step, without advancing.
             log(
                 depth < loop.count - 1
                     ? language.t("\(name)() starts by calling \(next)(), as the rule requires", "\(name)() começa chamando \(next)(), como manda a regra")
@@ -372,7 +373,7 @@ private final class Recorder {
     }
 }
 
-// MARK: - Técnicas
+// MARK: - Techniques
 
 private struct Descent {
     let rec: Recorder
@@ -442,7 +443,7 @@ private struct Descent {
     private func power() throws -> Int {
         let fn = "power"
         if !options.powerAssociatesRight {
-            // À esquerda o expoente não leva o ^ seguinte, a não ser depois de um menos.
+            // On the left side the exponent doesn't take the following ^, except after a minus.
             return try binary(fn, ops: "^", first: factor) { rec.isOp("-") ? try unary() : try factor() }
         }
         return try frame(fn) {
@@ -596,8 +597,8 @@ private struct Pratt {
     }
 }
 
-/// Empilha e reduz, decidindo pela precedência do operador no topo contra o que vem a seguir:
-/// é como o yacc resolve uma gramática de expressões com %left e %right.
+/// Shifts and reduces, deciding by the precedence of the operator on top against what comes next:
+/// it is how yacc resolves an expression grammar with %left and %right.
 private struct ShiftReduce {
     let rec: Recorder
     let options: Workbench.Options
@@ -623,7 +624,7 @@ private struct ShiftReduce {
             if unary { return 25 }
             return options.bindingPower(op).map { $0.left / 10 * 10 } ?? 0
         }
-        /// O operador no topo (abaixo do operando) sai antes do que vem a seguir?
+        /// Does the operator on top (below the operand) go out before what comes next?
         func shouldReduce(before next: Workbench.Token) -> Bool {
             guard case .node? = stack.last, stack.count >= 2, case .op(let top, let unary) = stack[stack.count - 2] else { return false }
             guard next.kind == .op, let incoming = options.bindingPower(next.text) else { return true }

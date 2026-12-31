@@ -1,25 +1,25 @@
 import AppKit
 import LearnCore
 
-/// As cores do código de um curso, no editor e nos blocos só de leitura. Cada curso monta a sua
-/// com o próprio tema; as cores são as adaptáveis do tema, e acompanham a troca de aparência.
+/// A course's code colors, in the editor and in read-only blocks. Each course builds its own from
+/// its theme; the colors are the theme's adaptive ones, and follow appearance changes.
 @MainActor
 public struct EditorPalette {
     public let text: NSColor
-    /// A cor de cada papel do realce.
+    /// The color of each highlighting role.
     public let token: @MainActor (HighlightKind) -> NSColor
-    /// O cursor e o número da linha em foco.
+    /// The cursor and the number of the focused line.
     public let accent: NSColor
     public let lineNumber: NSColor
     public let error: NSColor
     public let warning: NSColor
-    /// Os fundos das linhas marcadas e da linha em foco.
+    /// The backgrounds of marked lines and of the focused line.
     public let errorWash: NSColor
     public let warningWash: NSColor
     public let focusWash: NSColor
-    /// Fundo do editor; sem ele, aparece o que está por trás.
+    /// Editor background; without it, whatever is behind shows through.
     public let background: NSColor?
-    /// Fundo da margem de números e o fio à direita dela.
+    /// Background of the line number margin and the hairline to its right.
     public let gutter: NSColor?
     public let gutterEdge: NSColor?
 
@@ -53,7 +53,7 @@ public struct EditorPalette {
         NSFont.monospacedSystemFont(ofSize: size, weight: weight)
     }
 
-    /// Uma tabulação ocupa quatro colunas, como a maioria dos editores mostra.
+    /// A tab takes four columns, as most editors show it.
     static func paragraph(_ font: NSFont) -> NSParagraphStyle {
         let style = NSMutableParagraphStyle()
         style.tabStops = []
@@ -61,7 +61,7 @@ public struct EditorPalette {
         return style
     }
 
-    /// Código colorido para mostrar fora do editor: soluções, exemplos, valores.
+    /// Colored code to show outside the editor: solutions, examples, values.
     public func attributed(_ code: String, spans: [HighlightSpan], size: CGFloat) -> AttributedString {
         let regular = Self.font(size)
         let semibold = Self.font(size, weight: .semibold)

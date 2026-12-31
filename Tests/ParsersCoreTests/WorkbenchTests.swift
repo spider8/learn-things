@@ -66,7 +66,7 @@ func leftRecursiveGrammarMakesTheDescentLoop(_ language: AppLanguage) {
     #expect(Workbench.run(source, options: .init(technique: .pratt, descentLoop: ["expr", "expr"], language: language)).value == 12)
 }
 
-/// Corrigir só `expr` não basta: a descida entra no laço de `term`, que o aviso da bancada aponta.
+/// Fixing only `expr` isn't enough: the descent enters `term`'s loop, which the bench's notice points out.
 @Test func theDescentLoopsInTheRuleTheNoticeNames() throws {
     let analysis = try GrammarAnalysis(source: """
     expr = term { "+" term } ;
@@ -83,14 +83,15 @@ func leftRecursiveGrammarMakesTheDescentLoop(_ language: AppLanguage) {
 @Test func theDescentLoopFollowsIndirectRecursion() throws {
     func loop(_ source: String) throws -> [String] { try GrammarAnalysis(source: source, language: .pt).descentLoop }
     #expect(try loop("a = b \"x\" ; b = a | \"z\" ;") == ["a", "b", "a"])
-    // A recursão só começa depois de um "(" lido: a descida entra na regra, e não em laço no início.
+    // The recursion only starts after a "(" is read: the descent enters the rule, and doesn't loop
+    // at the start.
     #expect(try loop("a = \"(\" b \")\" ; b = b \"x\" | \"z\" ;") == [])
     #expect(try loop("a = \"n\" { \",\" \"n\" } ;") == [])
     let run = Workbench.run("1", options: .init(technique: .descent, descentLoop: ["a", "b", "a"], language: .en))
     #expect(run.events.dropLast().last?.stack == ["a()", "b()", "a()", "b()", "a()", "b()"])
 }
 
-/// O `calc.gram` põe o menos acima da potência, e a descida chama as funções dele.
+/// `calc.gram` puts minus above power, and the descent calls its functions.
 @Test(arguments: AppLanguage.allCases)
 func theDescentFollowsCalcGram(_ language: AppLanguage) throws {
     let run = Workbench.run("-2 ^ 2", options: .init(technique: .descent, language: language))
@@ -124,7 +125,7 @@ func theDescentFollowsCalcGram(_ language: AppLanguage) throws {
     #expect(byToken.last == run.events.last)
 }
 
-/// `1.2.3` virava um número só, sem valor, com a árvore dada como pronta.
+/// `1.2.3` became a single number, with no value, with the tree given as complete.
 @Test(arguments: Workbench.Technique.allCases)
 func malformedNumberIsAnError(_ technique: Workbench.Technique) {
     func run(_ source: String) -> Workbench.Run { Workbench.run(source, options: .init(technique: technique, language: .pt)) }
@@ -136,11 +137,11 @@ func malformedNumberIsAnError(_ technique: Workbench.Technique) {
         #expect(run.root == nil && run.error?.message == message && run.error?.at == at, "\(source): \(String(describing: run.error))")
     }
     #expect(run("1.25 * 2").value == 2.5)
-    // Só os dígitos de 0 a 9 viram número: `²` passava e a árvore também ficava sem valor.
+    // Only the digits 0 to 9 become a number: `²` got through and the tree also ended up without a value.
     #expect(run("2²").error != nil)
 }
 
-/// Numa soma comprida a raiz fica na ponta direita: a rolagem começa nela.
+/// In a long sum the root is at the right end: scrolling starts there.
 @Test func theLongTreeOpensAtItsRoot() throws {
     func tree(_ depth: Int) -> GuideTree {
         depth == 0 ? GuideTree(id: 0, label: "1", kind: "num")
@@ -154,7 +155,7 @@ func malformedNumberIsAnError(_ technique: Workbench.Technique) {
     #expect(TreeLayout.scrollAnchor(centering: 40, content: 500, viewport: viewport) == 0.5)
 }
 
-/// Num erro não há raiz, mas a tela mostra as árvores que ficaram, e a profundidade é a delas.
+/// On an error there is no root, but the screen shows the trees that remain, and the depth is theirs.
 @Test(arguments: Workbench.Technique.allCases)
 func aFailedRunStillHasDepth(_ technique: Workbench.Technique) throws {
     let run = Workbench.run("1 + 2 * 3 )", options: .init(technique: technique, language: .en))
@@ -185,7 +186,7 @@ func aFailedRunStillHasDepth(_ technique: Workbench.Technique) throws {
     }
 }
 
-/// A leitura da árvore para na conta que não dá número, com as palavras do laboratório de precedência.
+/// The tree reading stops at the operation that doesn't give a number, in the words of the precedence lab.
 @Test func theReadingNamesWhatStoppedTheSum() {
     func reading(_ source: String) -> (text: String, result: String?) {
         let run = Workbench.run(source, options: .init(technique: .pratt, language: .pt))

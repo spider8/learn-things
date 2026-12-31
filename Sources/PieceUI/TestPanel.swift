@@ -455,7 +455,7 @@ private struct StepRow: View {
     @Environment(\.appLanguage) private var lang
 
     private var size: CGFloat { 12 * scale }
-    /// As linhas de uma árvore certa: o bastante para reconhecê-la sem empurrar os outros passos.
+    /// The lines of a correct tree: enough to recognize it without pushing the other steps away.
     private static let shownLines = 16
 
     var body: some View {
@@ -580,7 +580,7 @@ private struct StepRow: View {
         lines.indices.contains(index) ? lines[index] : lang.t("(the list ends here)", "(a lista acaba aqui)")
     }
 
-    /// Um texto só, para a seleção passar de uma linha à outra.
+    /// A single text, so the selection can go from one line to another.
     private func lines(_ all: [String], of difference: LineDifference, color: Color) -> some View {
         let shown = difference.shown(of: all)
         var text = AttributedString()

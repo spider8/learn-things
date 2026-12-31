@@ -1,7 +1,8 @@
 import Foundation
 
-/// Uma folha pequena em pedaços, dos quais o aluno tira a pontuação, e o destino de cada um. O teste
-/// tira cada sinal, e cada par deles, e compara o que sobra com a cascata do motor de referência.
+/// A small sheet in pieces, from which the learner removes punctuation, and the fate of each one.
+/// The test removes each mark, and each pair of them, and compares what is left with the cascade of
+/// the reference engine.
 nonisolated struct CssSketch: Sendable {
     enum Fate: Sendable { case stays, parserDrops, cascadeDrops, comment }
 
@@ -9,7 +10,7 @@ nonisolated struct CssSketch: Sendable {
         let id: Int
         let line: Int
         let text: String
-        /// Um sinal que se pode tirar: `;`, `:`, `{`, `}`, `,` e as pontas do comentário.
+        /// A mark that can be removed: `;`, `:`, `{`, `}`, `,` and the ends of the comment.
         var isMark: Bool { [";", ":", "{", "}", ",", "/*", "*/"].contains(text) }
         var isSpace: Bool { text.allSatisfy(\.isWhitespace) }
     }
@@ -50,7 +51,7 @@ nonisolated struct CssSketch: Sendable {
         read()
     }
 
-    /// A folha como texto, sem os sinais tirados.
+    /// The sheet as text, without the removed marks.
     var css: String {
         Dictionary(grouping: pieces, by: \.line).sorted { $0.key < $1.key }
             .map { $0.value.filter { !removed.contains($0.id) }.map(\.text).joined() }.joined(separator: "\n")
@@ -79,7 +80,7 @@ nonisolated struct CssSketch: Sendable {
             let closed = depth == 0
             let body = tokens[(opening + 1)..<(closed ? i - 1 : i)]
             let selector = prelude.filter { !$0.isSpace }.map(\.text)
-            // Só um nome sozinho é um seletor que o curso lê, nesta folha.
+            // Only a single name on its own is a selector the course reads, in this sheet.
             guard selector.count == 1, ["p", "h1", "h2"].contains(selector[0]) else {
                 mark(tokens[start..<i], .parserDrops)
                 continue
@@ -89,7 +90,7 @@ nonisolated struct CssSketch: Sendable {
         }
     }
 
-    /// Corta nos `;` que não estão dentro de um bloco. Cada parte leva o `;` dela.
+    /// Cuts at the `;` that are not inside a block. Each part takes its `;`.
     private func split(_ body: ArraySlice<Piece>) -> [[Piece]] {
         var parts: [[Piece]] = [[]], depth = 0
         for piece in body {

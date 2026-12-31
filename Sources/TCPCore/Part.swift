@@ -65,7 +65,7 @@ public enum Part: String, Sendable, CaseIterable {
         self == .tcp ? languageDirectory : languageDirectory.appendingPathComponent(rawValue)
     }
 
-    /// As peças de `beyond` são dos capítulos do TCP: a parte não tem os seus.
+    /// The `beyond` pieces belong to the TCP chapters: the part has none of its own.
     var hasReadings: Bool { self != .beyond }
 
     func folder(_ name: String, in resources: URL, language: AppLanguage) -> URL {
@@ -98,7 +98,7 @@ public enum Part: String, Sendable, CaseIterable {
 }
 
 public extension CheckpointBook {
-    /// Os checkpoints de uma parte, de `<lang>/checkpoints` ou `<lang>/http/checkpoints`.
+    /// A part's checkpoints, from `<lang>/checkpoints` or `<lang>/http/checkpoints`.
     static func load(from resources: URL, sources: StackSources, part: Part = .tcp, language: AppLanguage = .en) throws -> CheckpointBook {
         try load(folder: part.folder("checkpoints", in: resources, language: language), part: part.rawValue, badge: part.badge,
                  reference: part.reference(in: sources), language: language)
@@ -117,21 +117,21 @@ public extension Reading {
     }
 }
 
-/// O Reassembler depois de um `insert`: a chamada e o que saiu dela.
+/// The Reassembler after an `insert`: the call and what came out of it.
 public struct TapeSnapshot: Hashable, Sendable {
     public let first: Int
     public let data: String
     public let last: Bool
-    /// Tudo o que já foi escrito no ByteStream de saída.
+    /// Everything that has been written to the output ByteStream.
     public let written: String
     public let pending: Int
     public let closed: Bool
-    /// O primeiro índice que ainda não cabe: o que já foi lido mais a capacidade.
+    /// The first index that doesn't fit yet: what has been read plus the capacity.
     public let capacity: Int
-    /// Os índices guardados à espera. Só a referência deixa ver; a peça do aluno manda nil.
+    /// The indexes stored and waiting. Only the reference exposes them; the learner's piece sends nil.
     public let cells: [Int]?
 
-    /// A foto de um passo, se tem a forma da fita.
+    /// The snapshot of a step, if it has the tape's shape.
     init?(_ json: JSONValue) {
         guard let first = json["first"]?.int, let data = json["data"]?.string, let last = json["last"]?.bool,
               let written = json["written"]?.string, let pending = json["pending"]?.int, let closed = json["closed"]?.bool,
@@ -148,13 +148,13 @@ public struct TapeSnapshot: Hashable, Sendable {
 }
 
 public extension TestStep {
-    /// A fita depois do passo, com a peça do aluno (só no Reassembler).
+    /// The tape after the step, with the learner's piece (Reassembler only).
     var tape: TapeSnapshot? { snap.flatMap(TapeSnapshot.init) }
-    /// A mesma fita com a peça de referência.
+    /// The same tape with the reference piece.
     var referenceTape: TapeSnapshot? { ref.flatMap(TapeSnapshot.init) }
 }
 
 public extension Checkpoint {
-    /// O Reassembler mostra a fita de bytes acima dos passos.
+    /// The Reassembler shows the byte tape above the steps.
     var showsTape: Bool { view == "tape" }
 }

@@ -85,7 +85,7 @@ final class ChallengeBoard {
         ranPieces.removeAll()
         ranWithMine.removeAll()
         reference.removeAll()
-        // Os vereditos são texto: os que estavam na tela voltam no outro idioma.
+        // Verdicts are text: the ones that were on screen come back in the other language.
         Task { for challenge in challenges where ran.contains(challenge.id) { await run(challenge) } }
     }
 

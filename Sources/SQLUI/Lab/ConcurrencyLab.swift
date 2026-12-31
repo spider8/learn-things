@@ -4,10 +4,10 @@ import LearnUI
 import Observation
 import SQLCore
 
-/// O laboratório de concorrência ao vivo: duas sessões de verdade no banco store (A e B), cada
-/// uma na sua conexão, e um observador que lê `pg_stat_activity`, `pg_locks` e as páginas da
-/// tabela sem participar das transações. Um comando bloqueado simplesmente não volta até o
-/// lock ser liberado; enquanto isso a outra sessão continua livre.
+/// The live concurrency lab: two real sessions on the store database (A and B), each on its own
+/// connection, and an observer that reads `pg_stat_activity`, `pg_locks` and the table pages
+/// without taking part in the transactions. A blocked command simply doesn't return until the lock
+/// is released; meanwhile the other session stays free.
 @MainActor
 @Observable
 final class ConcurrencyLab {
@@ -31,7 +31,7 @@ final class ConcurrencyLab {
             case pending
             case running
             case waiting(blockers: [Int32])
-            /// Um resultado por comando do texto, nunca vazio.
+            /// One result per command in the text, never empty.
             case done([PGResult])
             case failed(PGError)
         }
@@ -41,28 +41,28 @@ final class ConcurrencyLab {
         var sql: String
         var note: String?
         var state: State = .pending
-        /// No modo livre, o que os comandos antes do que falhou devolveram.
+        /// In free mode, what the commands before the one that failed returned.
         var beforeError: [PGResult] = []
-        /// Os avisos do servidor, como o de um COMMIT sem transação aberta.
+        /// The server's notices, like that of a COMMIT with no open transaction.
         var notices: [String] = []
-        /// No modo livre, o que apareceu mudado no servidor quando ele terminou: um CREATE ROLE numa transação só
-        /// aparece no COMMIT dela.
+        /// In free mode, what showed up changed on the server when it finished: a CREATE ROLE in a
+        /// transaction only appears at its COMMIT.
         var serverChanges: Set<ServerState.Kind> = []
-        /// Esperou por um lock antes de terminar ("desbloqueada · UPDATE 1").
+        /// It waited for a lock before finishing ("desbloqueada · UPDATE 1").
         var waited = false
 
         var isWaiting: Bool { if case .waiting = state { true } else { false } }
         var isPending: Bool { if case .pending = state { true } else { false } }
     }
 
-    /// Uma versão física (tupla) da linha observada.
+    /// A physical version (tuple) of the observed row.
     struct Version: Identifiable, Hashable {
         let ctid: String
         let xmin: String
         let xmax: String
         let rowID: String
         let value: String?
-        /// committed, in progress, aborted (de `txid_status`).
+        /// committed, in progress, aborted (from `txid_status`).
         let xminStatus: String?
         /// none, update, lock, multi, invalid, unknown.
         let xmaxKind: String
@@ -71,7 +71,8 @@ final class ConcurrencyLab {
 
         var id: String { ctid }
 
-        /// Já estava morta quando as sessões abriram: sobra de outra execução, que o VACUUM ainda não levou.
+        /// It was already dead when the sessions opened: left over from another run, which VACUUM
+        /// hasn't taken yet.
         func isLeftover(before first: Int64) -> Bool {
             if xminStatus == "aborted", let created = Int64(xmin), created < first { return true }
             guard xmaxKind == "update", xmaxStatus != "in progress", xmaxStatus != "aborted", let ended = Int64(xmax) else { return false }
@@ -95,9 +96,9 @@ final class ConcurrencyLab {
     }
 
     private(set) var entries: [Entry]
-    /// Os roteiros no idioma atual; `ConcurrencyContent.load` nunca devolve a lista vazia.
+    /// The scripts in the current language; `ConcurrencyContent.load` never returns an empty list.
     private(set) var scenarios: [ConcurrencyScenario]
-    /// O texto do modo livre no idioma atual.
+    /// The free mode's text in the current language.
     private(set) var free: ConcurrencyFreeMode
 
     init(language: AppLanguage, content: ConcurrencyContent) {
@@ -114,8 +115,8 @@ final class ConcurrencyLab {
         .b: "SELECT id, stock FROM products\nWHERE id = 1;",
     ]
 
-    /// Troca o texto (títulos, notas, desfechos) sem mexer no que está rodando: o SQL de cada
-    /// passo é o mesmo nos dois idiomas.
+    /// Changes the text (titles, notes, outcomes) without touching what's running: each step's SQL
+    /// is the same in both languages.
     func setLanguage(_ newLanguage: AppLanguage, content: ConcurrencyContent) {
         guard newLanguage != language else { return }
         language = newLanguage
@@ -127,28 +128,29 @@ final class ConcurrencyLab {
         let notes = translated.entries(isolation).map(\.note)
         for i in entries.indices where notes.indices.contains(i) { entries[i].note = notes[i] }
     }
-    /// Quantos passos já começaram.
+    /// How many steps have started.
     private(set) var cursor = 0
-    /// Quantas vezes a linha do tempo recomeçou. O cursor não serve para saber: antes do primeiro passo ele já é 0.
+    /// How many times the timeline has restarted. The cursor can't tell: before the first step it's
+    /// already 0.
     private(set) var restarts = 0
     private(set) var playing = false
-    /// Passo em andamento em cada sessão.
+    /// Step in progress in each session.
     private(set) var running: [Side: Int] = [:]
     private(set) var pids: [Side: Int32] = [:]
-    /// Os xids que cada sessão recebeu, do mais antigo ao atual.
+    /// The xids each session received, from the oldest to the current one.
     private(set) var xids: [Side: [String]] = [:]
-    /// `pg_stat_activity.state` de cada sessão, ou `closed` quando a conexão dela já não existe.
+    /// Each session's `pg_stat_activity.state`, or `closed` when its connection no longer exists.
     private(set) var states: [Side: String] = [:]
     static let closed = "closed"
     private(set) var waitingLocks = 0
     private(set) var versions: [Version] = []
-    /// Quem está numa transação SERIALIZABLE: o painel não pergunta o que ela vê (`probe`), e diz isso.
+    /// Who is in a SERIALIZABLE transaction: the panel doesn't ask what it sees (`probe`), and says so.
     private(set) var unasked: [Side] = []
     private(set) var usesPageInspect = true
     private(set) var problem: String?
-    /// Os passos do modo livre depois dos quais o aluno saiu da tela, e as conexões fecharam.
+    /// The free mode steps after which the learner left the screen, and the connections closed.
     private(set) var departures: Set<Int> = []
-    /// Texto curto quando o roteiro terminou e os valores originais voltaram para a tabela.
+    /// Short text when the script finished and the original values went back to the table.
     private(set) var restoredNote: String?
 
     @ObservationIgnored private var db: DatabaseService?
@@ -159,18 +161,19 @@ final class ConcurrencyLab {
     @ObservationIgnored private var pollTask: Task<Void, Never>?
     @ObservationIgnored private var playTask: Task<Void, Never>?
     @ObservationIgnored private var playToken: UUID?
-    /// Os valores da linha observada antes de o roteiro pôr os dele (`watch.start`), com a linha a que se referem.
+    /// The watched row's values from before the script sets its own (`watch.start`), with the row
+    /// they belong to.
     @ObservationIgnored private var originals: (watch: ConcurrencyWatch, values: [(id: Int, value: String?)])?
-    /// O primeiro xid livre quando as sessões abriram, para separar as versões desta execução.
+    /// The first free xid when the sessions open, to tell this run's versions apart.
     @ObservationIgnored private var firstXID: Int64?
     @ObservationIgnored private var tx: [Side: TransactionTrace] = [:]
     @ObservationIgnored private var lastRead: [Side: String] = [:]
-    /// O servidor como o observador o leu por último, para dizer o que cada comando do modo livre mudou nele.
+    /// The server as the observer last read it, to report what each free-mode command changes in it.
     @ObservationIgnored private var server: ServerState?
-    /// O estado em que o último comando de cada sessão a deixou. As leituras do painel também passam pela conexão, e no
-    /// meio de uma delas o `pg_stat_activity` diz `active`.
+    /// The state each session's last command left it in. The panel's reads also go through the
+    /// connection, and in the middle of one `pg_stat_activity` says `active`.
     @ObservationIgnored private var settled: [Side: String] = [:]
-    /// Sobe a cada recomeço: respostas de comandos antigos são descartadas.
+    /// Goes up on every restart: replies from old commands are discarded.
     @ObservationIgnored private var epoch = 0
 
     func bind(_ db: DatabaseService) {
@@ -189,8 +192,8 @@ final class ConcurrencyLab {
 
     var isFinished: Bool { mode == .scenario && cursor == entries.count && running.isEmpty }
 
-    /// Um passo acabou de começar e ainda não terminou nem foi visto esperando um lock: o
-    /// próximo só sai depois disso, senão a ordem dos acontecimentos fica por conta da sorte.
+    /// A step has just started and has neither finished nor been seen waiting for a lock: the next
+    /// one only goes out after that, otherwise the order of events is left to luck.
     private var settling: Bool {
         running.values.contains { i in
             if case .running = entries[i].state { true } else { false }
@@ -207,7 +210,7 @@ final class ConcurrencyLab {
 
     func currentXID(_ side: Side) -> String? { xids[side]?.last }
 
-    /// Qual sessão recebeu este xid, para as versões da linha dizerem "criada por A".
+    /// Which session got this xid, so the row versions can say "criada por A".
     func owner(ofXID xid: String) -> Side? {
         Side.allCases.first { xids[$0]?.contains(xid) == true }
     }
@@ -248,7 +251,7 @@ final class ConcurrencyLab {
         playTask = nil
     }
 
-    /// Modo livre: roda o texto do editor (ou um BEGIN/COMMIT/ROLLBACK) na sessão.
+    /// Free mode: runs the editor text (or a BEGIN/COMMIT/ROLLBACK) in the session.
     func run(_ side: Side, _ sql: String) {
         let text = sql.trimmingCharacters(in: .whitespacesAndNewlines)
         guard mode == .free, !text.isEmpty, running[side] == nil else { return }
@@ -261,8 +264,8 @@ final class ConcurrencyLab {
         run(side, "BEGIN ISOLATION LEVEL \(isolation.rawValue);")
     }
 
-    /// Desfaz as duas transações, devolve os valores originais da linha observada e fecha as
-    /// conexões. O próximo passo abre conexões novas.
+    /// Rolls back both transactions, restores the watched row's original values and closes the
+    /// connections. The next step opens new ones.
     func reset(restore: Bool = true) {
         disconnect(restore: restore)
         departures = []
@@ -271,8 +274,8 @@ final class ConcurrencyLab {
         restarts += 1
     }
 
-    /// Ao sair da tela. No modo livre a linha do tempo fica, com a marca de onde as conexões fecharam;
-    /// o roteiro recomeça.
+    /// On leaving the screen. In free mode the timeline stays, with a mark where the connections
+    /// closed; the script starts over.
     func leave() {
         guard mode == .free, let last = entries.indices.last else { return reset() }
         for i in running.values {
@@ -313,7 +316,7 @@ final class ConcurrencyLab {
         resetting = Task {
             await previous?.value
             for c in connections { c.cancel() }
-            // Juntos: se B espera um lock de A, o ROLLBACK de B só volta depois do de A.
+            // Together: if B is waiting for a lock held by A, B's ROLLBACK only returns after A's.
             await withTaskGroup(of: Void.self) { group in
                 for c in connections {
                     group.addTask { _ = try? await c.perform { try $0.execNow("ROLLBACK") } }
@@ -326,13 +329,13 @@ final class ConcurrencyLab {
         }
     }
 
-    /// Na saída do app: desfaz as transações, devolve os valores e espera tudo terminar.
+    /// On app exit: rolls back the transactions, restores the values and waits for everything to finish.
     func finish() async {
         reset()
         await resetting?.value
     }
 
-    /// `pg_locks` das duas sessões, para o popover.
+    /// `pg_locks` for both sessions, for the popover.
     func fetchLocks() async -> Result<PGResult, PGError>? {
         guard let observer, let a = pids[.a], let b = pids[.b] else { return nil }
         let sessCol = language.t("session", "sessão")
@@ -377,11 +380,12 @@ final class ConcurrencyLab {
             let sql = self.entries[i].sql
                 .replacingOccurrences(of: ":read", with: lastVal)
             self.entries[i].sql = sql
-            // Com a outra sessão no meio de um comando, a leitura de antes já serve, e a mudança é de quem terminar primeiro.
+            // While the other session is in the middle of a command, the earlier read is good
+            // enough, and the change belongs to whichever finishes first.
             if self.mode == .free, self.running.count == 1 { self.server = await self.readServer() }
             guard epoch == self.epoch else { return }
             self.startPolling()
-            // Um de cada vez, como no psql e no Editor: a libpq só devolve o resultado do último.
+            // One at a time, as in psql and the Editor: libpq only returns the last one's result.
             let statements = SQLText.split(sql).map(\.text)
             let ran = await Self.run(statements.isEmpty ? [sql] : statements, on: connection)
             let outcome: Result<[PGResult], PGError> = ran.failure.map { .failure(Self.pgError($0, language: self.language)) } ?? .success(ran.results)
@@ -410,7 +414,7 @@ final class ConcurrencyLab {
     }
 
     private struct Ran: Sendable {
-        /// Até o primeiro erro.
+        /// Up to the first error.
         var results: [PGResult] = []
         var notices: [String] = []
         var failure: (any Error)?
@@ -439,8 +443,8 @@ final class ConcurrencyLab {
         }
     }
 
-    /// A outra sessão pode ter derrubado esta com pg_terminate_backend, ou um prazo dela venceu. A libpq só percebe
-    /// no comando seguinte, então quem responde é o observador.
+    /// The other session may have killed this one with pg_terminate_backend, or one of its timeouts
+    /// expired. libpq only notices on the next command, so the observer answers.
     private func isGone(_ side: Side) async -> Bool {
         guard let connection = sessions[side], let observer else { return false }
         guard connection.isAlive else { return true }
@@ -448,8 +452,8 @@ final class ConcurrencyLab {
         return rows?.isEmpty == true
     }
 
-    /// Como no psql, o primeiro comando depois da queda não roda: ele conta o que houve, e a sessão volta noutra conexão,
-    /// sem a transação que tinha.
+    /// As in psql, the first command after the drop doesn't run: it reports what happened, and the
+    /// session comes back on another connection, without the transaction it had.
     private func reportGone(_ i: Int, _ side: Side) async {
         let wasOpen = tx[side]?.isOpen == true
         sessions[side] = nil
@@ -482,8 +486,9 @@ final class ConcurrencyLab {
             entries[i].state = .failed(error)
             guard ["08001", "08006", "57P01"].contains(error.code) else { return }
             tx[side] = TransactionTrace()
-            // No modo livre o próximo comando já abre outra conexão, e o erro do passo diz isso. O roteiro perdeu a
-            // transação dele: só recomeçar resolve, e o passo não pode aconselhar outra coisa.
+            // In free mode the next command already opens another connection, and the step's error
+            // says so. The script has lost its transaction: only restarting fixes it, and the step
+            // can't advise anything else.
             guard mode == .scenario else { return }
             let dropped = language.t("The connection to PostgreSQL dropped.", "A conexão com o PostgreSQL caiu.")
             entries[i].state = .failed(PGError(code: error.code, message: dropped))
@@ -491,10 +496,11 @@ final class ConcurrencyLab {
         }
     }
 
-    /// De onde sai o que a sessão vê. Ler de dentro dela só é inofensivo fora de transação, ou depois da primeira
-    /// consulta dela: a leitura do painel tiraria a foto de REPEATABLE READ, e o SET TRANSACTION que o aluno ainda
-    /// pode mandar daria 25001. Em READ COMMITTED sem consulta nenhuma, ela vê o que o observador vê. Em
-    /// SERIALIZABLE a leitura criaria dependências.
+    /// Where what the session sees is read from. Reading from inside it is only harmless outside a
+    /// transaction, or after its first query: the panel's read would take the REPEATABLE READ
+    /// snapshot, and a SET TRANSACTION the learner may still send would raise 25001. In READ
+    /// COMMITTED with no query yet, it sees what the observer sees. In SERIALIZABLE the read would
+    /// create dependencies.
     private func probe(_ side: Side) -> PGConnection? {
         let t = tx[side] ?? TransactionTrace()
         guard t.isOpen else { return sessions[side] }
@@ -539,13 +545,14 @@ final class ConcurrencyLab {
         let watch = watch
         let capture = mode == .scenario && originals == nil
         let (pageinspect, values) = try await observer.perform { c -> (Bool, [(id: Int, value: String?)]) in
-            // O observador nunca deve ficar preso atrás de um lock das sessões.
+            // The observer must never get stuck behind a lock held by the sessions.
             try c.execNow("SET lock_timeout = '3s'")
             let ext = try c.execNow("SELECT 1 FROM pg_extension WHERE extname = 'pageinspect'").result.rows.count == 1
             guard capture else { return (ext, []) }
             let ids = watch.ids.map(String.init).joined(separator: ", ")
             let rows = try c.execNow("SELECT id, \(watch.column)::text FROM \(watch.table) WHERE id IN (\(ids))").result.rows
-            // Na ordem dos ids do roteiro: sem isso, a ordem é a das linhas na página, que os UPDATEs mudam.
+            // In the order of the script's ids: without this, the order is that of the rows on the
+            // page, which UPDATEs change.
             return (ext, watch.ids.compactMap { id in rows.first { $0[0] == String(id) }.map { (id: id, value: $0[1]) } })
         }
         guard epoch == self.epoch else { throw CancellationError() }
@@ -554,7 +561,7 @@ final class ConcurrencyLab {
         pids = opened.mapValues(\.backendPID)
         usesPageInspect = pageinspect
         if capture {
-            // Guardar antes de mudar: um Recomeçar no meio disto já sabe o que devolver.
+            // Save before changing: a restart in the middle of this already knows what to put back.
             originals = (watch, values)
             if let start = watch.start {
                 let sql = Self.restoreSQL(watch, zip(watch.ids, start).map { (id: $0, value: $1) })
@@ -579,7 +586,7 @@ final class ConcurrencyLab {
         }
     }
 
-    /// Lê o estado das duas sessões no observador e marca quem está esperando um lock.
+    /// Reads both sessions' state on the observer and flags whoever is waiting for a lock.
     private func pollActivity() async {
         guard let observer, let a = pids[.a], let b = pids[.b] else { return }
         let epoch = epoch
@@ -637,8 +644,8 @@ final class ConcurrencyLab {
         versions = firstXID.map { first in rows.filter { !$0.isLeftover(before: first) } } ?? rows
     }
 
-    /// O roteiro chegou ao fim com as duas sessões fora de transação: os valores alterados
-    /// voltam ao original, e o painel continua mostrando como a linha ficou.
+    /// The script has reached the end with both sessions outside a transaction: the changed values
+    /// go back to the original, and the panel keeps showing how the row ended up.
     private func restoreIfFinished() async {
         guard isFinished, let originals, let observer,
               Side.allCases.allSatisfy({ (states[$0] ?? "idle") == "idle" }) else { return }
@@ -661,7 +668,7 @@ final class ConcurrencyLab {
         .joined(separator: ";\n")
     }
 
-    /// As tuplas da linha direto da página, com pageinspect: inclusive as que nenhuma sessão vê.
+    /// The row's tuples straight from the page, with pageinspect: including the ones no session sees.
     private static func pageSQL(_ watch: ConcurrencyWatch) -> String {
         let ids = watch.ids.map(String.init).joined(separator: ", ")
         let attnum = "(SELECT attnum FROM pg_attribute WHERE attrelid = '\(watch.table)'::regclass AND attname = '\(watch.column)')"
@@ -690,7 +697,7 @@ final class ConcurrencyLab {
             """
     }
 
-    /// A linha como uma sessão a enxerga (a sonda), no mesmo formato de `pageSQL`.
+    /// The row as a session sees it (the probe), in the same format as `pageSQL`.
     private static func visibleSQL(_ watch: ConcurrencyWatch) -> String {
         let ids = watch.ids.map(String.init).joined(separator: ", ")
         return """

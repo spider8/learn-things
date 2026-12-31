@@ -1,9 +1,9 @@
-/// Guarda os resultados mais recentes de uma função cara, até `capacity` entradas; a mais
-/// antiga sai quando chega uma nova. Os diagramas do guia redesenham a cada passo do
-/// reprodutor, e sem isso cada redesenho refazia o rastro inteiro.
+/// Keeps the most recent results of an expensive function, up to `capacity` entries; the oldest
+/// leaves when a new one arrives. The guide's diagrams redraw on every step of the player, and
+/// without this each redraw recomputed the whole trace.
 ///
-/// Não é observável de propósito: guardado num `@State`, ler e gravar nele dentro do `body`
-/// não pede outro redesenho.
+/// Deliberately not observable: kept in a `@State`, reading and writing it inside `body` doesn't
+/// ask for another redraw.
 public final class BoundedCache<Key: Hashable, Value> {
     public let capacity: Int
     private var values: [Key: Value] = [:]
@@ -18,7 +18,7 @@ public final class BoundedCache<Key: Hashable, Value> {
 
     public subscript(key: Key) -> Value? { values[key] }
 
-    /// O valor guardado para `key`, ou o que `compute` devolver, guardado para a próxima vez.
+    /// The value stored for `key`, or what `compute` returns, stored for next time.
     public func value(for key: Key, compute: () -> Value) -> Value {
         if let value = values[key] { return value }
         let value = compute()

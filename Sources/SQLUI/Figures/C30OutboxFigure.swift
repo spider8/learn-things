@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// O pedido no banco e o evento na fila, com o processo caindo entre dois passos.
+/// The order in the database and the event in the queue, with the process crashing between two steps.
 struct OutboxFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -50,7 +50,7 @@ struct OutboxFigure: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// O lugar da queda guarda a altura em todas as posições, para a lista não pular.
+    /// The crash's place reserves the height in every position, so the list doesn't jump.
     @ViewBuilder private func cut(at i: Int) -> some View {
         Rectangle().fill(i == run.done && run.crashes ? Theme.fail : .clear).frame(width: 230 * k, height: 2)
             .overlay(alignment: .trailing) {

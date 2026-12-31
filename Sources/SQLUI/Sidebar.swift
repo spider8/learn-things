@@ -55,8 +55,8 @@ struct Sidebar: View {
         }
     }
 
-    /// Os exercícios dos capítulos e os da prática em contas separadas: o guia tem umas vinte
-    /// vezes mais, e numa barra só a prática sumia.
+    /// Chapter exercises and practice ones are counted separately: the guide has some twenty times
+    /// more, and in a single bar the practice ones vanished.
     private var progress: some View {
         let lang = app.language
         let guide = app.guideTally
@@ -149,8 +149,8 @@ private struct ExerciseRow: View {
     }
 }
 
-/// O banco por trás de tudo, no topo da barra lateral como o projeto aberto no app de
-/// referência: "loja", o estado do PostgreSQL e, ao clicar, as ações sobre ele.
+/// The database behind it all, at the top of the sidebar like the open project in the reference
+/// app: "loja", PostgreSQL's state and, on click, the actions on it.
 private struct DatabaseHeader: View {
     @Environment(CourseModel.self) private var app
     @State private var open = false
@@ -161,7 +161,7 @@ private struct DatabaseHeader: View {
         Button { open.toggle() } label: {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 10) {
-                    // O banco, e não o selo do curso logo acima.
+                    // The database, not the course badge just above.
                     Image(systemName: "cylinder.split.1x2.fill")
                         .font(.body)
                         .foregroundStyle(CourseID.sql.accessibleColor)

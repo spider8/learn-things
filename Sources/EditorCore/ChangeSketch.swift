@@ -1,15 +1,15 @@
-/// As teclas entrando uma a uma no leitor de comandos: a casa que cada uma ocupa e a resposta.
+/// The keys entering the command reader one by one: the slot each one takes and the answer.
 public struct ReaderSketch: Equatable, Sendable {
-    /// As casas da gramática, na ordem.
+    /// The grammar's slots, in order.
     public enum Slot: Int, CaseIterable, Sendable { case count, op, innerCount, motion, char }
     public enum Answer: String, Sendable { case pending, done, cancel, invalid }
 
     public let keys: [String]
-    /// Nulo para a tecla que não tem casa, como o `<Esc>`.
+    /// Nil for a key that has no slot, such as `<Esc>`.
     public let slots: [Slot?]
     public let answers: [Answer]
 
-    /// O que está numa casa depois de `count` teclas.
+    /// What is in a slot after `count` keys.
     public func text(in slot: Slot, after count: Int) -> String {
         zip(keys, slots).prefix(count).filter { $0.1 == slot }.map(\.0).joined()
     }
@@ -25,25 +25,25 @@ public struct ReaderSketch: Equatable, Sendable {
     ]
 }
 
-/// As duas pilhas do desfazer a cada comando.
+/// The two undo stacks at each command.
 public struct HistoryStory: Equatable, Sendable {
     public struct Step: Equatable, Sendable {
         public let keys: String
         public let text: String
         public let cursor: Int
-        /// As mudanças, pelo número, com a mais recente no fim.
+        /// The changes, by number, with the most recent at the end.
         public let done: [Int]
         public let undone: [Int]
-        /// As que uma mudança nova jogou fora neste passo.
+        /// Those a new change threw away in this step.
         public let dropped: [Int]
         public let beeps: Bool
     }
 
     public let steps: [Step]
-    /// As teclas de cada mudança, pelo número dela, a contar de 1.
+    /// Each change's keys, by its number, counting from 1.
     public let changes: [Int: String]
 
-    /// - commands: as teclas, o texto depois delas e a coluna do cursor.
+    /// - commands: the keys, the text after them and the cursor's column.
     init(start: String, cursor: Int, _ commands: [(keys: String, text: String, cursor: Int)]) {
         var done: [Int] = [], undone: [Int] = [], changes: [Int: String] = [:]
         var steps = [Step(keys: "", text: start, cursor: cursor, done: [], undone: [], dropped: [], beeps: false)]
@@ -72,16 +72,16 @@ public struct HistoryStory: Equatable, Sendable {
     ])
 }
 
-/// As mesmas teclas na árvore do Vim. Os estados do texto são numerados na ordem em que nasceram.
+/// The same keys in Vim's tree. The text states are numbered in the order they were created.
 public enum UndoTree {
     public static let states = ["verde", "azul", "rosa"]
-    /// O estado de onde cada um saiu.
+    /// The state each one came from.
     public static let parents: [Int?] = [nil, 0, 0]
 
     public struct Step: Equatable, Sendable {
         public let keys: String
         public let state: Int
-        /// Quantos estados já existem.
+        /// How many states exist so far.
         public let born: Int
     }
 
@@ -91,32 +91,32 @@ public enum UndoTree {
         Step(keys: "g+", state: 1, born: 3), Step(keys: "g+", state: 2, born: 3),
     ]
 
-    /// O que a pilha do curso tem em cada passo: o `g-` e o `g+` não são teclas dela.
+    /// What the course's stack has at each step: `g-` and `g+` aren't its keys.
     public static let stack = HistoryStory(start: "cor = verde", cursor: 6, [
         ("cwazul<Esc>", "cor = azul", 9), ("u", "cor = verde", 6), ("cwrosa<Esc>", "cor = rosa", 9),
         ("g-", "cor = rosa", 9), ("g-", "cor = rosa", 9), ("g+", "cor = rosa", 9), ("g+", "cor = rosa", 9),
     ])
 }
 
-/// `verde verde verde` com a mesma mudança em cada palavra: a primeira digitada, as outras com o ponto.
+/// `verde verde verde` with the same change on each word: the first one typed, the others with the dot.
 public enum DotSketch {
     public static let word = "verde"
     public static let typed = "azul"
 
-    /// - letters: em que letra de cada palavra o cursor está quando a mudança começa.
-    /// - inner: `ciw` em vez de `cw`.
-    /// Devolve cada palavra partida no que ficou da antiga e no que foi digitado.
+    /// - letters: which letter of each word the cursor is on when the change starts.
+    /// - inner: `ciw` instead of `cw`.
+    /// Returns each word split into what stayed of the old one and what was typed.
     public static func words(_ letters: [Int], inner: Bool) -> [(kept: String, typed: String)] {
         letters.map { (inner ? "" : String(word.prefix($0)), typed) }
     }
 }
 
-/// O que há no disco se a luz cai no instante `time`, de 0 a 1, em cada jeito de gravar.
+/// What is on disk if the power goes out at instant `time`, from 0 to 1, in each way of saving.
 public struct SaveSketch: Equatable, Sendable {
     public enum Way: CaseIterable, Sendable { case over, beside }
     public enum Stage: Equatable, Sendable { case untouched, cut, writing, written, synced, renamed }
 
-    /// O arquivo que o nome aponta: quanto dele é do texto velho e quanto do novo.
+    /// The file the name points to: how much of it is the old text and how much the new.
     public struct File: Equatable, Sendable {
         public var old: Double
         public var new: Double
@@ -125,8 +125,8 @@ public struct SaveSketch: Equatable, Sendable {
 
     public let way: Way
     public let time: Double
-    /// Sem `fsync`, o `write` volta com o texto ainda na memória do sistema, e a troca de nome pode
-    /// chegar ao disco antes dele.
+    /// Without `fsync`, `write` returns with the text still in the system's memory, and the rename
+    /// may reach the disk before it.
     public let synced: Bool
 
     public init(_ way: Way, at time: Double, synced: Bool = true) {
@@ -135,7 +135,7 @@ public struct SaveSketch: Equatable, Sendable {
         self.synced = synced
     }
 
-    /// Onde cada etapa termina na linha do tempo.
+    /// Where each stage ends on the timeline.
     public static func ends(_ way: Way) -> [Double] {
         way == .over ? [0.16, 0.7, 0.9] : [0.48, 0.72, 0.9]
     }
@@ -149,22 +149,23 @@ public struct SaveSketch: Equatable, Sendable {
         }
     }
 
-    /// Quanto do texto novo já saiu do programa.
+    /// How much of the new text has left the program.
     public var progress: Double {
         let ends = Self.ends(way)
         let from = way == .over ? ends[0] : 0, to = way == .over ? ends[1] : ends[0]
         return min(max((time - from) / (to - from), 0), 1)
     }
 
-    /// O arquivo ao lado, que some do diretório quando toma o nome do outro.
+    /// The file beside it, which disappears from the directory when it takes the other one's name.
     public var aside: File? {
         way == .beside && time > 0 && stage != .renamed ? File(old: 0, new: progress) : nil
     }
 
-    /// Entre o fim do `write` e o do `fsync`, o texto do arquivo ao lado pode não ter chegado ao disco.
+    /// Between the end of `write` and that of `fsync`, the text of the side file may not have
+    /// reached the disk.
     public var asideIsCertain: Bool { stage == .writing || stage == .synced && synced }
 
-    /// O arquivo com o nome de sempre, depois de religar. Nulo quando não dá para saber.
+    /// The file with the usual name, after powering back on. Nil when there is no way to know.
     public var file: File? {
         switch way {
         case .over:

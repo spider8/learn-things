@@ -2,7 +2,8 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// O aviso de que o catálogo mudou: fica no bolso de A até o fim, passa pela fila e é lido por quem pega o lock.
+/// The notice that the catalog changed: it stays in A's pocket until the end, goes through the
+/// queue and is read by whoever takes the lock.
 struct InvalidationFigure: View {
     enum Ending: CaseIterable { case commit, rollback, idle }
 

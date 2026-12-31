@@ -17,7 +17,7 @@ struct SearchTests {
         #expect(sql.terms == ["skip", "locked"])
         #expect(SearchQuery("Rust:ownership").course == .rust)
         #expect(SearchQuery("Rust:ownership").terms == ["ownership"])
-        // Um prefixo que não é curso fica na busca.
+        // A prefix that isn't a course stays in the query.
         #expect(SearchQuery("nota: lock").course == nil)
         #expect(SearchQuery("nota: lock").terms == ["nota", "lock"])
         #expect(SearchQuery("sql:").isEmpty)
@@ -46,7 +46,7 @@ struct SearchTests {
         #expect(SearchQuery("$(date)").literals == ["$(date)"])
         #expect(SearchQuery("shell: grep -v").literals == ["-v"])
         #expect(SearchQuery("a || b").literals == ["||"])
-        // Pontuação de frase e o que liga palavras não pedem o trecho literal.
+        // Sentence punctuation and linking words don't ask for the literal passage.
         for plain in ["skip locked;", "b-tree", "TCP/IP", "fmt.Println", "(índice)", "o que é?", "a - b", "d'água", "()"] {
             #expect(SearchQuery(plain).literals.isEmpty, "\(plain)")
         }
@@ -71,7 +71,7 @@ struct SearchTests {
         #expect(short.marks.map { String(short.snippet[$0]) } == [":="])
     }
 
-    /// Nenhum documento tem o trecho: melhor as palavras dele do que "Nada encontrado".
+    /// No document has the passage: better its words than "Nada encontrado".
     @Test func anUnknownLiteralFallsBackToItsWords() throws {
         let index = SearchIndex([(.rust, [doc("Vectors", text: "a vec of numbers")])])
         let hit = try #require(index.search(SearchQuery("vec<>")).first)
@@ -79,7 +79,7 @@ struct SearchTests {
         #expect(hit.terms == ["vec"])
     }
 
-    /// As anotações são outro índice: sem o trecho nelas, as palavras dele não entram no resultado.
+    /// Notes are another index: without the passage in them, its words don't get into the results.
     @Test func mergeDropsWordsWhenTheOtherIndexHasTheLiteral() {
         let notes = SearchIndex([(.shell, [doc("Note", text: "chapters 2 and 1")])])
         let courses = SearchIndex([(.shell, [doc("Redirections", text: "cmd 2>&1")])])
@@ -100,7 +100,7 @@ struct SearchTests {
             doc("Unlocked", text: "nothing here"),
             doc("Transactions", text: "a transação começa"),
         ])])
-        // "lock" casa com o começo de "locks", mas não com o meio de "unlocked".
+        // "lock" matches the start of "locks", but not the middle of "unlocked".
         #expect(titles(index.search(SearchQuery("lock"))) == ["Locks"])
         #expect(titles(index.search(SearchQuery("transa"))) == ["Transactions"])
         // Todas as palavras precisam aparecer.
@@ -126,7 +126,7 @@ struct SearchTests {
             doc("NOWAIT, SKIP LOCKED and job queues", text: ""),
         ])])
         #expect(titles(index.search(SearchQuery("locks"))) == ["Locks"])
-        // Só prefixo em todos os títulos: empatam, o mais curto primeiro, e o texto vem depois.
+        // Prefix only in all the titles: they tie, shortest first, and body text comes after.
         #expect(titles(index.search(SearchQuery("lock"))) == ["Locks", "Lockers", "NOWAIT, SKIP LOCKED and job queues", "Summary", "Pitfalls"])
         #expect(titles(index.search(SearchQuery("skip locked"))) == ["NOWAIT, SKIP LOCKED and job queues", "Summary", "Pitfalls"])
     }
@@ -182,21 +182,22 @@ struct SearchTests {
                                                         target: SearchTarget(route: "chapter:c18"))])])
         let query = SearchQuery("locks")
         let merged = SearchIndex.merge(notes.search(query), courses.search(query))
-        // O título vale mais que o texto; no empate de texto com texto, a anotação vem antes.
+        // A title is worth more than body text; in a text-to-text tie, the note comes first.
         #expect(titles(merged) == ["Locks", "Transactions", "Indexes"])
         #expect(merged[1].document.kind == .note)
         #expect(SearchIndex.merge(notes.search(query), courses.search(query), limit: 2).count == 2)
         #expect(titles(SearchIndex.merge([], courses.search(query))) == ["Locks", "Indexes"])
     }
 
-    /// O grifo na tela aberta: cada ocorrência, sem acento nem maiúscula, só no começo da palavra.
+    /// Highlighting on the open screen: every occurrence, ignoring accents and case, only at the
+    /// start of a word.
     @Test func marksFindEveryWordStartIgnoringCaseAndAccents() {
         let text = "Uma função e FUNCAO; a disfunção não conta. SELECT … select_all"
         let words = SearchIndex.marks(SearchQuery("funcao select").terms, in: text).map { String(text[$0]) }
         #expect(words == ["função", "FUNCAO", "SELECT", "select"])
     }
 
-    /// "o" e "de" não acendem a página inteira.
+    /// "o" and "de" don't highlight the whole page.
     @Test func shortWordsOnlyMarkAloneAndWhole() {
         let text = "O operador do laço: o maior `o` ou outro"
         #expect(SearchIndex.marks(SearchQuery("o laço do").terms, in: text).map { String(text[$0]) } == ["laço"])
@@ -205,7 +206,7 @@ struct SearchTests {
         #expect(SearchIndex.marks([":=", "-v"], in: code).count == 3)
     }
 
-    /// Quem ainda está digitando vê no painel o começo da palavra em negrito.
+    /// Someone still typing sees the start of the word in bold in the panel.
     @Test func aShortPrefixStillMarksTheSnippet() throws {
         let index = SearchIndex([(.sql, [doc("Durability", text: "The WAL comes first.")])])
         let hit = try #require(index.search(SearchQuery("wa")).first)
@@ -220,21 +221,21 @@ struct SearchTests {
         #expect(SearchIndex.marks(["xyz"], in: text).isEmpty)
     }
 
-    /// Quem buscava "receptores por ponteiro" via o "por" de "porque" aceso na página.
+    /// Searching for "receptores por ponteiro" showed the "por" in "porque" highlighted on the page.
     @Test func thePageMarksThePhraseOrWholeShortWords() {
         func marked(_ query: String, _ text: String) -> [String] {
             SearchIndex.marks(SearchQuery(query).terms, in: text).map { String(text[$0]) }
         }
         #expect(marked("receptores por ponteiro", "Receptores por ponteiro mudam o valor, porque por trás há um endereço.") == ["Receptores por ponteiro"])
         #expect(marked("receptores por ponteiro", "Os ponteiros, porque um receptor copia por valor.") == ["ponteiro"])
-        // O título de um capítulo: a frase acende, e o "que", o "com" e o "por" soltos, não.
+        // A chapter title: the phrase highlights, and the loose "que", "com" and "por" don't.
         let title = "O que o runtime faz por você"
         #expect(marked(title, "Veja o que o runtime faz por você.") == ["o que o runtime faz por você"])
         #expect(marked(title, "O que é que o coletor, com o runtime, faz por aí?") == ["runtime", "faz"])
         #expect(marked("What the runtime does for you", "What does the scheduler, the part of the runtime for you, do?") == ["runtime"])
         #expect(marked("não com até", "não com até") == ["não com até"])
         #expect(marked("com", "com o que") == ["com"])
-        // Sozinha, a palavra curta continua valendo como começo.
+        // Alone, the short word still counts as a prefix.
         #expect(marked("sel", "SELECT") == ["SEL"])
     }
 
@@ -250,7 +251,7 @@ struct SearchTests {
         }
     }
 
-    /// "rede de bolso" e "Rust" só achavam os capítulos que falam deles.
+    /// "pocket network" and "Rust" only found the chapters that talk about them.
     @Test func coursesAndLabsComeBeforeTheChaptersAboutThem() {
         let places = [CoursePlace(route: "welcome", title: "Visão geral"), CoursePlace(route: "playground", title: "Rascunho"),
                       CoursePlace(route: "chapter:x", title: "Capítulo")]

@@ -1,39 +1,39 @@
 import Foundation
 
-/// O arquivo JSON com o progresso de um curso. Grava com um pequeno atraso, para que digitar não
-/// escreva no disco a cada tecla; `flush` grava na hora o que estiver esperando, e o curso o
-/// chama ao trocar de idioma e quando o app vai fechar.
+/// The JSON file with a course's progress. It saves with a small delay, so that typing doesn't
+/// write to disk on every keystroke; `flush` writes right away whatever is pending, and the course
+/// calls it when switching language and when the app is about to quit.
 @MainActor
 public final class ProgressFile<State: Codable> {
     public private(set) var url: URL
     private let course: CourseID?
     private var pending: State?
     private var timer: Task<Void, Never>?
-    /// Chamado depois de cada gravação, com o que foi gravado.
+    /// Called after each save, with what was saved.
     var didWrite: ((State) -> Void)?
 
-    /// Com `course`, o código de antes dos nomes em inglês é trocado ao abrir (`CodeRenames`).
+    /// With `course`, code from before the English names is renamed on open (`CodeRenames`).
     public init(url: URL, course: CourseID? = nil) {
         self.url = url
         self.course = course
     }
 
-    /// O arquivo de um curso num idioma. O português ficou com o nome de sempre,
-    /// `progresso.json`, e o inglês é `progress-en.json`.
+    /// A course's file in a language. Portuguese kept the usual name, `progresso.json`, and English
+    /// is `progress-en.json`.
     nonisolated public static func url(for course: CourseID, language: AppLanguage) -> URL {
         LearnResources.supportDirectory(for: course).appendingPathComponent(language.t("progress-en.json", "progresso.json"))
     }
 
-    /// O mesmo progresso no outro idioma, ao lado deste. Um arquivo com outro nome (o de `-test`)
-    /// não tem par.
+    /// The same progress in the other language, next to this one. A file with another name (the one
+    /// for `-test`) has no twin.
     nonisolated static func twin(of url: URL) -> URL? {
         let names = ["progresso.json": "progress-en.json", "progress-en.json": "progresso.json"]
         return names[url.lastPathComponent].map { url.deletingLastPathComponent().appendingPathComponent($0) }
     }
 
-    /// O que está gravado, ou `nil` se ainda não há arquivo. Um arquivo que não decodifica é
-    /// renomeado antes de o curso recomeçar do zero: a primeira gravação não apaga o progresso
-    /// que alguém ainda pode recuperar à mão.
+    /// What is saved, or `nil` if there is no file yet. A file that doesn't decode is renamed
+    /// before the course starts over from zero: the first save doesn't erase progress someone may
+    /// still recover by hand.
     public func load() -> State? {
         guard let data = try? Data(contentsOf: url) else { return nil }
         if let state = try? JSONDecoder().decode(State.self, from: data) { return withEnglishNames(state, from: data) }
@@ -44,8 +44,8 @@ public final class ProgressFile<State: Codable> {
         return nil
     }
 
-    /// O português fica em `progresso.json`, e o SQL dos dois idiomas também. O arquivo como estava fica ao lado, em
-    /// `progresso.before-english-names.json`.
+    /// Portuguese stays in `progresso.json`, and so does SQL in both languages. The file as it was
+    /// stays beside it, in `progresso.before-english-names.json`.
     private func withEnglishNames(_ state: State, from data: Data) -> State {
         guard let course, url.lastPathComponent == "progresso.json", var old = state as? any RenamableProgress, !old.hasEnglishNames,
               let renames = CodeRenames(for: course) else { return state }
@@ -85,7 +85,7 @@ public final class ProgressFile<State: Codable> {
         }
     }
 
-    /// Grava no arquivo atual o que estiver esperando e passa a usar outro.
+    /// Writes whatever is pending to the current file and switches to another.
     public func move(to next: URL) {
         flush()
         url = next

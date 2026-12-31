@@ -2,10 +2,10 @@ import Foundation
 import CodeCore
 import LearnCore
 
-/// O Go instalado na máquina: onde está o comando `go` e qual versão ele diz ser.
+/// The Go installed on the machine: where the `go` command is and which version it says it is.
 ///
-/// Um app aberto pelo Finder não herda o PATH do terminal, então o `go` é procurado nos lugares
-/// em que o instalador oficial, o Homebrew e o `golang.org/dl` o põem.
+/// An app opened from the Finder doesn't inherit the terminal's PATH, so `go` is looked for in the
+/// places where the official installer, Homebrew and `golang.org/dl` put it.
 public struct GoToolchain: CodeToolchain, Equatable {
     public let go: URL
     /// "go version go1.27.5 darwin/arm64"
@@ -16,8 +16,8 @@ public struct GoToolchain: CodeToolchain, Equatable {
         self.version = version
     }
 
-    /// A versão da linguagem gravada no `go.mod` de tudo o que o app compila. Um Go mais velho
-    /// que ela recusa o módulo, então ela também é o mínimo que o app aceita.
+    /// The language version written in the `go.mod` of everything the app compiles. A Go older than
+    /// it rejects the module, so it is also the minimum the app accepts.
     public static let languageVersion = "1.25"
 
     /// "1.27.5"
@@ -25,7 +25,7 @@ public struct GoToolchain: CodeToolchain, Equatable {
         version.split(separator: " ").first { $0.hasPrefix("go1") }.map { String($0.dropFirst(2)) } ?? version
     }
 
-    /// O Go é novo o bastante para o `go.mod` do app.
+    /// Go is new enough for the app's `go.mod`.
     public var isSupported: Bool {
         Self.compare(shortVersion, Self.languageVersion) >= 0
     }
@@ -33,7 +33,7 @@ public struct GoToolchain: CodeToolchain, Equatable {
     public static let downloadPage = URL(string: "https://go.dev/dl/")!
     public static let installCommand = "brew install go"
 
-    /// Os lugares onde procurar, na ordem.
+    /// The places to look, in order.
     public static func candidates(home: URL = FileManager.default.homeDirectoryForCurrentUser,
                                   environment: [String: String] = ProcessInfo.processInfo.environment) -> [URL] {
         var dirs: [URL] = []
@@ -43,7 +43,7 @@ public struct GoToolchain: CodeToolchain, Equatable {
         dirs.append(URL(fileURLWithPath: "/usr/local/go/bin"))
         dirs.append(URL(fileURLWithPath: "/opt/homebrew/bin"))
         dirs.append(URL(fileURLWithPath: "/usr/local/bin"))
-        // `go install golang.org/dl/go1.x@latest` põe cada versão em ~/sdk/go1.x.
+        // `go install golang.org/dl/go1.x@latest` puts each version in ~/sdk/go1.x.
         let sdk = home.appendingPathComponent("sdk")
         let versions = ((try? FileManager.default.contentsOfDirectory(atPath: sdk.path)) ?? [])
             .filter { $0.hasPrefix("go1") }
@@ -52,7 +52,7 @@ public struct GoToolchain: CodeToolchain, Equatable {
         return dirs.map { $0.appendingPathComponent("go") }
     }
 
-    /// O primeiro `go` que responde a `version`, de preferência um que o app aceite.
+    /// The first `go` that answers `version`, preferably one the app accepts.
     public static func locate(candidates: [URL] = candidates()) async -> GoToolchain? {
         var tooOld: GoToolchain?
         for url in candidates where FileManager.default.isExecutableFile(atPath: url.path) {
@@ -68,9 +68,9 @@ public struct GoToolchain: CodeToolchain, Equatable {
         return tooOld
     }
 
-    /// O ambiente dos processos do `go`: a pasta dele à frente do PATH do sistema, nada de
-    /// baixar outra versão nem módulos (tudo roda sem internet) e sem cgo, que pediria um
-    /// compilador de C. No macOS o `-race` funciona assim mesmo: desde o Go 1.20 ele não usa cgo.
+    /// The environment of the `go` processes: its folder ahead of the system PATH, no downloading
+    /// another version or modules (everything runs without internet) and no cgo, which would ask
+    /// for a C compiler. On macOS `-race` works anyway: since Go 1.20 it doesn't use cgo.
     public static func environment(for go: URL) -> [String: String] {
         var env = ProcessInfo.processInfo.environment
         env["PATH"] = go.deletingLastPathComponent().path + ":/usr/bin:/bin:/usr/sbin:/sbin"
@@ -88,7 +88,7 @@ public struct GoToolchain: CodeToolchain, Equatable {
 
     public func environment() -> [String: String] { Self.environment(for: go) }
 
-    /// Compara "1.27.5" com "1.25": negativo, zero ou positivo.
+    /// Compares "1.27.5" with "1.25": negative, zero or positive.
     public static func compare(_ a: String, _ b: String) -> Int {
         func parts(_ s: String) -> [Int] {
             s.split(separator: ".").map { Int($0.prefix { $0.isNumber }) ?? 0 }

@@ -3,7 +3,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-// Parte 2, leitura do laço: o estado tecla a tecla, a tecla Control e os dois laços.
+// Part 2, the loop reading: the state key by key, the Control key and the two loops.
 
 enum LoopFigure: String, FigureGroup {
     case controlBits = "control-bits"
@@ -17,7 +17,7 @@ enum LoopFigure: String, FigureGroup {
 
 // MARK: - control-bits
 
-/// O código da letra em sete bits, e o que sobra dele com a tecla Control apertada.
+/// The letter's code in seven bits, and what is left of it with the Control key held.
 private struct ControlBitsFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -95,7 +95,7 @@ private struct ControlBitsFigure: View {
 
 // MARK: - editor-state
 
-/// O estado inteiro, tecla a tecla, com o que cada uma mudou aceso.
+/// The whole state, key by key, with what each one changed highlighted.
 struct EditorStateFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -169,7 +169,7 @@ struct EditorStateFigure: View {
 
 // MARK: - kilo-loop
 
-/// Os passos dos dois laços, lado a lado.
+/// The steps of the two loops, side by side.
 struct KiloLoopFigure: View {
     @Environment(\.appLanguage) private var lang
 

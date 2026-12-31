@@ -14,7 +14,7 @@ private func checkpoint(_ id: String, _ language: AppLanguage) -> Checkpoint? {
     books[language]?.lazy.compactMap { $0.checkpoint(id: id) }.first
 }
 
-/// Uma resposta errada mas plausível: a solução de referência com um trecho trocado.
+/// A wrong but plausible answer: the reference solution with one snippet replaced.
 struct WrongAnswer: CustomTestStringConvertible, Sendable {
     let checkpoint: String
     let mistake: String
@@ -408,7 +408,7 @@ private let wrongAnswers: [WrongAnswer] = [
     }
 }
 
-/// Os testes de cada checkpoint recusam respostas erradas que um aluno escreveria, nos dois idiomas.
+/// Each checkpoint's tests reject wrong answers a learner would write, in both languages.
 @Test(arguments: wrongAnswers, AppLanguage.allCases)
 func wrongAnswerIsRejected(_ wrong: WrongAnswer, language: AppLanguage) async throws {
     let checkpoint = try #require(checkpoint(wrong.checkpoint, language))
@@ -424,7 +424,7 @@ func wrongAnswerIsRejected(_ wrong: WrongAnswer, language: AppLanguage) async th
     }
 }
 
-/// Sem nenhuma peça no arquivo, nenhum teste passa: nem o que espera um erro.
+/// With no piece in the file, no test passes: not even one that expects an error.
 @Test(arguments: AppLanguage.allCases)
 func anEmptyFilePassesNothing(language: AppLanguage) async throws {
     for checkpoint in books[language]!.flatMap(\.checkpoints) {
@@ -436,7 +436,7 @@ func anEmptyFilePassesNothing(language: AppLanguage) async throws {
     }
 }
 
-/// Um nome errado lançava ReferenceError, e os testes de pedido malformado o tomavam pela recusa.
+/// A wrong name threw ReferenceError, and the malformed request tests took it for the rejection.
 @Test(arguments: AppLanguage.allCases)
 func aTypoIsNotARefusal(language: AppLanguage) async throws {
     let line = try #require(checkpoint("requestline", language))
@@ -450,7 +450,7 @@ func aTypoIsNotARefusal(language: AppLanguage) async throws {
     let errors = runs.compactMap { $0.firstFailure?.error }
     #expect(errors.count == runs.count && errors.allSatisfy { $0.contains("parts") }, "\(errors)")
 
-    // Recusar com um TypeError continua valendo.
+    // Rejecting with a TypeError is still accepted.
     let typed = line.solution.replacingOccurrences(of: "new Error(", with: "new TypeError(")
     guard case .ran(let kept) = await runner.pieces.test(line, code: typed, language: language) else {
         Issue.record("os testes não rodaram")

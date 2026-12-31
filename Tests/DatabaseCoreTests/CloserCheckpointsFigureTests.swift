@@ -5,7 +5,7 @@ import Testing
 @testable import DatabaseCore
 @testable import DatabaseUI
 
-/// O mapa do `-shm` é o que as peças de referência gravam.
+/// The `-shm` map is what the reference pieces write.
 
 private func evaluate(_ script: String) async throws -> [Int] {
     let output = await engine.pieces.perform { () -> String? in
@@ -29,7 +29,7 @@ private func evaluate(_ script: String) async throws -> [Int] {
     var shown = [ShmLayout.list, ShmLayout.hash, ShmLayout.block, ShmLayout.frames, ShmLayout.slots, start(.backfill), start(.lock), start(.attempted)]
     for i in 0..<5 { shown.append(start(.mark(i))) }
     #expect(js == shown)
-    // O byte 128 faz os dois papéis: a trava dele não toca no número.
+    // Byte 128 plays both roles: its lock doesn't touch the number.
     #expect(start(.attempted) == SharedFiles.deadMansSwitch)
 }
 
@@ -38,7 +38,7 @@ private func evaluate(_ script: String) async throws -> [Int] {
     #expect(ShmLayout.info.flatMap(\.bytes) == Array(2 * ShmLayout.copy..<ShmLayout.list))
 }
 
-/// Cada campo gravado com um byte repetido aparece no lugar que a figura dá a ele, nas duas cópias.
+/// Each field written with a repeated byte shows up where the figure puts it, in both copies.
 @Test func shmFigureHeaderIsWhatThePieceWrites() async throws {
     let bytes = try await evaluate("""
     const shm = new ShmFile().attach('A');

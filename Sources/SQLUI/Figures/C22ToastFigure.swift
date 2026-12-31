@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Os três portões por que passa um valor grande, a tupla que sobra e os pedaços que cada consulta lê.
+/// The three gates a large value goes through, the tuple left over and the chunks each query reads.
 struct ToastPathFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -39,7 +39,7 @@ struct ToastPathFigure: View {
         .animation(still ? nil : .smooth(duration: 0.25), value: query)
     }
 
-    // MARK: os portões
+    // MARK: the gates
 
     private enum Answer { case yes, no, skipped }
 
@@ -90,7 +90,7 @@ struct ToastPathFigure: View {
         }
     }
 
-    // MARK: o que foi gravado
+    // MARK: what was written
 
     private var result: some View {
         let s = scale.figureScale, path = path, read = path.chunksRead(by: query)
@@ -102,7 +102,7 @@ struct ToastPathFigure: View {
 
     private func tuple(_ path: ToastPath) -> some View {
         let s = scale.figureScale, shape = RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous)
-        // A largura do corpo na tupla é a parte que ele ocupa; abaixo de um mínimo, só cabe o contorno.
+        // The width of the body in the tuple is the share it takes; below a minimum, only the outline fits.
         let body = path.ending == .outside ? ToastPath.pointer : path.stored
         let width = 200 * s, share = min(max(CGFloat(body) / CGFloat(path.tuple), 0.48), 0.76)
         let tint = path.ending == .outside ? Theme.warn : TokenPalette.identifier
@@ -135,7 +135,7 @@ struct ToastPathFigure: View {
                         .opacity(path.chunks == 0 ? 0 : 1)
                 }
             }
-            // Os 33 pedaços do maior documento ocupam duas fileiras.
+            // The 33 chunks of the largest document take two rows.
             .frame(height: 2 * side.height + 3, alignment: .topLeading)
         }
         .accessibilityElement(children: .ignore)

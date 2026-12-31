@@ -2,7 +2,8 @@ import LearnCore
 import PieceCore
 import Testing
 
-/// Zerar num idioma tira o resolvido do outro, sem tocar no código nem no que o curso guarda.
+/// Resetting in one language removes the solved mark from the other, without touching the code or
+/// what the course keeps.
 @Test func clearingWhatIsSharedKeepsTheCode() {
     var state = PieceState(extras: ["text": .string("meu")])
     state.checkpoints["a"] = CheckpointProgress()

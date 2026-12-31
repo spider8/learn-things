@@ -1,12 +1,12 @@
-// Aplica cada resposta errada de Tests/DatabaseCoreTests/WrongAnswers.json à solução do
-// checkpoint (o trecho dele em pieces.ts) e confere, com o mesmo harness do check.mjs, que pelo
-// menos um teste falha, em inglês e em português. Uma resposta errada que passa em tudo quer
-// dizer que falta teste.
+// Applies each wrong answer in Tests/DatabaseCoreTests/WrongAnswers.json to the checkpoint's
+// solution (its snippet in pieces.ts) and checks, with the same harness as check.mjs, that at least
+// one test fails, in English and in Portuguese. A wrong answer that passes everything means a test
+// is missing.
 //
-//   node tools/database/wrong.mjs            todas
-//   node tools/database/wrong.mjs -v         com o teste que pegou cada uma
-//   node tools/database/wrong.mjs record     só as de um checkpoint
-//   node tools/database/wrong.mjs --lang pt  só num idioma
+//   node tools/database/wrong.mjs            all of them
+//   node tools/database/wrong.mjs -v         with the test that caught each one
+//   node tools/database/wrong.mjs record     only those of one checkpoint
+//   node tools/database/wrong.mjs --lang pt  only in one language
 
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -37,8 +37,8 @@ const engine = files
   .map(f => ['js/' + f, strip(read('js/' + f))])
   .concat([['../shared/js/harness.ts', strip(read('../shared/js/harness.ts'))]]);
 
-/* "record" mora em <lang>/checkpoints/record; "cursor", em <lang>/tree/checkpoints/cursor; as
-   partes 3, 4 e 5, em query/, crash/ e closer/. */
+/* "record" lives in <lang>/checkpoints/record; "cursor", in <lang>/tree/checkpoints/cursor; parts
+   3, 4 and 5, in query/, crash/ and closer/. */
 function folder(id) {
   for (const part of [[], ['tree'], ['query'], ['crash'], ['closer']]) {
     if (existsSync(join(root, 'en', ...part, 'checkpoints', id))) return [...part, 'checkpoints', id];
@@ -46,7 +46,7 @@ function folder(id) {
   throw new Error(`o checkpoint ${id} não existe`);
 }
 
-/* O mesmo recorte do check.mjs e do app, no arquivo de referência da parte. */
+/* The same cut as check.mjs and the app, in the part's reference file. */
 function solution(number) {
   const reference = files.map(f => read('js/' + f)).find(text => new RegExp(`/\\* -+ Checkpoint ${number} -+ \\*/\\n`).test(text)) ?? '';
   const marks = [...reference.matchAll(/\/\* -+ Checkpoint (\d+) -+ \*\/\n/g)];
@@ -61,7 +61,7 @@ function wrapUser(js, names) {
   return '__user.push((function(){"use strict";const console=__tests.console;' + js + '\n;return{' + exports + '};})());';
 }
 
-/* Roda os testes até o primeiro que falha. Devolve o nome dele, ou null se todos passam. */
+/* Runs the tests up to the first one that fails. Returns its name, or null if all pass. */
 function firstFailure(lang, place, meta, code) {
   const ctx = vm.createContext({});
   for (const [filename, js] of engine) vm.runInContext(js, ctx, { filename });

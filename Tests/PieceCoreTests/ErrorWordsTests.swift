@@ -3,7 +3,7 @@ import Testing
 @testable import PieceCore
 import LearnCore
 
-/// O que o aluno lê quando o arquivo não roda, com o sucrase e o JavaScriptCore de verdade.
+/// What the learner reads when the file doesn't run, with the real sucrase and JavaScriptCore.
 struct ErrorWordsTests {
     private static let runner = PieceRunner(
         sucrase: try! String(contentsOf: LearnResources.sucrase, encoding: .utf8),
@@ -45,13 +45,13 @@ struct ErrorWordsTests {
         #expect(results.first?.firstFailure?.error == "ReferenceError: não existe nada com o nome \"m\"")
     }
 
-    /// Um valor com a forma errada aparece inteiro, e não como `{ }` ou `undefined`.
+    /// A value with the wrong shape shows up whole, not as `{ }` or `undefined`.
     @Test func whatCameBackIsShown() async throws {
         guard case .ran(let results) = try await test("function twice(n: number): any { return new Map([['n', new Uint8Array([n])]]); }") else { Issue.record("devia rodar"); return }
         #expect(results.first?.firstFailure?.actual == #"Map { "n" → Uint8Array [2] }"#)
     }
 
-    /// Uma árvore em lista de textos chega uma linha por item, com a indentação e sem as aspas.
+    /// A tree as a list of strings arrives one line per item, indented and without the quotes.
     @Test func aListOfTextsComesOneItemPerLine() async throws {
         let tests = "test('t', (t, P) => { t.expect('twice(2)', () => P.twice(2), ['block html', '  block body', '    text \"a\"']); });"
         func failure(_ value: String) async throws -> TestStep {
@@ -61,9 +61,9 @@ struct ErrorWordsTests {
         let tree = try #require(try await failure("['block html', '  inline body', '    text \"a\"']").difference)
         #expect(tree.expected == ["block html", "  block body", "    text \"a\""])
         #expect(tree.first == 1)
-        // Um item que não é texto aparece como o objeto que é.
+        // An item that isn't text shows up as the object it is.
         #expect(try await failure("['block html', { tag: 'body' }]").actualLines?.last == #"{ tag: "body" }"#)
-        // Sem as aspas, o espaço do fim não se veria.
+        // Without the quotes, the trailing space wouldn't show.
         #expect(try await failure("['block html ', '  block body']").actualLines == [#""block html ""#, #""  block body""#])
         #expect(try await failure("4").difference == nil)
         #expect(try await failure("[]").difference == nil)

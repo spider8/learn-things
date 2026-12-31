@@ -1,5 +1,5 @@
-/// A junção de `cust` com `ord`, do capítulo 24, medida no servidor: quantas páginas cada caminho toca quando
-/// vêm `clients` clientes de fora.
+/// The join of `cust` with `ord`, from chapter 24, measured in the server: how many pages each path
+/// touches when `clients` customers come from the outer side.
 package struct JoinPages: Sendable {
     package enum Way: CaseIterable, Sendable { case index, hash, merge }
 

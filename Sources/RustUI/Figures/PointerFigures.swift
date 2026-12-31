@@ -3,7 +3,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Quem conta os donos de um `Rc`, e o que acontece quando dois se seguram.
+/// Who counts the owners of an `Rc`, and what happens when two hold on to each other.
 enum PointerFigures: String, FigureGroup {
     case counts = "rc-counts"
     case cycle = "rc-cycle"
@@ -16,7 +16,7 @@ enum PointerFigures: String, FigureGroup {
     }
 }
 
-/// O bloco que um `Rc` aloca: as duas contagens e, junto delas, o valor.
+/// The block an `Rc` allocates: the two counts and, next to them, the value.
 private struct RcBlock: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -45,9 +45,9 @@ private struct RcBlock: View {
     }
 }
 
-// MARK: A contagem mora com o valor
+// MARK: The count lives with the value
 
-/// O programa da playlist, linha a linha: quem existe, as contagens e a saída.
+/// The playlist program, line by line: who exists, the counts, and the output.
 nonisolated struct RcCounts: Sendable {
     struct Handle: Identifiable, Equatable, Sendable {
         let name: String
@@ -66,7 +66,7 @@ nonisolated struct RcCounts: Sendable {
 
     let program: String
     let steps: [Step]
-    /// Os nomes, na ordem em que o programa os cria.
+    /// The names, in the order the program creates them.
     let names: (first: String, second: String, weak: String, inner: String)
 
     init(_ lang: AppLanguage) {
@@ -128,7 +128,7 @@ private struct CountsFigure: View {
         }
     }
 
-    /// Cada variável tem o seu lugar, e as outras não se mexem quando ela some.
+    /// Each variable has its own place, and the others don't move when it disappears.
     private func slot(_ handle: RcCounts.Handle?) -> some View {
         ZStack(alignment: .trailing) {
             Color.clear.frame(width: 84 * scale.figureScale, height: 24 * scale.figureScale)
@@ -141,20 +141,20 @@ private struct CountsFigure: View {
     }
 }
 
-// MARK: Dois que se seguram
+// MARK: Two that hold on to each other
 
-/// Uma pasta e um filho que apontam um para o outro, até o bloco acabar.
+/// A folder and a child that point to each other, until the block ends.
 nonisolated struct RcCycle: Sendable {
     enum Back: String, CaseIterable, Sendable { case strong, weak }
 
     struct Step: Sendable {
-        /// As variáveis de `main` que ainda existem.
+        /// The variables of `main` that still exist.
         var parentHeld = true
         var childHeld = true
-        /// As setas entre os dois.
+        /// The arrows between the two.
         var down = false
         var back = false
-        /// (fortes, fracos) de cada um.
+        /// (strong, weak) for each one.
         var parent = (strong: 1, weak: 0)
         var child = (strong: 1, weak: 0)
         var output: [String] = []
@@ -230,7 +230,8 @@ private struct CycleFigure: View {
             FieldChip(name, tint: RoleInk.owner, lit: true).linkEnd("\(id).name").opacity(held ? 1 : 0)
             RcBlock(value: name, strong: count.strong, weak: count.weak, leaked: leaked)
                 .linkEnd(id)
-                // As duas setas saem de alturas diferentes, para a ida e a volta não se cobrirem.
+                // The two arrows leave from different heights, so the way there and the way back
+                // don't cover each other.
                 .overlay(alignment: .top) { Color.clear.frame(height: 1).linkEnd("\(id).\(id == "parent" ? "out" : "in")").padding(.top, 42 * scale.figureScale) }
                 .overlay(alignment: .bottom) { Color.clear.frame(height: 1).linkEnd("\(id).\(id == "parent" ? "in" : "out")").padding(.bottom, 22 * scale.figureScale) }
         }

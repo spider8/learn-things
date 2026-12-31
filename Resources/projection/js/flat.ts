@@ -1,6 +1,6 @@
-/* As cenas das partes 1 e 2 e a do recorte: o que se desenha direto no plano da tela, antes de o
-   mundo ter caixas. Cada função recebe o que o aluno escolheu, chama as peças da etapa e devolve
-   o desenho com as contas dos números que estão na tela. */
+/* The scenes of parts 1 and 2 and the clipping one: what is drawn directly on the screen plane,
+   before the world has boxes. Each function receives what the learner chose, calls the step's
+   pieces and returns the drawing with the math for the numbers on screen. */
 
 type PlaneState = { a: Vec2; b: Vec2; legs: number; t: number };
 type TiltState = {
@@ -11,7 +11,7 @@ type TiltState = {
   corners: number; swap: boolean;
 };
 
-/* Etapa 1: a área de desenho vazia, a origem e um ponto. */
+/* Step 1: the empty drawing area, the origin and a point. */
 function drawPlane(sketch: Sketch, state: PlaneState, panel: Size, grid: boolean): void {
   const c = sketch.colors;
   if (grid) {
@@ -29,7 +29,7 @@ function drawPlane(sketch: Sketch, state: PlaneState, panel: Size, grid: boolean
   const onPanel = toPanel(p, VIEW, panel);
   const back = toDrawing(onPanel, VIEW, panel);
   if (grid) {
-    // Cada tracejado tem o comprimento e a cor da coordenada que ele mede.
+    // Each dashed line has the length and color of the coordinate it measures.
     sketch.line([[0, p[1]], p], c.x, 1.5, true);
     sketch.line([[p[0], 0], p], c.y, 1.5, true);
     if (p[0] > 90) sketch.text([p[0] / 2, p[1] + (p[1] > VIEW.height - 24 ? -12 : 13)], 'x = ' + sketch.n(p[0], 0), c.x, 1);
@@ -38,7 +38,7 @@ function drawPlane(sketch: Sketch, state: PlaneState, panel: Size, grid: boolean
       sketch.text([p[0] + (right ? 8 : -8), p[1] / 2], 'y = ' + sketch.n(p[1], 0), c.y, right ? 0 : 2);
     }
   }
-  // O anel é a ida e volta pelas duas peças: fora de P quando uma delas erra.
+  // The ring is the round trip through the two pieces: off P when one of them is wrong.
   sketch.ring(back, c.focus);
   sketch.dot(p, c.z, 6);
   sketch.text(labelBeside(p), 'P', c.ink);
@@ -61,8 +61,8 @@ function drawPlane(sketch: Sketch, state: PlaneState, panel: Size, grid: boolean
   sketch.section(sketch.t('And back', 'E de volta')).push({ label: 'toDrawing(…)', value: sketch.v(back, 1), focus: true });
 }
 
-/* Etapas 2 e 3: de A até B, primeiro para o lado, depois para baixo, depois em linha reta; e um
-   ponto que anda sobre o segmento. */
+/* Steps 2 and 3: from A to B, first sideways, then down, then in a straight line; and a point that
+   moves along the segment. */
 function drawLine(sketch: Sketch, state: PlaneState, moving: boolean, grid: boolean): void {
   const c = sketch.colors;
   if (grid) drawGrid(sketch);
@@ -86,13 +86,13 @@ function drawLine(sketch: Sketch, state: PlaneState, moving: boolean, grid: bool
     sketch.text(within([(a[0] + corner[0]) / 2, labelY], 40, 12, VIEW.width - 40, VIEW.height - 10), 'Δx = ' + sketch.n(step[0], 1), c.x, 1);
     if (legs >= 2) {
       const end: Vec2 = [corner[0], corner[1] + (step[1] ?? 0)];
-      // A ponta para na borda do ponto B, que é desenhado por cima.
+      // The tip stops at the edge of point B, which is drawn on top.
       const reach = Math.abs(end[1] - corner[1]);
       sketch.arrow(corner, reach > 20 ? [end[0], end[1] - (down ? 6 : -6)] : end, c.y);
       let side = (step[0] ?? 0) >= 0 ? 1 : -1;
       if (corner[0] + side * 84 > VIEW.width || corner[0] + side * 84 < 0) side = -side;
       sketch.text([corner[0] + side * 10, (corner[1] + end[1]) / 2], 'Δy = ' + sketch.n(step[1], 1), c.y, side > 0 ? 0 : 2);
-      // O ângulo reto é o que permite usar Pitágoras no segmento.
+      // The right angle is what allows using Pythagoras on the segment.
       if (legs >= 3 && reach > 30 && Math.abs(corner[0] - a[0]) > 30) {
         const [sx, sy] = [corner[0] > a[0] ? -11 : 11, down ? 11 : -11];
         sketch.line([[corner[0] + sx, corner[1]], [corner[0] + sx, corner[1] + sy], [corner[0], corner[1] + sy]], c.note, 1.5);
@@ -125,7 +125,7 @@ function drawLine(sketch: Sketch, state: PlaneState, moving: boolean, grid: bool
   if (!moving) return;
 
   const p = lerpPoint(a, b, state.t);
-  // O trecho andado tem a cor de P: t é a fração do segmento que já ficou para trás.
+  // The traveled part has P's color: t is the fraction of the segment already left behind.
   sketch.line([a, p], c.z, 4);
   sketch.dot(a, c.ink, 6);
   const [dx, dy] = V.unit(V.sub(b, a));
@@ -148,7 +148,7 @@ function drawLine(sketch: Sketch, state: PlaneState, moving: boolean, grid: bool
   motion.push({ label: 'P', value: sketch.v(p, 1), focus: true });
 }
 
-/* Etapa 4: três eixos saindo da origem e o triângulo que explica o 30°. */
+/* Step 4: three axes leaving the origin and the triangle that explains the 30°. */
 function drawAxes(sketch: Sketch, state: TiltState): void {
   const c = sketch.colors;
   const origin: Vec2 = [190, 235];
@@ -159,7 +159,7 @@ function drawAxes(sketch: Sketch, state: TiltState): void {
     ['Z', -90, c.z],
   ];
   sketch.line([[origin[0] - 165, origin[1]], [origin[0] + 165, origin[1]]], c.grid, 1.5, true);
-  // Os três vãos entre os eixos. Quando os três medem 120°, os arcos se acendem.
+  // The three gaps between the axes. When all three measure 120°, the arcs highlight.
   const gap = 180 - 2 * state.angle;
   const even = Math.abs(gap - 120) < 0.05;
   const gapColor = even ? c.focus : c.soft;
@@ -174,7 +174,7 @@ function drawAxes(sketch: Sketch, state: TiltState): void {
     sketch.arrow(origin, tip, color);
     sketch.text(V.add(origin, V.scale(V.polar(angle), reach + 18)), name, color, 1);
   }
-  // O passo ao longo de X, separado no que anda para o lado e no que desce: cosseno e seno.
+  // The step along X, split into what goes sideways and what goes down: cosine and sine.
   if (state.angle >= 8) {
     const tip = V.add(origin, V.scale(direction(state.angle), reach));
     const foot: Vec2 = [tip[0], origin[1]];
@@ -188,7 +188,7 @@ function drawAxes(sketch: Sketch, state: TiltState): void {
   }
   sketch.dot(origin, c.ink, 4);
 
-  // Um triângulo equilátero de lado 2 cortado ao meio: o cateto menor mede 1 e o maior, √3.
+  // An equilateral triangle of side 2 cut in half: the shorter leg measures 1 and the longer one, √3.
   const unit = 78;
   const left: Vec2 = [432, 315];
   const right: Vec2 = [left[0] + 2 * unit, left[1]];
@@ -220,7 +220,7 @@ function drawAxes(sketch: Sketch, state: TiltState): void {
   gaps.push({ label: 'Z – X', value: sketch.n(90 + state.angle, 1) + '°', focus: Math.abs(between - 120) < 0.05 });
 }
 
-/* Etapa 5: três setas somadas, uma por eixo, e depois o centro, a escala e a origem. */
+/* Step 5: three arrows added up, one per axis, and then the center, the scale and the origin. */
 function drawIso(sketch: Sketch, state: TiltState, grid: boolean): void {
   const c = sketch.colors;
   if (grid) drawGrid(sketch);
@@ -234,12 +234,12 @@ function drawIso(sketch: Sketch, state: TiltState, grid: boolean): void {
     ['Z', [0, 0, relative[2]], c.z, state.showZ],
   ];
 
-  // As três direções da etapa anterior, por baixo das setas.
+  // The three directions of the previous step, under the arrows.
   for (const [angle, color] of [[30, c.x], [150, c.y], [-90, c.z]]) {
     sketch.line([origin, V.add(origin, V.scale(V.polar(angle), 96))], wash(color, c.paper, 0.35), 1.5, true);
   }
 
-  // As setas que estão à mostra, uma na ponta da outra.
+  // The arrows showing, each at the tip of the previous one.
   let tip = origin;
   const labels: [Vec2, Vec2, string, number][] = [];
   const steps: Vec2[] = [];
@@ -257,11 +257,12 @@ function drawIso(sketch: Sketch, state: TiltState, grid: boolean): void {
   sketch.dot(origin, c.ink, 4);
   sketch.text([origin[0] - 14, origin[1] - 12], 'O', c.ink, 1);
 
-  // O ponto pela peça completa. Uma seta escondida deixa um vão tracejado entre a soma e ele.
+  // The point by the complete piece. A hidden arrow leaves a dashed gap between the sum and it.
   const end = isoToScreen(point, center, state.scale, origin);
   if (V.size(V.sub(end, tip)) > 0.5) sketch.line([tip, end], c.soft, 1.5, true);
 
-  // A planta é a vista de cima; misturar posições anda em linha reta, e girar a câmera, em curva.
+  // The plan is the top view; blending positions moves in a straight line, and rotating the camera,
+  // in a curve.
   const plan = V.add(origin, V.scale([relative[0], relative[1]], state.scale));
   if (state.blend < 1) {
     const turning: Vec2[] = [];
@@ -273,7 +274,7 @@ function drawIso(sketch: Sketch, state: TiltState, grid: boolean): void {
     const blended = V.mix(plan, end, state.blend);
     const turned = turnedView(relative, state.blend, state.scale, origin);
     sketch.dot(blended, c.ink, 5);
-    // Os quatro nomes caem no meio das setas. Cada um procura o lugar livre mais perto do ponto dele.
+    // The four names fall in the middle of the arrows. Each one looks for the free spot closest to its point.
     const taken = [...[plan, blended, turned, end, origin].map(at => around(at, 8, 8))];
     for (const shape of sketch.shapes) if (shape.kind === 'text') taken.push(textRect(shape.points[0], shape.text ?? ''));
     const arrows = labels.map(([from, to]) => [from, to]);
@@ -284,7 +285,7 @@ function drawIso(sketch: Sketch, state: TiltState, grid: boolean): void {
     };
     name(end, 'P', c.ink);
     if (V.size(V.sub(plan, end)) > 40) name(plan, sketch.t('plan', 'planta'), c.note);
-    // Perto das pontas os dois caminhos se encontram, e um nome basta para o lugar: o da planta ou o P.
+    // Near the tips the two paths meet, and one name is enough for the place: the plan's or P.
     if (V.size(V.sub(blended, turned)) > 18) {
       name(turned, sketch.t('turning camera', 'câmera girando'), c.glow);
       name(blended, sketch.t('blend', 'mistura'), c.ink);
@@ -320,8 +321,8 @@ function drawIso(sketch: Sketch, state: TiltState, grid: boolean): void {
   }
 }
 
-/* Onde o ponto cairia com a câmera a uma fração do giro entre a vista de cima e a isométrica.
-   É uma prévia da parte 4, feita com as contas do app. */
+/* Where the point would fall with the camera at a fraction of the turn between the top view and the
+   isometric one. It is a preview of part 4, computed with the app's math. */
 function turnedView(point: Vec3, fraction: number, scale: number, origin: Vec2): Vec2 {
   const azimuth = (45 * fraction * Math.PI) / 180;
   const elevation = ((90 + (ISO_ELEVATION - 90) * fraction) * Math.PI) / 180;
@@ -331,7 +332,7 @@ function turnedView(point: Vec3, fraction: number, scale: number, origin: Vec2):
   return [origin[0] + stretch * V.dot(point, right), origin[1] - stretch * V.dot(point, up)];
 }
 
-/* Etapa 6: os cantos de um quadrado, um por vez, ligados na ordem da borda. */
+/* Step 6: the corners of a square, one at a time, joined in edge order. */
 function drawDiamond(sketch: Sketch, state: TiltState, grid: boolean): void {
   const c = sketch.colors;
   if (grid) drawGrid(sketch);
@@ -352,7 +353,7 @@ function drawDiamond(sketch: Sketch, state: TiltState, grid: boolean): void {
   }
   onScreen.slice(0, shown).forEach((point, i) => {
     sketch.dot(point, c.ink, 5);
-    // O rótulo fica para fora do losango, com o canto no chão ao lado do número.
+    // The label stays outside the diamond, with the corner on the floor next to the number.
     const place = order[i];
     const name = place + ' · ' + sketch.v((corners[place] ?? []).slice(0, 2), 0);
     const [dx, dy, anchor] = [[0, -18, 1], [13, 0, 0], [0, 19, 1], [-13, 0, 2]][place];
@@ -376,12 +377,12 @@ function drawDiamond(sketch: Sketch, state: TiltState, grid: boolean): void {
 
 type ClipState = { depth: number; enabled: boolean };
 
-/* Pontos do desenho por unidade de profundidade na vista de lado: de −2 a 4 o canto A cabe no quadro.
-   O arrasto da etapa, em PocketView, usa o mesmo número. */
+/* Drawing points per unit of depth in the side view: from −2 to 4 corner A fits in the frame. The
+   step's drag, in PocketView, uses the same number. */
 const CLIP_SCALE = 40;
 
-/* Etapa 12: um triângulo no espaço da câmera, visto de lado e na tela. O canto A anda pela
-   profundidade e atravessa o plano próximo. */
+/* Step 12: a triangle in camera space, seen from the side and on screen. Corner A moves in depth
+   and crosses the near plane. */
 function drawClip(sketch: Sketch, state: ClipState): void {
   const c = sketch.colors;
   const near = 1;
@@ -392,7 +393,7 @@ function drawClip(sketch: Sketch, state: ClipState): void {
   const corner: Vec3 = [0.7, -0.75, 2.2];
   const triangle = [a, b, corner];
 
-  // À esquerda, a vista de lado: a profundidade corre para a direita.
+  // On the left, the side view: depth runs to the right.
   const side = (p: Vec3): Vec2 => [118 + p[2] * CLIP_SCALE, 205 - p[1] * 95];
   sketch.area([[14, 40], [306, 40], [306, 366], [14, 366]], c.panel, c.grid, 1);
   sketch.area([[15, 72], [side([0, 0, near])[0], 72], [side([0, 0, near])[0], 340], [15, 340]], wash(c.bad, c.panel, 0.08), undefined);
@@ -412,20 +413,20 @@ function drawClip(sketch: Sketch, state: ClipState): void {
     sketch.dot(side(p), p[2] >= near ? c.ink : c.bad, 5);
     sketch.text(V.add(side(p), V.scale(V.unit(V.sub(side(p), V.middle(triangle.map(side)))), 16)), name, c.ink, 1);
   }
-  // Os cantos que o recorte criou, sobre o plano.
+  // The corners that clipping created, on the plane.
   const created = kept.filter(p => !triangle.some(q => V.size(V.sub(p, q)) < 1e-9));
   for (const p of created) sketch.ring(side(p), c.focus, 5);
 
-  // À direita, a tela: só o que sobrou do recorte é dividido pela profundidade.
+  // On the right, the screen: only what is left after clipping is divided by depth.
   sketch.area([[330, 40], [626, 40], [626, 366], [330, 366]], c.panel, c.grid, 1);
   sketch.text([340, 56], sketch.t('On screen', 'Na tela'), c.note);
   const project = (p: Vec3): Vec2 => projectPerspective(p, focal, center);
   const inside = (p: Vec2) => p.every(Number.isFinite) && Math.abs(p[0] - center[0]) < 600 && Math.abs(p[1] - center[1]) < 600;
   const drawn = kept.map(project);
   if (drawn.length >= 3 && drawn.every(inside)) {
-    // Sem recorte o desenho cresce até sair da tela: ele para na moldura, como num monitor.
+    // Without clipping the drawing grows until it leaves the screen: it stops at the frame, as on a monitor.
     const seen = insideFrame(drawn, 331, 68, 625, 365);
-    // Vermelho é o erro de dividir um canto que está atrás do plano, e não o recorte desligado.
+    // Red is the mistake of dividing a corner that is behind the plane, not clipping being off.
     const color = kept.every(p => p[2] >= near - 1e-9) ? c.good : c.bad;
     if (seen.length >= 3) sketch.area(seen, wash(color, c.panel, 0.35), color, 2);
   }
@@ -445,7 +446,7 @@ function drawClip(sketch: Sketch, state: ClipState): void {
         sketch.ring(drawn[i], c.focus, 5);
         return;
       }
-      // Dois cantos podem cair quase no mesmo lugar: o segundo nome vai para outro lado do ponto.
+      // Two corners can fall almost in the same place: the second name goes to another side of the point.
       const away = screenAngle(heart, drawn[i]);
       const spots = [0, 90, -90, 180].map(turn => V.add(drawn[i], V.scale(V.polar(away + turn), 16)));
       const at = spots.find(spot => named.every(rect => sharedArea(rect, textRect(spot, name)) === 0)) ?? spots[0];
@@ -463,7 +464,7 @@ function drawClip(sketch: Sketch, state: ClipState): void {
     const t = (near - a[2]) / (b[2] - a[2]);
     cut.push({ label: 't', value: `(${sketch.n(near)} − ${sketch.after(a[2], 2)}) / (${sketch.n(b[2], 2)} − ${sketch.after(a[2], 2)}) = ${sketch.n(t)}` });
   }
-  // Sem recorte a aresta vai inteira para a divisão, com o que estiver atrás do plano.
+  // Without clipping the edge goes whole into the division, with whatever is behind the plane.
   cut.push({ label: state.enabled ? sketch.t('visible part', 'parte visível') : sketch.t('whole, with no clipping', 'inteira, sem recorte'), value: edge ? edge.map(p => sketch.v(p, 2)).join(' → ') : sketch.t('none', 'nenhuma'), focus: true });
   const face = sketch.section(sketch.t('The face', 'A face'));
   face.push({ label: sketch.t('corners', 'cantos'), value: `3 → ${kept.length}` });
@@ -473,12 +474,12 @@ function drawClip(sketch: Sketch, state: ClipState): void {
   });
 }
 
-/* Um rótulo ao lado de um ponto, sem sair do desenho. */
+/* A label beside a point, without leaving the drawing. */
 function labelBeside(point: Vec2): Vec2 {
   return [Math.min(point[0] + 10, VIEW.width - 24), Math.max(point[1] - 13, 14)];
 }
 
-/* O rótulo de uma ponta do segmento, do lado oposto à outra ponta: fora do caminho da linha. */
+/* The label of one end of the segment, on the side opposite the other end: out of the line's way. */
 function labelAway(point: Vec2, other: Vec2): Vec2 {
   const away = V.unit(V.sub(point, other));
   const side = V.size(away) === 0 ? [0, -1] : away;

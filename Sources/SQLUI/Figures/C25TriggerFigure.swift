@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Um `INSERT` de duas linhas da esquerda para a direita, com cada trigger no momento em que é chamado.
+/// A two-row `INSERT` from left to right, with each trigger at the moment it's called.
 struct TriggerFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -47,9 +47,9 @@ struct TriggerFigure: View {
         }
     }
 
-    // MARK: A linha do tempo
+    // MARK: The timeline
 
-    /// A letra cresce só até "statement" e "depois_" caberem inteiros numa das cinco colunas.
+    /// The text only grows until "statement" and "depois_" fit whole in one of the five columns.
     private var labelFactor: CGFloat { min(max((width - 24) / 5 / 58, 1), 1.4) }
 
     private func timeline(_ run: TriggerRun, _ frame: TriggerRun.Frame, _ step: Int) -> some View {
@@ -58,7 +58,7 @@ struct TriggerFigure: View {
             ForEach(TriggerRun.Stage.allCases, id: \.self) { stage in
                 let slots = run.slots.filter { $0.stage == stage }
                 VStack(spacing: 5) {
-                    // Os nomes assentam na régua, com uma linha ou com duas.
+                    // The names sit on the ruler, with one line or two.
                     ZStack(alignment: .bottom) {
                         ForEach(TriggerRun.Stage.allCases, id: \.self) { Text(name($0)).hidden() }
                         Text(name(stage)).foregroundStyle(now == stage ? TokenPalette.keyword : Theme.secondary)
@@ -90,7 +90,8 @@ struct TriggerFigure: View {
     private func card(_ slot: TriggerRun.Slot, _ frame: TriggerRun.Frame) -> some View {
         let effect = frame.effects[slot.id], active = frame.slot == slot, tint = tint(slot, effect), shape = RoundedRectangle(cornerRadius: 5, style: .continuous)
         return VStack(spacing: 1) {
-            // Sem espaço para o nome inteiro, ele quebra no sublinhado: cortados, os três `after_` ficavam iguais.
+            // With no room for the full name, it wraps at the underscore: cut off, the three
+            // `after_` looked the same.
             Text(verbatim: slot.trigger?.replacing("_", with: "_\u{200B}") ?? lang.t("write", "grava"))
                 .lineLimit(2)
                 .multilineTextAlignment(.center)
@@ -137,7 +138,7 @@ struct TriggerFigure: View {
 
     private func minus(_ value: Int) -> String { value < 0 ? "−\(-value)" : "\(value)" }
 
-    // MARK: A tabela e a fila
+    // MARK: The table and the queue
 
     private func table(_ frame: TriggerRun.Frame) -> some View {
         panel("accounts", frame.table.isEmpty ? lang.t("no new row", "nenhuma linha nova")

@@ -1,7 +1,7 @@
 import Testing
 @testable import DatabaseUI
 
-/// Os mesmos acontecimentos com o log de referência: de onde vem cada leitura e o que o checkpoint copia.
+/// The same events with the reference log: where each read comes from and what the checkpoint copies.
 @Test(arguments: [true, false]) func snapshotTimelineFollowsTheEngine(waits: Bool) async throws {
     struct Shot: Decodable, Sendable { let source: Int?, version: Int?, limit: Int?, file: [Int], frames: Int }
     let run = SnapshotRun(waits: waits)
@@ -43,7 +43,7 @@ import Testing
         #expect([2, 5, 7].map { step.file[$0]! } == shot.file, "\(step.event)")
         #expect(step.frames == shot.frames, "\(step.event)")
     }
-    // Só quem copia tudo entrega a um leitor uma versão de depois da marca dele.
+    // Only copying everything hands a reader a version from after its mark.
     let future = run.steps.contains { if case .read(let who, _) = $0.event { $0.version! > $0.marks[who]! } else { false } }
     #expect(future == !waits)
 }

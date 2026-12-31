@@ -3,8 +3,8 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// "A ordem das alternativas muda a linguagem": a mesma regra PEG nas duas ordens, aplicada a
-/// `instanceof` ou a `in`.
+/// "The order of the alternatives changes the language": the same PEG rule in both orders, applied
+/// to `instanceof` or to `in`.
 struct OrderedChoiceDemo: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale

@@ -33,7 +33,7 @@ struct StudyScheduleTests {
         #expect(hard.step == 2 && hard.due == today.adding(days: 7) && hard.streak == 0)
     }
 
-    /// Um item que nunca passou pela revisão parte do primeiro degrau.
+    /// An item that never went through review starts at the first step.
     @Test func aFirstReviewStartsFromTheFirstStep() {
         let first = StudySchedule.apply(.right, to: entry(), on: today)
         #expect(first.step == 1 && first.due == today.adding(days: 3))
@@ -100,7 +100,7 @@ private func + (a: [String: StudyEntry], b: [String: StudyEntry]) -> [String: St
 }
 
 extension StudyScheduleTests {
-    /// Responder um item não abre espaço para outro: o limite do dia conta o que já foi revisado.
+    /// Answering an item doesn't make room for another: the day's limit counts what was already reviewed.
     @Test func whatWasReviewedTodayCountsAgainstTheDay() {
         var entries: [String: StudyEntry] = [:]
         for n in 1...20 { entries["sql/d\(n)"] = entry(step: 0, due: 0) }
@@ -116,7 +116,7 @@ extension StudyScheduleTests {
         queue = StudySchedule.queue(entries: entries, catalogs: catalog, today: today)
         #expect(queue.count == 12)
 
-        // Os novos: cinco por dia, mesmo depois de alguns já respondidos.
+        // New ones: five a day, even after some have been answered.
         var fresh = entries.filter { $0.key.hasPrefix("sql/n") }
         let freshCatalog: [(CourseID, [StudyItem])] = [(.sql, items((1...8).map { "n\($0)" }))]
         for ref in StudySchedule.queue(entries: fresh, catalogs: freshCatalog, today: today).prefix(2) {

@@ -3,7 +3,7 @@ import LearnUI
 import SwiftUI
 import TCPCore
 
-/// O que há entre a rede de casa e o servidor: o NAT e os roteadores do caminho.
+/// What lies between the home network and the server: NAT and the routers on the path.
 enum InternetFigures: String, FigureGroup {
     case nat = "nat-table"
     case trace = "traceroute-ttl"
@@ -20,12 +20,12 @@ enum InternetFigures: String, FigureGroup {
 
 private typealias Endpoint = AddressTranslator.Endpoint
 
-/// Um datagrama que passa por r1, como era e como ficou.
+/// A datagram going through r1, as it was and as it came out.
 private struct Crossing {
     let outward: Bool
     let from: Endpoint
     let to: Endpoint
-    /// `nil` se r1 o descartou.
+    /// `nil` if r1 dropped it.
     let after: (from: Endpoint, to: Endpoint)?
     var row: Int?
     var fresh = false
@@ -38,7 +38,8 @@ private struct NATFigure: View {
     @Environment(\.figureStep) private var photographed
     @State private var router = AddressTranslator(address: "203.0.113.5", firstPort: 61001)
     @State private var last: Crossing?
-    /// Quantos datagramas já passaram. `trips` chega ao mesmo número devagar, e a diferença é o caminho que falta.
+    /// How many datagrams have gone through. `trips` reaches the same number slowly, and the
+    /// difference is the way still to go.
     @State private var count = 0
     @State private var trips = 0.0
 
@@ -102,7 +103,7 @@ private struct NATFigure: View {
         return before + lang.t("; after r1, from \(after.from.text) to \(after.to.text)", "; depois de r1, de \(after.from.text) para \(after.to.text)")
     }
 
-    /// Duas linhas de lugar guardado: a tabela enche sem empurrar o resto.
+    /// Two rows of reserved room: the table fills without pushing the rest.
     private var table: some View {
         FigureTable(
             header: [lang.t("Inside", "Dentro"), lang.t("Port on r1", "Porta em r1"), lang.t("Talking to", "Falando com")],
@@ -121,7 +122,7 @@ private struct NATFigure: View {
         launch(Crossing(outward: true, from: inside, to: Self.server, after: (outside, Self.server), row: router.rows.firstIndex { $0.inside == inside }, fresh: router.rows.count > known))
     }
 
-    /// O servidor responde a quem acabou de falar; clicando de novo, à outra conversa.
+    /// The server replies to whoever has just spoken; clicking again, to the other conversation.
     private func answer() {
         let index = last?.outward == true ? last?.row ?? 0 : ((last?.row ?? -1) + 1) % router.rows.count, outside = router.rows[index].outside
         guard let inside = router.enter(from: Self.server, to: outside) else { return }
@@ -133,7 +134,7 @@ private struct NATFigure: View {
         launch(Crossing(outward: false, from: Self.stranger, to: target, after: router.enter(from: Self.stranger, to: target).map { (Self.stranger, $0) }))
     }
 
-    /// Para a foto: ana manda, bia manda, o servidor responde, o estranho tenta.
+    /// For the screenshot: ana sends, bia sends, the server replies, the stranger tries.
     private func rehearse(_ step: Int) {
         switch step {
         case 0: leave(Self.hosts[0].1)
@@ -165,7 +166,7 @@ private struct DatagramCard: View {
     @Environment(\.textScale) private var scale
     let from: Endpoint
     let to: Endpoint
-    /// O endereço que r1 trocou.
+    /// The address r1 swapped.
     var swapped: Endpoint?
     var dropped = false
 
@@ -194,7 +195,8 @@ private struct DatagramCard: View {
     }
 }
 
-/// A ficha a caminho. r1 fica na metade: dali em diante ela leva o endereço trocado. A descartada só encosta nele.
+/// The chip on its way. r1 is at the halfway point: from there on it carries the swapped address.
+/// The dropped one only touches it.
 private struct Traveller: View, @preconcurrency Animatable {
     let crossing: Crossing
     let serial: Int
@@ -237,7 +239,7 @@ private struct TraceFigure: View {
         }
     }
 
-    /// O que o traceroute já imprimiu; as linhas que faltam têm lugar guardado.
+    /// What traceroute has printed so far; the missing lines have room reserved.
     private func found(through last: Int) -> some View {
         FigureTable(
             header: ["TTL", lang.t("Who answered", "Quem respondeu"), lang.t("Time", "Tempo")],
@@ -249,7 +251,7 @@ private struct TraceFigure: View {
     }
 }
 
-/// Um passo por salto da ida, um para quem responde e um para a volta inteira.
+/// One step per hop on the way there, one for who replies and one for the whole way back.
 struct TraceStory {
     let script: WireScript
     private(set) var notes: [String] = []

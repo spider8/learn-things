@@ -2,8 +2,8 @@ import AppKit
 import Carbon.HIToolbox
 import LearnCore
 
-/// O autocomplete de um editor: quando a lista abre, o que as teclas fazem com ela e quando fecha.
-/// O foco nunca sai do editor, e é ele que entrega as teclas.
+/// An editor's autocomplete: when the list opens, what the keys do with it and when it closes.
+/// Focus never leaves the editor, which is what delivers the keys.
 @MainActor final class CompletionController: NSObject {
     private unowned let textView: EditorTextView
     var complete: Completer?
@@ -12,9 +12,9 @@ import LearnCore
     private(set) var list: CompletionList?
     private(set) var selected = 0
     private(set) lazy var panel = CompletionPanel { [weak self] in self?.accept($0) }
-    /// Como a lista foi pedida, que vale até ela fechar.
+    /// How the list was requested, which holds until it closes.
     private var requested = false
-    /// Onde estava o cursor na última pergunta: em qualquer outro lugar a lista não vale mais.
+    /// Where the cursor was at the last question: anywhere else the list no longer holds.
     private var caret = 0
     private var announced: String?
     private var monitor: Any?
@@ -30,9 +30,9 @@ import LearnCore
         complete != nil && textView.isEditable && textView.vim?.isInserting != false && !textView.hasMarkedText()
     }
 
-    // MARK: o que acontece no editor
+    // MARK: what happens in the editor
 
-    /// Falso quando a tecla segue para o editor.
+    /// False when the key goes on to the editor.
     func handle(_ e: NSEvent) -> Bool {
         let flags = e.modifierFlags.intersection([.command, .control, .option, .shift])
         guard isAvailable else { return false }
@@ -51,10 +51,10 @@ import LearnCore
         return true
     }
 
-    /// O pedido do aluno: ⌃Espaço, ou o ⌥Esc e o F5 do sistema.
+    /// The learner's request: ⌃Space, or the system's ⌥Esc and F5.
     func request() { ask(requested: true) }
 
-    /// Depois de cada digitação ou apagar. Colar, desfazer e "Recomeçar" não passam por aqui.
+    /// After each keystroke or deletion. Paste, undo and "Start over" don't go through here.
     func typed(dot: Bool) {
         if isOpen { ask(requested: requested) } else if dot { ask(requested: false) }
     }
@@ -63,7 +63,7 @@ import LearnCore
         if isOpen, textView.selectedRange() != NSRange(location: caret, length: 0) { close() }
     }
 
-    // MARK: a lista
+    // MARK: the list
 
     private func ask(requested: Bool) {
         let selection = textView.selectedRange()
@@ -91,12 +91,13 @@ import LearnCore
         guard let list, list.items.indices.contains(index) else { return }
         let item = list.items[index]
         close()
-        // Só entra o que falta: assim o ⌘Z devolve `s.ma` com o cursor no fim, e não com `ma` selecionado.
+        // Only what is missing goes in: that way ⌘Z brings back `s.ma` with the cursor at the end,
+        // not with `ma` selected.
         let typed = (textView.string as NSString).substring(with: list.range)
         let kept = ((typed as NSString).commonPrefix(with: item.insertion, options: .literal) as NSString).length
         let range = NSRange(location: list.range.location + kept, length: list.range.length - kept)
         let rest = (item.insertion as NSString).substring(from: kept)
-        // Sem as duas quebras, o ⌘Z levaria junto o que foi digitado antes ou depois.
+        // Without the two breaks, ⌘Z would take along what was typed before or after.
         textView.breakUndoCoalescing()
         guard textView.shouldChangeText(in: range, replacementString: rest) else { return }
         textView.replaceCharacters(in: range, with: rest)
@@ -116,18 +117,19 @@ import LearnCore
         panel.dismiss()
     }
 
-    // MARK: onde ela fica
+    // MARK: where it goes
 
-    /// A linha do cursor na tela, começando na palavra que a lista completa.
+    /// The cursor's line on screen, starting at the word the list completes.
     private func place() -> NSRect? {
         guard let list, textView.window != nil else { return nil }
         let line = textView.firstRect(forCharacterRange: NSRange(location: caret, length: 0), actualRange: nil)
         let word = textView.firstRect(forCharacterRange: NSRange(location: list.range.location, length: 0), actualRange: nil)
-        // Uma palavra quebrada em duas linhas começa na de cima.
+        // A word broken across two lines starts on the upper one.
         return abs(word.minY - line.minY) < 1 ? NSRect(x: word.minX, y: line.minY, width: 0, height: line.height) : line
     }
 
-    /// O texto rolou, no editor ou na página em volta dele: a lista vai junto enquanto o cursor aparece.
+    /// The text scrolled, in the editor or in the page around it: the list goes along while the
+    /// cursor is visible.
     @objc private func follow() {
         guard !textView.isTyping else { return }
         guard let place = place(), let window = textView.window else { return close() }
@@ -150,7 +152,7 @@ import LearnCore
             }
             view = v.superview
         }
-        // Um botão pode receber o clique ou o ⌘↩ sem que o editor saiba nem perca o foco.
+        // A button may get the click or the ⌘↩ without the editor knowing or losing focus.
         monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .leftMouseDown, .rightMouseDown]) { [weak self] event in
             MainActor.assumeIsolated {
                 guard let self else { return }
@@ -160,7 +162,7 @@ import LearnCore
         }
     }
 
-    /// O foco do VoiceOver fica no editor, então a escolha precisa ser dita.
+    /// VoiceOver focus stays in the editor, so the choice has to be spoken.
     private func announce() {
         guard let list, let item = selectedItem, item.name != announced, let window = textView.window else { return }
         announced = item.name

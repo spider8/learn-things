@@ -47,7 +47,7 @@ func summaryTableShowsThatSkipWsMayNotMove(_ language: AppLanguage) throws {
 }
 
 @Test func libraryWithoutItsPageTextFailsToLoad() throws {
-    // Só o library.json, sem o library-page.json ao lado: o curso abre a tela de erro.
+    // Only library.json, without library-page.json beside it: the course opens the error screen.
     let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: dir) }
@@ -57,7 +57,7 @@ func summaryTableShowsThatSkipWsMayNotMove(_ language: AppLanguage) throws {
     )
     #expect(throws: (any Error).self) { try ScannerLibrary.load(from: dir) }
 
-    // Um título de seção faltando também não passa.
+    // A missing section title doesn't pass either.
     let page = try Data(contentsOf: ResourceLocator.directory(for: .en).appendingPathComponent("library-page.json"))
     var json = try #require(JSONSerialization.jsonObject(with: page) as? [String: Any])
     var titles = try #require(json["titles"] as? [String: String])
@@ -132,8 +132,8 @@ func cursorLabErrors(_ language: AppLanguage) {
     #expect(lab.log.count == 8)
 }
 
-/// O registro é escrito no idioma de quem o lê: uma troca de idioma no menu traduz o que já estava
-/// lá, em vez de deixar a linha metade num idioma, metade no outro.
+/// The log is written in the reader's language: switching language in the menu translates what was
+/// already there, instead of leaving the line half in one language, half in the other.
 @Test func cursorLabLogFollowsTheLanguage() {
     var lab = CursorLab(source: "a")
     lab.run(.expect, pattern: "b")

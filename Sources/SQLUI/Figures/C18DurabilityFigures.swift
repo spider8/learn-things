@@ -3,8 +3,8 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// O caminho de um `COMMIT`: o valor de `synchronous_commit` muda só a hora do "ok", e o passo em que o
-/// servidor cai diz o que sobra.
+/// The path of a `COMMIT`: the value of `synchronous_commit` only changes when the "ok" comes, and
+/// the step where the server crashes says what is left.
 struct CommitDurabilityFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -80,8 +80,8 @@ struct CommitDurabilityFigure: View {
     }
 }
 
-/// A pilha de savepoints e as linhas com o xid de quem as escreveu. Nada sai da tabela: `ROLLBACK TO` só muda
-/// quem é visto.
+/// The savepoint stack and the rows with the xid of whoever wrote them. Nothing leaves the table:
+/// `ROLLBACK TO` only changes who is seen.
 struct SavepointStackFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -132,7 +132,7 @@ struct SavepointStackFigure: View {
         withAnimation(still ? nil : .smooth(duration: 0.35)) { edit(&stack) }
     }
 
-    /// Os níveis crescem para cima, como a pilha.
+    /// The levels grow upward, like the stack.
     private var levels: some View {
         let s = scale.figureScale
         return VStack(alignment: .leading, spacing: 5) {
@@ -218,8 +218,8 @@ struct SavepointStackFigure: View {
     }
 }
 
-/// O índice de `position` como uma fila de casas. Cada linha anda uma casa, e o seletor diz quando alguém
-/// pergunta se há duas na mesma.
+/// The `position` index as a line of slots. Each row moves one slot, and the picker says when
+/// someone asks whether there are two in the same one.
 struct UniqueCheckFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale

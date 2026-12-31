@@ -1,8 +1,9 @@
 import LearnCore
 
-/// Os requisitos do enunciado, um por um: cada resposta esquece só uma frase dele, ou uma linha da gramática.
-/// Todas passavam antes de 30 de dezembro de 2026. A maioria aceita o que a gramática não tem e outra linguagem
-/// tem: espaço, sinal, ponto decimal, `==`, aspas simples, `=` dentro da expressão.
+/// The statement's requirements, one by one: each answer forgets just one sentence of it, or one
+/// line of the grammar. All passed before December 30, 2026. Most accept what the grammar doesn't
+/// have and another language does: space, sign, decimal point, `==`, single quotes, `=` inside the
+/// expression.
 let requirementWrongAnswers: [WrongAnswer] = [
     // binario
     WrongAnswer(.pt, "binario", "desloca com <<, que só guarda 32 bits",

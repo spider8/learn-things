@@ -4,9 +4,10 @@ import LearnCore
 import SwiftUI
 import Testing
 
-/// Cada controle levado aos dois extremos: a figura nunca escreve um número que não existe. Se a frase dela é verdade em cada
-/// ponto, quem confere é o teste da conta, no curso. `SWEPT=<pasta>` combina os controles dois a dois (uns dez minutos) e
-/// grava as posições e as frases de cada parada, para ler uma ao lado da outra. Com `ONLY=<ids>`, também uma foto por parada.
+/// Each control taken to both extremes: the figure never writes a number that doesn't exist.
+/// Whether its sentence is true at every point is checked by the math test, in the course.
+/// `SWEPT=<pasta>` combines the controls two by two (about ten minutes) and writes the positions
+/// and sentences of each stop, to read side by side. With `ONLY=<ids>`, also one picture per stop.
 @MainActor @Suite(.serialized) struct SweptFigureTests {
     private static let broken = /\b[Nn]a[Nn]\b|\binf\b|(?:^|[^\w.,)\]])[-−]0(?:[.,]0+)?(?:$|[^\w.,])|Optional\(/
     private static let moved: Set<NSAccessibility.Role> = [.slider, .incrementor, .checkBox, .radioButton]
@@ -23,7 +24,8 @@ import Testing
             for (id, view) in figures where only?.contains(id) ?? true {
                 let host = SpokenFigureTests.show(view, language)
                 var known = Set<String>()
-                // Tudo corre dentro de um bloco do run loop: sem um pool próprio, cada leitura da árvore fica na memória até o fim.
+                // Everything runs inside one run loop block: without a pool of its own, each read
+                // of the tree stays in memory until the end.
                 @MainActor func listen() -> [Said] {
                     autoreleasepool {
                         for _ in 0..<2 {
@@ -65,7 +67,8 @@ import Testing
                     for up in [false, true] where up || all[first].role == .slider || all[first].role == .incrementor {
                         push(first, up: up)
                         stop()
-                        // A combinação com os controles seguintes; os de depois já passaram por este.
+                        // The combination with the following controls; the earlier ones have
+                        // already been through this one.
                         for second in all.indices where env["SWEPT"] != nil && second > first && all.count <= 9 {
                             for up in [false, true] where up || all[second].role == .slider { push(second, up: up); stop() }
                         }

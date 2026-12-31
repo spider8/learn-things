@@ -4,7 +4,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// O balde do `Read` e os campos que viram JSON.
+/// The bucket of `Read` and the fields that become JSON.
 enum ReadingFigures: String, FigureGroup {
     case bucket = "reader-buffer"
     case json = "json-fields"
@@ -17,7 +17,7 @@ enum ReadingFigures: String, FigureGroup {
     }
 }
 
-// MARK: - O balde
+// MARK: - The bucket
 
 private struct ReaderBufferFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -70,7 +70,7 @@ private struct ReaderBufferFigure: View {
         for (i, character) in walk.text.enumerated() {
             let now = (step.start..<step.start + step.count).contains(i)
             sketch.cells.append(.init(id: "source-\(i)", text: visible(character), rect: CGRect(x: left + CGFloat(i) * pitch, y: 22, width: 34, height: 32), tint: GoInk.function, look: now ? .lit : i < step.start ? .dim : .plain, size: 15))
-            // O fim de cada entrega.
+            // The end of each delivery.
             if walk.delivery < 7, (i + 1).isMultiple(of: walk.delivery), i < walk.text.count - 1 {
                 sketch.wires.append(.init(id: "piece-\(i)", from: CGPoint(x: left + CGFloat(i + 1) * pitch - 2, y: 17), to: CGPoint(x: left + CGFloat(i + 1) * pitch - 2, y: 59), tint: GoInk.function, look: .hollow, tip: false))
             }
@@ -88,7 +88,7 @@ private struct ReaderBufferFigure: View {
     }
 }
 
-// MARK: - Campos e chaves
+// MARK: - Fields and keys
 
 private struct JSONFieldsFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -137,7 +137,7 @@ private struct JSONFieldsFigure: View {
         .overlay(shape.strokeBorder((gone ? GoInk.spare : tint(index)).opacity(0.5), style: StrokeStyle(lineWidth: 1, dash: gone ? [4, 3] : [])))
     }
 
-    /// Toda linha guarda a largura da maior, para o seletor não mudar de lugar com a escolha.
+    /// Every line keeps the width of the widest, so the picker doesn't move with the choice.
     private func declaration(_ field: JSONField) -> some View {
         ZStack(alignment: .leading) {
             ForEach(JSONField.book(lang, [.tagged, .tagged, .tagged]), id: \.name) {
@@ -159,7 +159,7 @@ private struct JSONFieldsFigure: View {
         .fixedSize()
     }
 
-    /// O JSON, com cada par na cor do campo de onde veio.
+    /// The JSON, with each pair in the color of the field it came from.
     private func output(_ fields: [JSONField]) -> some View {
         let pairs = fields.enumerated().filter { $0.element.written != nil }
         return FlowLayout(spacing: 4) {

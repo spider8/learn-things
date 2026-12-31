@@ -4,8 +4,7 @@ import LearnUI
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Arquivo ▸ Exportar marcadores e notas…: o Markdown de `NotesExport`, salvo onde o aluno
-/// escolher.
+/// File ▸ Export bookmarks and notes…: the `NotesExport` Markdown, saved where the learner chooses.
 @MainActor
 enum NotesExporter {
     static func run(_ library: Library) {
@@ -32,14 +31,14 @@ enum NotesExporter {
     }
 }
 
-/// Os marcadores e as anotações dos cursos, por curso, a editada mais recentemente primeiro.
-/// As seções marcadas de uma tela vêm logo abaixo dela.
+/// The courses' bookmarks and notes, by course, most recently edited first. A screen's bookmarked
+/// sections come right below it.
 struct NotesPage: View {
     enum Filter: Hashable, CaseIterable {
         case all, bookmarks, notes
     }
 
-    /// Uma linha da lista: a tela (marcada ou anotada) ou uma seção marcada nela.
+    /// A list row: the screen (bookmarked or annotated) or a section bookmarked on it.
     enum Row: Identifiable {
         case page(NotedPage)
         case section(NotedPage, String)
@@ -144,8 +143,9 @@ struct NotesPage: View {
     }
 }
 
-/// Uma tela marcada ou anotada: abre a tela no curso; o clique direito tira o marcador ou apaga a
-/// anotação. Uma tela que o curso não conhece mais mostra a rota em cinza e não abre.
+/// A bookmarked or annotated screen: opens the screen in the course; right-click removes the
+/// bookmark or deletes the note. A screen the course no longer knows shows the route in gray and
+/// doesn't open.
 private struct NoteRow: View {
     @Environment(Library.self) private var library
     @Environment(\.textScale) private var scale
@@ -153,7 +153,7 @@ private struct NoteRow: View {
     @State private var confirmingDelete = false
     let page: NotedPage
 
-    /// "há 2 horas" na última semana; depois, a data, com o ano só se não for este.
+    /// "2 hours ago" within the last week; after that, the date, with the year only if it isn't this one.
     static func edited(_ date: Date, _ lang: AppLanguage, now: Date = .now) -> String {
         if now.timeIntervalSince(date) < 7 * 86_400 {
             return date.formatted(.relative(presentation: .named).locale(lang.locale))
@@ -216,7 +216,7 @@ private struct NoteRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        // Sem `disabled`: uma tela que o curso não conhece mais ainda precisa do clique direito.
+        // No `disabled`: a screen the course no longer knows still needs the right-click.
         .onHover { hovered = $0 }
         .help(opens ? lang.t("Opens it in the \(page.course.title(lang)) course", "Abre no curso de \(page.course.title(lang))")
                     : lang.t("The course no longer has this page", "O curso não tem mais esta tela"))
@@ -237,8 +237,8 @@ private struct NoteRow: View {
     }
 }
 
-/// Uma seção marcada: o título dela, a tela como lugar, e abre a tela rolada até ela. Uma seção
-/// que a tela não tem mais mostra a âncora em cinza e não abre.
+/// A bookmarked section: its title, the screen as the place, and opens the screen scrolled to it. A
+/// section the screen no longer has shows the anchor in gray and doesn't open.
 private struct SectionRow: View {
     @Environment(Library.self) private var library
     @Environment(\.textScale) private var scale

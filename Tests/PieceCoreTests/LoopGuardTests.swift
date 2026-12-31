@@ -4,15 +4,15 @@ import LearnCore
 import Testing
 @testable import PieceCore
 
-/// O prazo nos laços do aluno numa página do WebKit: o código continua a fazer o mesmo, na mesma
-/// linha, e o laço que não termina vira um erro com o nome da peça.
+/// The deadline on the learner's loops in a WebKit page: the code keeps doing the same, on the same
+/// line, and a loop that doesn't finish becomes an error with the piece's name.
 private let runner = PieceRunner(sucrase: try! String(contentsOf: LearnResources.sucrase, encoding: .utf8), references: [], harness: "")
 
 private func guarded(_ code: String) async -> String {
     await runner.perform { runner.guardingLoops(code, piece: 0) }
 }
 
-/// O valor de `code` com e sem o prazo, e o nome da exceção, se houver.
+/// The value of `code` with and without the deadline, and the exception's name, if any.
 private func evaluate(_ code: String, limit: Int = 60_000) throws -> String {
     let ctx = try #require(JSContext())
     ctx.evaluateScript(LoopGuard.prelude(messages: ["a peça Teste parou"]) + "\n__loopLimit = \(limit);")
@@ -60,7 +60,7 @@ func endlessLoopStopsWithTheNameOfThePiece(code: String) async throws {
     #expect(try evaluate(await guarded(code), limit: 40) == "PieceTimeout: a peça Teste parou")
 }
 
-/// O que o prazo não sabe reescrever roda como estava.
+/// What the deadline can't rewrite runs as it was.
 @Test func aLoopItCannotReadStaysAsItIs() async {
     let code = "let i = 0; do i++; while (i < 3);"
     #expect(await guarded(code) == code)

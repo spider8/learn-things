@@ -4,9 +4,9 @@ import Foundation
 import LearnCore
 import Testing
 
-/// O que as figuras mostram é o que o Go faz: os programas delas rodam, e os modelos batem com ele.
+/// What the figures show is what Go does: their programs run, and the models match it.
 @Suite(.serialized) struct FigureProgramTests {
-    /// A saída de um trecho, com os imports que o app acrescenta.
+    /// The output of a snippet, with the imports the app adds.
     static func run(_ code: String) async throws -> RunOutcome {
         let example = GoLanguage().example(info: "go", body: code)
         return await GoRunner(toolchain: toolchain!, language: .pt).run(example: example, course: course)
@@ -37,14 +37,14 @@ import Testing
         }
     }
 
-    // MARK: Pontos e vírgulas
+    // MARK: Semicolons
 
-    /// As linhas em que o analisador do próprio Go põe um ponto e vírgula.
+    /// The lines where Go's own scanner inserts a semicolon.
     @Test(.enabled(if: toolchain != nil), arguments: AppLanguage.allCases)
     func semicolonsGoWhereTheScannerPutsThem(_ language: AppLanguage) async throws {
         var codes = SemicolonSketch.allCases.flatMap { [$0.program(fixed: false, language).code, $0.program(fixed: true, language).code] }
         codes.append("x++\nreturn\nbreak\nfor\nx +\na[0]\n'a'\n1.5\nfunc\ncontinue\nx,\nfallthrough\nreturn x\n{\n(\n--")
-        // O Swift escreve `\'`, que o Go não aceita entre aspas duplas.
+        // Swift writes `\'`, which Go doesn't accept inside double quotes.
         let list = codes.map { String(reflecting: $0 + "\n").replacingOccurrences(of: "\\'", with: "'") }.joined(separator: ", ")
         let text = try await Self.output("""
         package main
@@ -80,7 +80,7 @@ import Testing
         #expect(text == expected)
     }
 
-    // MARK: Números
+    // MARK: Numbers
 
     @Test(.enabled(if: toolchain != nil))
     func bytesWrapLikeGo() async throws {
@@ -110,7 +110,7 @@ import Testing
         #expect(text.split(separator: " ").compactMap { Int($0) } == expected)
     }
 
-    // MARK: Texto
+    // MARK: Text
 
     @Test(.enabled(if: toolchain != nil))
     func runesAreEncodedLikeGo() async throws {
@@ -156,7 +156,7 @@ import Testing
         let text = try await Self.output(calls)
         #expect(text == sketches.map { $0.result + "|" }.joined())
         #expect(sketches.allSatisfy { $0.value != .integer || !$0.verb.contains(".") })
-        // Escolhidas num decimal, as casas voltam depois de passar pelo inteiro.
+        // Chosen for a decimal, the precision comes back after going through the integer.
         var sketch = VerbSketch(value: .decimal, zeros: true, precision: 2)
         sketch.value = .integer
         #expect(sketch.result == "00012345")
@@ -164,7 +164,7 @@ import Testing
         #expect(sketch.result == "00004.50")
     }
 
-    /// Os contadores são os do Go para o texto inteiro, por mais longo que seja; o desenho é que para.
+    /// The counters are Go's for the whole text, however long it is; it's the drawing that stops.
     @Test(.enabled(if: toolchain != nil))
     func aTypedTextIsCountedWhole() async throws {
         let texts = ["", "a", "pão", "programação", "jalapeño purée", "12345678", "123456789", "não há ação sem reação, né?",
@@ -179,7 +179,7 @@ import Testing
         }
     }
 
-    /// A linha pintada no programa é a que o compilador acusa.
+    /// The line highlighted in the program is the one the compiler flags.
     @Test(.enabled(if: toolchain != nil), arguments: BuildPipeline.allCases)
     func theBuildStopsAtThePaintedLine(_ build: BuildPipeline) async {
         let outcome = await GoRunner(toolchain: toolchain!, language: .pt).run(build.program(.pt).code)
@@ -202,7 +202,7 @@ import Testing
         #expect(text.split(separator: " ").compactMap { Int($0) } == ConcatCost(rounds: 1000).growths.flatMap { [$0.copied, $0.capacity] })
     }
 
-    // MARK: Laços
+    // MARK: Loops
 
     @Test(.enabled(if: toolchain != nil))
     func theOldLoopVariableIsShared() async throws {

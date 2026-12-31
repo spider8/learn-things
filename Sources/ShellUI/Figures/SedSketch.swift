@@ -1,7 +1,8 @@
 import Foundation
 
-/// Um `sed` pequeno: endereços de linha, `$`, expressão e faixa, `!`, e os comandos `p d s N h H g G x = q`. Guarda o estado depois
-/// de cada passo da volta. O teste roda o `sed` do Mac com os mesmos scripts.
+/// A small `sed`: line addresses, `$`, expression and range, `!`, and the commands `p d s N h H g G
+/// x = q`. Keeps the state after each step of the cycle. The test runs the Mac's `sed` with the
+/// same scripts.
 nonisolated struct SedSketch: Sendable {
     enum Problem: Sendable, Equatable { case empty, unknown(String), address, substitution, tooLong }
 
@@ -23,22 +24,22 @@ nonisolated struct SedSketch: Sendable {
     struct Step: Sendable, Equatable {
         enum Kind: Sendable, Equatable {
             case read
-            /// O comando de número `index` rodou, ou o endereço não escolheu a linha.
+            /// Command number `index` ran, or the address didn't select the line.
             case command(Int, ran: Bool)
-            /// O fim da volta, com a impressão automática.
+            /// The end of the cycle, with auto-print.
             case autoPrint
-            /// O fim da volta com `-n`: nada sai.
+            /// The end of the cycle with `-n`: nothing comes out.
             case quietEnd
             case done
         }
 
         var kind: Kind
-        /// Quantas linhas da entrada já foram lidas.
+        /// How many input lines have been read.
         var read: Int
         var pattern: [String]?
         var hold: [String]
         var output: [String]
-        /// Um `s` que não achou nada.
+        /// An `s` that found nothing.
         var missed = false
     }
 
@@ -66,7 +67,7 @@ nonisolated struct SedSketch: Sendable {
 
     var output: [String] { steps.last?.output ?? [] }
 
-    // MARK: Leitura do script
+    // MARK: Reading the script
 
     private struct Failure: Error { let problem: Problem }
 
@@ -127,7 +128,7 @@ nonisolated struct SedSketch: Sendable {
             return .line(line)
         }
 
-        /// O texto até o delimitador; `\/` é uma barra comum.
+        /// The text up to the delimiter; `\/` is a plain slash.
         private mutating func part(until end: Character) throws -> String {
             var text = ""
             while let char = next {
@@ -158,7 +159,7 @@ nonisolated struct SedSketch: Sendable {
         }
     }
 
-    // MARK: A volta
+    // MARK: The cycle
 
     private mutating func run() {
         var number = 0, hold = [""], output: [String] = []
@@ -171,7 +172,7 @@ nonisolated struct SedSketch: Sendable {
             case .regex(let regex): !regex.matches(pattern.joined(separator: "\n")).isEmpty
             }
         }
-        /// Se o endereço escolhe esta volta. A faixa lembra que está aberta.
+        /// Whether the address selects this cycle. A range remembers that it is open.
         func applies(_ index: Int, _ pattern: [String]) -> Bool {
             let command = commands[index]
             guard let from = command.from else { return true }
@@ -210,7 +211,8 @@ nonisolated struct SedSketch: Sendable {
                 case .exchange: swap(&pattern, &hold)
                 case .join:
                     guard number < input.count else {
-                        // Sem próxima linha, o `sed` do macOS acaba ali e a que estava no espaço se perde. O GNU a imprime.
+                        // With no next line, macOS `sed` ends there and what was in the space is
+                        // lost. GNU prints it.
                         log(pattern)
                         break lines
                     }
@@ -253,18 +255,19 @@ nonisolated struct SedSketch: Sendable {
         return out + String(chars[at...])
     }
 
-    /// O script e o `-n` de cada exemplo da figura.
+    /// The script and `-n` of each example in the figure.
     static let examples: [(script: String, quiet: Bool)] = [("2p", false), ("2p", true), ("2d", false), ("s/ana/ANA/;1p", false), ("N;s/\\n/ + /", false), ("1!G;h;$!d", false)]
 }
 
-/// A troca `s|^(ano)-(mês)-(dia)|…|` numa data, com o lugar de cada pedaço na saída.
+/// The substitution `s|^(ano)-(mês)-(dia)|…|` on a date, with each part's place in the output.
 nonisolated struct GroupSwap: Sendable, Equatable {
     static let line = "2026-11-02"
     static let groups = [0..<4, 5..<7, 8..<10]
     static let pattern = "^([0-9]{4})-([0-9]{2})-([0-9]{2})"
     static let samples = [#"\3/\2/\1"#, #"\2-\1"#, "[&]", #"\1"#]
 
-    /// Um pedaço da saída: o grupo de onde veio (0 é o trecho todo; nulo, texto da troca) e onde ficou.
+    /// A part of the output: the group it came from (0 is the whole match; nil, replacement text)
+    /// and where it landed.
     struct Piece: Sendable, Equatable {
         var group: Int?
         var range: Range<Int>
@@ -272,9 +275,10 @@ nonisolated struct GroupSwap: Sendable, Equatable {
 
     let output: String
     let pieces: [Piece]
-    /// Um retrovisor sem grupo: o `sed` recusa.
+    /// A backreference with no group: `sed` rejects it.
     let missing: Int?
-    /// O que tira a troca do lugar ou que este desenho não conhece: um `|` solto, uma `\` no fim, um `'`, um `\n`.
+    /// What throws the substitution off or what this drawing doesn't know: a stray `|`, a `\` at
+    /// the end, a `'`, a `\n`.
     let unknown: String?
 
     init(_ replacement: String) {
@@ -304,11 +308,11 @@ nonisolated struct GroupSwap: Sendable, Equatable {
     }
 }
 
-/// `sed -n '/INI/,/FIM/p'`: o que a faixa procura em cada linha e o que sai.
+/// `sed -n '/INI/,/FIM/p'`: what the range looks for on each line and what comes out.
 nonisolated struct RangeSketch: Sendable {
     enum Line: Int, CaseIterable, Sendable { case plain, start, end, both }
     struct Row: Sendable, Equatable {
-        /// O que o `sed` procurava ao chegar à linha: o fim, se a faixa já estava aberta.
+        /// What `sed` was looking for on reaching the line: the end, if the range was already open.
         var wasOpen: Bool
         var isOpen: Bool
         var prints: Bool

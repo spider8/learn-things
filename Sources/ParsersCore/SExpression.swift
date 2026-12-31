@@ -1,8 +1,8 @@
 import Foundation
 
-/// Lê a S-expressão que os exercícios de Pratt devolvem, `"(+ 1 (* 2 3))"`, para desenhá-la.
+/// Reads the S-expression the Pratt exercises return, `"(+ 1 (* 2 3))"`, in order to draw it.
 public enum SExpression {
-    /// nil quando o texto não é uma lista: um número solto, um objeto, uma lista sem fechar.
+    /// nil when the text isn't a list: a lone number, an object, an unclosed list.
     public static func tree(_ text: String) -> GuideTree? {
         let words = text.trimmingCharacters(in: ["\""])
             .replacing("(", with: " ( ").replacing(")", with: " ) ")
@@ -23,7 +23,7 @@ public enum SExpression {
             items.append(item)
         }
         guard words.popFirst() == ")", items.count > 1 else { return nil }
-        // O fatorial fica depois do operando, como no texto: (x !).
+        // The factorial goes after the operand, as in the text: (x !).
         let head = items.count == 2 && items[1].label == "!" && items[1].children.isEmpty ? items.remove(at: 1) : items.removeFirst()
         return TreeSketch(head.label, kind: "op", items)
     }

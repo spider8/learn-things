@@ -3,7 +3,7 @@ import LearnUI
 import PieceUI
 import SwiftUI
 
-/// Quanto custa uma página: o tamanho dela, o lugar das células e os bytes de uma linha.
+/// What a page costs: its size, the place of the cells and the bytes of a row.
 enum PageCostFigures: String, FigureGroup {
     case size = "page-size-tradeoff"
     case life = "slotted-page-life"
@@ -18,10 +18,10 @@ enum PageCostFigures: String, FigureGroup {
     }
 }
 
-/// A mesma tabela de um milhão de linhas gravada pelo `sqlite3` em cinco tamanhos de página.
+/// The same table of a million rows written by `sqlite3` with five page sizes.
 nonisolated struct PageSizeCost: Identifiable, Sendable {
     let id: Int
-    /// Páginas da raiz até a linha.
+    /// Pages from the root to the row.
     let levels: Int
     let fileBytes: Int
     let rowsPerLeaf: Int
@@ -38,7 +38,7 @@ nonisolated struct PageSizeCost: Identifiable, Sendable {
     ]
 }
 
-/// As páginas que uma busca atravessa, com a área na proporção dos bytes, e o que cada tamanho custa.
+/// The pages a lookup goes through, with area proportional to the bytes, and what each size costs.
 private struct PageSizeFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -81,13 +81,13 @@ private struct PageSizeFigure: View {
 
     private var scene: StageScene {
         var scene = StageScene()
-        // Lado na raiz do tamanho: a área de cada quadrado é que está na proporção.
+        // The side follows the square root of the size: it is each square's area that is in proportion.
         let side = 92 * (Double(size) / 65_536).squareRoot(), gap = 28.0, middle = 50.0
         let left = (Self.stage.width - side * Double(cost.levels) - gap * Double(cost.levels - 1)) / 2
         func square(_ level: Int) -> CGRect { CGRect(x: left + Double(level) * (side + gap), y: middle - side / 2, width: side, height: side) }
         for level in 0..<cost.levels {
             let leaf = level == cost.levels - 1, rect = square(level)
-            // A folha é a mesma forma em todos os tamanhos; os níveis de cima é que somem.
+            // The leaf is the same shape at every size; it's the levels above that disappear.
             scene.boxes.append(.init(id: leaf ? "leaf" : "level\(level)", rect: rect, tint: PagePalette.color(leaf ? .tableLeaf : .tableInterior)))
             if level > 0 { scene.links.append(.init(id: "link\(level)", from: CGPoint(x: rect.minX - gap + 3, y: middle), to: CGPoint(x: rect.minX - 3, y: middle))) }
         }
@@ -136,7 +136,7 @@ private struct PageSizeFigure: View {
     }
 }
 
-/// O fim de uma folha de `customer(id INTEGER PRIMARY KEY, name TEXT)` enquanto linhas entram e saem.
+/// The end of a leaf of `customer(id INTEGER PRIMARY KEY, name TEXT)` as rows come and go.
 nonisolated struct PageLife: Equatable, Sendable {
     enum Database: Hashable, CaseIterable, Sendable { case sqlite, pocket }
 
@@ -155,7 +155,7 @@ nonisolated struct PageLife: Equatable, Sendable {
         let id: Int
         let name: String
         var offset: Int
-        /// Tamanho do registro, rowid, os três bytes do cabeçalho (o id vai como NULL) e o texto ASCII.
+        /// Size of the record, rowid, the three header bytes (the id goes as NULL) and the ASCII text.
         var size: Int { 5 + name.utf8.count }
     }
 
@@ -170,13 +170,13 @@ nonisolated struct PageLife: Equatable, Sendable {
     ]
 
     let database: Database
-    /// Na ordem da chave, que é a dos ponteiros.
+    /// In key order, which is that of the pointers.
     private(set) var cells: [Cell] = []
     private(set) var holes: [Hole] = []
-    /// Sobras com menos de 4 bytes: um buraco anotado gasta 4, dois do próximo e dois do tamanho.
+    /// Leftovers under 4 bytes: a recorded hole takes 4, two for the next one and two for the size.
     private(set) var fragments: [Hole] = []
     private(set) var contentStart = 4096
-    /// As linhas que o último passo mudou de lugar.
+    /// The rows the last step moved.
     private(set) var movedNow: [Int] = []
     private(set) var movedBytes = 0
 
@@ -216,7 +216,7 @@ nonisolated struct PageLife: Equatable, Sendable {
         return contentStart
     }
 
-    /// O `removeCell` das peças regrava as células encostadas no fim, na ordem da chave.
+    /// The pieces' `removeCell` rewrites the cells packed at the end, in key order.
     private mutating func compact() {
         contentStart = 4096
         for i in cells.indices {
@@ -228,7 +228,7 @@ nonisolated struct PageLife: Equatable, Sendable {
         }
     }
 
-    /// A folha depois de cada passo da história.
+    /// The leaf after each step of the story.
     static func pages(_ database: Database) -> [PageLife] {
         var page = PageLife(database)
         return story.map { change in
@@ -266,7 +266,7 @@ private struct PageLifeFigure: View {
         .animation(.smooth(duration: 0.4), value: database)
     }
 
-    /// Um byte da página, nos últimos 46 dela.
+    /// A byte of the page, among its last 46.
     private func x(_ offset: Int) -> CGFloat { 10 + CGFloat(offset - 4050) * 8 }
 
     private func scene(_ page: PageLife, _ step: Int) -> StageScene {
@@ -337,12 +337,12 @@ private struct PageLifeFigure: View {
     }
 }
 
-/// O registro que o aluno monta, com a conta do formato para cada valor.
+/// The record the learner builds, with the format's math for each value.
 nonisolated struct BuiltRecord: Equatable, Sendable {
     enum Value: Hashable, Sendable {
         case null, int(Int), real(Double), text(String)
 
-        /// O tipo serial: o menor tamanho em que o número cabe; 0 e 1 não gastam byte nenhum.
+        /// The serial type: the smallest size the number fits in; 0 and 1 take no bytes at all.
         var type: Int {
             switch self {
             case .null: 0
@@ -375,13 +375,13 @@ nonisolated struct BuiltRecord: Equatable, Sendable {
     var name: String { String((0..<nameLength).map { "abcdefghijklmnopqrstuvwxyz"[$0 % 26] }) }
     var values: [Value] { [.null, points, .text(name), .int(active ? 1 : 0)] }
 
-    /// O tipo de cada coluna, já em varint.
+    /// Each column's type, already as a varint.
     var types: [[UInt8]] { values.map { $0.type < 128 ? [UInt8($0.type)] : [UInt8($0.type >> 7 | 128), UInt8($0.type & 127)] } }
     var headerSize: Int { 1 + types.joined().count }
     var bodySize: Int { values.reduce(0) { $0 + $1.bytes.count } }
     var bytes: [UInt8] { [UInt8(headerSize)] + types.joined() + values.flatMap(\.bytes) }
 
-    /// Onde a coluna começa no registro: o cabeçalho e os valores antes dela.
+    /// Where the column starts in the record: the header and the values before it.
     func offset(of column: Int) -> Int { headerSize + values[..<column].reduce(0) { $0 + $1.bytes.count } }
 }
 
@@ -443,7 +443,7 @@ private struct RecordBuilderFigure: View {
                 }
                 .accessibilityLabel(lang.t("letters in name", "letras em name"))
                 .accessibilityValue("\(record.nameLength)")
-                // 57 é o último tamanho cujo tipo cabe em 1 byte.
+                // 57 is the last size whose type fits in 1 byte.
                 ForEach([3, 57, 58], id: \.self) { letters in
                     Button("\(letters)") { record.nameLength = letters }.disabled(record.nameLength == letters)
                 }
@@ -460,7 +460,7 @@ private struct RecordBuilderFigure: View {
         }
     }
 
-    /// Um nome comprido mostra o começo e o fim: a conta do tamanho está na nota embaixo dele.
+    /// A long name shows its start and end: the size math is in the note below it.
     private func shown(_ bytes: [UInt8]) -> [String] {
         let hex = bytes.map(ByteMath.hex)
         return hex.count > 10 ? hex.prefix(6) + ["…"] + hex.suffix(2) : hex

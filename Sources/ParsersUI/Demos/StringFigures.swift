@@ -5,7 +5,7 @@ import SwiftUI
 
 // MARK: - Escapes
 
-/// Um texto entre aspas em cima, como foi escrito, e o valor dele embaixo: cada escape ocupa várias casas e vale uma.
+/// A quoted text on top, as written, and its value below: each escape takes several slots and counts as one.
 struct StringEscapesFigure: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -38,7 +38,7 @@ struct StringEscapesFigure: View {
         }
     }
 
-    /// Uma unidade do valor numa casa.
+    /// One unit of the value in a slot.
     private func shown(_ value: [UInt16]) -> String {
         guard let text = String(validating: value, as: UTF16.self), let char = text.first else {
             return value.map { String($0, radix: 16, uppercase: true) }.joined()
@@ -95,9 +95,9 @@ struct StringEscapesFigure: View {
     }
 }
 
-// MARK: - Continuar depois do erro
+// MARK: - Carrying on after an error
 
-/// O mesmo texto com defeito lido de três jeitos: parar, pular um caractere, pular o trecho.
+/// The same faulty text read three ways: stop, skip a character, skip the span.
 struct LexerRecoveryFigure: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -142,9 +142,9 @@ struct LexerRecoveryFigure: View {
     }
 }
 
-// MARK: - Modos
+// MARK: - Modes
 
-/// A pilha de modos ao lado do texto: o topo diz se o próximo caractere é texto ou código.
+/// The mode stack beside the text: the top says whether the next character is text or code.
 struct ModeStackFigure: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale

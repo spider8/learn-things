@@ -3,7 +3,7 @@ import LearnUI
 import PieceUI
 import SwiftUI
 
-/// A foto de um passo de teste que olha a tela: as linhas, o cursor e o modo.
+/// The snapshot of a test step that looks at the screen: the lines, the cursor and the mode.
 struct ScreenShot: Equatable {
     let lines: [String]
     let row: Int
@@ -20,9 +20,9 @@ struct ScreenShot: Equatable {
     }
 }
 
-/// O gap buffer por dentro: os caracteres e o buraco entre `gapStart` e `gapEnd`.
+/// The gap buffer from the inside: the characters and the gap between `gapStart` and `gapEnd`.
 struct GapShot: Equatable {
-    /// Os caracteres do array, com nil no buraco.
+    /// The array's characters, with nil in the gap.
     let cells: [String?]
     let gapStart: Int
     let gapEnd: Int
@@ -35,7 +35,7 @@ struct GapShot: Equatable {
     }
 }
 
-/// A piece table por dentro: os dois textos e a lista de pedaços.
+/// The piece table from the inside: the two texts and the list of pieces.
 struct PiecesShot: Equatable {
     struct Piece: Equatable {
         let added: Bool
@@ -63,8 +63,8 @@ struct PiecesShot: Equatable {
     }
 }
 
-/// A figura do aluno e a da referência quando difere: lado a lado quando as duas cabem, para sobrar
-/// altura para o passo que falhou, e uma embaixo da outra senão.
+/// The learner's figure and the reference's when it differs: side by side when both fit, to leave
+/// height for the step that failed, and one below the other otherwise.
 struct StepComparison<Shot: Equatable, Picture: View>: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -103,7 +103,7 @@ struct StepComparison<Shot: Equatable, Picture: View>: View {
     }
 }
 
-/// Um pedaço de tela de editor: até 8 linhas em volta do cursor, com o cursor desenhado.
+/// A piece of editor screen: up to 8 lines around the cursor, with the cursor drawn.
 struct ScreenPicture: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -153,7 +153,7 @@ struct ScreenPicture: View {
     }
 }
 
-/// O array do gap buffer em células, com o buraco hachurado.
+/// The gap buffer's array in cells, with the gap hatched.
 struct GapPicture: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -180,7 +180,7 @@ struct GapPicture: View {
     }
 }
 
-/// Os pedaços em ordem, cada um com a cor do texto de onde vem.
+/// The pieces in order, each with the color of the text it comes from.
 struct PiecesPicture: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -230,7 +230,7 @@ struct PiecesPicture: View {
     }
 }
 
-/// Células de mesmo tamanho que quebram linha quando não cabem.
+/// Cells of the same size that wrap when they don't fit.
 private struct FlowCells<Cell: View>: View {
     let count: Int
     @ViewBuilder let cell: (Int) -> Cell

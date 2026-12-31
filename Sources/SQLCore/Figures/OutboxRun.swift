@@ -1,10 +1,10 @@
-/// Gravar um pedido e publicar um evento, com uma queda entre dois passos.
+/// Saving an order and publishing an event, with a crash between two steps.
 package struct OutboxRun: Hashable, Sendable {
     package enum Order: CaseIterable, Sendable { case writeFirst, publishFirst, outbox }
     package enum Act: Sendable { case insert, commit, publish, insertEvent, pick, mark }
 
     package var order: Order
-    /// Quantos passos terminaram antes da queda.
+    /// How many steps finished before the crash.
     package var done: Int
 
     package init(_ order: Order, done: Int) {
@@ -24,7 +24,8 @@ package struct OutboxRun: Hashable, Sendable {
     package var crashes: Bool { done < acts.count }
     package var hasOrder: Bool { acts.prefix(done).contains(.commit) }
 
-    /// Eventos na fila depois que tudo volta. No outbox, outro consumidor acha a linha sem marca e publica.
+    /// Events in the queue after everything comes back. In the outbox, another consumer finds the
+    /// unmarked row and publishes.
     package var events: Int {
         let before = acts.prefix(done).contains(.publish) ? 1 : 0
         guard order == .outbox, hasOrder, crashes else { return before }

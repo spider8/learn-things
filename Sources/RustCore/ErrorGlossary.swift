@@ -2,17 +2,17 @@ import CodeCore
 import Foundation
 import LearnCore
 
-/// Os erros do compilador que mais aparecem para quem começa, explicados em poucas linhas, em
-/// inglês e em português. A explicação completa, em inglês, vem do próprio rustc
-/// (`Diagnostic.explanation`). As explicações ficam em `Resources/rust/<idioma>/glossary.json`,
-/// com o código do erro como id. Os erros de sintaxe quase nunca têm código: esses são escolhidos
-/// pelo texto da mensagem, com `patterns`.
+/// The compiler errors that beginners hit most, explained in a few lines, in English and in
+/// Portuguese. The full explanation, in English, comes from rustc itself
+/// (`Diagnostic.explanation`). The explanations are in `Resources/rust/<idioma>/glossary.json`,
+/// with the error code as id. Syntax errors almost never have a code: those are chosen by the
+/// message text, with `patterns`.
 public enum ErrorGlossary {
     public static func entry(_ code: String?, in language: AppLanguage) -> GlossaryEntry? {
         code.flatMap { table(language)[$0] }
     }
 
-    /// A explicação de um erro de sintaxe, pela mensagem do rustc.
+    /// The explanation of a syntax error, by the rustc message.
     public static func entry(forSyntax message: String, in language: AppLanguage) -> GlossaryEntry? {
         (language == .pt ? portugueseSyntax : englishSyntax).match(message)
     }
@@ -21,8 +21,8 @@ public enum ErrorGlossary {
         table(language).values.sorted { $0.id < $1.id }
     }
 
-    /// Os trechos de cada explicação, pelo id. Em ordem: as mensagens mais específicas antes da geral,
-    /// que é a última. `RustSyntaxGlossaryTests` provoca cada uma no rustc instalado.
+    /// Each explanation's snippets, by id. In order: the most specific messages before the general
+    /// one, which is last. `RustSyntaxGlossaryTests` triggers each one on the installed rustc.
     static let patterns: KeyValuePairs<String, [String]> = [
         "falta-ponto-e-virgula": ["expected `;`", "expected one of `.`, `;`, `?`"],
         "falta-fechar": ["unclosed delimiter"],

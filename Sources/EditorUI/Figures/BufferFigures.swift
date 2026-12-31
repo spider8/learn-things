@@ -3,9 +3,10 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-// Parte 1: o gap buffer, a piece table e o índice das linhas, para mexer.
+// Part 1: the gap buffer, the piece table and the line index, to play with.
 
-/// Um gap buffer para mexer: digitar e apagar mudam o buraco, e clicar no texto leva o buraco até lá.
+/// A gap buffer to play with: typing and erasing change the gap, and clicking on the text takes the
+/// gap there.
 struct GapBufferFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -42,7 +43,7 @@ struct GapBufferFigure: View {
                 ForEach(Array(sketch.cells.enumerated()), id: \.element.id) { index, cell in
                     slot(index) { self.cell(cell, at: index) }
                 }
-                // O buraco no fim do array: o `gapEnd` aponta para depois da última célula.
+                // The gap at the end of the array: `gapEnd` points past the last cell.
                 if sketch.gapEnd == sketch.cells.count { slot(sketch.cells.count) { Color.clear.frame(width: Self.side * scale.figureScale, height: 1) } }
             }
             .accessibilityElement(children: .contain)
@@ -72,7 +73,7 @@ struct GapBufferFigure: View {
             .contentShape(.rect)
             .onTapGesture {
                 guard cell.char != nil else { return }
-                // A letra clicada é atravessada: assim o buraco chega às duas pontas do texto.
+                // The clicked letter gets crossed: that way the gap reaches both ends of the text.
                 sketch.move(to: index < sketch.gapStart ? index : index - (sketch.gapEnd - sketch.gapStart) + 1)
                 action = .move
             }
@@ -99,7 +100,7 @@ struct GapBufferFigure: View {
                "O buraco estava cheio: o array dobrou, e os **\(sketch.copied) caracteres** foram para o novo. Só depois a letra entrou.")
     }
 
-    /// Uma casa do array, com o `gapStart` escrito em cima e o `gapEnd` embaixo.
+    /// An array slot, with `gapStart` written above and `gapEnd` below.
     private func slot(_ index: Int, @ViewBuilder cell: () -> some View) -> some View {
         VStack(spacing: 2) {
             pointer("gapStart", symbol: "arrowtriangle.down.fill", above: true, shown: index == sketch.gapStart)
@@ -121,7 +122,7 @@ struct GapBufferFigure: View {
     }
 }
 
-/// O texto de uma piece table para editar em qualquer lugar, com as duas strings e os pedaços embaixo.
+/// A piece table's text to edit anywhere, with the two strings and the pieces below.
 struct PieceTableFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -131,7 +132,7 @@ struct PieceTableFigure: View {
     @State private var typed = 0
 
     private static let letters = Array("ainda ")
-    /// Onde o cursor fica em cada momento.
+    /// Where the cursor sits at each moment.
     private static let cursors = [2, 4, 9, 10]
     private static let room = 26
 
@@ -209,7 +210,7 @@ struct PieceTableFigure: View {
 
     private func ink(_ added: Bool) -> Color { added ? FigureInk.added : FigureInk.original }
 
-    /// O pedaço que o cursor toca: o que termina nele, e no começo do texto o primeiro.
+    /// The piece the cursor touches: the one that ends at it, and at the start of the text the first.
     private var touched: PieceSketch.Piece? {
         var end = 0
         return sketch.pieces.first { piece in
@@ -273,7 +274,7 @@ struct PieceTableFigure: View {
     }
 }
 
-/// Os começos das linhas antes e depois de uma edição, e a linha de uma posição escolhida.
+/// The line starts before and after an edit, and the line of a chosen position.
 struct LineIndexFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale

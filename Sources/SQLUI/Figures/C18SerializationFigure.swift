@@ -3,8 +3,8 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Duas transações em `SERIALIZABLE`. As marcas do que cada uma leu ficam na margem da tabela, e uma escrita
-/// por baixo de uma marca faz nascer a seta do leitor para o escritor.
+/// Two transactions in `SERIALIZABLE`. The marks of what each one read stay in the table's margin,
+/// and a write under a mark gives birth to the arrow from the reader to the writer.
 struct RwDependenciesFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -43,7 +43,7 @@ struct RwDependenciesFigure: View {
         }
     }
 
-    // MARK: As transações e as setas
+    // MARK: The transactions and the arrows
 
     private func ring(_ moment: SerializationStory.Moment) -> some View {
         let s = scale.figureScale
@@ -102,7 +102,7 @@ struct RwDependenciesFigure: View {
         return ("", .clear)
     }
 
-    // MARK: A tabela e as marcas
+    // MARK: The table and the marks
 
     private var rows: [(item: SerializationStory.Item?, text: String)] {
         guard chosen == .otherShifts else {
@@ -167,7 +167,7 @@ struct RwDependenciesFigure: View {
         return reads.contains(.relation) || item.map(reads.contains) == true
     }
 
-    /// A marca de leitura na margem: uma por linha, ou uma faixa só quando a marca é a tabela inteira.
+    /// The read mark in the margin: one per row, or a single band when the mark is the whole table.
     private func mark(_ session: String, _ item: SerializationStory.Item?, _ moment: SerializationStory.Moment) -> some View {
         let s = scale.figureScale, tint = LabTimeline.color(of: session), whole = moment.reads[session]?.contains(.relation) == true
         return ZStack {
@@ -257,7 +257,7 @@ struct RwDependenciesFigure: View {
     }
 }
 
-/// Uma seta em arco entre dois pontos, com a ponta no fim.
+/// An arc-shaped arrow between two points, with the head at the end.
 struct CurvedArrow: Shape {
     let from: CGPoint
     let to: CGPoint

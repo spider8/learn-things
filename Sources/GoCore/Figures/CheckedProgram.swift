@@ -1,13 +1,13 @@
 import LearnCore
 
-/// Um programa mostrado numa figura e o que ele escreve. O `FigureProgramTests` roda cada um no `go`, nos
-/// dois idiomas: a figura não promete o que o compilador não cumpre.
+/// A program shown in a figure and what it prints. `FigureProgramTests` runs each one with `go`, in
+/// both languages: the figure promises nothing the compiler doesn't deliver.
 package struct CheckedProgram: Sendable, Equatable {
     package let code: String
-    /// O que o programa precisa para rodar e a figura não mostra: as declarações de tipo, por exemplo.
+    /// What the program needs to run and the figure doesn't show: the type declarations, for example.
     package let setup: String
     package let output: String
-    /// O erro de compilação, ou o pânico, que a figura cita.
+    /// The compile error, or the panic, that the figure quotes.
     package let failure: String?
 
     package init(_ code: String, setup: String = "", output: String = "", failure: String? = nil) {
@@ -21,7 +21,7 @@ package struct CheckedProgram: Sendable, Equatable {
 
     package var lines: [String] { code.components(separatedBy: "\n") }
 
-    /// A linha, a contar de 1, em que o trecho aparece pela primeira vez.
+    /// The line, counting from 1, on which the snippet first appears.
     package func line(_ text: String) -> Int {
         guard let index = lines.firstIndex(where: { $0.contains(text) }) else {
             assertionFailure("sem linha com \(text)")
@@ -31,7 +31,7 @@ package struct CheckedProgram: Sendable, Equatable {
     }
 }
 
-/// Os programas de todas as figuras dos capítulos de linguagem.
+/// The programs of all the figures of the language chapters.
 package enum CheckedPrograms {
     package static func all(_ lang: AppLanguage) -> [CheckedProgram] {
         BuildPipeline.allCases.map { $0.program(lang) } + SemicolonSketch.allCases.flatMap { [$0.program(fixed: false, lang), $0.program(fixed: true, lang)] }

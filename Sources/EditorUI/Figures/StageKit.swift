@@ -3,10 +3,10 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-// O que as figuras do texto, da tela e dos modos dividem: a largura medida, a régua com nome, a cena
-// de nós ligados por linhas e os números.
+// What the figures of the text, screen and modes share: the measured width, the named slider, the
+// scene of nodes linked by lines and the numbers.
 
-/// Desenha com a largura que a figura tem.
+/// Draws with the width the figure has.
 struct Measured<Content: View>: View {
     @State private var width: CGFloat = 0
     @ViewBuilder let content: (CGFloat) -> Content
@@ -19,14 +19,14 @@ struct Measured<Content: View>: View {
     }
 }
 
-/// Uma régua com o nome e o valor dela.
+/// A slider with its name and value.
 struct NamedSlider: View {
     @Environment(\.textScale) private var scale
     let label: String
     @Binding var value: Int
     let range: ClosedRange<Int>
     let text: String
-    /// O maior texto que o valor pode ter, para a régua não mudar de largura.
+    /// The longest text the value can have, so the slider doesn't change width.
     let widest: String
 
     var body: some View {
@@ -50,7 +50,7 @@ struct NamedSlider: View {
     }
 }
 
-/// Um texto curto de figura: número, etiqueta, nome de uma peça.
+/// A short figure text: a number, a label, the name of a piece.
 struct Tag: View {
     @Environment(\.textScale) private var scale
     let text: String
@@ -75,7 +75,7 @@ struct Tag: View {
     }
 }
 
-/// Uma linha entre dois pontos, com as pontas na vertical. Mudar um ponto anima a linha até lá.
+/// A line between two points, with vertical ends. Changing a point animates the line there.
 struct Wire: Shape {
     var from: CGPoint
     var to: CGPoint
@@ -97,11 +97,11 @@ struct Wire: Shape {
     }
 }
 
-/// Uma cena em medidas próprias, que encolhe ou cresce até caber. As fontes de dentro usam o `zoom`.
+/// A scene in its own units, which shrinks or grows until it fits. The fonts inside use `zoom`.
 struct NodeStage<Content: View>: View {
     @Environment(\.textScale) private var scale
     let size: CGSize
-    /// Até quanto a cena cresce num cartão largo.
+    /// How much the scene grows on a wide card.
     var growth: CGFloat = 1.2
     let spoken: String
     @ViewBuilder let content: (CGFloat) -> Content
@@ -118,20 +118,20 @@ struct NodeStage<Content: View>: View {
             .figureDescription(spoken)
     }
 
-    /// Uma fonte que acompanha a cena sem ficar menor que o mínimo do app.
+    /// A font that follows the scene without getting smaller than the app's minimum.
     static func font(_ size: CGFloat, _ zoom: CGFloat, weight: Font.Weight = .regular, mono: Bool = false) -> Font {
         .system(size: max(size * zoom, Theme.minimumSize), weight: weight, design: mono ? .monospaced : .default).monospacedDigit()
     }
 }
 
 extension AppLanguage {
-    /// Um número grande por extenso: "10 bilhões".
+    /// A large number spelled out: "10 billion".
     func short(_ n: Double) -> String {
         n < 10_000 ? number(Int(n.rounded())) : n.formatted(.number.notation(.compactName).precision(.significantDigits(1...3)).locale(locale))
     }
 }
 
-/// Uma tecla que se aperta na figura, com o que ela quer dizer embaixo quando há o que dizer.
+/// A key pressed in the figure, with what it means below when there is something to say.
 struct KeyButton: View {
     @Environment(\.textScale) private var scale
     let key: String
@@ -160,7 +160,7 @@ struct KeyButton: View {
     }
 }
 
-/// Uma tela de terminal: linhas de letras de mesma largura, o cursor, e as linhas acesas.
+/// A terminal screen: rows of fixed-width letters, the cursor, and the highlighted rows.
 struct TerminalRows: View {
     @Environment(\.textScale) private var scale
     let rows: [String]
@@ -168,7 +168,7 @@ struct TerminalRows: View {
     var inserting = false
     var lit: Set<Int> = []
     var litTint = Theme.warn
-    /// Quantas letras a tela reserva de largura.
+    /// How many letters of width the screen reserves.
     let columns: Int
 
     static let letter = CGSize(width: 8.6, height: 20)

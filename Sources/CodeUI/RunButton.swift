@@ -2,13 +2,13 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// O Executar do Rascunho, que vira Parar enquanto o programa roda.
+/// The Playground's Run, which turns into Stop while the program runs.
 package struct RunButton: View {
     @Environment(\.appLanguage) private var lang
     let running: Bool
     let stopped: Bool
     let disabled: Bool
-    /// O que falta para rodar: a dica diz isso no lugar do que o botão faz.
+    /// What is missing to run: the tooltip says that instead of what the button does.
     let missing: String?
     let help: String
     let run: () -> Void
@@ -44,7 +44,7 @@ package struct RunButton: View {
     }
 }
 
-/// A saída de uma execução parada antes de o programa começar, durante a compilação.
+/// The output of a run stopped before the program started, during compilation.
 package struct StoppedBeforeRunning: View {
     @Environment(\.appLanguage) private var lang
 

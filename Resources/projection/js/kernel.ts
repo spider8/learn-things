@@ -1,20 +1,20 @@
-/* O que vem pronto para as peças do curso de projeção: os tipos e a área de desenho. Roda antes
-   de pieces.ts. Nada aqui é peça do aluno. */
+/* What comes ready-made for the pieces of the projection course: the types and the drawing area.
+   Runs before pieces.ts. Nothing here is a learner piece. */
 
-/* Um par na tela e uma tripla no mundo. São listas comuns: p[0], p[1], p[2]. */
+/* A pair on screen and a triple in the world. They are plain lists: p[0], p[1], p[2]. */
 type Vec2 = number[];
 type Vec3 = number[];
 
 type Size = { width: number; height: number };
 
-/* Os oito cantos de uma caixa e, para cada face, os índices dos cantos dela na ordem da borda. */
+/* The eight corners of a box and, for each face, the indices of its corners in edge order. */
 type Box = { vertices: Vec3[]; faces: number[][] };
 
-/* Para onde a câmera aponta a direita, o alto e a frente dela, em coordenadas do mundo. */
+/* Where the camera points its right, its up and its forward, in world coordinates. */
 type CameraBasis = { right: Vec3; up: Vec3; forward: Vec3 };
 
-/* Onde o sinal está e qual ponta da rota ele alcançou por último: 0 é o começo, 1 é o fim. */
+/* Where the signal is and which end of the route it reached last: 0 is the start, 1 is the end. */
 type Signal = { position: Vec3; lit: number };
 
-/* A área de desenho do curso: o viewBox do SVG. */
+/* The course's drawing area: the SVG viewBox. */
 const VIEW: Size = { width: 640, height: 400 };

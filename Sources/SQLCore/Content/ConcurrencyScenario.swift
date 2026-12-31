@@ -1,6 +1,6 @@
 import Foundation
 
-/// As duas sessões do laboratório de concorrência.
+/// The two sessions of the concurrency lab.
 public enum ConcurrencySide: String, CaseIterable, Hashable, Sendable, Decodable {
     case a = "A", b = "B"
 
@@ -21,8 +21,8 @@ public enum IsolationLevel: String, CaseIterable, Hashable, Sendable, Decodable,
     }
 }
 
-/// A linha (ou linhas) que o painel "Versões da linha" acompanha, e que o roteiro devolve ao
-/// valor original quando termina.
+/// The row (or rows) that the "Row versions" panel follows, and that the script restores to the
+/// original value when it ends.
 public struct ConcurrencyWatch: Equatable, Sendable, Decodable {
     public enum Kind: String, Sendable, Decodable { case integer, boolean }
 
@@ -30,8 +30,9 @@ public struct ConcurrencyWatch: Equatable, Sendable, Decodable {
     public let ids: [Int]
     public let column: String
     public let kind: Kind
-    /// O valor de cada linha quando o roteiro começa, na ordem de `ids`: o texto cita os números, e o
-    /// aluno pode ter gravado outros. Sem ele, o roteiro parte do que estiver no banco.
+    /// The value of each row when the script starts, in the order of `ids`: the text quotes the
+    /// numbers, and the learner may have written others. Without it, the script starts from
+    /// whatever is in the database.
     public let start: [String]?
 
     public init(table: String, ids: [Int], column: String, kind: Kind = .integer, start: [String]? = nil) {
@@ -43,12 +44,13 @@ public struct ConcurrencyWatch: Equatable, Sendable, Decodable {
     }
 }
 
-/// Um roteiro do laboratório de concorrência (`concurrency.json`): passos em ordem, cada um
-/// numa das sessões. O SQL é o mesmo nos dois idiomas, porque roda no banco store; só o texto muda.
+/// A script of the concurrency lab (`concurrency.json`): steps in order, each in one of the
+/// sessions. The SQL is the same in both languages, because it runs against the store database;
+/// only the text changes.
 public struct ConcurrencyScenario: Decodable, Sendable, Hashable, Identifiable {
     public struct Step: Decodable, Sendable, Hashable {
         public let side: ConcurrencySide
-        /// `{iso}` vira o nível escolhido; `:read` vira o valor que a própria sessão leu por último.
+        /// `{iso}` becomes the chosen level; `:read` becomes the value the session itself read last.
         public let sql: String
         public let note: String?
     }
@@ -58,30 +60,30 @@ public struct ConcurrencyScenario: Decodable, Sendable, Hashable, Identifiable {
     public let summary: String
     public let watch: ConcurrencyWatch
     public let steps: [Step]
-    /// HTML curto, no estilo do guia.
+    /// Short HTML, in the style of the guide.
     public let explanation: String
     public let outcomes: [IsolationLevel: String]
-    /// O capítulo do guia que explica o roteiro.
+    /// The guide chapter that explains the script.
     public let chapter: String
 
-    /// A identidade é o id: o mesmo roteiro no outro idioma é o mesmo roteiro.
+    /// The identity is the id: the same script in the other language is the same script.
     public static func == (l: Self, r: Self) -> Bool { l.id == r.id }
     public func hash(into h: inout Hasher) { h.combine(id) }
 }
 
-/// O modo livre, em que o aluno escreve nas duas sessões: o mesmo papel do título, do resumo,
-/// dos desfechos e da explicação de um roteiro.
+/// The free mode, in which the learner writes in both sessions: the same role as the title,
+/// summary, outcomes, and explanation of a script.
 public struct ConcurrencyFreeMode: Decodable, Sendable, Equatable {
     public let title: String
     public let summary: String
     public let outcomes: [IsolationLevel: String]
-    /// HTML curto, no estilo do guia: como usar as duas sessões.
+    /// Short HTML, in the style of the guide: how to use the two sessions.
     public let help: String
 }
 
-/// O texto do laboratório de concorrência num idioma (`concurrency.json`).
+/// The text of the concurrency lab in one language (`concurrency.json`).
 public struct ConcurrencyContent: Decodable, Sendable {
-    /// Na ordem do arquivo; `load` nunca a devolve vazia.
+    /// In file order; `load` never returns it empty.
     public let scenarios: [ConcurrencyScenario]
     public let free: ConcurrencyFreeMode
 
@@ -89,7 +91,7 @@ public struct ConcurrencyContent: Decodable, Sendable {
         var description: String { "concurrency.json has no scenarios" }
     }
 
-    /// Um arquivo sem roteiros é conteúdo danificado, como um que falta.
+    /// A file with no scripts is damaged content, like a missing one.
     public static func load(from directory: URL) throws -> ConcurrencyContent {
         let content = try JSONDecoder().decode(
             ConcurrencyContent.self,

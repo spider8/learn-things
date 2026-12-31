@@ -2,33 +2,33 @@ import Foundation
 import LearnCore
 import PieceCore
 
-/// Os fontes do motor: o sucrase, o núcleo pronto, as peças de referência, o SQL pronto, a camada
-/// de comandos e o laboratório, todos em TypeScript.
+/// The engine's sources: sucrase, the ready-made core, the reference pieces, the ready-made SQL,
+/// the command layer, and the lab, all in TypeScript.
 public struct DatabaseSources: Sendable {
     public let sucrase: String
-    /// O disco, o arquivo do WAL, o UTF-8 e o cabeçalho do arquivo: o que não é peça do aluno.
+    /// The disk, the WAL file, UTF-8, and the file header: what is not a learner's piece.
     public let kernel: String
-    /// As peças de referência das partes 1 e 2, cortadas pelos marcadores `Checkpoint N` (1 a 8).
+    /// The reference pieces of parts 1 and 2, cut by the `Checkpoint N` markers (1 to 8).
     public let pieces: String
-    /// O parser, o encaixe dos nomes, os acessos às árvores e a montagem de uma consulta.
+    /// The parser, name resolution, tree access, and the assembly of a query.
     public let sql: String
-    /// As peças de referência da parte 3 (9 a 12).
+    /// The reference pieces of part 3 (9 to 12).
     public let query: String
-    /// As peças de referência da parte 4 (13 a 16).
+    /// The reference pieces of part 4 (13 to 16).
     public let wal: String
-    /// As peças de referência da afinidade, da parte 5 (17).
+    /// The reference pieces for affinity, from part 5 (17).
     public let closer: String
-    /// A peça de referência do ALTER TABLE, da parte 5 (18).
+    /// The reference piece for ALTER TABLE, from part 5 (18).
     public let alter: String
-    /// O índice do WAL (o `-shm`): o formato pronto e as peças do checkpoint 19.
+    /// The WAL index (the `-shm`): the ready-made format and the pieces of checkpoint 19.
     public let shm: String
-    /// O log dividido entre processos, em cima das peças: o laboratório Dois processos.
+    /// The log shared between processes, on top of the pieces: the Two processes lab.
     public let processes: String
-    /// A lista das peças que o aluno troca, em `__reference`.
+    /// The list of the pieces the learner swaps, in `__reference`.
     public let reference: String
-    /// Os comandos do laboratório, em cima das peças: transações, conexões e os dois modos.
+    /// The lab's commands, on top of the pieces: transactions, connections, and both modes.
     public let commands: String
-    /// O que a tela do laboratório pergunta ao banco.
+    /// What the lab screen asks the database.
     public let lab: String
     public let harness: String
 
@@ -55,20 +55,19 @@ public struct DatabaseSources: Sendable {
         )
     }
 
-    /// `Resources/database`: `js/` e uma pasta por idioma.
+    /// `Resources/database`: `js/` and one folder per language.
     public static var resourceDirectory: URL { LearnResources.directory(for: .database) }
 }
 
-/// As partes do curso: o arquivo (varint, registro, página, pager), a árvore (cursor, inserir,
-/// remover, índice), a consulta (catálogo, operadores, junção, planner), a queda (WAL,
-/// recuperação, checkpoint, snapshot) e o que deixa o banco mais perto do SQLite: a afinidade de
-/// tipo, o ALTER TABLE e o índice do WAL que processos diferentes dividem. As duas primeiras dividem
-/// o `pieces.ts`.
+/// The course's parts: the file (varint, record, page, pager), the tree (cursor, insert, delete,
+/// index), the query (catalog, operators, join, planner), the crash (WAL, recovery, checkpoint,
+/// snapshot), and what brings the database closer to SQLite: type affinity, ALTER TABLE, and the
+/// WAL index that different processes share. The first two share `pieces.ts`.
 public enum DatabasePart: String, Sendable, CaseIterable {
     case file, tree, query, crash, closer
 
-    /// Onde ficam `checkpoints/` e `readings/` da parte dentro de `<lang>/`. A primeira parte mora
-    /// na raiz do idioma, de antes de haver outras.
+    /// Where the part's `checkpoints/` and `readings/` are inside `<lang>/`. The first part lives
+    /// in the language's root, from before there were others.
     func folder(_ name: String, in resources: URL, language: AppLanguage) -> URL {
         let base = resources.appendingPathComponent(language.rawValue)
         return (self == .file ? base : base.appendingPathComponent(rawValue)).appendingPathComponent(name)
@@ -84,7 +83,7 @@ public enum DatabasePart: String, Sendable, CaseIterable {
         }
     }
 
-    /// O arquivo de referência de onde sai a solução de cada checkpoint da parte.
+    /// The reference file that the solution of each checkpoint of the part comes from.
     func reference(in sources: DatabaseSources) -> String {
         switch self {
         case .file, .tree: sources.pieces
@@ -94,8 +93,8 @@ public enum DatabasePart: String, Sendable, CaseIterable {
         }
     }
 
-    /// Um arquivo de referência a partir do primeiro marcador `Checkpoint N`: o que vem antes é
-    /// pronto, e não solução. Assim os arquivos de uma parte com peças em mais de um se juntam.
+    /// A reference file from the first `Checkpoint N` marker on: what comes before is ready-made,
+    /// not solution. This way the files of a part with pieces in more than one can be joined.
     static func solutions(_ source: String) -> String {
         guard let first = source.range(of: "/* ---------- Checkpoint ") else { return source }
         return String(source[first.lowerBound...])
@@ -119,7 +118,8 @@ public extension Reading {
     }
 }
 
-/// O que a busca global procura no curso: as leituras, uma seção por documento, e os checkpoints.
+/// What the global search looks for in the course: the readings, one section per document, and the
+/// checkpoints.
 public enum DatabaseSearch {
     public static func documents(from resources: URL, language: AppLanguage) -> [SearchDocument] {
         DatabasePart.allCases.flatMap { part in

@@ -15,9 +15,9 @@ enum FunctionFigures: String, FigureGroup {
     }
 }
 
-// MARK: Escopo dinâmico
+// MARK: Dynamic scope
 
-/// `add` chama `show`, que procura `total` de cima para baixo. O teste roda o programa da figura.
+/// `add` calls `show`, which looks up `total` from the top down. The test runs the figure's program.
 nonisolated struct FramesSketch: Sendable {
     let local: Bool
 
@@ -37,9 +37,9 @@ nonisolated struct FramesSketch: Sendable {
 
     struct State: Sendable {
         let line: Int
-        /// Do script à chamada mais nova; `nil` é um quadro sem `total`.
+        /// From the script to the newest call; `nil` is a frame without `total`.
         let frames: [(name: String, total: Int?)]
-        /// O quadro em que a busca parou.
+        /// The frame where the search stopped.
         var found: Int?
         var output = ""
     }
@@ -81,7 +81,7 @@ private struct FramesFigure: View {
         }
     }
 
-    /// A pilha cresce para cima, e a busca desce por ela.
+    /// The stack grows upward, and the search goes down it.
     private func stack(_ state: FramesSketch.State) -> some View {
         let unit = scale.figureScale, wide = 210 * unit, row = 42 * unit, tall = row * 3
         return PinBoard(wide + 26 * unit, tall) {
@@ -129,9 +129,9 @@ private struct FramesFigure: View {
     }
 }
 
-// MARK: As saídas de uma função
+// MARK: A function's outputs
 
-/// Para onde vai cada coisa que a função devolve. O teste roda as duas versões.
+/// Where each thing the function returns goes. The test runs both versions.
 nonisolated struct OutputsSketch: Sendable {
     let toErrors: Bool
     let lang: AppLanguage
@@ -165,7 +165,8 @@ private struct OutputsFigure: View {
 
     private func board(_ sketch: OutputsSketch, _ wide: CGFloat) -> some View {
         let unit = scale.figureScale, row = 52 * unit, left = min(140 * unit, wide * 0.3), right = min(230 * unit, wide * 0.58)
-        // A mensagem e o 8.2 cabem lado a lado na caixa da variável, também com a letra grande na coluna estreita.
+        // The message and 8.2 fit side by side in the variable's box, also with large text in the
+        // narrow column.
         let small = min(unit, right / (CGFloat(sketch.message.count) * 6.95 + 72))
         let middle = { (index: Int) in row * (CGFloat(index) + 0.5) }
         return PinBoard(wide, row * 3) {
@@ -193,7 +194,7 @@ private struct OutputsFigure: View {
                 .pin(CGRect(x: wide - right, y: row * CGFloat(index) + 3 * unit, width: right, height: row - 6 * unit))
             }
             piece("8.2", good: true, small).pin(wide - 8 * unit, middle(0) + 7 * unit, .trailing)
-            // A mensagem é a mesma: muda o descritor por onde ela sai.
+            // The message is the same: what changes is the descriptor it goes out through.
             piece(sketch.message, good: toErrors, small).pin(wide - (toErrors ? 8 * unit : 8 * unit + 40 * small), middle(toErrors ? 1 : 0) + 7 * unit, .trailing)
             piece("0", good: true, small).pin(wide - 8 * unit, middle(2) + 7 * unit, .trailing)
         }

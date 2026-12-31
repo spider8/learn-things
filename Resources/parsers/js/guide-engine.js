@@ -1,5 +1,5 @@
-/* Motor do guia: lexer, parsers e geradores de rastro usados pelos diagramas.
-   Sem DOM aqui, para poder ser testado fora do navegador. */
+/* The guide engine: lexer, parsers and trace generators used by the diagrams.
+   No DOM here, so it can be tested outside the browser. */
 const Engine = (() => {
   'use strict';
 
@@ -31,7 +31,7 @@ const Engine = (() => {
       else if ('+-*/^'.includes(c)) type = 'op';
       else if (c === '(') type = 'lparen';
       else if (c === ')') type = 'rparen';
-      /* o caractere inteiro: metade de um emoji não é texto */
+      /* the whole character: half an emoji is not text */
       else { type = 'bad'; j = i + new Intl.Segmenter().segment(src).containing(i).segment.length; }
       toks.push({ type, text: src.slice(i, j), start: i, end: j });
       i = j;
@@ -40,8 +40,8 @@ const Engine = (() => {
     return toks;
   }
 
-  /* nome do terminal que um token representa nas gramáticas dos diagramas */
-  /* "$" e "num" digitados não são o fim da entrada nem um número, que as tabelas escrevem com esses nomes */
+  /* name of the terminal a token represents in the diagram grammars */
+  /* a typed "$" or "num" is neither the end of input nor a number, which the tables write with those names */
   const isNamesake = (t) => (t.type === 'bad' && t.text === '$') || (t.type === 'id' && t.text === 'num');
   const term = (t) => (t.type === 'num' ? 'num' : t.type === 'eof' ? '$' : isNamesake(t) ? `“${t.text}”` : t.text);
   const show = (t) => (t.type === 'eof' ? (isPt() ? 'o fim da entrada' : 'end of input')
@@ -140,7 +140,7 @@ const Engine = (() => {
 
   const countNodes = (n) => 1 + (n.children || []).reduce((s, c) => s + countNodes(c), 0);
 
-  /* ---------- descida recursiva: rastro ---------- */
+  /* ---------- recursive descent: trace ---------- */
   function rdTrace(tokens) {
     const steps = [];
     const stack = [];
@@ -231,7 +231,7 @@ const Engine = (() => {
     return { steps, ok };
   }
 
-  /* CST da gramática em EBNF (expr / term / factor), para comparar com a AST */
+  /* CST of the EBNF grammar (expr / term / factor), to compare with the AST */
   function cst(tokens) {
     let pos = 0;
     const peek = () => tokens[pos];
@@ -260,7 +260,7 @@ const Engine = (() => {
     return tree;
   }
 
-  /* ---------- análise de gramática: FIRST / FOLLOW ---------- */
+  /* ---------- grammar analysis: FIRST / FOLLOW ---------- */
   function analyze(rules, start) {
     const nts = [];
     for (const [A] of rules) if (!nts.includes(A)) nts.push(A);
@@ -507,7 +507,7 @@ const Engine = (() => {
     return { steps, ok: false };
   }
 
-  /* derivação mais à esquerda / mais à direita, a partir da árvore */
+  /* leftmost / rightmost derivation, from the tree */
   function derivation(tree, mode) {
     let form = [tree];
     const lines = [];
@@ -557,7 +557,7 @@ const Engine = (() => {
     return { sets, accepted, rules };
   }
 
-  /* ---------- PEG: custo com e sem memoização ---------- */
+  /* ---------- PEG: cost with and without memoization ---------- */
   function pegCalls(depth, useMemo) {
     const src = '('.repeat(depth) + '1' + ')'.repeat(depth);
     let calls = 0;
@@ -593,7 +593,7 @@ const Engine = (() => {
     return { calls, ok, src };
   }
 
-  /* ---------- layout de árvore ---------- */
+  /* ---------- tree layout ---------- */
   function layoutForest(roots, o = {}) {
     const charW = o.charW || 7.9, padX = 11, gapX = o.gapX || 12, gapY = o.gapY || 22, rootGap = o.rootGap || 22;
     let anyTag = false;

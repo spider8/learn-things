@@ -4,9 +4,10 @@ import Testing
 @testable import BrowserCore
 @testable import BrowserUI
 
-/// O que sai diferente do motor em cada etapa quando uma coisa muda na página do WorldWideWeb, a 800 px. Os índices
-/// são os da página de antes; `drawn` tem cada linha e cada retângulo pintado, com o índice da linha de antes
-/// (a partir de 100, uma linha nova) e, no fim, 1 se a linha sai com outra tinta.
+/// What differs from the engine at each stage when one thing changes on the WorldWideWeb page, at
+/// 800 px. The indices are those of the page before the change; `drawn` has every painted line and
+/// rectangle, with the index of the line from before (from 100 up, a new line) and, at the end, 1
+/// if the line comes out in another ink.
 private let changeScript = """
     const run = html => {
       const r = render(html, 800, P), id = new Map(), styles = [], boxes = [], lines = [], shape = new Map();
@@ -45,7 +46,7 @@ private let changeScript = """
     return out;
     """
 
-/// O que muda no CSS ou no HTML da página em cada caso da figura.
+/// What changes in the page's CSS or HTML in each case of the figure.
 private let changeEdits: [(ChangeSketch.Change, String, String)] = [
     (.base, "", ""),
     (.width, ".page { margin", ".page { width: 500px; margin"),

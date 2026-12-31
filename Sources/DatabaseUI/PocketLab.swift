@@ -7,8 +7,8 @@ import PieceCore
 import PieceUI
 import UniformTypeIdentifiers
 
-/// O laboratório Banco de bolso: um banco no formato do SQLite que recebe comandos, com o mapa das
-/// páginas, a árvore e os bytes do arquivo depois de cada um, e o rastro do que o comando fez.
+/// The pocket database lab: a database in the SQLite format that takes commands, with the page map,
+/// the tree and the file's bytes after each one, and the trace of what the command did.
 @MainActor
 @Observable
 final class PocketLab {
@@ -16,13 +16,13 @@ final class PocketLab {
         let id: Int
         let sql: String
         let outcome: PocketOutcome
-        /// O comando rodou com as peças do aluno.
+        /// The command ran with the learner's pieces.
         let mine: Bool
         let connection: String
-        /// O idioma em que o comando rodou.
+        /// The language the command ran in.
         let language: AppLanguage
 
-        /// `text`, o que o comando respondeu, no idioma de agora.
+        /// `text`, what the command answered, in the current language.
         func words(_ text: String, in lang: AppLanguage) -> String {
             guard lang != language, case .result(let result) = outcome, let translated = result.translated else { return text }
             return translated
@@ -44,14 +44,14 @@ final class PocketLab {
         case failed(String)
     }
 
-    /// O lado do banco de bolso numa conferência: as contagens e, se houve, a última consulta.
+    /// The pocket database's side of a check: the counts and, if there was one, the last query.
     struct Ours: Hashable {
         let counts: [String: Int]
         let query: String?
         let rows: [[JSONValue]]
         let total: Int
         let ordered: Bool
-        /// Alguma conexão estava no meio de uma transação: o SQLite só vê o que foi confirmado.
+        /// Some connection was in the middle of a transaction: SQLite only sees what has been committed.
         let transactionOpen: Bool
     }
 
@@ -63,14 +63,14 @@ final class PocketLab {
     private(set) var history: [Entry] = []
     private(set) var overview = FileOverview.empty
     private(set) var running = false
-    /// Desde quando roda o comando que já passou de um segundo. Os outros acabam antes de dar para
-    /// ler quanto tempo levaram.
+    /// Since when the command that has already passed one second has been running. The others end
+    /// before there is time to read how long they took.
     private(set) var slowSince: Date?
     @ObservationIgnored private var stopSignal: StopSignal?
     private(set) var opened = false
-    /// O motor não abriu: defeito do app, e não do aluno.
+    /// The engine didn't open: a bug in the app, not the learner's.
     private(set) var failure: String?
-    /// Uma peça do aluno não carregou, e o laboratório seguiu com a referência.
+    /// One of the learner's pieces didn't load, and the lab went on with the reference one.
     private(set) var refused: CompileError?
     var input = ""
     var view = View.map
@@ -78,31 +78,31 @@ final class PocketLab {
         didSet { if selectedPage != oldValue { Task { await loadPage() } } }
     }
     private(set) var pageDetail: PageDetail?
-    /// A tabela ou o índice cuja árvore está à mostra.
+    /// The table or index whose tree is on view.
     var treeRoot: String? {
         didSet { if treeRoot != oldValue { Task { await loadTree() } } }
     }
     private(set) var tree: TreeNode?
-    /// O passo do rastro do último comando que o mapa ilumina; nil mostra o comando inteiro.
+    /// The step of the last command's trace that the map lights up; nil shows the whole command.
     var step: Int? {
         didSet { if step != oldValue { Task { await loadStepPage() } } }
     }
-    /// A página do passo à mostra, para a figura do mapa quando nenhuma foi escolhida.
+    /// The page of the step on view, for the map figure when none has been chosen.
     private(set) var stepPage: PageDetail?
     private(set) var check: Check?
-    /// A conexão que roda o próximo comando: a B só existe no modo WAL.
+    /// The connection that runs the next command: B only exists in WAL mode.
     var connection = "A"
-    /// O arquivo -wal quadro a quadro, para a vista do log.
+    /// The -wal file frame by frame, for the log view.
     private(set) var wal = WalOverview.empty
-    /// Muda a cada vez que o motor reabre: a Queda de energia e os Desafios refazem o que tinham.
+    /// Changes each time the engine reopens: Power failure and Challenges redo what they had.
     private(set) var generation = 0
 
     private var nextID = 0
     private var launchStep: Int?
-    /// Onde o banco fica guardado entre uma sessão e outra; nil nos testes e nas conferências.
+    /// Where the database is kept between one session and another; nil in the tests and in the checks.
     @ObservationIgnored private let storage: URL?
-    /// As peças do aluno com que o motor abriu. Resolver ou mudar uma peça não reabre o motor: a
-    /// próxima tela do laboratório compara e reabre o mesmo arquivo com as peças de agora.
+    /// The learner's pieces the engine opened with. Solving or changing a piece doesn't reopen the
+    /// engine: the next lab screen compares and reopens the same file with the current pieces.
     private var openedWith: [MinePiece] = []
 
     init(engine: PocketEngine, progress: PieceProgressStore, language: AppLanguage, launch: LaunchOptions, storage: URL? = nil) {
@@ -115,16 +115,16 @@ final class PocketLab {
         demo = launch.scenario
     }
 
-    /// `-scenario demo`, `wal` ou `alter`: o roteiro que roda ao abrir.
+    /// `-scenario demo`, `wal` or `alter`: the script that runs on opening.
     private var demo: String?
-    /// `-view tree` abre a árvore da tabela; `-view wal`, o log; `-view sqlite` já confere o arquivo
-    /// com o sqlite3.
+    /// `-view tree` opens the table's tree; `-view wal`, the log; `-view sqlite` checks the file
+    /// with sqlite3 right away.
     private var launchView: String?
 
     func t(_ en: String, _ pt: String) -> String { language.t(en, pt) }
 
-    /// Com as peças do aluno que passaram em tudo no lugar das de referência. Trocar reabre o banco
-    /// com o mesmo arquivo.
+    /// With the learner's pieces that passed everything in place of the reference ones. Switching
+    /// reopens the database with the same file.
     var myPieces: Bool {
         get { progress.extra("myPieces")?.bool ?? false }
         set {
@@ -143,7 +143,7 @@ final class PocketLab {
 
     var lastEvents: [TraceEvent] { lastResult?.events ?? [] }
 
-    /// As páginas que o rastro alcançou até o passo escolhido, e a do passo em si.
+    /// The pages the trace reached up to the chosen step, and that of the step itself.
     var touched: (all: Set<Int>, current: Int?) {
         let events = lastEvents
         guard !events.isEmpty else { return ([], nil) }
@@ -157,7 +157,7 @@ final class PocketLab {
         return (all, events[upTo].page)
     }
 
-    // MARK: Abrir e fechar
+    // MARK: Open and close
 
     func loadIfNeeded() async {
         guard !opened else { return await refreshPieces() }
@@ -200,12 +200,12 @@ final class PocketLab {
         await refresh()
     }
 
-    /// Reabre o mesmo arquivo se as peças do aluno mudaram desde que o motor abriu. Fechado, não
-    /// faz nada: a primeira tela do laboratório abre com as de agora.
+    /// Reopens the same file if the learner's pieces changed since the engine opened. Closed, it
+    /// does nothing: the lab's first screen opens with the current ones.
     func refreshPieces() async {
         let mine = minePieces
         guard opened, mine != openedWith else { return }
-        // Marca antes de esperar: a tela chama duas vezes ao abrir, e só uma reabre.
+        // Marks before waiting: the screen calls twice on opening, and only one reopens.
         openedWith = mine
         await reopen()
     }
@@ -215,7 +215,7 @@ final class PocketLab {
         await open(await engine.file())
     }
 
-    /// Guarda o banco como ficou depois de um comando que gravou.
+    /// Saves the database as it was left after a command that wrote.
     private func save() async {
         guard let storage, let file = await engine.file() else { return }
         do {
@@ -226,17 +226,17 @@ final class PocketLab {
         }
     }
 
-    /// Há alguma tabela no arquivo: começar outro apaga dados.
+    /// There is some table in the file: starting another one erases data.
     var hasData: Bool { !overview.schema.isEmpty }
 
-    /// Um banco vazio, com as mesmas peças. O que estava guardado vai embora.
+    /// An empty database, with the same pieces. What was stored goes away.
     func newDatabase() async {
         history.removeAll()
         step = nil
         check = nil
         selectedPage = nil
         treeRoot = nil
-        // O arquivo antigo não fica na tela enquanto o novo abre.
+        // The old file doesn't stay on screen while the new one opens.
         overview = .empty
         wal = .empty
         tree = nil
@@ -248,11 +248,12 @@ final class PocketLab {
     func reload(language next: AppLanguage) {
         language = next
         if case .failed = check { check = nil }
-        // As peças do aluno são de um idioma, e só elas pedem outra abertura: ela desfaz a transação aberta.
+        // The learner's pieces are in one language, and only they ask for another open: it undoes
+        // the open transaction.
         Task { if refused == nil, failure == nil { await refreshPieces() } else { await reopen() } }
     }
 
-    // MARK: Comandos
+    // MARK: Commands
 
     func run(_ sql: String? = nil) async {
         let text = (sql ?? input).trimmingCharacters(in: .whitespacesAndNewlines)
@@ -263,7 +264,7 @@ final class PocketLab {
         stopSignal = signal
         let clock = Task {
             try await Task.sleep(for: .seconds(1))
-            // O comando pode ter acabado entre o fim da espera e a volta para cá.
+            // The command may have finished between the end of the wait and the return here.
             if stopSignal === signal { slowSince = start }
         }
         let outcome = await engine.exec(text, connection: connection, language: language, stop: signal)
@@ -278,16 +279,17 @@ final class PocketLab {
         step = nil
         check = nil
         await refresh()
-        // A árvore à mostra passa a ser a da tabela ou do índice que acabou de nascer.
+        // The tree on view becomes that of the table or index that was just created.
         if case .result(let result) = outcome, result.ok, text.uppercased().hasPrefix("CREATE") {
             treeRoot = overview.schema.last?.name ?? treeRoot
         }
     }
 
-    /// Para o comando que está rodando. O arquivo volta ao que era antes dele.
+    /// Stops the running command. The file goes back to what it was before it.
     func stop() { stopSignal?.set() }
 
-    /// Duas conexões somam ao mesmo saldo: a segunda leu antes do commit da primeira e é recusada.
+    /// Two connections add to the same balance: the second one read before the first one's commit
+    /// and is rejected.
     func playLostUpdate() async {
         if !opened { await loadIfNeeded() }
         for (sql, name) in Self.lostUpdateScript(existing: overview.schema.map(\.name)) {
@@ -337,10 +339,10 @@ final class PocketLab {
         tree = await engine.tree(entry.root)
     }
 
-    // MARK: SQLite e exportar
+    // MARK: SQLite and export
 
-    /// A última consulta que deu certo, para rodar de novo no SQLite. Um comando que deu certo depois
-    /// dela (um INSERT, um ALTER TABLE) mudou o que ela leria, e então não há o que comparar.
+    /// The last query that succeeded, to run again in SQLite. A command that succeeded after it (an
+    /// INSERT, an ALTER TABLE) changed what it would read, and then there is nothing to compare.
     private var lastQuery: (sql: String, result: CommandResult)? {
         for entry in history.reversed() {
             guard case .result(let result) = entry.outcome, result.ok else { continue }
@@ -370,8 +372,8 @@ final class PocketLab {
         }
     }
 
-    /// Grava o arquivo e, no modo WAL com quadros, o -wal ao lado, com o mesmo nome e `-wal` no fim:
-    /// é assim que o sqlite3 o acha.
+    /// Writes the file and, in WAL mode with frames, the -wal beside it, with the same name and
+    /// `-wal` at the end: that's how sqlite3 finds it.
     func export() async {
         guard let bytes = await engine.bytes() else { return }
         let walData = await engine.walBytes()
@@ -386,7 +388,7 @@ final class PocketLab {
             if let walData {
                 try walData.write(to: walURL)
             } else if FileManager.default.fileExists(atPath: walURL.path) {
-                // Um -wal velho ao lado faria o sqlite3 ler páginas que não são deste arquivo.
+                // An old -wal beside it would make sqlite3 read pages that aren't from this file.
                 try FileManager.default.removeItem(at: walURL)
             }
         } catch {
@@ -394,7 +396,7 @@ final class PocketLab {
         }
     }
 
-    /// Os comandos que aparecem como sugestão: do banco vazio ao índice, ao plano e ao log.
+    /// The commands that show up as suggestions: from the empty database to the index, the plan and the log.
     func suggestions() -> [String] {
         let tables = overview.schema.filter { !$0.isIndex }
         guard let table = tables.first else {
@@ -421,7 +423,7 @@ final class PocketLab {
         return out
     }
 
-    /// A primeira coluna TEXT de um CREATE TABLE.
+    /// The first TEXT column of a CREATE TABLE.
     static func textColumn(_ sql: String) -> String? {
         guard let open = sql.firstIndex(of: "("), let close = sql.lastIndex(of: ")") else { return nil }
         for column in sql[sql.index(after: open)..<close].split(separator: ",") {
@@ -447,12 +449,12 @@ final class PocketLab {
         ]
     }
 
-    /// `-scenario demo`: o laboratório já aberto com uma tabela, um índice e algumas consultas,
-    /// para conferir a tela. `-scenario wal` continua no modo WAL, com uma transação aberta na
-    /// conexão A e a B lendo o snapshot de antes dela. `-scenario types` mostra a afinidade: uma
-    /// tabela sem STRICT convertendo o que dá, e uma STRICT recusando o resto. `-scenario alter`
-    /// acrescenta uma coluna com DEFAULT, insere uma linha que tem o valor e renomeia uma coluna: as
-    /// linhas antigas, mais curtas, aparecem nas células da página.
+    /// `-scenario demo`: the lab already open with a table, an index and some queries, to check the
+    /// screen. `-scenario wal` goes on in WAL mode, with a transaction open on connection A and B
+    /// reading the snapshot from before it. `-scenario types` shows affinity: a table without
+    /// STRICT converting what it can, and a STRICT one rejecting the rest. `-scenario alter` adds a
+    /// column with DEFAULT, inserts a row that has the value and renames a column: the old, shorter
+    /// rows show up in the page's cells.
     static func demoScript(_ name: String, _ language: AppLanguage) -> [(String, String)]? {
         let base = [
             "CREATE TABLE customer (id INTEGER PRIMARY KEY, name TEXT, balance REAL)",

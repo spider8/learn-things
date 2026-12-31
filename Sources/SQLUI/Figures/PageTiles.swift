@@ -1,16 +1,16 @@
 import LearnUI
 import SwiftUI
 
-// Páginas de 8 KB em tamanho pequeno, para figuras que mostram uma tabela inteira.
+// Small 8 KB pages, for figures that show a whole table.
 
-/// O que ocupa uma faixa de uma página, de baixo para cima.
+/// What occupies a band of a page, from bottom to top.
 enum PageInk { case live, dead, image }
 
-/// Uma página como um azulejo com o número embaixo.
+/// A page as a tile with the number below.
 struct PageTile: View {
     @Environment(\.textScale) private var scale
     let number: Int
-    /// Faixas em frações da altura, a partir do fundo.
+    /// Bands as fractions of the height, from the bottom.
     var bands: [(ink: PageInk, share: Double)] = [(.live, 1)]
     var tint = TokenPalette.identifier
     var lit = false
@@ -44,7 +44,7 @@ struct PageTile: View {
     }
 }
 
-/// Um arquivo inteiro: uma célula por página, na ordem do arquivo. As que o sistema recebeu de volta ficam pontilhadas.
+/// A whole file: one cell per page, in file order. Those the system got back are dotted.
 struct PageField: View {
     @Environment(\.textScale) private var scale
     struct Cell: Equatable {
@@ -53,7 +53,7 @@ struct PageField: View {
     }
 
     let cells: [Cell]
-    /// Quantas páginas o arquivo já teve.
+    /// How many pages the file has ever had.
     var once = 0
     var columns = 23
     var tint = TokenPalette.identifier
@@ -87,7 +87,7 @@ struct PageField: View {
     }
 }
 
-/// A legenda de uma cor ou de um tracejado do desenho.
+/// The legend for a color or a dashed line of the drawing.
 struct FigureKey: View {
     @Environment(\.textScale) private var scale
     enum Swatch { case fill(Color), outline(Color), dashed(Color), stripes(Color) }

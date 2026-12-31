@@ -3,8 +3,8 @@ import LearnCore
 import LearnUI
 import SQLCore
 
-/// O texto de leitura do plano, escrito a partir do que ele mostra: o nó mais caro pelo tempo só
-/// dele, o maior erro de estimativa, o que não é erro e o que o work_mem mudaria.
+/// The plan's reading text, written from what the plan shows: the most expensive node by its own
+/// time, the largest estimation error, what isn't an error and what work_mem would change.
 enum PlanReading {
     static func html(_ plan: Plan, language lang: AppLanguage = .en) -> String {
         let nodes = plan.root.flattened.map(\.node)
@@ -51,12 +51,13 @@ enum PlanReading {
         func isExact(_ node: PlanNode) -> Bool {
             PlanFormat.rows(node.estimatedTotalRows ?? 0) == PlanFormat.rows(node.actualRows ?? 0)
         }
-        // 18 e 17,6 linhas por execução aparecem as duas como 18: dizer que o nó errou contradiz os números da frase.
+        // 18 and 17.6 rows per run both show as 18: saying the node got it wrong contradicts the
+        // numbers in the sentence.
         func looksExact(_ node: PlanNode) -> Bool {
             isExact(node) || perRun(node.estimatedRows ?? 0, language: lang) == perRun((node.actualRows ?? 0) / (node.loops ?? 1), language: lang)
         }
         let missed = measured.filter { !looksExact($0) }
-        // Um erro se propaga para cima: dos nós que erraram por 10× ou mais, interessa o mais fundo.
+        // An error propagates upward: among the nodes off by 10× or more, the deepest one is what matters.
         let source = measured.filter(\.estimateIsOff).filter { node in
             !node.flattened.dropFirst().contains { $0.node.estimateIsOff }
         }
@@ -117,8 +118,8 @@ enum PlanReading {
         ))
     }
 
-    /// Nem todo número errado vem de estatística: para uma função e para uma recursão, o planner usa
-    /// uma conta fixa, e um ANALYZE não muda nada.
+    /// Not every wrong number comes from statistics: for a function and for a recursion, the
+    /// planner uses a fixed formula, and an ANALYZE changes nothing.
     private static func remedy(_ node: PlanNode, language lang: AppLanguage) -> String {
         switch node.nodeType {
         case "Function Scan", "ProjectSet", "Table Function Scan":
@@ -139,7 +140,7 @@ enum PlanReading {
         }
     }
 
-    /// Linhas por execução: com loops, a média pode ser 0,9.
+    /// Rows per run: with loops, the average can be 0.9.
     private static func perRun(_ value: Double, language lang: AppLanguage) -> String {
         value >= 10 || value.rounded() == value
             ? PlanFormat.rows(value, language: lang)
@@ -189,7 +190,7 @@ enum PlanReading {
         let share = plan.executionTime.flatMap { $0 > 0 ? Int((own / $0 * 100).rounded()) : nil }
         let shareText = share.map { lang.t(", \($0)% of execution", ", \($0)% da execução") } ?? ""
         let kids = top.children.filter { $0.parentRelationship != "InitPlan" }.compactMap(\.actualTime)
-        // Uma CTE ou um InitPlan que rodou dentro do nó sai da conta, mas não aparece como filho dele.
+        // A CTE or InitPlan that ran inside the node is subtracted too, but doesn't appear as its child.
         let adds = abs(total - kids.reduce(0, +) - own) < 0.0005
         if kids.isEmpty || !adds {
             let ownStr = Numbers.ms(own, language: lang)
@@ -199,7 +200,8 @@ enum PlanReading {
                 "Cada linha mostra o tempo do nó somado ao dos filhos. O nó mais caro, contando só o trabalho dele, é o \(code(top.displayName))\(place): \(ownStr)\(shareText). Passe o mouse sobre um nó para ver a parte só dele na barra, ou clique para abrir os detalhes."
             ))
         }
-        // Com as três casas do EXPLAIN, a conta fecha: arredondada, 0,31 menos 0,12 podia dar 0,20.
+        // With EXPLAIN's three decimal places, the arithmetic adds up: rounded, 0.31 minus 0.12
+        // could give 0.20.
         func exact(_ ms: Double) -> String {
             ms.formatted(.number.precision(.fractionLength(3)).locale(lang.locale)) + " ms"
         }
@@ -243,7 +245,7 @@ enum PlanReading {
                 ))
             }
         }
-        // Um top-N guarda só as linhas do LIMIT: não vai a disco. O hash pode usar o dobro do work_mem.
+        // A top-N keeps only the LIMIT's rows: it doesn't go to disk. A hash can use twice work_mem.
         let users = nodes.compactMap { node -> (node: PlanNode, needs: Int)? in
             switch node.nodeType {
             case "Hash", "Aggregate": node.raw["Peak Memory Usage"]?.int.map { (node, $0 / 2) }

@@ -1,8 +1,8 @@
-/// Quanto cada política de compaction grava e quantos runs uma leitura consulta. A unidade é uma memtable cheia.
+/// How much each compaction policy writes and how many runs a read checks. The unit is one full memtable.
 package struct CompactionCost: Hashable, Sendable {
     package enum Policy: CaseIterable, Sendable { case tiered, leveled }
 
-    /// Os runs de cada nível, pelo tamanho. O nível `n` comporta `ratio^(n+1)`.
+    /// The runs of each level, by size. Level `n` holds `ratio^(n+1)`.
     package private(set) var levels: [[Int]] = [[], [], []]
     package private(set) var written = 0
     package let flushes: Int

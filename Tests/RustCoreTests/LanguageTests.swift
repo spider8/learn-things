@@ -4,9 +4,9 @@ import CodeCore
 @testable import RustCore
 import LearnCore
 
-// A paridade entre os idiomas, as sobras de um idioma no outro e o conteúdo dos capítulos e
-// exercícios são testados uma vez para Rust, Go e Shell, em Tests/CodeCoursesTests. Aqui fica
-// o que só o Rust tem.
+// Parity between the languages, leftovers of one language in the other and the contents of chapters
+// and exercises are tested once for Rust, Go and Shell, in Tests/CodeCoursesTests. Only what is
+// specific to Rust stays here.
 
 @Suite struct LanguageChoice {
     @Test func glossaryTitlesAreTranslated() {

@@ -3,7 +3,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Que entradas separam a função certa das erradas.
+/// Which inputs set the right function apart from the wrong ones.
 enum TestingFigures: String, FigureGroup {
     case mutants = "boundary-mutants"
 
@@ -14,7 +14,7 @@ enum TestingFigures: String, FigureGroup {
     }
 }
 
-/// A função da caixa de correio e três versões erradas dela, com capacidade 10.
+/// The mailbox function and three wrong versions of it, with capacity 10.
 nonisolated enum MailboxRule: String, CaseIterable, Sendable {
     case right, orEqual, tooStrict, always
 
@@ -40,7 +40,7 @@ nonisolated enum MailboxRule: String, CaseIterable, Sendable {
         }
     }
 
-    /// Um teste pega a versão errada quando alguma entrada dele tem outra resposta.
+    /// A test catches the wrong version when one of its inputs gets a different answer.
     func isCaught(by inputs: Set<Int>) -> Bool { inputs.contains { accepts($0) != Self.right.accepts($0) } }
 }
 
@@ -111,7 +111,7 @@ private struct MutantsFigure: View {
         return ZStack {
             shape.fill(RoleInk.shared.opacity(accepts ? (used ? 0.75 : 0.32) : 0))
             shape.strokeBorder(used && differs ? Theme.fail : RoleInk.shared.opacity(used ? 1 : 0.4), lineWidth: used ? 2 : 1)
-            // A resposta que denuncia a versão errada, só onde o teste olha.
+            // The answer that gives away the wrong version, only where the test looks.
             if used && differs { Image(systemName: "xmark").font(Theme.scaled(10, scale: scale, maxFactor: 1.4, weight: .heavy)).foregroundStyle(accepts ? Color.white : Theme.fail) }
         }
         .frame(width: side, height: 16 * scale.figureScale)

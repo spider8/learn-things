@@ -2,7 +2,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// A altura de uma linha com três tamanhos de Times nela, nas contas do WebKit. O teste a compara com o motor.
+/// The height of a line with three Times sizes in it, in WebKit's math. The test compares it with the engine.
 struct LineAnatomy {
     enum Height: CaseIterable { case normal, tight, loose, fixed, crushed }
 
@@ -11,17 +11,17 @@ struct LineAnatomy {
         let size: Double
         let x: Double
         let width: Double
-        /// Quanto a fonte sobe e desce.
+        /// How far the font goes up and down.
         let ascent: Double, descent: Double
-        /// Quanto o pedaço alcança na linha, com metade da entrelinha de cada lado.
+        /// How far the piece reaches in the line, with half the leading on each side.
         let above: Double, below: Double
     }
 
     var height = Height.normal
-    /// O tamanho da palavra do meio.
+    /// The size of the middle word.
     var middle = 32.0
     let texts: [String]
-    /// As larguras das três palavras num quadrado de 1 px, a primeira sem o espaço.
+    /// The widths of the three words in a 1 px square, the first without the space.
     let widths: [Double]
 
     init(_ lang: AppLanguage, height: Height = .normal, middle: Double = 32) {
@@ -43,7 +43,7 @@ struct LineAnatomy {
     }
 
     private func piece(_ text: String, _ size: Double, x: Double, width: Double) -> Piece {
-        // A Times ocupa 1536 + 512 das 2048 unidades, e o WebKit soma 15% da altura ao ascendente.
+        // Times takes 1536 + 512 of the 2048 units, and WebKit adds 15% of the height to the ascent.
         let descent = size / 4, ascent = size * 0.75 + (size * 0.15 + 0.5).rounded(.down)
         let line = switch height {
         case .normal: (ascent + 0.5).rounded(.down) + (descent + 0.5).rounded(.down)
@@ -56,7 +56,7 @@ struct LineAnatomy {
         return Piece(text: text, size: size, x: x, width: width, ascent: ascent, descent: descent, above: ascent + half, below: descent + half)
     }
 
-    /// A fonte do próprio bloco, 16 px, que conta mesmo sem texto.
+    /// The block's own font, 16 px, which counts even without text.
     var strut: Piece { piece("", 16, x: 0, width: 0) }
 
     var pieces: [Piece] {
@@ -72,12 +72,13 @@ struct LineAnatomy {
     var above: Double { all.map(\.above).max()! }
     var below: Double { all.map(\.below).max()! }
     var total: Double { above + below }
-    /// O alcance de baixo como a conta o mostra: com duas casas, as duas parcelas arredondadas passariam do total.
+    /// The reach below as the sum shows it: with two decimal places, the two rounded terms would
+    /// exceed the total.
     var shownBelow: Double {
         func cents(_ value: Double) -> Double { (value * 100).rounded() }
         return (cents(total) - cents(above)) / 100
     }
-    /// Quem deu cada alcance: 0 é o strut.
+    /// Who gave each reach: 0 is the strut.
     var topmost: Int { all.firstIndex { $0.above == above }! }
     var lowest: Int { all.firstIndex { $0.below == below }! }
 }
@@ -120,7 +121,7 @@ struct LineAnatomyFigure: View {
         let strut = 34 * s, side = 52 * s
         let widest = LineAnatomy(lang, middle: 40).pieces.last.map { $0.x + $0.width } ?? 0
         let k = min((width - strut - side) / widest, 3)
-        // O maior alcance que as réguas dão: 43 acima e 17 abaixo.
+        // The largest reach the sliders give: 43 above and 17 below.
         let base = 43 * k + 4, tall = base + 17 * k + 4
         let top = base - CGFloat(line.above) * k, end = line.pieces.last.map { strut + CGFloat($0.x + $0.width) * k } ?? 0
         return PageBoard(end + side, tall) {
@@ -142,8 +143,9 @@ struct LineAnatomyFigure: View {
                                    "Uma linha de \(lang.pixels(line.total)) pixels de altura, com a linha de base a \(lang.pixels(line.above)) do topo"))
     }
 
-    /// A fonte cheia e, por cima, o contorno do que o pedaço ocupa na linha: maior que ela com entrelinha, menor
-    /// quando a entrelinha é negativa. O lado que decide a altura da linha fica grosso.
+    /// The solid font and, on top, the outline of what the piece occupies in the line: larger than
+    /// it with leading, smaller when the leading is negative. The side that decides the line height
+    /// is thick.
     @ViewBuilder private func band(_ piece: LineAnatomy.Piece, x: CGFloat, width: CGFloat, k: CGFloat, base: CGFloat, top: Bool, bottom: Bool) -> some View {
         let box = CGRect(x: x, y: base - CGFloat(piece.above) * k, width: width, height: CGFloat(piece.above + piece.below) * k)
         Rectangle().fill(LineInk.font.opacity(0.22)).pinned(CGRect(x: x, y: base - CGFloat(piece.ascent) * k, width: width, height: CGFloat(piece.ascent + piece.descent) * k))

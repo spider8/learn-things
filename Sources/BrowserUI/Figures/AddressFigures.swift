@@ -2,7 +2,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Os endereços: de onde vem cada parte de um endereço relativo, e a lista do histórico.
+/// Addresses: where each part of a relative address comes from, and the history list.
 enum AddressFigures: String, FigureGroup {
     case urlResolve = "url-resolve"
     case historyStack = "history-stack"
@@ -15,7 +15,8 @@ enum AddressFigures: String, FigureGroup {
     }
 }
 
-/// Um endereço lido como `parseURL` lê, guardando de onde cada parte veio. O teste compara com a peça.
+/// An address read as `parseURL` reads it, keeping where each part came from. The test compares it
+/// with the piece.
 struct AddressSketch: Equatable {
     enum Source { case page, link }
     struct Segment: Equatable { let text: String; let source: Source }
@@ -33,7 +34,7 @@ struct AddressSketch: Equatable {
 
     private static let ports = ["http": 80, "https": 443]
 
-    /// O endereço absoluto ou, com uma página, o relativo a ela.
+    /// The absolute address or, with a page, the one relative to it.
     static func parse(_ input: String, page: AddressSketch? = nil) -> AddressSketch? {
         var rest = String(String.UnicodeScalarView(input.unicodeScalars.drop { $0.value <= 0x20 }.reversed().drop { $0.value <= 0x20 }.reversed()))
         rest.unicodeScalars.removeAll { "\t\n\r".unicodeScalars.contains($0) }
@@ -81,7 +82,7 @@ struct AddressSketch: Equatable {
         return AddressSketch(scheme: scheme, host: match.1.lowercased(), port: port == ports[scheme] ? nil : port, path: resolve([], rest), query: query, fragment: fragment)
     }
 
-    /// Tira de `text` o que vem depois do primeiro `mark`, com ele.
+    /// Removes from `text` what comes after the first `mark`, along with it.
     private static func cut(_ text: inout String, _ mark: Character) -> String? {
         guard let at = text.firstIndex(of: mark) else { return nil }
         defer { text = String(text[..<at]) }
@@ -105,7 +106,7 @@ struct AddressSketch: Equatable {
         return out
     }
 
-    /// Um `usuário:senha@` antes do host, que o `parseURL` do curso recusa.
+    /// A `usuário:senha@` before the host, which the course's `parseURL` rejects.
     static func hasCredentials(_ text: String) -> Bool {
         text.firstMatch(of: /^(?:[A-Za-z][A-Za-z0-9+.\-]*:)?\/\/[^\/?#]*@/) != nil
     }
@@ -126,7 +127,7 @@ private struct URLResolveFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     @Environment(\.accessibilityReduceMotion) private var still
-    /// O que o aluno digitou; sem nada, o exemplo.
+    /// What the learner typed; with nothing, the example.
     @State private var typedPage: String?
     @State private var typedLink: String?
     @State private var example = 1
@@ -207,7 +208,7 @@ private struct URLResolveFigure: View {
         return out
     }
 
-    /// O endereço da página, com o que o link não aproveita riscado.
+    /// The page address, with what the link does not reuse struck through.
     private func lent(_ base: AddressSketch, _ result: AddressSketch?) -> some View {
         let kept = result?.path.count { $0.source == .page } ?? 0
         let parts = parts(base).map { part in
@@ -267,11 +268,11 @@ private struct FigureField: View {
     }
 }
 
-// MARK: - Histórico
+// MARK: - History
 
-/// A lista e o lugar nela, com as regras da `History` da peça.
+/// The list and the place in it, with the rules of the piece's `History`.
 struct HistorySketch: Equatable {
-    /// Cada visita tem um número, para a mesma página poder aparecer duas vezes.
+    /// Each visit has a number, so the same page can appear twice.
     struct Visit: Identifiable, Equatable { let id: Int; let page: String }
 
     private(set) var entries: [Visit] = []
@@ -302,12 +303,12 @@ private struct HistoryFigure: View {
     @State private var event = Event.start
 
     private enum Event: CaseIterable { case start, back, forward, visit, cut, full }
-    /// Quantos cartões cabem nas fileiras reservadas.
+    /// How many cards fit in the reserved rows.
     private static let limit = 7
 
     private static let pages = ["index", "worldwideweb", "mosaic", "css", "blink"]
 
-    /// Duas visitas à frente, para a primeira visita nova já derrubar alguma coisa.
+    /// Two visits ahead, so the first new visit already drops something.
     private static var start: HistorySketch {
         var history = HistorySketch(["index", "worldwideweb", "mosaic", "css"])
         history.back()
@@ -336,7 +337,7 @@ private struct HistoryFigure: View {
                         .transition(.asymmetric(insertion: .scale(scale: 0.8).combined(with: .opacity), removal: .offset(y: 46).combined(with: .opacity)))
                 }
             }
-            // Duas fileiras de cartões reservadas na largura do inspetor.
+            // Two rows of cards reserved at the inspector's width.
             .frame(minHeight: 112 * scale.figureScale)
             FigureNote(note(event), reserving: Event.allCases.map(note), lines: .center).frame(maxWidth: 560)
         }
@@ -347,7 +348,7 @@ private struct HistoryFigure: View {
         self.event = isFull ? .full : event
     }
 
-    /// Mais uma visita não caberia. Com páginas à frente cabe: ela as corta.
+    /// One more visit would not fit. With pages ahead it fits: it cuts them.
     private var isFull: Bool { history.entries.count == Self.limit && !history.canGoForward }
 
     private func card(_ page: String, _ index: Int) -> some View {

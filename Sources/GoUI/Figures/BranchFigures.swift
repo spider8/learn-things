@@ -4,7 +4,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// O nome escondido por outro igual, e o `switch` testado caso a caso.
+/// The name hidden by another one like it, and the `switch` tested case by case.
 enum BranchFigures: String, FigureGroup {
     case shadowing = "shadowing-scopes"
     case walk = "switch-walk"
@@ -17,7 +17,7 @@ enum BranchFigures: String, FigureGroup {
     }
 }
 
-// MARK: - Dois nomes iguais
+// MARK: - Two identical names
 
 private struct ShadowingFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -27,12 +27,12 @@ private struct ShadowingFigure: View {
         let line: Int
         let outer: Int
         var inner: Int?
-        /// O bloco do `if` está aberto.
+        /// The `if` block is open.
         var open = false
-        /// De onde o nome é lido: do bloco de dentro ou de fora dele.
+        /// Where the name is read from: the inner block or outside it.
         var uses = true
         var changed = false
-        /// Quantas linhas já saíram.
+        /// How many lines are already out.
         var printed = 0
         let note: String
     }
@@ -89,7 +89,7 @@ private struct ShadowingFigure: View {
             }
         }
         guard step.uses else { return sketch }
-        // O nome que a linha usa, e a variável que ele alcança.
+        // The name the line uses, and the variable it reaches.
         let y: CGFloat = step.open ? 101 : 24
         sketch.cells.append(.init(id: "name", text: "total", rect: CGRect(x: 26, y: y, width: 66, height: 34), tint: GoInk.function, size: 13))
         sketch.wires = [.init(id: "reach", from: CGPoint(x: 94, y: y + 17), to: CGPoint(x: 197, y: (hidden ? 101 : 24) + 17), look: step.changed ? .lit : .plain, bend: .across, tail: true)]
@@ -97,7 +97,7 @@ private struct ShadowingFigure: View {
     }
 }
 
-// MARK: - O primeiro verdadeiro
+// MARK: - The first true one
 
 private struct SwitchWalkFigure: View {
     @Environment(\.appLanguage) private var lang

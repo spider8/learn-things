@@ -4,17 +4,19 @@ import LearnCore
 import SwiftUI
 import Testing
 
-/// O que acontece quando o aluno digita numa figura, em todos os cursos: nada, um espaço, um texto comprido demais, símbolos
-/// que ela não conhece, um emoji. O que não coube não some calado: ou o campo diz o teto, ou a figura diz que não leu. E
-/// nenhum texto empurra a figura para fora da coluna mais estreita.
+/// What happens when the learner types into a figure, in every course: nothing, a space, a text
+/// that is too long, symbols it doesn't know, an emoji. What didn't fit doesn't vanish silently:
+/// either the field states the cap, or the figure says it didn't read it. And no text pushes the
+/// figure out of the narrowest column.
 ///
-/// A do GLR lia os sete primeiros tokens, deixava o resto no campo e dizia "aceita". O veredito de cada figura contra outra
-/// conta está nos testes de cada curso (`TypedInputTests`, em Parsers). `TYPED=<pasta>` grava o que cada campo mostrou e uma
-/// foto por texto.
+/// The GLR one read the first seven tokens, left the rest in the field and said "aceita". Each
+/// figure's verdict against another calculation is in the tests of each course (`TypedInputTests`,
+/// in Parsers). `TYPED=<pasta>` writes what each field showed and one picture per text.
 @MainActor @Suite(.serialized) struct TypedFigureTests {
     private static let typed = ["", " ", String(repeating: "a", count: 300), String(repeating: "1+", count: 150), String(repeating: "9", count: 60), "a👩‍👩‍👧é<b>&", "123", "((((", "]"]
 
-    /// O que uma figura diz de um texto que ficou inteiro no campo, mas não no desenho, ou que ela recusou inteiro.
+    /// What a figure says about a text that stayed whole in the field, but not in the drawing, or
+    /// that it rejected entirely.
     private static let excuse = /(?i)up to \d|até \d|too long|comprid|longer|does not fit|não cabe|more characters|mais \d+|\d+ more|not drawn|not shown|hidden|escondid|takes up|aceita até|only a |só (?:de )?a |not a number|não é um número|not an http|não é um endereço http|\d+ (?:bytes|characters|caracteres)/
 
     @Test(arguments: ["tcp", "database", "editor", "browser", "projection", "rust", "go", "shell", "sql", "parsers"].filter {
@@ -28,7 +30,8 @@ import Testing
         SpokenFigureTests.insideRunLoop {
             for language in AppLanguage.allCases {
                 for (id, view) in figures[language]! where only?.contains(id) ?? true {
-                    // Uma figura nova por campo: o que se digitou no primeiro não estraga a leitura do segundo.
+                    // A new figure per field: what was typed into the first one doesn't spoil the
+                    // reading of the second.
                     @MainActor func fresh() -> NSView {
                         let host = SpokenFigureTests.show(view, language, width: 388)
                         Self.settle(host)
@@ -46,7 +49,7 @@ import Testing
                             if let folder = env["TYPED"], language == .en { SpokenFigureTests.photograph(host, "\(folder)/\(id)-\(index)-\(turn).png") }
                             if SpokenFigureTests.spill > 1 { faults.append("\(id) (\(language.rawValue)), campo \(index), \(text.prefix(12))…: a figura passa \(SpokenFigureTests.spill) pt da coluna") }
                             if shown != text, !says { faults.append("\(id) (\(language.rawValue)), campo \(index): \(text.prefix(12))… virou “\(shown.prefix(40))” e nada diz por quê") }
-                            // Um desenho que mostra o texto inteiro também serve.
+                            // A drawing that shows the whole text also works.
                             let draws = screen.contains { $0 != shown && $0.contains(text) } || screen.filter { $0.count == 1 && text.contains($0) }.count >= text.count
                             if shown == text, text.count > 100, !says, !draws { faults.append("\(id) (\(language.rawValue)), campo \(index): \(text.count) letras ficaram no campo e a figura não diz o que fez com elas") }
                         } }
@@ -63,7 +66,7 @@ import Testing
         ((view as? NSTextField).map { $0.isEditable && $0.isEnabled ? [$0] : [] } ?? []) + view.subviews.flatMap(fields)
     }
 
-    /// Pelo editor do campo, como o teclado e a colagem fazem, e com Return no fim.
+    /// Through the field editor, as the keyboard and pasting do, with Return at the end.
     private static func type(_ text: String, in field: NSTextField) {
         window.makeFirstResponder(field)
         guard let editor = field.currentEditor() as? NSTextView else { return }

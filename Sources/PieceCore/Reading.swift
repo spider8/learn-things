@@ -1,18 +1,18 @@
 import Foundation
 import LearnCore
 
-/// Um capítulo de leitura: texto corrido, sem código para escrever.
+/// A reading chapter: running text, no code to write.
 public struct Reading: Hashable, Sendable, Identifiable {
     public let id: String
     public let title: String
     public let summary: String
-    /// Markdown com `##`, listas com `- ` e blocos de código.
+    /// Markdown with `##`, lists with `- ` and code blocks.
     public let text: String
 
-    /// A rota da tela da leitura, a mesma da busca, dos marcadores e do `-route`.
+    /// The reading screen's route, the same one used by search, bookmarks and `-route`.
     public static func route(_ id: String) -> String { "reading:" + id }
 
-    /// Lê o `index.json` de `folder` e um `<id>.md` por entrada, na ordem do índice.
+    /// Reads `index.json` in `folder` and one `<id>.md` per entry, in index order.
     public static func load(folder: URL) throws -> [Reading] {
         let index = try JSONDecoder().decode([Entry].self, from: Data(contentsOf: folder.appendingPathComponent("index.json")))
         return try index.map { entry in
@@ -21,8 +21,8 @@ public struct Reading: Hashable, Sendable, Identifiable {
         }
     }
 
-    /// O que a busca global procura nas leituras: uma seção `##` por documento. A âncora de uma
-    /// seção é o texto do título, que é o que a tela da leitura procura para rolar.
+    /// What global search looks through in the readings: one `##` section per document. A section's
+    /// anchor is the heading text, which is what the reading screen looks for to scroll.
     public static func searchDocuments(_ readings: [Reading]) -> [SearchDocument] {
         readings.flatMap { reading in
             let route = route(reading.id)

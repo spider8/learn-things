@@ -2,7 +2,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Cenas em que quem dá a volta é o assunto.
+/// Scenes where the one circling around is the subject.
 enum OrbitFigures: String, FigureGroup {
     case cameraOrbit = "camera-orbit"
     case globeOrbit = "globe-orbit"
@@ -17,9 +17,9 @@ enum OrbitFigures: String, FigureGroup {
     }
 }
 
-// MARK: A câmera em órbita
+// MARK: The orbiting camera
 
-/// Uma câmera a 200 do alvo e o ponto que ela mede.
+/// A camera 200 from the target and the point it measures.
 enum OrbitRig {
     static let point = [40.0, 0, 30]
     static let distance = 200.0
@@ -37,7 +37,7 @@ private struct CameraOrbitFigure: View {
     @State private var camera = OrbitView(azimuth: 30, elevation: 20)
     @State private var outside = OrbitView(azimuth: -20, elevation: 40)
     @State private var grabbed: (spot: CGPoint, camera: OrbitView, outside: OrbitView)?
-    /// O quadro da câmera, à direita da cena.
+    /// The camera's frame, to the right of the scene.
     private let frame = CGRect(x: 262, y: 22, width: 160, height: 236)
 
     private var basis: CameraBasis { FigureMath.cameraBasis(camera.azimuth, camera.elevation) }
@@ -83,7 +83,7 @@ private struct CameraOrbitFigure: View {
         .pointerStyle(grabbed == nil ? .grabIdle : .grabActive)
     }
 
-    /// Cada quadro gira o seu: à direita a câmera, à esquerda só quem olha de fora.
+    /// Each frame rotates its own: on the right the camera, on the left only the outside viewer.
     private func drag(_ spot: CGPoint) {
         let start = grabbed ?? (spot, camera, outside)
         grabbed = start
@@ -112,7 +112,7 @@ private struct CameraOrbitFigure: View {
         if !behind { device(pen, lens, eye, basis) }
     }
 
-    /// Os dois ângulos no mundo: a volta no chão, a partir de Y, e a subida até a câmera.
+    /// The two angles in the world: the turn on the floor, from Y, and the climb up to the camera.
     private func angles(_ pen: FigurePen, _ lens: OrbitLens, _ camera: OrbitView) {
         func arc(_ from: OrbitView, _ to: OrbitView) -> [CGPoint] {
             (0...48).map { i in
@@ -133,7 +133,7 @@ private struct CameraOrbitFigure: View {
         pen.line(arc(foot, camera), TokenPalette.op, width: 3)
     }
 
-    /// A câmera: uma pirâmide que abre para a frente, e as três setas dela.
+    /// The camera: a pyramid opening forward, and its three arrows.
     private func device(_ pen: FigurePen, _ lens: OrbitLens, _ eye: [Double], _ basis: CameraBasis) {
         func at(_ right: Double, _ up: Double, _ ahead: Double) -> CGPoint {
             lens.point(FigureMath.add(eye, FigureMath.add(FigureMath.add(FigureMath.scale(basis.right, right), FigureMath.scale(basis.up, up)), FigureMath.scale(basis.forward, ahead))))
@@ -161,9 +161,9 @@ private struct CameraOrbitFigure: View {
     }
 }
 
-// MARK: O globo
+// MARK: The globe
 
-/// O globo visto por `cameraBasis`: o leste vai em X e Greenwich em Y, a troca de mãos do laboratório.
+/// The globe seen through `cameraBasis`: east goes in X and Greenwich in Y, the lab's swap of hands.
 enum GlobeRig {
     static let radius = 100.0
     static let places: [(longitude: Double, latitude: Double)] = [(30, 0), (150, 0), (0, 90)]
@@ -173,14 +173,16 @@ enum GlobeRig {
         return [p[1], p[0], p[2]]
     }
 
-    /// Quanto o lugar fica à direita e acima do centro do disco, e o cosseno que diz de que lado ele está.
+    /// How far the place is to the right of and above the disc's center, and the cosine that says
+    /// which side it's on.
     static func seen(_ place: [Double], _ view: OrbitView) -> (u: Double, v: Double, cosc: Double) {
         let basis = FigureMath.cameraBasis(view.azimuth, view.elevation)
         func clean(_ value: Double) -> Double { abs(value) < 1e-9 ? 0 : value }
         return (clean(FigureMath.dot(place, basis.right)) * radius, clean(FigureMath.dot(place, basis.up)) * radius, clean(-FigureMath.dot(place, basis.forward)))
     }
 
-    /// O lado de um lugar, com o mesmo nome nas duas figuras do globo: com cosseno zero ele está na borda do disco.
+    /// A place's side, with the same name in the two globe figures: at cosine zero it's on the edge
+    /// of the disc.
     static func side(_ cosc: Double, _ lang: AppLanguage) -> String {
         cosc > 0 ? lang.t("front", "frente") : cosc < 0 ? lang.t("back", "trás") : lang.t("rim", "borda")
     }
@@ -256,7 +258,7 @@ private struct GlobeOrbitFigure: View {
         .pointerStyle(grabbed == nil ? .grabIdle : .grabActive)
     }
 
-    /// O gesto do laboratório do globo: 0,45 grau por unidade, de polo a polo.
+    /// The globe lab's gesture: 0.45 degrees per unit, from pole to pole.
     private func drag(_ spot: CGPoint) {
         let start = grabbed ?? (spot, view)
         grabbed = start
@@ -272,11 +274,12 @@ private struct GlobeOrbitFigure: View {
             for (at, ring) in meridians + parallels { line(pen, lens, ring, front: front, strong: at == 0) }
         }
         let spots = GlobeRig.places.map { GlobeRig.world($0.longitude, $0.latitude) }
-        // O de trás primeiro e maior: no mesmo pixel, os dois ainda se veem.
+        // The back one first and larger: in the same pixel, both still show.
         for i in spots.indices.sorted(by: { lens.facing(spots[$0]) < lens.facing(spots[$1]) }) {
             let spot = lens.point(spots[i]), hidden = lens.facing(spots[i]) < 0
             pen.dot(spot, inks[i], radius: hidden ? 9 : 5.5, hollow: hidden)
-            // O nome vai para fora do disco; A e B no mesmo pixel ficam um em cima e o outro embaixo.
+            // The name goes outside the disc; with A and B on the same pixel, one goes above and
+            // the other below.
             let away = CGPoint(x: spot.x - lens.middle.x, y: spot.y - lens.middle.y), length = hypot(away.x, away.y)
             let paired = i < 2 && abs(lens.point(spots[0]).x - lens.point(spots[1]).x) < 24 && abs(lens.point(spots[0]).y - lens.point(spots[1]).y) < 24
             let step = paired || length < 12 ? CGPoint(x: 0, y: i == 1 ? 18 : -17) : CGPoint(x: away.x / length * 17, y: away.y / length * 17)
@@ -284,7 +287,7 @@ private struct GlobeOrbitFigure: View {
         }
     }
 
-    /// Um meridiano ou paralelo, só a parte do lado pedido: cheia na frente, pontilhada atrás.
+    /// A meridian or parallel, only the part on the requested side: solid in front, dotted behind.
     private func line(_ pen: FigurePen, _ lens: OrbitLens, _ ring: [[Double]], front: Bool, strong: Bool) {
         let ink = Theme.link.opacity(front ? (strong ? 0.95 : 0.5) : 0.35)
         var run: [CGPoint] = []
@@ -301,10 +304,10 @@ private struct GlobeOrbitFigure: View {
     }
 }
 
-// MARK: O sinal medido no mundo e na tela
+// MARK: The signal measured in the world and on screen
 
-/// A rota do texto, percorrida em 7 segundos por dois sinais: um a 10 por segundo no mundo, o outro
-/// com velocidade constante na imagem.
+/// The text's route, covered in 7 seconds by two signals: one at 10 per second in the world, the
+/// other at constant speed in the image.
 struct RouteRace {
     let basis: CameraBasis
 
@@ -318,13 +321,13 @@ struct RouteRace {
 
     func onScreen(_ p: [Double]) -> [Double] { [FigureMath.dot(p, basis.right), FigureMath.dot(p, basis.up)] }
 
-    /// Quanto cada trecho mede na imagem.
+    /// How long each stretch is in the image.
     var screen: [Double] {
         let seen = Self.route.map(onScreen)
         return zip(seen, seen.dropFirst()).map { hypot($1[0] - $0[0], $1[1] - $0[1]) }
     }
 
-    /// O instante em que o sinal medido na tela faz a curva.
+    /// The instant at which the signal measured on screen takes the turn.
     var corner: Double { Self.duration * screen[0] / (screen[0] + screen[1]) }
 
     static func inWorld(_ time: Double) -> [Double] { FigureMath.pointAt(route, time * speed) }
@@ -386,7 +389,7 @@ private struct RouteOrbitFigure: View {
                 pen.dot(route[i], Theme.secondary, radius: 4)
                 pen.text(name, CGPoint(x: route[i].x, y: route[i].y + 14))
             }
-            // O verde é maior, para os dois aparecerem quando coincidem.
+            // The green one is larger, so both show when they coincide.
             pen.dot(lens.point(RouteRace.inWorld(time)), Theme.pass, radius: 8)
             pen.dot(lens.point(race.inImage(time)), Theme.fail, radius: 5)
             for (i, (text, ink)) in [(lang.t("measured in the world", "medido no mundo"), Theme.pass), (lang.t("measured on screen", "medido na tela"), Theme.fail)].enumerated() {

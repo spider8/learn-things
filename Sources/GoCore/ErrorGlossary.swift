@@ -1,25 +1,25 @@
 import CodeCore
 import LearnCore
 
-/// As mensagens do compilador, do `go vet` e do runtime que mais aparecem para quem começa,
-/// explicadas em inglês e em português. O Go não numera os erros como o rustc: a explicação é
-/// escolhida pelo texto da mensagem. Os trechos e a ordem ficam aqui; o título e o texto de cada
-/// explicação, em `Resources/go/<idioma>/glossary.json`.
+/// The compiler, `go vet` and runtime messages that beginners see most, explained in English and in
+/// Portuguese. Go doesn't number errors as rustc does: the explanation is chosen by the message
+/// text. The snippets and the order stay here; the title and text of each explanation, in
+/// `Resources/go/<idioma>/glossary.json`.
 public enum ErrorGlossary {
-    /// A primeira explicação cujo trecho aparece na mensagem.
+    /// The first explanation whose snippet shows up in the message.
     public static func match(_ message: String, in language: AppLanguage) -> GlossaryEntry? {
         if swapsStructs(message) { return entry(id: "struct-por-outra", in: language) }
         if definesInCondition(message) { return entry(id: "declaracao-na-condicao", in: language) }
         return glossary(language).match(message)
     }
 
-    /// `cannot use x := 2 as value`: o nome e o valor ficam no meio do trecho.
+    /// `cannot use x := 2 as value`: the name and the value are in the middle of the snippet.
     private static func definesInCondition(_ message: String) -> Bool {
         message.contains(/cannot use .+ := .+ as value/)
     }
 
-    /// Uma struct onde o lugar pede outro tipo. Um trecho só não basta: `of struct type` também
-    /// aparece quando se indexa ou se percorre uma struct.
+    /// A struct where the place asks for another type. A single snippet isn't enough: `of struct
+    /// type` also shows up when indexing or ranging over a struct.
     private static func swapsStructs(_ message: String) -> Bool {
         !message.contains("does not implement")
             && message.firstMatch(of: /^cannot (?:use|convert) .+ of struct type [^)]*\) (?:as|to type)\b/) != nil
@@ -36,10 +36,10 @@ public enum ErrorGlossary {
     static let portuguese = MessageGlossary(.go, .pt, patterns: patterns)
     static let english = MessageGlossary(.go, .en, patterns: patterns)
 
-    /// Os trechos de cada explicação, pelo id. Em ordem: as mensagens mais específicas antes das
-    /// mais gerais.
+    /// Each explanation's snippets, by id. In order: the more specific messages before the more
+    /// general ones.
     static let patterns: KeyValuePairs<String, [String]> = [
-        // Compilador
+        // Compiler
         "nao-usada": ["declared and not used"],
         "import-nao-usado": ["imported and not used", "\" imported as "],
         "import-inexistente": ["no required module provides package", "is not in std"],
@@ -59,9 +59,9 @@ public enum ErrorGlossary {
         "erro-no-lugar-do-valor": ["type error) as "],
         "valor-no-lugar-do-erro": ["(missing method Error)"],
         "nao-implementa": ["does not implement", "does not satisfy"],
-        "struct-por-outra": [], // escolhida por `swapsStructs`
-        "declaracao-na-condicao": [], // escolhida por `definesInCondition`
-        "sem-while": [], // escolhida por `Diagnostic.readsWhile`
+        "struct-por-outra": [], // chosen by `swapsStructs`
+        "declaracao-na-condicao": [], // chosen by `definesInCondition`
+        "sem-while": [], // chosen by `Diagnostic.readsWhile`
         "atribuicao-como-valor": ["cannot use assignment", "unexpected = in argument list", "unexpected = at end of statement"],
         "casas-na-constante": ["(truncated)"],
         "generico-sem-tipo": ["without instantiation"],

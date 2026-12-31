@@ -12,7 +12,7 @@ struct IsolationStoryTests {
         #expect(row(.writeSkew) == [.happens, .happens, .refused])
     }
 
-    /// A faixa cresce com a espera e acaba no erro.
+    /// The band grows with the wait and ends at the error.
     @Test func thePictureLastsWhatTheLevelSays() {
         #expect(AnomalyStory(.changingRead, at: .readCommitted).bands(of: "A") == [0...0, 2...2, 4...4])
         #expect(AnomalyStory(.changingRead, at: .repeatableRead).bands(of: "A") == [0...5])
@@ -32,7 +32,7 @@ struct IsolationStoryTests {
 }
 
 extension DatabaseTests {
-    /// Cada passo das quinze histórias, com o resultado, a espera e o erro do servidor.
+    /// Each step of the fifteen stories, with the server's result, wait and error.
     @Test(arguments: AnomalyStory.Anomaly.allCases, IsolationLevel.allCases)
     func theAnomaliesAreTheServers(_ anomaly: AnomalyStory.Anomaly, _ level: IsolationLevel) async throws {
         let story = AnomalyStory(anomaly, at: level), duty = anomaly == .writeSkew
@@ -43,7 +43,7 @@ extension DatabaseTests {
         for name in ["A", "B"] where !(anomaly == .phantom && name == "B") { _ = try await s.run(name, story.begin) }
         for (index, step) in story.steps.enumerated() {
             try await s.send(step.session, step.sql)
-            // Quem esperava termina junto com o `COMMIT` que o soltou.
+            // The one that was waiting finishes along with the `COMMIT` that released it.
             for i in 0...index where i == index || story.moments[index - 1].outcomes[i] == .waits {
                 let who = story.steps[i].session, outcome = story.moments[index].outcomes[i]
                 if outcome == .waits {
@@ -86,7 +86,7 @@ extension DatabaseTests {
         try await s.close()
     }
 
-    /// As marcas de leitura no `pg_locks`, e quem cai no fim.
+    /// The read marks in `pg_locks`, and who fails in the end.
     @Test(arguments: SerializationStory.Case.allCases, [false, true])
     func theReadMarksAreTheServers(_ chosen: SerializationStory.Case, _ indexed: Bool) async throws {
         let story = SerializationStory(chosen, indexed: indexed), shifts = chosen == .otherShifts
@@ -111,7 +111,7 @@ extension DatabaseTests {
         try await s.close()
     }
 
-    /// Os xids da pilha, contados a partir do da transação, e quem o `ROLLBACK TO` tira de vista.
+    /// The xids on the stack, counted from the transaction's, and which ones `ROLLBACK TO` removes from view.
     @Test func theSavepointsAreTheServers() async throws {
         var stack = SavepointStack()
         stack.insert("Davi")

@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// A mesma tabela cortada em páginas de linhas e em blocos de colunas, e o que cada operação toca nas duas.
+/// The same table cut into pages of rows and into blocks of columns, and what each operation touches in both.
 struct LayoutFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -91,7 +91,7 @@ struct LayoutFigure: View {
 
     private func width(_ column: RowColumnPages.Column) -> CGFloat { [24, 28, 52, 66, 50][column.rawValue] * k }
 
-    /// O que o disco entrega de uma vez: uma página ou um bloco de coluna.
+    /// What the disk delivers at once: a page or a column block.
     private func block(touched: Bool, @ViewBuilder content: () -> some View) -> some View {
         let shape = RoundedRectangle(cornerRadius: 5, style: .continuous)
         return content()

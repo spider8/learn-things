@@ -5,7 +5,7 @@ import PieceCore
 import PieceUI
 import SwiftUI
 
-/// O curso do navegador dentro do Learn Things.
+/// The browser course inside Learn Things.
 public enum BrowserCourse {
     public static let entry = CourseEntry(id: .browser, open: { language, route, launch, study in
         UnavailableCourseHost.open(.browser, language: language) { try BrowserHost(language: language, route: route, launch: launch, study: study) }
@@ -28,7 +28,7 @@ public enum BrowserCourse {
             + [CoursePlace(route: Route.pocket.key, title: language.t("Pocket Browser", "Navegador de bolso"))]
     }
 
-    /// Os checkpoints não voltam na revisão: cada um leva horas.
+    /// Checkpoints do not come back in review: each one takes hours.
     static func items(_ language: AppLanguage) -> [StudyItem] {
         allItems(language).map { StudyItem(id: $0.id, title: $0.title, review: .never) }
     }
@@ -294,7 +294,7 @@ private struct CheckpointRow: View {
     }
 }
 
-/// O curso com o que as telas leem do ambiente.
+/// The course with what the screens read from the environment.
 private struct BrowserRoot: View {
     let app: CourseModel
     let part: CoursePart

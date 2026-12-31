@@ -11,7 +11,7 @@ public extension NSColor {
         )
     }
 
-    /// Uma cor por aparência. Sem a versão de alto contraste, vale a comum.
+    /// One color per appearance. Without the high contrast version, the regular one applies.
     static func adaptive(dark: NSColor, light: NSColor, darkHC: NSColor? = nil, lightHC: NSColor? = nil) -> NSColor {
         NSColor(name: nil) { appearance in
             switch appearance.bestMatch(from: [.darkAqua, .aqua, .accessibilityHighContrastDarkAqua, .accessibilityHighContrastAqua]) {
@@ -28,13 +28,13 @@ public extension NSColor {
                  darkHC: darkHC.map { NSColor(hex: $0) }, lightHC: lightHC.map { NSColor(hex: $0) })
     }
 
-    /// Véu sobre o fundo: branco no escuro, preto no claro, mais forte com alto contraste.
+    /// Veil over the background: white in dark, black in light, stronger with high contrast.
     static func veil(_ alpha: CGFloat, highContrast: CGFloat) -> NSColor {
         adaptive(dark: NSColor(white: 1, alpha: alpha), light: NSColor(white: 0, alpha: alpha * 0.9),
                  darkHC: NSColor(white: 1, alpha: highContrast), lightHC: NSColor(white: 0, alpha: highContrast))
     }
 
-    /// O contrário do véu: escurece nas duas aparências, para o que fica afundado num cartão.
+    /// The opposite of the veil: darkens in both appearances, for what sits sunken in a card.
     static func well(dark: CGFloat, light: CGFloat) -> NSColor {
         adaptive(dark: NSColor(white: 0, alpha: dark), light: NSColor(white: 0, alpha: light))
     }

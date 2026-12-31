@@ -2,7 +2,8 @@ import Foundation
 import Testing
 @testable import SQLCore
 
-/// As figuras do capítulo 12, contra o servidor do curso. Tudo roda numa transação que se desfaz.
+/// The figures of chapter 12, against the course server. Everything runs in a transaction that is
+/// rolled back.
 extension DatabaseTests {
     private typealias Rows = (_ sql: String) async throws -> [[String]]
 
@@ -13,7 +14,7 @@ extension DatabaseTests {
         _ = try await c.exec("ROLLBACK")
     }
 
-    /// Quantas buscas no índice o plano fez, e quantas linhas foram lidas e descartadas.
+    /// How many index searches the plan made, and how many rows were read and discarded.
     private static func searches(_ rows: Rows, _ sql: String) async throws -> (searches: Int, discarded: Int) {
         let json = try await rows("EXPLAIN (ANALYZE, FORMAT JSON) \(sql)")[0][0]
         func add(_ node: [String: Any]) -> (Int, Int) {
@@ -59,7 +60,7 @@ extension DatabaseTests {
         }
     }
 
-    /// As duas escritas, cada uma sobre a árvore guardada: quantas linhas mudam e como a tabela fica.
+    /// The two writes, each one on the stored tree: how many rows change and how the table ends up.
     @Test(arguments: [TreeStore.Operation.insert, .move])
     func eachTreeWritesThatManyRows(_ operation: TreeStore.Operation) async throws {
         try await Self.chapter12 { rows in
@@ -67,7 +68,7 @@ extension DatabaseTests {
             func cost(_ shape: TreeStore.Shape) -> Int { let cost = TreeStore(shape, operation).cost; return cost.main + cost.names }
             let after = (operation == .insert ? TreeStore.inserted : TreeStore.moved).sorted { $0.id < $1.id }
 
-            // Nos nested sets a restrição única só se confere no fim do comando.
+            // In nested sets the unique constraint is only checked at the end of the command.
             let nested = operation == .insert
                 ? ["UPDATE cat_nested SET rgt = rgt + 2, lft = CASE WHEN lft > 7 THEN lft + 2 ELSE lft END WHERE rgt >= 7", "INSERT INTO cat_nested VALUES (16, 'Tablets', 7, 8)"]
                 : ["""
@@ -134,7 +135,7 @@ extension DatabaseTests {
         }
     }
 
-    /// As folhas da simulação contra as dos índices de verdade, com 50.000 linhas. As chaves do v4 são sorteadas.
+    /// The simulation's leaves against those of the real indexes, with 50,000 rows. The v4 keys are random.
     @Test func theLeavesGrowLikeTheServers() async throws {
         try await Self.chapter12 { rows in
             for (key, type, value) in [(LeafGrowth.Key.bigint, "bigint", "g"), (.v4, "uuid", "gen_random_uuid()"), (.v7, "uuid", "uuidv7()")] {
@@ -155,7 +156,7 @@ extension DatabaseTests {
         }
     }
 
-    /// As duas sessões leram `pago`; a segunda grava depois da primeira.
+    /// Both sessions read `pago`; the second writes after the first.
     @Test func theLateUpdateEndsAsTheFigureSays() async throws {
         try await Self.chapter12 { rows in
             _ = try await rows("UPDATE sm_orders SET status = 'enviado' WHERE id = 2")

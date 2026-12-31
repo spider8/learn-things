@@ -1,18 +1,18 @@
 import LearnCore
 import SwiftUI
 
-/// Um grupo de figuras: um enum em que cada caso é o id que o texto cita num bloco
-/// ```` ```figure <id> ```` e que se desenha a si mesmo.
+/// A group of figures: an enum where each case is the id the text cites in a ```` ```figure <id>
+/// ```` block and draws itself.
 package protocol FigureGroup: View, RawRepresentable, CaseIterable, Sendable where RawValue == String {}
 
-/// Os desenhos de um curso. Dois são iguais se são do mesmo curso: assim o ambiente não refaz as
-/// telas a cada atualização da raiz.
+/// A course's drawings. Two are equal if they belong to the same course: that way the environment
+/// doesn't rebuild the screens on every root update.
 package struct CourseFigures: Equatable, Sendable {
     package let course: CourseID
     let groups: [any FigureGroup.Type]
     let line: Color?
 
-    /// - line: a cor da linha da vez no código. Sem ela, é a do curso.
+    /// - line: the color of the current line in the code. Without it, the course color.
     package init(course: CourseID, line: Color? = nil, groups: [any FigureGroup.Type]) {
         self.course = course
         self.line = line
@@ -28,7 +28,7 @@ package struct CourseFigures: Equatable, Sendable {
         return nil
     }
 
-    /// O id de um bloco cercado que é uma figura.
+    /// The id of a fenced block that is a figure.
     package static func id(fence info: String) -> String? {
         info.hasPrefix("figure ") ? String(info.dropFirst("figure ".count)) : nil
     }
@@ -40,17 +40,17 @@ package struct CourseFigures: Equatable, Sendable {
 }
 
 extension EnvironmentValues {
-    /// O curso que tem figuras as põe na raiz dele.
+    /// A course that has figures sets them at its root.
     @Entry package var courseFigures: CourseFigures?
 }
 
-/// Uma figura do curso no cartão dela, com a legenda embaixo.
+/// A course figure in its card, with the legend below.
 package struct FigureCard: View {
     @Environment(\.courseFigures) private var figures
     @Environment(\.searchHighlight) private var highlight
     let drawing: AnyView
     let caption: String
-    /// O corpo do texto em volta, já na escala.
+    /// The font size of the surrounding text, already scaled.
     let size: CGFloat
     let margin: CGFloat
 
@@ -78,15 +78,16 @@ package struct FigureCard: View {
 }
 
 extension View {
-    /// Um desenho mais estreito que o cartão fica no centro dele. Um mais largo não alarga a página, que perderia
-    /// as duas pontas do texto inteiro: a letra dele encolhe até caber.
+    /// A drawing narrower than the card sits in its center. A wider one doesn't widen the page,
+    /// which would cut off both ends of all the text: its lettering shrinks until it fits.
     package func fittingFigure(margin: CGFloat = 0) -> some View { modifier(FittingFigure(margin: margin)) }
 }
 
 private struct FittingFigure: ViewModifier {
     @Environment(\.textScale) private var scale
     let margin: CGFloat
-    /// O lugar que o cartão dá ao desenho, a largura que ele pediu, e o teto da letra dele quando pede demais.
+    /// The room the card gives the drawing, the width it asked for, and the cap on its lettering
+    /// when it asks for too much.
     @State private var room = CGFloat.infinity
     @State private var drawn: CGFloat = 0
     @State private var ceiling = CGFloat.infinity
@@ -104,7 +105,7 @@ private struct FittingFigure: ViewModifier {
             }
     }
 
-    /// Só com letra grande: em 100% toda figura cabe na coluna mais estreita, e há teste para isso.
+    /// Only with large text: at 100% every figure fits in the narrowest column, and a test checks that.
     private func fit() {
         guard drawn > room + 0.5 else { return }
         ceiling = max(min(scale, ceiling).figureScale * room / drawn, 1)

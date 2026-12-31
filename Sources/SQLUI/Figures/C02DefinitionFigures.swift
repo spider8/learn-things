@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Capítulo 2: tabelas, tipos e constraints.
+/// Chapter 2: tables, types and constraints.
 enum C02DefinitionFigures: String, FigureGroup {
     case instant = "timestamptz-in-out"
     case referential = "referential-actions"
@@ -18,7 +18,7 @@ enum C02DefinitionFigures: String, FigureGroup {
     }
 }
 
-/// O mesmo texto na entrada, no disco e na saída, com o fuso de cada sessão à escolha.
+/// The same text on input, on disk and on output, with each session's time zone to choose.
 private struct InstantFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -90,7 +90,7 @@ private struct InstantFigure: View {
     }
 }
 
-/// Um autor, dois posts e três comentários: até onde vai o DELETE do autor, e quando a FK é conferida.
+/// One author, two posts and three comments: how far the author's DELETE reaches, and when the FK is checked.
 private struct ReferentialFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -119,7 +119,7 @@ private struct ReferentialFigure: View {
         }
     }
 
-    // MARK: - As três tabelas
+    // MARK: - The three tables
 
     private func tables(_ now: ReferentialSketch.Moment) -> some View {
         let s = scale.figureScale, height = 34 * s, head = 26 * s
@@ -128,7 +128,7 @@ private struct ReferentialFigure: View {
             let gap = 30 * s, width = (box.size.width - 2 * gap) / 3
             let x = { (column: Int) in (CGFloat(column) + 0.5) * width + CGFloat(column) * gap }
             let y = { (slot: CGFloat) in head + (slot + 0.5) * (height + 8 * s) }
-            // Cada pai fica na altura do meio dos seus filhos.
+            // Each parent sits at the middle height of its children.
             let postY = [10: y(0.5), 11: y(2)]
             ZStack(alignment: .topLeading) {
                 ForEach(posts, id: \.self) { id in
@@ -179,7 +179,7 @@ private struct ReferentialFigure: View {
         .accessibilityValue(there ? "" : lang.t("deleted", "apagada"))
     }
 
-    // MARK: - Quando a verificação acontece
+    // MARK: - When the check happens
 
     private func ruler(_ now: ReferentialSketch.Moment) -> some View {
         HStack(alignment: .top, spacing: 6) {
@@ -230,7 +230,7 @@ private struct ReferentialFigure: View {
     }
 }
 
-/// O catálogo, o arquivo da tabela e o índice, e quanto de cada um o comando mexe.
+/// The catalog, the table file and the index, and how much of each the command touches.
 private struct AlterCostFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -322,7 +322,7 @@ private struct AlterCostFigure: View {
         }
     }
 
-    /// Uma fila de páginas. As acesas estão sendo lidas; as vazias ainda não foram gravadas.
+    /// A row of pages. The highlighted ones are being read; the empty ones haven't been written yet.
     private func strip(_ count: Int, lit: Int, tint: Color, filled: Int, old: Bool = false, new: Bool = false) -> some View {
         let s = scale.figureScale
         return HStack(spacing: 4) {
@@ -355,7 +355,7 @@ private struct AlterCostFigure: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    /// O valor que a linha não tem: quem lê o recebe do catálogo.
+    /// The value the row doesn't have: whoever reads it gets it from the catalog.
     private func virtual(_ text: String, _ shown: Bool) -> some View {
         HStack(spacing: 5) {
             ValueBox(text: text, tint: text == "NULL" ? nil : RowInk.work, look: .faded, height: 26, size: 12.5)

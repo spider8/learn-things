@@ -2,17 +2,17 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-// As peças das figuras dos capítulos 12 a 17: páginas, tiras de índice, ligações e placares. Uma cor quer
-// dizer a mesma coisa em todas elas.
+// The pieces of the figures of chapters 12 to 17: pages, index strips, links and scoreboards. A
+// color means the same thing in all of them.
 
 enum AccessInk {
     static let index = TokenPalette.identifier
     static let table = TokenPalette.type
-    /// O que está sendo lido agora.
+    /// What is being read now.
     static let now = Theme.warn
     static let kept = Theme.pass
     static let wasted = Theme.fail
-    /// Os caminhos que o planner compara.
+    /// The paths the planner compares.
     static let seqScan = TokenPalette.op
     static let indexScan = TokenPalette.identifier
     static let bitmapScan = TokenPalette.keyword
@@ -28,14 +28,14 @@ extension AppLanguage {
     }
 }
 
-/// Um número grande com o que ele conta embaixo.
+/// A large number with what it counts below.
 struct ScoreTile: View {
     @Environment(\.textScale) private var scale
     @Environment(\.fillsScoreRow) private var fills
     let value: String
     let label: String
     var tint = Theme.text
-    /// O número de que a figura está falando.
+    /// The number the figure is talking about.
     var lit = true
     var minimum: CGFloat = 104
 
@@ -66,7 +66,7 @@ struct ScoreTile: View {
     }
 }
 
-/// Os placares lado a lado, da mesma altura.
+/// The scoreboards side by side, at the same height.
 struct ScoreRow<Content: View>: View {
     @ViewBuilder let content: Content
     var body: some View { HStack(spacing: 10) { content }.environment(\.fillsScoreRow, true).fixedSize(horizontal: false, vertical: true) }
@@ -76,7 +76,7 @@ extension EnvironmentValues {
     @Entry var fillsScoreRow = false
 }
 
-/// Um valor curto numa ficha: uma chave do índice, um ponteiro, uma linha.
+/// A short value on a chip: an index key, a pointer, a row.
 struct KeyChip: View {
     enum Look { case plain, lit, dim, ghost }
 
@@ -107,8 +107,8 @@ struct KeyChip: View {
     }
 }
 
-/// Uma quantidade de coisas iguais lado a lado (as folhas de um índice, as páginas de um arquivo), com as da vez acesas.
-/// O que é estreito demais para se ver ganha a largura mínima.
+/// A quantity of equal things side by side (an index's leaves, a file's pages), with the current
+/// ones highlighted. What is too narrow to be seen gets the minimum width.
 struct Ribbon: View {
     struct Mark: Equatable { let range: Range<Int>, tint: Color }
 
@@ -117,7 +117,7 @@ struct Ribbon: View {
     let tint: Color
     let marks: [Mark]
     var height: CGFloat = 13
-    /// A largura de uma marca de uma coisa só.
+    /// The width of the mark of a single thing.
     var least: CGFloat = 3
 
     var body: some View {
@@ -125,7 +125,7 @@ struct Ribbon: View {
             let shape = Path(roundedRect: CGRect(origin: .zero, size: size), cornerRadius: 3)
             context.fill(shape, with: .color(tint.opacity(0.13)))
             let unit = size.width / CGFloat(count)
-            // As divisões só aparecem quando cabem.
+            // The divisions only appear when they fit.
             if unit > 4 {
                 for i in 1..<count { context.fill(Path(CGRect(x: CGFloat(i) * unit, y: 0, width: 0.75, height: size.height)), with: .color(tint.opacity(0.35))) }
             }
@@ -141,13 +141,13 @@ struct Ribbon: View {
     }
 }
 
-/// Uma página da tabela com uma célula por linha, e as linhas aproveitadas acesas.
+/// A table page with one cell per row, and the used rows highlighted.
 struct RowSheet: View {
     @Environment(\.textScale) private var scale
     let title: String
     let rows: Int
     let lit: ClosedRange<Int>?
-    /// Outras linhas acesas, soltas.
+    /// Other highlighted rows, on their own.
     var others: Set<Int> = []
     var tint = AccessInk.table
     var active = false
@@ -177,7 +177,7 @@ struct RowSheet: View {
     }
 }
 
-/// Um seletor com o nome escrito do lado.
+/// A picker with its name written beside it.
 struct NamedPicker<Value: Hashable>: View {
     @Environment(\.textScale) private var scale
     let label: String
@@ -192,7 +192,7 @@ struct NamedPicker<Value: Hashable>: View {
     }
 }
 
-/// Os seletores de uma figura numa linha só, ou um embaixo do outro quando não cabem.
+/// A figure's pickers on a single line, or one below the other when they don't fit.
 struct PickerRow<Content: View>: View {
     @ViewBuilder let content: Content
 
@@ -204,9 +204,9 @@ struct PickerRow<Content: View>: View {
     }
 }
 
-// MARK: Ligações entre partes do desenho
+// MARK: Links between parts of the drawing
 
-/// Um fio entre duas partes marcadas com `wireEnd`, da base de uma ao topo da outra.
+/// A wire between two parts marked with `wireEnd`, from the bottom of one to the top of the other.
 struct Wire: Identifiable, Equatable {
     let from: String
     let to: String
@@ -241,7 +241,7 @@ private struct WireShape: Shape {
 extension View {
     func wireEnd(_ id: String) -> some View { transformAnchorPreference(key: WireEnds.self, value: .bounds) { $0[id] = $1 } }
 
-    /// Desenha os fios por trás das partes. - over: por cima delas.
+    /// Draws the wires behind the parts. - over: on top of them.
     func wires(_ wires: [Wire], over: Bool = false) -> some View {
         modifier(Wiring(wires: wires, over: over))
     }

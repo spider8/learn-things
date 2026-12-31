@@ -1,15 +1,15 @@
 import Foundation
 import Synchronization
 
-/// O idioma do app e de todos os cursos. Cada curso tem uma pasta de conteúdo por idioma
-/// (`Resources/<curso>/en`, `Resources/<curso>/pt`) e um arquivo de progresso por idioma.
+/// The language of the app and of all courses. Each course has one content folder per language
+/// (`Resources/<curso>/en`, `Resources/<curso>/pt`) and one progress file per language.
 public enum AppLanguage: String, CaseIterable, Codable, Sendable, Identifiable {
     case en
     case pt
 
     public var id: String { rawValue }
 
-    /// Sempre no próprio idioma, para quem não lê o outro achar o seu no menu.
+    /// Always in the language itself, so someone who can't read the other one finds theirs in the menu.
     public var displayName: String {
         switch self {
         case .en: "English"
@@ -34,45 +34,45 @@ public enum AppLanguage: String, CaseIterable, Codable, Sendable, Identifiable {
         self == .pt ? pt : en
     }
 
-    /// Chave do UserDefaults com a escolha do usuário.
+    /// UserDefaults key with the user's choice.
     public static let storageKey = "appLanguage"
 
     private static let live = Mutex<AppLanguage?>(nil)
 
-    /// O idioma em uso, para o código que não tem a quem perguntar: as mensagens do PostgreSQL no
-    /// SQLCore, montadas na fila de uma conexão ou num `errorDescription`. As telas leem
-    /// `\.appLanguage`, e os modelos guardam o idioma que o app lhes passa. Quem escreve aqui é o
-    /// app, na abertura e a cada troca; antes disso (nos testes), vale o que `resolve` acharia.
+    /// The language in use, for code that has nobody to ask: the PostgreSQL messages in SQLCore,
+    /// built on a connection's queue or in an `errorDescription`. The screens read `\.appLanguage`,
+    /// and the models keep the language the app passes them. The app is the one that writes here,
+    /// at launch and on every change; before that (in tests), what `resolve` would find holds.
     public static var current: AppLanguage {
         get { live.withLock { $0 } ?? resolve() }
         set { live.withLock { $0 = newValue } }
     }
 
-    /// O `-lang` desta execução, se houver; depois, a escolha gravada; sem ela, o primeiro idioma
-    /// preferido do macOS (qualquer `pt` vira português, o resto inglês).
+    /// This run's `-lang`, if any; then the saved choice; without it, the first preferred macOS
+    /// language (any `pt` becomes Portuguese, everything else English).
     public static func resolve(launch: AppLanguage? = nil, defaults: UserDefaults = .standard, preferred: [String] = Locale.preferredLanguages) -> AppLanguage {
         if let launch { return launch }
         if let raw = defaults.string(forKey: storageKey), let chosen = AppLanguage(rawValue: raw.lowercased()) { return chosen }
         return preferred.first.map(systemDefault(for:)) ?? .en
     }
 
-    /// `pt-BR`, `pt-PT`, `pt` → português; qualquer outro → inglês.
+    /// `pt-BR`, `pt-PT`, `pt` → Portuguese; anything else → English.
     public static func systemDefault(for identifier: String) -> AppLanguage {
         Locale(identifier: identifier).language.languageCode?.identifier == "pt" ? .pt : .en
     }
 
-    /// A localização que o AppKit usa nos menus que ele mesmo monta (Editar, Janela, Encerrar).
+    /// The localization AppKit uses in the menus it builds itself (Edit, Window, Quit).
     var appleLanguage: String { t("en", "pt-BR") }
 
-    /// Grava a escolha. Os menus do sistema só a seguem na próxima abertura: o AppKit lê
-    /// `AppleLanguages` uma vez, quando o app começa.
+    /// Saves the choice. The system menus only follow it on the next launch: AppKit reads
+    /// `AppleLanguages` once, when the app starts.
     public func save(defaults: UserDefaults = .standard) {
         defaults.set(rawValue, forKey: Self.storageKey)
         defaults.set([appleLanguage], forKey: "AppleLanguages")
     }
 
-    /// Na abertura, para o `-lang`: os menus do sistema também seguem este idioma nesta execução,
-    /// sem gravar nada.
+    /// At launch, for `-lang`: the system menus also follow this language in this run, without
+    /// saving anything.
     public func applyToSystemMenus(defaults: UserDefaults = .standard) {
         var arguments = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
         arguments["AppleLanguages"] = [appleLanguage]

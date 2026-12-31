@@ -1,11 +1,11 @@
 import Foundation
 import LearnCore
 
-/// Os combinadores do capítulo analisando um texto, uma chamada por vez. As peças e a gramática
-/// são as dos dois blocos de código de lá: o teste roda aquele JavaScript com as funções
-/// embrulhadas e compara a lista de chamadas inteira.
+/// The chapter's combinators parsing a text, one call at a time. The pieces and the grammar are
+/// those of the two code blocks there: the test runs that JavaScript with the functions wrapped and
+/// compares the whole list of calls.
 public struct CombinatorTrace: Sendable {
-    /// O valor que um parser devolve, escrito como o JavaScript o escreveria.
+    /// The value a parser returns, written as JavaScript would write it.
     public indirect enum Value: Hashable, Sendable, CustomStringConvertible {
         case number(Int), text(String), list([Value])
 
@@ -21,7 +21,7 @@ public struct CombinatorTrace: Sendable {
     public enum Rule: String, Sendable {
         case expr, term, factor, number
 
-        /// O nome que a regra tem no código do capítulo.
+        /// The name the rule has in the chapter's code.
         public var name: String { rawValue }
     }
 
@@ -29,17 +29,17 @@ public struct CombinatorTrace: Sendable {
         public let id: Int
         public let parent: Int?
         public let depth: Int
-        /// `map`, `seq`, `choice`, `many`, `lazy`, `"+"` ou `number`.
+        /// `map`, `seq`, `choice`, `many`, `lazy`, `"+"` or `number`.
         public let label: String
-        /// A regra que esta função é, quando ela tem nome na gramática.
+        /// The rule this function is, when it has a name in the grammar.
         public let rule: Rule?
         public let position: Int
         public let isLeaf: Bool
         public fileprivate(set) var children: [Int] = []
-        /// O passo em que a chamada abriu e o passo em que devolveu.
+        /// The step at which the call opened and the step at which it returned.
         public fileprivate(set) var opened: Int
         public fileprivate(set) var closed: Int?
-        /// nil quando devolveu `null`.
+        /// nil when it returned `null`.
         public fileprivate(set) var result: Result?
 
         public struct Result: Hashable, Sendable {
@@ -51,26 +51,26 @@ public struct CombinatorTrace: Sendable {
     public struct Step: Sendable {
         public enum Kind: Sendable { case call, value, null, done }
         public let kind: Kind
-        /// A chamada que o passo mostra.
+        /// The call the step shows.
         public let call: Int
-        /// HTML curto, com <code>.
+        /// Short HTML, with <code>.
         public let message: String
     }
 
-    /// Uma coluna por letra: é o que cabe embaixo das caixas.
+    /// One column per letter: that is what fits below the boxes.
     public static let limit = TypingLimit.characters(9)
 
-    /// Com os espaços: as definições do capítulo não os pulam, e a análise para neles.
+    /// Spaces included: the chapter's definitions don't skip them, and parsing stops at them.
     public let input: [String]
     public private(set) var calls: [Call] = []
     public private(set) var steps: [Step] = []
-    /// O valor devolvido por `expr`, ou nil.
+    /// The value returned by `expr`, or nil.
     public private(set) var result: Call.Result?
 
     private let language: AppLanguage
     private let numberFirst: Bool
 
-    /// - numberFirst: a ordem do `choice` de `factor`: número antes do parêntese, como no capítulo.
+    /// - numberFirst: the order of `factor`'s `choice`: number before parenthesis, as in the chapter.
     public init(_ source: String, numberFirst: Bool = true, language: AppLanguage) {
         input = source.map(String.init)
         self.numberFirst = numberFirst
@@ -86,7 +86,7 @@ public struct CombinatorTrace: Sendable {
         steps.append(Step(kind: .done, call: 0, message: ending + space))
     }
 
-    // MARK: - A gramática do capítulo
+    // MARK: - The chapter's grammar
 
     private indirect enum Parser {
         case token(String), number
@@ -137,7 +137,7 @@ public struct CombinatorTrace: Sendable {
             return r
         case .map(let inner, let fold, let rule):
             let id = open(parser, at: position, parent: parent)
-            // O `map` só repassa a chamada: ele e o `seq` de dentro abrem no mesmo passo.
+            // `map` just passes the call along: it and the inner `seq` open in the same step.
             let r = run(inner, at: position, parent: id, announcing: rule)
             guard let r else { close(id, nil); return nil }
             let mapped = Call.Result(value: Self.apply(fold, to: r.value), end: r.end)
@@ -193,7 +193,7 @@ public struct CombinatorTrace: Sendable {
         var end = position
         for part in parts {
             guard let r = run(part, at: end, parent: id) else {
-                // A falha sobe no mesmo passo em que aconteceu: o `seq` não tem o que fazer com ela.
+                // The failure goes up in the same step it happened: `seq` has nothing to do with it.
                 close(id, nil)
                 return nil
             }
@@ -240,7 +240,8 @@ public struct CombinatorTrace: Sendable {
 
     private mutating func close(_ id: Int, _ result: Call.Result?) {
         calls[id].result = result
-        // Uma falha que só sobe fecha no passo da folha que falhou, que já foi escrito.
+        // A failure that only goes up closes at the step of the leaf that failed, which has already
+        // been written.
         calls[id].closed = result == nil && calls[id].label != "choice" ? steps.count - 1 : steps.count
     }
 

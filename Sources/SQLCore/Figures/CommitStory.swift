@@ -1,11 +1,11 @@
-/// O caminho de um `COMMIT` com uma réplica síncrona, e o ponto em que cada valor de `synchronous_commit`
-/// responde ao cliente.
+/// The path of a `COMMIT` with a synchronous replica, and the point at which each value of
+/// `synchronous_commit` answers the client.
 public struct CommitStory: Sendable {
-    /// Do que espera menos ao que espera mais.
+    /// From the one that waits the least to the one that waits the most.
     public enum Setting: String, CaseIterable, Sendable {
         case off, local, remoteWrite = "remote_write", on, remoteApply = "remote_apply"
 
-        /// O acontecimento que o cliente espera.
+        /// The event the client waits for.
         public var awaited: Event {
             switch self {
             case .off: .logged
@@ -37,12 +37,12 @@ public struct CommitStory: Sendable {
 
     private func happened(_ event: Event, by step: Int) -> Bool { events.firstIndex(of: event)! <= step }
 
-    /// Se o cliente já ouviu "ok" no passo.
+    /// Whether the client has already heard "ok" at the step.
     public func answered(at step: Int) -> Bool { happened(.answered, by: step) }
 
-    /// O servidor cai logo depois do passo e volta: vale o que o disco dele tem.
+    /// The server crashes right after the step and comes back: what counts is what its disk has.
     public func afterRestart(at step: Int) -> Fate { happened(.synced, by: step) ? .kept : .lost }
 
-    /// O servidor não volta e a réplica assume: vale o que ela recebeu.
+    /// The server doesn't come back and the replica takes over: what counts is what it received.
     public func afterFailover(at step: Int) -> Fate { happened(.replicaWrote, by: step) ? .kept : .lost }
 }

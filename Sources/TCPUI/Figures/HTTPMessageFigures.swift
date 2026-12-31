@@ -4,7 +4,7 @@ import PieceUI
 import SwiftUI
 import TCPCore
 
-/// As figuras de "A requisição por dentro".
+/// The figures of "Inside the request".
 enum HTTPMessageFigures: String, FigureGroup {
     case lostResponse = "lost-response"
     case smuggling = "request-smuggling"
@@ -19,9 +19,9 @@ enum HTTPMessageFigures: String, FigureGroup {
     }
 }
 
-// MARK: A resposta que se perdeu
+// MARK: The response that got lost
 
-/// O mesmo acidente com três pedidos: repetir um deles compra duas vezes.
+/// The same mishap with three requests: repeating one of them buys twice.
 private struct LostResponseFigure: View {
     private enum Kind: CaseIterable { case put, post, keyed }
 
@@ -89,7 +89,7 @@ private struct LostResponseFigure: View {
 
 // MARK: Request smuggling
 
-/// Os mesmos bytes lidos por dois programas, cada um com a sua régua de onde o corpo acaba.
+/// The same bytes read by two programs, each with its own measure of where the body ends.
 private struct SmugglingFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -137,13 +137,13 @@ private struct SmugglingFigure: View {
                         Verdict(symbol: row.symbol, text: row.text, tint: row.tint)
                     }
                 }
-                // As três linhas do pior caso ficam reservadas: a caixa não muda de altura.
+                // The three lines of the worst case are reserved: the box doesn't change height.
                 .frame(minHeight: 66 * scale.figureScale, alignment: .top)
             }
         }
     }
 
-    /// As linhas como elas aparecem: a do contrabando não tem CRLF, e a seguinte cola nela.
+    /// The lines as they appear: the smuggled one has no CRLF, and the next one sticks to it.
     private func tape(_ bytes: Smuggling, _ spans: [Smuggling.Span]) -> some View {
         let cuts = Set(spans.dropFirst().map(\.range.lowerBound))
         return VStack(alignment: .leading, spacing: 4) {
@@ -214,9 +214,9 @@ private struct SmugglingFigure: View {
     }
 }
 
-// MARK: Onde o corpo acaba
+// MARK: Where the body ends
 
-/// As perguntas da RFC 9112, seção 6.3, na ordem, com o caminho que os cabeçalhos escolhidos fazem.
+/// The questions of RFC 9112, section 6.3, in order, with the path the chosen headers take.
 private struct BodyLengthFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -267,7 +267,7 @@ private struct BodyLengthFigure: View {
         }
     }
 
-    /// A mensagem como ela vai no fio, com o lugar de quatro linhas reservado.
+    /// The message as it goes on the wire, with room reserved for four lines.
     private var headers: some View {
         let status = switch message.answer {
         case .ok, .toHead: "HTTP/1.1 200 OK"
@@ -322,7 +322,7 @@ private struct BodyLengthFigure: View {
         switch verdict {
         case .noBody: lang.t("**No body.** The message ends at the empty line.", "**Sem corpo.** A mensagem acaba na linha vazia.")
         case .untilZeroChunk:
-            // Num pedido, os dois campos juntos dão `refuse`, então só uma resposta chega aqui com os dois.
+            // In a request, the two fields together give `refuse`, so only a response gets here with both.
             if message.length == .none {
                 lang.t("**Up to the zero-size chunk.** It says the body is over.", "**Até o pedaço de tamanho zero.** Ele diz que o corpo acabou.")
             } else {

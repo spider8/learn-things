@@ -11,7 +11,8 @@ import Testing
 @testable import RustUI
 @testable import ShellUI
 
-/// Trocar o idioma não apaga o que o aluno marcou, digitou ou posicionou e ainda não está no progresso.
+/// Switching language doesn't erase what the learner marked, typed or positioned and isn't in the
+/// progress yet.
 @MainActor @Suite(.serialized) struct LanguageSwitchTests {
     private var launch: LaunchOptions {
         var launch = LaunchOptions(defaults: UserDefaults())
@@ -34,7 +35,7 @@ import Testing
 
     private static let playgrounds: [CourseSpec] = [.go, .shell, .rust]
 
-    /// O texto do Rascunho, venha ele num arquivo só ou no projeto do Rust.
+    /// The Playground's text, whether it comes from a single file or from the Rust project.
     private func text(_ app: CodeUI.CourseModel) -> String {
         (app.playground as? SingleFilePlayground)?.code ?? (app.playground as? Playground)?.code ?? ""
     }
@@ -44,11 +45,12 @@ import Testing
         (app.playground as? Playground)?.code = text
     }
 
-    /// Enquanto o aluno não escreve no Rascunho do outro idioma, o de lá é o de cá, a cada troca, e não só na primeira.
+    /// As long as the learner doesn't write in the other language's Playground, what's there is
+    /// what's here, on every switch, not just the first.
     @Test(arguments: 0..<3) func thePlaygroundFollowsTheStudent(_ index: Int) throws {
         let app = try CodeUI.CourseModel(spec: Self.playgrounds[index], language: .pt, route: nil, launch: launch, study: .none(Self.playgrounds[index].id))
         defer { withExtendedLifetime(app) {} }
-        // Uma troca antes de escrever: o exemplo que fica guardado lá não é código do aluno.
+        // A switch before writing: the sample stored over there isn't the learner's code.
         let example = text(app)
         app.setLanguage(.en)
         #expect(app.playground.holdsOnlyAnExample)
@@ -62,18 +64,18 @@ import Testing
         write("versão 2", in: app)
         app.setLanguage(.en)
         #expect(text(app) == "versão 2", "o inglês só tinha a cópia da versão 1")
-        // Escrever deste lado também vale do outro.
+        // Writing on this side counts on the other too.
         write("version 3", in: app)
         app.setLanguage(.pt)
         #expect(text(app) == "version 3")
-        // Um exemplo não vai, e não apaga o que está lá.
+        // A sample doesn't carry over, and doesn't erase what's there.
         app.playground.reset()
         app.setLanguage(.en)
         #expect(text(app) == "version 3")
     }
 
-    /// Um exemplo que o aluno confirmou no lugar do próprio código é escolha dele: não some na volta, e o código que ele
-    /// deixou continua no outro idioma.
+    /// A sample the learner confirmed in place of their own code is their choice: it doesn't vanish
+    /// on the way back, and the code they left stays in the other language.
     @Test(arguments: 0..<3) func aChosenExampleStays(_ index: Int) throws {
         let app = try CodeUI.CourseModel(spec: Self.playgrounds[index], language: .en, route: nil, launch: launch, study: .none(Self.playgrounds[index].id))
         defer { withExtendedLifetime(app) {} }
@@ -86,7 +88,7 @@ import Testing
         app.setLanguage(.pt)
         #expect(text(app) == "mine")
         choose(1)
-        choose(2) // Do primeiro para o segundo o app já não pergunta.
+        choose(2) // From the first to the second the app no longer asks.
         let chosen = text(app)
         #expect(app.playground.holdsOnlyAnExample && chosen != "mine")
         app.setLanguage(.en)
@@ -94,7 +96,7 @@ import Testing
         app.setLanguage(.pt)
         #expect(text(app) == chosen)
 
-        // Mexer no exemplo não apaga o programa que ficou no outro idioma, nem o contrário.
+        // Editing the sample doesn't erase the program left in the other language, or vice versa.
         write(chosen + "// meu", in: app)
         app.setLanguage(.en)
         #expect(text(app) == "mine")
@@ -105,7 +107,7 @@ import Testing
         #expect(text(app) == "mine 2")
     }
 
-    /// Com código próprio nos dois idiomas, cada um fica com o seu, como num progresso de antes desta versão.
+    /// With their own code in both languages, each keeps its own, as in progress from before this version.
     @Test(arguments: 0..<3) func thePlaygroundNeverErasesTheOtherLanguages(_ index: Int) throws {
         let spec = Self.playgrounds[index]
         let folder = FileManager.default.temporaryDirectory.appending(path: "rascunho-\(UUID().uuidString)")
@@ -133,7 +135,7 @@ import Testing
         change(to: .pt)
         #expect(text(playground) == "o meu")
 
-        // Iguais nos dois, e depois mexidos em separado, com o app fechado no meio.
+        // The same in both, and then edited separately, with the app closed in between.
         playground.open("igual")
         progress.flush()
         for (url, language) in [(pt, AppLanguage.pt), (en, .en)] {

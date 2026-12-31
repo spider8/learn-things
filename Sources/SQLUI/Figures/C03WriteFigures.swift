@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Capítulo 3: gravar, mudar e apagar.
+/// Chapter 3: inserting, updating and deleting.
 enum C03WriteFigures: String, FigureGroup {
     case doubleMatch = "update-from-double-match"
     case upsertRace = "upsert-race"
@@ -22,7 +22,7 @@ enum C03WriteFigures: String, FigureGroup {
     }
 }
 
-/// Uma linha do catálogo e duas da origem: o que cada comando faz com a segunda.
+/// One catalog row and two source rows: what each command does with the second.
 private struct DoubleMatchFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -89,7 +89,7 @@ private struct DoubleMatchFigure: View {
         }
     }
 
-    /// O preço no fim, com a origem em cada ordem.
+    /// The price at the end, with the source in each order.
     private func outcome(_ first: Bool) -> some View {
         let sketch = DoubleMatchSketch(command, promoFirst: first)
         return ScoreTile(sketch.fails ? "21000" : sketch.moments.last!.price, first ? lang.t("promo first", "promo primeiro") : lang.t("fornecedor first", "fornecedor primeiro"), tint: sketch.fails ? RowInk.dropped : command == .updateFrom ? RowInk.work : RowInk.kept, lit: first == promoFirst, minimum: 140)
@@ -119,7 +119,7 @@ private struct DoubleMatchFigure: View {
     }
 }
 
-/// Duas visitas ao mesmo tempo, em raias: a sessão A, a tabela e a sessão B.
+/// Two visits at the same time, in lanes: session A, the table and session B.
 private struct UpsertRaceFigure: View {
     @Environment(\.appLanguage) private var lang
     @State private var mode = UpsertRaceSketch.Mode.selectInsert
@@ -207,7 +207,7 @@ private struct UpsertRaceFigure: View {
     }
 }
 
-/// O arquivo da tabela depois de um DELETE e de um TRUNCATE, e o que uma transação antiga lê.
+/// The table file after a DELETE and after a TRUNCATE, and what an old transaction reads.
 private struct EmptyingFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale

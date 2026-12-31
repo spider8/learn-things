@@ -3,7 +3,8 @@ import LearnUI
 import ParsersCore
 import SwiftUI
 
-/// O autômato LR(0) de E/T/F: nascendo passo a passo, montado pelo aluno ou lendo o que está na pilha.
+/// The LR(0) automaton of E/T/F: being born step by step, built by the learner or reading what's on
+/// the stack.
 struct AutomatonBuilderFigure: View {
     enum Mode: CaseIterable { case watch, build, read }
 
@@ -30,7 +31,7 @@ struct AutomatonBuilderFigure: View {
     }
 }
 
-// MARK: Passo a passo
+// MARK: Step by step
 
 private struct WatchAutomaton: View {
     @Environment(CourseModel.self) private var app
@@ -106,14 +107,14 @@ private struct WatchAutomaton: View {
     }
 }
 
-/// Os itens de um estado: o miolo cheio, o fecho apagado, e os que esperam o símbolo da vez marcados.
+/// A state's items: the kernel solid, the closure dimmed, and the ones waiting for the current symbol marked.
 struct ItemList: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     let automaton: LRAutomaton
     let state: Int
     var waiting: String?
-    /// Quantos itens já entraram no fecho; `nil` são todos.
+    /// How many items are already in the closure; `nil` means all of them.
     var visible: Int?
     var picked: Set<LRAutomaton.Item> = []
     var wrong: LRAutomaton.Item?
@@ -151,7 +152,7 @@ struct ItemList: View {
     }
 }
 
-/// A linha que um estado preenche em ACTION e GOTO.
+/// The row a state fills in ACTION and GOTO.
 private struct TableRow: View {
     @Environment(CourseModel.self) private var app
     let table: LRTable
@@ -191,7 +192,7 @@ private struct TableRow: View {
     }
 }
 
-// MARK: Montar
+// MARK: Build
 
 private struct BuildAutomaton: View {
     @Environment(CourseModel.self) private var app
@@ -209,7 +210,8 @@ private struct BuildAutomaton: View {
             ExpressionAutomaton(automaton, edges: known, path: draft.landed == nil ? [] : known.last.map { [$0.from, $0.to] } ?? [], active: state) { draft.open($0) }
                 .motionSafeAnimation(.smooth(duration: 0.45), value: known)
                 .motionSafeAnimation(.smooth(duration: 0.45), value: state)
-            // Junto da lista em que se clica: no alto da figura, a resposta ficava fora de uma janela baixa.
+            // Next to the list being clicked: at the top of the figure, the reply ended up off
+            // screen in a short window.
             StepMessage(html: reply.html, kind: reply.kind, reserving: Self.tallest(automaton, app.language))
             Columns(stacked: room < 480) {
                 DemoPanel {
@@ -255,7 +257,8 @@ private struct BuildAutomaton: View {
         }
     }
 
-    /// As respostas de altura parecida com a da mais comprida; o fecho, que só sai na última seta, tem a dele.
+    /// The replies close in height to the longest one; the closure one, which only comes out on the
+    /// last arrow, has its own.
     private static func tallest(_ automaton: LRAutomaton, _ language: AppLanguage) -> [String] {
         var draft = AutomatonDraft(automaton)
         var seen = [draft.reply(language).html]
@@ -272,7 +275,7 @@ private extension StepText {
     }
 }
 
-// MARK: Ler uma pilha
+// MARK: Read a stack
 
 private struct ReadPrefix: View {
     @Environment(CourseModel.self) private var app
@@ -280,7 +283,7 @@ private struct ReadPrefix: View {
     let automaton: LRAutomaton
     @State private var symbols = ["E", "+", "T", "*"]
 
-    /// O que cabe numa linha da pilha.
+    /// What fits in one line of the stack.
     private static let most = 8
     private static let examples = [["E", "+", "T", "*"], ["(", "(", "E", ")"], ["E", "T"], ["T", "*", "F"]]
 

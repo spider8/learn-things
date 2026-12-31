@@ -1,7 +1,7 @@
 import Foundation
 
-/// Palavras de uma linha de argumentos, como o shell as separaria: espaços separam, aspas
-/// simples e duplas juntam, `\` escapa o caractere seguinte. Sem expansões.
+/// Words of an argument line, as the shell would split them: spaces separate, single and double
+/// quotes join, `\` escapes the next character. No expansions.
 public enum ShellWords {
     public static func split(_ text: String) -> [String] {
         var words: [String] = []

@@ -5,8 +5,8 @@ import GoCore
 import LearnCore
 import LearnUI
 
-/// O curso de Go dentro do Learn Things: as telas comuns do CodeUI, os textos do `go` e do
-/// `go vet`, e um Rascunho de um `main.go` só.
+/// The Go course inside Learn Things: the common CodeUI screens, the texts for `go` and `go vet`,
+/// and a Playground with a single `main.go`.
 public enum GoCourse {
     public static let entry = CodeCourse.entry(.go) { .go }
 }
@@ -29,7 +29,8 @@ extension CourseSpec {
                     return Words("The examples and exercises use the go on your machine. Install it with Homebrew, in Terminal, or with the official installer from go.dev/dl, which puts Go in /usr/local/go.",
                                  "Os exemplos e os exercícios usam o go da sua máquina. Instale com o Homebrew, no Terminal, ou com o instalador oficial de go.dev/dl, que põe o Go em /usr/local/go.")
                 },
-                // Sem o Homebrew, `brew install go` daria "command not found": fica só o instalador.
+                // Without Homebrew, `brew install go` would give "command not found": only the
+                // installer stays.
                 command: SystemTools.hasHomebrew ? GoToolchain.installCommand : nil,
                 page: GoToolchain.downloadPage,
                 lookedIn: { GoToolchain.candidates().map { $0.deletingLastPathComponent().path } },
@@ -66,14 +67,15 @@ extension CourseSpec {
         spec.searching = Words("Looking for go…", "Procurando o go…")
         spec.notFound = Words("go not found", "go não encontrado")
         spec.pretend = { found, launch in
-            // `-toolchain old`: o Go encontrado passa por velho demais, para ver o aviso.
+            // `-toolchain old`: the Go that was found passes for too old, to see the warning.
             guard let go = found as? GoToolchain, launch.toolchain == "old" else { return nil }
             return .missing(outdated: GoToolchain(go: go.go, version: "go version go1.21.6 darwin/arm64"))
         }
-        // Um programa do Go compila em décimos de segundo e pode rodar por 5 s: "Compilando" só valia no começo.
+        // A Go program compiles in tenths of a second and can run for 5 s: "Compilando" only held
+        // at the start.
         spec.runningPill = Words("Compiling and running", "Compilando e rodando")
         spec.rejectedIntro = { errors in
-            // O `go test` passa o `go vet` antes de rodar: quando só ele reclamou, o código compila.
+            // `go test` runs `go vet` before running: when only it complained, the code compiles.
             if errors.allSatisfy({ $0.source == .checker }) {
                 return Words("The code compiles, but `go vet`, which `go test` runs before the tests, found a likely bug. The tests only run once it is satisfied.",
                              "O código compila, mas o `go vet`, que o `go test` roda antes dos testes, achou um defeito provável. Os testes só rodam depois que ele fica satisfeito.")

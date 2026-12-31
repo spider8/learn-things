@@ -29,7 +29,7 @@ struct LastPiecesTests {
         let stuck = PoolLoad(size: 100, arrivals: 1000, inside: true)
         #expect(stuck.capacity == 500 && stuck.busy == 100 && stuck.working == 3 && stuck.backlog == 500)
         #expect(PoolLoad(size: 10, arrivals: 1000, inside: false).busy == 5)
-        // A frase diz a conta sem arredondar, e o desenho tem quadrados inteiros.
+        // The sentence states the math without rounding, and the drawing has whole squares.
         let few = [100, 500, 1_000, 5_000].map { PoolLoad(size: 33, arrivals: $0, inside: false) }
         #expect(few.map(\.needed) == [0.5, 2.5, 5, 25] && few.map(\.busy) == [1, 3, 5, 25])
     }
@@ -38,13 +38,13 @@ struct LastPiecesTests {
         let life = SnapshotTable(.life).moments
         #expect(life[1].rows(in: life[1].current) == Array(1...6))
         #expect(life[4].rows(in: 4) == [1, 3, 4, 6, 7, 8])
-        // O passado continua legível até a lista dele expirar.
+        // The past stays readable until its list expires.
         #expect(life[4].rows(in: 1) == Array(1...6))
         #expect(life[5].orphans == ["b"] && life[6].orphans.isEmpty)
         #expect(life[6].rows(in: 4) == life[4].rows(in: 4))
         let race = SnapshotTable(.race).moments
         #expect(race.last!.rows(in: race.last!.current) == Array(1...9))
-        // Um arquivo nunca muda depois de escrito.
+        // A file never changes after it's written.
         for moments in [life, race] {
             for (a, b) in zip(moments, moments.dropFirst()) { #expect(Set(b.files.filter { f in a.files.contains { $0.name == f.name } }).isSubset(of: a.files)) }
         }
@@ -75,7 +75,7 @@ extension DatabaseTests {
         #expect(abs(written - measure.written) <= measure.written / 50, "\(plan)")
     }
 
-    /// Com um quinto das linhas, a conta tem de dar o tamanho que o servidor mostra.
+    /// With a fifth of the rows, the math has to give the size the server shows.
     @Test func thePauseLetsTheSpaceComeBack() async throws {
         let s = try await Sessions([], setup: """
             CREATE TABLE u (id int PRIMARY KEY, full_name text, email text, name text) WITH (autovacuum_enabled = off);

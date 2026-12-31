@@ -1,14 +1,14 @@
 import Foundation
 
-/// O que vale nos dois idiomas de um curso: o que foi resolvido, com quanta ajuda, e os capítulos
-/// lidos. O código fica de fora, porque é escrito sobre o arquivo inicial de um idioma, com os
-/// nomes dele.
+/// What holds in both of a course's languages: what was solved, with how much help, and the
+/// chapters read. Code is left out, because it is written on top of one language's starter file,
+/// with its names.
 public struct SharedProgress: Equatable, Sendable {
     public struct Item: Equatable, Sendable {
         public var solved: Bool
         public var hintsShown: Int
         public var sawSolution: Bool
-        /// Nas previsões, o `id` da opção respondida, o mesmo nos dois idiomas.
+        /// For predictions, the `id` of the chosen option, the same in both languages.
         public var prediction: String?
 
         public init(solved: Bool = false, hintsShown: Int = 0, sawSolution: Bool = false, prediction: String? = nil) {
@@ -19,7 +19,7 @@ public struct SharedProgress: Equatable, Sendable {
         }
 
         func union(_ other: Item) -> Item {
-            // Com respostas diferentes, vale a que acertou.
+            // With different answers, the one that got it right wins.
             let theirs = other.solved && !solved
             return Item(solved: solved || other.solved,
                         hintsShown: max(hintsShown, other.hintsShown),
@@ -31,7 +31,7 @@ public struct SharedProgress: Equatable, Sendable {
     public var items: [String: Item]
     public var read: Set<String>
 
-    /// Um item em que nada aconteceu fica de fora, como se não houvesse entrada para ele.
+    /// An item where nothing happened is left out, as if there were no entry for it.
     public init(items: [String: Item], read: Set<String>) {
         self.items = items.filter { $0.value != Item() }
         self.read = read
@@ -42,17 +42,17 @@ public struct SharedProgress: Equatable, Sendable {
     }
 }
 
-/// O progresso de um curso que tem um arquivo por idioma.
+/// The progress of a course that has one file per language.
 public protocol BilingualProgress: Codable {
-    /// Se há código do aluno para o item neste idioma.
+    /// Whether there is learner code for the item in this language.
     func hasCode(_ id: String) -> Bool
-    /// Atribuir troca essa parte inteira: um item que não está no valor novo volta a não resolvido,
-    /// e o código dele fica.
+    /// Assigning swaps this whole part: an item that isn't in the new value goes back to unsolved,
+    /// and its code stays.
     var shared: SharedProgress { get set }
 }
 
-/// O arquivo de progresso de um curso num idioma, em dia com o do outro. Ao abrir, junta o que os
-/// dois têm em `SharedProgress`; ao gravar, repete essa parte no outro.
+/// A course's progress file in one language, kept up to date with the other's. On open, joins what
+/// both have in `SharedProgress`; on save, repeats that part in the other.
 @MainActor
 public final class BilingualProgressFile<State: BilingualProgress> {
     private let file: ProgressFile<State>
@@ -64,17 +64,17 @@ public final class BilingualProgressFile<State: BilingualProgress> {
 
     public var url: URL { file.url }
 
-    /// O que está gravado, ou `new` se ainda não há arquivo neste idioma.
+    /// What is saved, or `new` if there is no file in this language yet.
     public func load(orElse new: State) -> State {
         var state = file.load() ?? new
         if let twin { state.shared = state.shared.union(twin.state.shared) }
         return state
     }
 
-    /// O arquivo do outro idioma, se já existe. Lê do disco, como `hasCodeInOtherLanguage`.
+    /// The other language's file, if it already exists. Reads from disk, like `hasCodeInOtherLanguage`.
     public var inOtherLanguage: State? { twin?.state }
 
-    /// O aluno escreveu este item no outro idioma. Lê o arquivo de lá: pergunte uma vez por tela.
+    /// The learner wrote this item in the other language. Reads the file there: ask once per screen.
     public func hasCodeInOtherLanguage(_ id: String) -> Bool { twin?.state.hasCode(id) ?? false }
 
     public func save(_ state: State) { file.save(state) }
@@ -87,7 +87,7 @@ public final class BilingualProgressFile<State: BilingualProgress> {
         return (url, state)
     }
 
-    /// Sem arquivo no outro idioma não há o que atualizar: `load` junta quando ele for criado.
+    /// Without a file in the other language there is nothing to update: `load` joins when it is created.
     private func share(_ state: State) {
         guard var twin, twin.state.shared != state.shared else { return }
         twin.state.shared = state.shared

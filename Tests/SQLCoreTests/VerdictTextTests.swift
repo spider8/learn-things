@@ -3,7 +3,7 @@ import Testing
 @testable import SQLCore
 import LearnCore
 
-/// O que o app diz do resultado e do comando. Nenhum precisa do PostgreSQL.
+/// What the app says about the result and the command. None of them needs PostgreSQL.
 @Suite struct VerdictTextTests {
     private func result(_ rows: [[String]], columns: [String] = ["n"]) -> PGResult {
         PGResult(fields: columns.map { PGField(name: $0, type: 23) }, rows: rows)
@@ -22,7 +22,7 @@ import LearnCore
         #expect(reason(result([["1"], ["9"]]), expected, .pt) == "1 linha tem valores diferentes.")
     }
 
-    /// Uma linha quase certa aparecia três vezes: como a que falta, a que sobra e a que quase bate.
+    /// A nearly right row showed up three times: as the missing one, the extra one and the near match.
     @Test func eachRowIsCountedOnce() {
         func reason(_ user: [[String]], _ expected: [[String]], _ lang: AppLanguage = .pt) -> String {
             let columns = ["id", "name", "total"]
@@ -44,7 +44,7 @@ import LearnCore
             #expect(verdict.kind == .cols)
             #expect(verdict.reason == "As colunas estão em outra ordem. A ordem esperada é id, total.")
         }
-        // Onde o nome não conta, trocar só os nomes continua valendo.
+        // Where the name doesn't count, swapping only the names is still accepted.
         #expect(ResultCompare.compare(user: result([["1", "10"]], columns: ["total", "id"]), expected: expected, names: false).ok)
     }
 
@@ -56,8 +56,8 @@ import LearnCore
         #expect(target("CREATE TABLE t (a int);") == nil)
     }
 
-    /// "O caso muda os dados da loja" só quando ele muda linhas: apagar um índice, voltar um parâmetro ou contar os
-    /// comandos com um trigger deixa as linhas como estavam.
+    /// "The case changes the store's data" only when it changes rows: dropping an index, resetting
+    /// a parameter or counting the commands with a trigger leaves the rows as they were.
     @Test func onlySomeCasesChangeTheRows() {
         func changes(_ setup: String) -> Bool { GuideExercise.Case(title: "", setup: setup, verify: nil, says: []).changesRows }
         #expect(changes("UPDATE products SET price = 1;"))
@@ -77,7 +77,7 @@ import LearnCore
         #expect(SQLText.withoutLineComments("-- topo\nSELECT 1; -- fim\nSELECT ' -- ';\n\nSELECT 2;") == "SELECT 1;\nSELECT ' -- ';\n\nSELECT 2;")
     }
 
-    /// Os trechos que a correção procura no plano, ditos sem o formato interno das linhas dele.
+    /// The snippets the grading looks for in the plan, said without the internal format of its lines.
     @Test func aPlanTermIsSaidInWords() {
         #expect(GuideGrader.planTerm("on stores", .pt) == "a leitura da tabela \"stores\"")
         #expect(GuideGrader.planTerm("on stores", .en) == "a read of the table \"stores\"")

@@ -3,7 +3,7 @@ import LearnUI
 import PieceUI
 import SwiftUI
 
-/// Quatro números por ponto: a tabela que também move e a divisão que fica para o fim.
+/// Four numbers per point: the table that also moves and the division left for the end.
 enum HomogeneousFigures: String, FigureGroup {
     case matrixChain = "matrix-chain"
     case clipToPanel = "clip-to-panel"
@@ -16,7 +16,7 @@ enum HomogeneousFigures: String, FigureGroup {
     }
 }
 
-/// Uma tabela de quatro linhas e quatro colunas, com o ponto escrito à direita dela.
+/// A table of four rows and four columns, with the point written to its right.
 struct Matrix4: Equatable {
     var rows: [[Double]]
 
@@ -42,14 +42,14 @@ struct Matrix4: Equatable {
 
     func apply(_ p: [Double]) -> [Double] { rows.map { zip($0, p).map(*).reduce(0, +) } }
 
-    /// A tabela da direita acontece primeiro.
+    /// The table on the right happens first.
     static func * (a: Matrix4, b: Matrix4) -> Matrix4 {
         let columns = (0..<4).map { a.apply(b.column($0)) }
         return Matrix4(rows: (0..<4).map { row in columns.map { $0[row] } })
     }
 }
 
-// MARK: As operações numa tabela só
+// MARK: The operations in a single table
 
 struct MatrixChain: Equatable {
     enum Move: CaseIterable {
@@ -64,17 +64,17 @@ struct MatrixChain: Equatable {
         }
     }
 
-    /// Na ordem em que acontecem.
+    /// In the order they happen.
     var order = Move.allCases
     var on: Set<Move> = [.turn, .shift]
 
     var active: [Move] { order.filter(on.contains) }
     var matrix: Matrix4 { active.reduce(.identity) { $1.matrix * $0 } }
-    /// A peça passa das marcas de 100, e a cena se afasta. A origem não basta: girada depois de crescer e mover, ela fica
-    /// em 100 e a ponta da peça em 200.
+    /// The piece goes past the 100 marks, and the scene moves away. The origin isn't enough:
+    /// rotated after growing and moving, it stays at 100 and the piece's tip at 200.
     var goesFar: Bool { Self.corners(matrix).contains { $0.contains { abs($0) > 170 } } }
 
-    /// Os cantos da peça e as pontas das setas dela, no mundo.
+    /// The piece's corners and the tips of its arrows, in the world.
     static func corners(_ matrix: Matrix4) -> [[Double]] {
         let floor: [[Double]] = TurnAndMove.plan.map { $0 + [0] }, roof: [[Double]] = TurnAndMove.plan.map { $0 + [12] }
         let tips: [[Double]] = [[0, 0, 0], [38, 0, 0], [0, 38, 0], [0, 0, 38]]
@@ -83,8 +83,8 @@ struct MatrixChain: Equatable {
 
     static let size = CGSize(width: 380, height: 240)
 
-    /// A cena inteira no desenho, de onde quer que se olhe: a peça, os eixos do mundo e o lugar de onde ela saiu. O recorte
-    /// da borda levava parte da peça em metade das vistas.
+    /// The whole scene in the drawing, from wherever one looks: the piece, the world axes and the
+    /// place it came from. The edge clipping removed part of the piece in half of the views.
     static func lens(_ matrix: Matrix4, far: Double, basis: CameraBasis, middle: CGPoint) -> OrbitLens {
         let reach = 150 + 90 * far
         return OrbitLens(basis: basis, target: FigureMath.lerp([45, 50, 0], [85, 95, 0], far), scale: 1.5 - 0.55 * far, middle: CGPoint(x: middle.x, y: middle.y + 14 * far))
@@ -104,7 +104,7 @@ private struct MatrixChainFigure: View {
     private let inks = [AxisPalette.x, AxisPalette.y, AxisPalette.z, TokenPalette.number]
     private var input: [Double] { [10, 0, 0, w] }
 
-    /// O cosseno de 90° chega como 6e−17, e a tabela mostra o zero que ele é.
+    /// The cosine of 90° arrives as 6e−17, and the table shows the zero that it is.
     private var matrix: Matrix4 { Matrix4(rows: chain.matrix.rows.map { $0.map { abs($0) < 1e-9 ? 0 : $0 } }) }
 
     var body: some View {
@@ -121,7 +121,7 @@ private struct MatrixChainFigure: View {
         }
     }
 
-    // MARK: Os controles
+    // MARK: The controls
 
     private var operations: some View {
         HStack(spacing: 6) {
@@ -154,7 +154,7 @@ private struct MatrixChainFigure: View {
         }
     }
 
-    // MARK: O que se lê
+    // MARK: What is read
 
     private var notes: [String] {
         let longest = lang.t("turn 90° × move 100 × scale 2 × point", "gira 90° × move 100 × escala 2 × ponto")
@@ -217,13 +217,13 @@ private struct MatrixChainFigure: View {
                 bottomTrailingRadius: bottom ? Theme.rowRadius : 0, topTrailingRadius: top ? Theme.rowRadius : 0))
     }
 
-    // MARK: A cena
+    // MARK: The scene
 
     private var scene: some View {
         OrbitScene(MatrixChain.size.width, MatrixChain.size.height, view: $view, scale: 1, moving: matrix.rows.prefix(3).flatMap { $0 } + [w, chain.goesFar ? 1 : 0], label: lang.t(
             "The part after the operations. Its origin is at \(lang.point(Array(matrix.column(3).prefix(3)))), and the result is \(lang.point(Array(matrix.apply(input).prefix(3)))).",
             "A peça depois das operações. A origem dela está em \(lang.point(Array(matrix.column(3).prefix(3)))), e o resultado é \(lang.point(Array(matrix.apply(input).prefix(3)))).")) { pen, view, moving in
-            // A cena se afasta quando a peça vai longe; as marcas de 100 nos eixos dizem quanto.
+            // The scene moves away when the piece goes far; the 100 marks on the axes say how much.
             let matrix = Matrix4(rows: (0..<3).map { Array(moving[$0 * 4..<$0 * 4 + 4]) } + [[0, 0, 0, 1]]), w = moving[12], far = moving[13]
             let lens = MatrixChain.lens(matrix, far: far, basis: view.basis, middle: view.middle)
             func at(_ p: [Double]) -> CGPoint { lens.point(Array(matrix.apply(p + [1]).prefix(3))) }
@@ -253,9 +253,9 @@ private struct MatrixChainFigure: View {
     }
 }
 
-// MARK: Antes e depois de dividir
+// MARK: Before and after dividing
 
-/// Um ponto da câmera na tabela da perspectiva, com f = 200, desenho de 640 × 400, near 10 e far 1000.
+/// A camera point in the perspective table, with f = 200, a 640 × 400 drawing, near 10 and far 1000.
 struct ClipSpace: Equatable {
     enum Fate { case inside, behind, tooNear, aside }
 
@@ -265,7 +265,7 @@ struct ClipSpace: Equatable {
     var point = start
 
     var clip: [Double] { Self.matrix.apply(point + [1]) }
-    /// Sem perguntar se podia: um ponto recortado não deveria chegar aqui.
+    /// Without asking whether it could: a clipped point shouldn't get here.
     var divided: [Double] { clip.prefix(3).map { $0 / clip[3] } }
     var screen: [Double] { [320 + 320 * divided[0], 200 - 200 * divided[1]] }
 
@@ -313,7 +313,7 @@ private struct ClipToPanelFigure: View {
         }
     }
 
-    // MARK: O que se lê
+    // MARK: What is read
 
     private func chip(_ i: Int) -> some View {
         let gone = i > 1 && !kept
@@ -352,7 +352,7 @@ private struct ClipToPanelFigure: View {
         }
     }
 
-    // MARK: O desenho
+    // MARK: The drawing
 
     private let unit = 0.44, eye = CGPoint(x: 102, y: 214)
     private func at(_ x: Double, _ z: Double) -> CGPoint { CGPoint(x: eye.x + x * unit, y: eye.y - z * unit) }
@@ -376,7 +376,7 @@ private struct ClipToPanelFigure: View {
 
     private let depths = Array(stride(from: 50.0, through: 400, by: 50)), slopes = [-1.6, -0.8, 0, 0.8, 1.6]
 
-    /// A câmera vista de cima, até a profundidade 400: o plano distante, em 1000, fica fora do desenho.
+    /// The camera seen from above, up to depth 400: the far plane, at 1000, is outside the drawing.
     private func camera(_ pen: FigurePen, _ p: [Double]) {
         let top = 400.0, side = 220.0, half = side / 1.6
         pen.text(lang.t("camera, from above", "câmera, de cima"), CGPoint(x: eye.x, y: 9), strong: true)
@@ -401,7 +401,7 @@ private struct ClipToPanelFigure: View {
         pen.text("P", CGPoint(x: at(p[0], p[2]).x + (p[0] > 180 ? -13 : 13), y: at(p[0], p[2]).y - 8), kept ? TokenPalette.number : Theme.fail, strong: true)
     }
 
-    /// O mesmo pedaço do mundo depois da divisão: x de −1 a 1 para o lado, z de 0 a 1 para cima.
+    /// The same piece of the world after the division: x from −1 to 1 sideways, z from 0 to 1 upward.
     private func box(_ pen: FigurePen, _ p: [Double]) {
         func spot(_ x: Double, _ z: Double) -> CGPoint { CGPoint(x: 308 + x * 76, y: 214 - z * 176) }
         let ready = shown == 2

@@ -3,7 +3,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// O calc.gram que a bancada usa: editável, analisado a cada tecla e desenhado como diagramas.
+/// The calc.gram the bench uses: editable, analyzed at each keystroke and drawn as diagrams.
 struct GrammarView: View {
     @Environment(CourseModel.self) private var app
     @Environment(Navigator.self) private var nav
@@ -14,7 +14,7 @@ struct GrammarView: View {
 
     var body: some View {
         let analysis = app.grammarAnalysis
-        // Com largura para as duas colunas, a gramática e a análise ficam ao lado dos diagramas.
+        // With width for both columns, the grammar and the analysis sit beside the diagrams.
         let columns = pane.size.width >= 1040 * min(scale, 1.5)
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
@@ -29,7 +29,7 @@ struct GrammarView: View {
                             .foregroundStyle(Theme.secondary)
                     }
                 }
-                // `AnyLayout`, para o editor não ser refeito quando a janela cruza o limite.
+                // `AnyLayout`, so the editor isn't rebuilt when the window crosses the limit.
                 let layout = columns
                     ? AnyLayout(HStackLayout(alignment: .top, spacing: 32))
                     : AnyLayout(VStackLayout(alignment: .leading, spacing: 18))
@@ -69,13 +69,13 @@ struct GrammarView: View {
     private func editor(_ analysis: Result<GrammarAnalysis, any Error>) -> some View {
         @Bindable var progress = app.progress
         let defaultGrammar = CalcGrammar.source(for: app.language)
-        // Uma gramática maior que o espaço de sempre empurra a borda, até metade da janela.
+        // A grammar larger than the usual space pushes the border, up to half the window.
         let lines = CGFloat(progress.grammar.split(separator: "\n", omittingEmptySubsequences: false).count)
         let vimBar = vimMode ? CodeEditor.vimBarHeight(fontSize: 13 * scale) : 0
         let height = max(210, min((lines + 2) * 16, pane.size.height / 2 / scale)) * scale + vimBar
         return VStack(alignment: .leading, spacing: 8) {
             CodeEditor(text: $progress.grammar, language: .ebnf, palette: CodePalette.editor, marks: marks(analysis), name: CalcGrammar.fileName)
-                // A mesma quantidade de linhas à vista em qualquer tamanho de texto.
+                // The same number of lines visible at any text size.
                 .frame(height: height)
                 .background(Theme.panel)
                 .clipShape(.rect(cornerRadius: Theme.insetRadius))
@@ -254,7 +254,7 @@ private struct AnalysisPanel: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    /// As regras do aluno já sem a recursão.
+    /// The learner's rules with the recursion already removed.
     private var rewritten: String {
         analysis.withRepetition.map { rule in
             let text = "\(rule.name) = \(rule.expr.ebnf)"

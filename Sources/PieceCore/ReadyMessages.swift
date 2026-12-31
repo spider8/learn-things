@@ -1,10 +1,11 @@
 import Foundation
 import LearnCore
 
-/// As mensagens das funções prontas do Banco de dados e do HTTP, em português. O código delas lança em
-/// inglês porque é também a solução que o aluno lê; aqui muda só o que o painel de testes mostra.
-/// Um erro como o JavaScript o escreve (`RangeError: getVarint: …`), no idioma do app: a mensagem é do
-/// JavaScriptCore ou de uma função pronta, e as duas falam inglês. O nome do erro fica.
+/// The messages of the database and HTTP ready-made functions, in Portuguese. Their code throws in
+/// English because it's also the solution the learner reads; here only what the test panel shows
+/// changes. An error as JavaScript writes it (`RangeError: getVarint: …`), in the app's language:
+/// the message comes from JavaScriptCore or from a ready-made function, and both speak English. The
+/// error name stays.
 public enum EngineErrors {
     public static func text(_ error: String, in language: AppLanguage) -> String {
         guard language == .pt else { return error }
@@ -28,12 +29,12 @@ enum ReadyMessages {
     }
 
     private static let portuguese: [(String, String)] = [
-        // database/js/kernel.ts: o disco e o WAL.
+        // database/js/kernel.ts: the disk and the WAL.
         (#"Disk\.read\((.+)\): the file has (.+) pages"#, "Disk.read($1): o arquivo tem $2 páginas"),
         (#"Disk\.write\((.+)\): the file has (.+) pages; it grows one page at a time"#, "Disk.write($1): o arquivo tem $2 páginas, e ele cresce uma página de cada vez"),
         (#"Disk\.write\((.+)\): a page has (.+) bytes, not (.+)"#, "Disk.write($1): uma página tem $2 bytes, e não $3"),
         (#"WalFile\.write\((.+)\): the file has (.+) bytes"#, "WalFile.write($1): o arquivo tem $2 bytes"),
-        // database/js/pieces.ts: os registros, as páginas e as árvores.
+        // database/js/pieces.ts: records, pages and trees.
         (#"putVarint: (.+) is not an integer from 0 to 2\^53 - 1"#, "putVarint: $1 não é um inteiro de 0 a 2^53 - 1"),
         (#"getVarint: the varint at (.+) runs past the end"#, "getVarint: o varint da posição $1 passa do fim"),
         (#"getVarint: the varint at (.+) is larger than 2\^53 - 1"#, "getVarint: o varint da posição $1 é maior que 2^53 - 1"),
@@ -49,7 +50,7 @@ enum ReadyMessages {
         (#"insertRow: row too large for one page"#, "insertRow: a linha não cabe numa página"),
         (#"indexInsert: key too large for an index page"#, "indexInsert: a chave não cabe numa página de índice"),
         (#"UNIQUE constraint failed: rowid (.+)"#, "já existe uma linha com o rowid $1 (UNIQUE constraint failed)"),
-        // database/js/query.ts, closer.ts e alter.ts: o catálogo e o SQL.
+        // database/js/query.ts, closer.ts and alter.ts: the catalog and SQL.
         (#"evaluate: an aggregate is computed by GroupBy"#, "evaluate: quem calcula uma agregação é o GroupBy"),
         (#"error in index (.+) after drop column: no such column: (.+)"#, "o índice $1 usa a coluna $2, e a coluna não pode sair enquanto ele existir"),
         (#"no such table: (.+)"#, "a tabela $1 não existe"),

@@ -3,7 +3,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Uma cor por tipo de página, a mesma no mapa, na árvore, no inspector e nas figuras dos testes.
+/// One color per page type, the same on the map, in the tree, in the inspector and in the test figures.
 enum PagePalette {
     static func color(_ kind: PageKind) -> Color {
         switch kind {
@@ -16,7 +16,7 @@ enum PagePalette {
         }
     }
 
-    /// As áreas de uma página por dentro.
+    /// The areas inside a page.
     static let header = TokenPalette.number
     static let pointers = TokenPalette.op
     static let cells = TokenPalette.identifier
@@ -24,12 +24,12 @@ enum PagePalette {
 }
 
 extension Theme {
-    /// O histórico do console nunca fica menor que isto: o último comando com o resultado dele.
+    /// The console history never gets smaller than this: the last command with its result.
     static let consoleHistoryMin: CGFloat = 150
-    /// O mapa, a árvore ou o log do Banco de bolso.
+    /// The pocket database's map, tree or log.
     static let fileViewMin: CGFloat = 200
-    /// O resultado da Queda de energia. O seletor do cache não encolhe abaixo dos seus rótulos, e em
-    /// português eles pedem 340 pontos, mais as margens do cartão.
+    /// The result of Power failure. The cache picker doesn't shrink below its labels, and in
+    /// Portuguese they ask for 340 points, plus the card's margins.
     static let crashResultMin: CGFloat = 370
 }
 

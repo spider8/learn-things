@@ -38,7 +38,7 @@ struct StudySeedTests {
         #expect(byID["tried"] == nil)
         #expect(byID["clean"] == StudySeed(id: "clean", solved: true, help: .hints))
         #expect(byID["hinted"]?.help == .hints)
-        // Fora do guia do SQL, a solução pode ter sido aberta depois de acertar.
+        // Outside the SQL guide, the solution may have been opened after succeeding.
         #expect(byID["compared"]?.help == .hints)
         #expect(byID["wrong-prediction"] == StudySeed(id: "wrong-prediction", solved: false, missed: 1))
         #expect(byID["right-prediction"] == StudySeed(id: "right-prediction", solved: true))

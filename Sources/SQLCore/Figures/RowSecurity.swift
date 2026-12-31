@@ -1,4 +1,4 @@
-/// A RLS da tabela `documents` do capítulo 27, com as três policies dos exemplos.
+/// The RLS of the `documents` table from chapter 27, with the three policies of the examples.
 package struct RowSecurity: Hashable, Sendable {
     package enum Role: CaseIterable, Sendable { case app, owner, superuser }
 
@@ -9,38 +9,38 @@ package struct RowSecurity: Hashable, Sendable {
         package var title: String { "documento \(id)" }
     }
 
-    /// Os 30 documentos do setup.
+    /// The 30 documents of the setup.
     package static let documents = (1...30).map { Document(id: $0, tenant: 1 + $0 % 3, confidential: $0 % 4 == 0) }
 
     package var role = Role.app
     package var enabled = true
     package var forced = false
-    /// `by_tenant`, permissiva, para todos os comandos.
+    /// `by_tenant`, permissive, for all commands.
     package var byTenant = true
-    /// `public_models`, permissiva, só para `SELECT`.
+    /// `public_models`, permissive, only for `SELECT`.
     package var publicModels = false
-    /// `without_confidential`, restritiva, só para `SELECT`.
+    /// `without_confidential`, restrictive, only for `SELECT`.
     package var noConfidential = false
     package var tenant: Int? = 2
     package var admin = false
 
     package init() {}
 
-    /// Quem passa por fora: todos, com a RLS desligada; o superusuário, sempre; o dono, sem `FORCE`.
+    /// Who bypasses it: everyone, with RLS off; the superuser, always; the owner, without `FORCE`.
     package var bypassed: Bool { !enabled || role == .superuser || (role == .owner && !forced) }
 
     package enum Sight: Hashable, Sendable {
-        /// Sem RLS para esta role.
+        /// No RLS for this role.
         case open
         case tenant
         case publicModel
-        /// Uma permissiva deixou, e a restritiva cortou.
+        /// A permissive one allowed it, and the restrictive one cut it.
         case cut
         case hidden
         package var visible: Bool { self == .open || self == .tenant || self == .publicModel }
     }
 
-    /// Se um `SELECT` vê o documento, e por quê.
+    /// Whether a `SELECT` sees the document, and why.
     package func sight(_ document: Document) -> Sight {
         if bypassed { return .open }
         let mine = byTenant && document.tenant == tenant
@@ -52,7 +52,7 @@ package struct RowSecurity: Hashable, Sendable {
     package enum Command: CaseIterable, Sendable {
         case insertMine, insertNeighbour, updateNeighbour, updateConfidential, moveAway
 
-        /// O documento que o comando procura; nulo no `INSERT`.
+        /// The document the statement looks for; nil on `INSERT`.
         package var target: Int? {
             switch self {
             case .insertMine, .insertNeighbour: nil
@@ -62,7 +62,7 @@ package struct RowSecurity: Hashable, Sendable {
             }
         }
 
-        /// O tenant em que a linha fica, se passar.
+        /// The tenant where the row ends up, if it passes.
         package var landing: Int {
             switch self {
             case .insertMine, .updateConfidential: 2
@@ -83,9 +83,9 @@ package struct RowSecurity: Hashable, Sendable {
 
     package enum Outcome: Sendable {
         case done
-        /// O `USING` não achou a linha: zero linhas, sem erro.
+        /// The `USING` didn't find the row: zero rows, no error.
         case noRows
-        /// A linha nova não passou no `WITH CHECK`: `42501`.
+        /// The new row didn't pass the `WITH CHECK`: `42501`.
         case refused
     }
 
@@ -94,7 +94,7 @@ package struct RowSecurity: Hashable, Sendable {
         let mayWrite = { (tenant: Int) in byTenant && tenant == self.tenant }
         guard let target = command.target else { return mayWrite(command.landing) ? .done : .refused }
         let document = Self.documents[target - 1]
-        // O `WHERE` lê a linha, e por isso o `UPDATE` passa também pelas policies de leitura.
+        // The `WHERE` reads the row, and so the `UPDATE` also goes through the read policies.
         guard mayWrite(document.tenant), sight(document).visible else { return .noRows }
         let moved = Document(id: document.id, tenant: command.landing, confidential: document.confidential)
         return mayWrite(moved.tenant) && sight(moved).visible ? .done : .refused

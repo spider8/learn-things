@@ -2,7 +2,7 @@ import Foundation
 import LearnCore
 import Observation
 
-/// O que fica salvo de cada exercício.
+/// What is saved for each exercise.
 package struct ExerciseProgress: Codable, Equatable {
     package var code: String?
     package var solved = false
@@ -11,7 +11,7 @@ package struct ExerciseProgress: Codable, Equatable {
     package var hintsShown = 0
     package var tryInput: String?
     package var sawSolution = false
-    /// O rascunho da revisão pendente. Opcional: um progresso de antes dele continua abrindo.
+    /// The pending review draft. Optional: progress from before it existed still opens.
     package var review: ReviewDraft?
 
     package init() {}
@@ -22,9 +22,9 @@ package struct SavedState: Codable {
     package var visitedChapters: Set<String> = []
     package var autoRun = true
     package var lastRoute: String?
-    /// O calc.gram editado na tela Gramática; nil é o original.
+    /// The calc.gram edited on the Grammar screen; nil is the original.
     package var grammar: String?
-    /// Telas abertas por último, a mais recente primeiro.
+    /// Last opened screens, the most recent first.
     package var recent: [Visit] = []
     package var hasEnglishNames = true
 
@@ -35,8 +35,8 @@ package struct SavedState: Codable {
 
     package init() {}
 
-    /// Campo que falta no arquivo fica com o valor padrão: um progresso salvo por uma versão
-    /// anterior do app continua valendo quando o estado ganha campos novos.
+    /// A field missing from the file keeps its default value: progress saved by an earlier version
+    /// of the app is still valid when the state gains new fields.
     package init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         exercises = try c.decodeIfPresent([String: ExerciseProgress].self, forKey: .exercises) ?? [:]
@@ -71,7 +71,7 @@ extension SavedState: BilingualProgress {
             for id in Set(exercises.keys).union(newValue.items.keys) {
                 let new = newValue.items[id] ?? .init()
                 var entry = exercises[id] ?? ExerciseProgress()
-                // Zerado no outro idioma: a contagem de testes daqui também recomeça.
+                // Reset in the other language: the test count here starts over too.
                 if entry.solved, !new.solved { (entry.passed, entry.total) = (0, 0) }
                 entry.solved = new.solved
                 entry.hintsShown = new.hintsShown
@@ -83,11 +83,11 @@ extension SavedState: BilingualProgress {
     }
 }
 
-/// Progresso em ~/Library/Application Support/LearnThings/parsers/, um arquivo por idioma. O que
-/// foi resolvido e lido vale nos dois (`SharedProgress`).
+/// Progress in ~/Library/Application Support/LearnThings/parsers/, one file per language. What was
+/// solved and read counts in both (`SharedProgress`).
 ///
-/// Com `-test`, os arquivos dos dois idiomas ficam numa pasta temporária desta execução: o
-/// progresso do aluno não é lido nem gravado.
+/// With `-test`, the files for both languages go in a temporary folder for this run: the learner's
+/// progress is neither read nor written.
 @MainActor
 @Observable
 package final class ProgressStore {
@@ -96,7 +96,7 @@ package final class ProgressStore {
     @ObservationIgnored private let directory: URL
     @ObservationIgnored private let file: BilingualProgressFile<SavedState>
 
-    /// `directory` é a pasta do progresso de verdade; só os testes passam outra.
+    /// `directory` is the real progress folder; only tests pass another one.
     package init(language: AppLanguage, launch: LaunchOptions, directory: URL = LearnResources.supportDirectory(for: .parsers)) {
         self.directory = launch.test == nil ? directory : LearnResources.temporary("parsers-progress-\(UUID().uuidString)")
         self.language = language
@@ -104,15 +104,15 @@ package final class ProgressStore {
         state = file.load(orElse: SavedState())
     }
 
-    /// O mesmo nome de arquivo por idioma que `ProgressFile.url(for:language:)` usa.
+    /// The same per-language file name that `ProgressFile.url(for:language:)` uses.
     private static func url(in directory: URL, language: AppLanguage) -> URL {
         directory.appendingPathComponent(ProgressFile<SavedState>.url(for: .parsers, language: language).lastPathComponent)
     }
 
-    /// O arquivo que está sendo gravado agora.
+    /// The file being written now.
     package var fileURL: URL { file.url }
 
-    /// Troca de arquivo na troca de idioma, gravando antes o que estava pendente no anterior.
+    /// Switches file on a language switch, first writing what was pending in the previous one.
     package func switchLanguage(to newLanguage: AppLanguage) {
         guard newLanguage != language else { return }
         language = newLanguage

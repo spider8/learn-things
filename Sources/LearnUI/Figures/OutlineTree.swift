@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Um nó de uma árvore de filhos por baixo: um plano de consulta, o DOM.
+/// A node of a tree with children below: a query plan, the DOM.
 package struct OutlineNode: Identifiable {
     package let id: Int
     let depth: Int
@@ -8,7 +8,7 @@ package struct OutlineNode: Identifiable {
     let note: String?
     let tint: Color?
 
-    /// - id: único na árvore; em geral a ordem do nó.
+    /// - id: unique in the tree; usually the node's order.
     package init(_ id: Int, depth: Int, _ title: String, note: String? = nil, tint: Color? = nil) {
         self.id = id
         self.depth = depth
@@ -18,14 +18,14 @@ package struct OutlineNode: Identifiable {
     }
 }
 
-/// Uma árvore em linhas recuadas, com as hastes desenhadas de cada pai aos filhos. Para uma árvore
-/// larga com muitos irmãos, como uma árvore B, use um desenho em níveis.
+/// A tree in indented lines, with stems drawn from each parent to its children. For a wide tree
+/// with many siblings, such as a B-tree, use a drawing in levels.
 package struct OutlineTree: View {
     @Environment(\.textScale) private var scale
     let nodes: [OutlineNode]
     let selected: Set<Int>?
 
-    /// Os nós em profundidade, a raiz primeiro. - selected: os acesos; nulo acende todos.
+    /// The nodes in depth-first order, root first. - selected: the highlighted ones; nil highlights all.
     package init(_ nodes: [OutlineNode], selected: Set<Int>? = nil) {
         self.nodes = nodes
         self.selected = selected
@@ -33,7 +33,7 @@ package struct OutlineTree: View {
 
     package var body: some View {
         let step = 24 * scale.figureScale
-        // O meio da primeira linha da ficha: a nota ao lado pode ter várias.
+        // The middle of the card's first line: the note beside it may have several.
         let middle = 9 + 8 * min(scale, 1.6)
         VStack(alignment: .leading, spacing: 0) {
             ForEach(nodes.indices, id: \.self) { index in
@@ -56,7 +56,8 @@ package struct OutlineTree: View {
         }
     }
 
-    /// Se, depois deste nó, ainda vem um irmão no nível, antes de voltar a um nível de cima.
+    /// Whether, after this node, another sibling still comes at the level, before going back to a
+    /// level above.
     private func goesOn(after index: Int, level: Int) -> Bool {
         nodes[(index + 1)...].first { $0.depth <= level }?.depth == level
     }

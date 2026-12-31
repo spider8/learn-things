@@ -1,20 +1,20 @@
 import Foundation
 import LearnCore
 
-/// Um comando executado: o que voltou ou o erro, e quanto demorou.
+/// An executed command: what came back or the error, and how long it took.
 public struct StatementRun: Hashable, Sendable, Identifiable {
     public let index: Int
     public let sql: String
-    /// Onde o comando começa no script (UTF-16).
+    /// Where the command starts in the script (UTF-16).
     public let start: Int
-    /// O começo do comando, como foi escrito.
+    /// The beginning of the command, as it was written.
     public let words: String
     public var result: PGResult?
-    /// Total de linhas, antes do corte para exibição.
+    /// Total rows, before truncating for display.
     public var total: Int = 0
     public var error: PGError?
     public var ms: Double = 0
-    /// Os avisos que o servidor mandou enquanto ele rodava.
+    /// The notices the server sent while it ran.
     public var notices: [String] = []
 
     public var id: Int { index }
@@ -24,46 +24,47 @@ public struct StatementRun: Hashable, Sendable, Identifiable {
 }
 
 public enum RunMode: String, Sendable, Codable {
-    /// Dentro de BEGIN … ROLLBACK: nada fica gravado.
+    /// Inside BEGIN … ROLLBACK: nothing is saved.
     case rollback
-    /// Dentro de BEGIN … COMMIT.
+    /// Inside BEGIN … COMMIT.
     case commit
-    /// Como veio: o script controla a transação (ou tem comandos que não rodam numa).
+    /// As is: the script controls the transaction (or has commands that don't run in one).
     case raw
 }
 
-/// Um script inteiro executado comando a comando.
+/// A whole script executed command by command.
 public struct ScriptRun: Hashable, Sendable {
     public var statements: [StatementRun] = []
     public var error: PGError?
-    /// Comando que falhou, com a posição dele no script.
+    /// Command that failed, with its position in the script.
     public var errorStatement: StatementRun?
     public var mode: RunMode = .rollback
     public var notices: [String] = []
     public var ms: Double = 0
-    /// Rodou numa cópia da loja, descartada depois: nada do que o script gravou ficou.
+    /// It ran in a copy of the store, discarded afterwards: nothing the script wrote remains.
     public var inCopy = false
-    /// O script gravou no banco em que rodou.
+    /// The script wrote to the database it ran in.
     public var kept = false
-    /// O script abriu uma transação e não a fechou: o que ela tinha feito foi desfeito no fim.
+    /// The script opened a transaction and didn't close it: what it had done was undone at the end.
     public var leftOpen = false
-    /// Os modos que um BEGIN do script pediu e que não valeram dentro da transação do app ("ISOLATION LEVEL SERIALIZABLE").
+    /// The modes a BEGIN of the script asked for and that didn't apply inside the app's transaction
+    /// ("ISOLATION LEVEL SERIALIZABLE").
     public var unmetModes: [String] = []
-    /// O que o script foi olhar e o COMMIT imitado deixou diferente.
+    /// What the script went looking at and the imitated COMMIT left different.
     public var commitGaps: [CommitGap] = []
-    /// O que ele mudou fora do banco, no servidor, e ficou.
+    /// What it changed outside the database, on the server, and that stayed.
     public var serverChanges: Set<ServerState.Kind> = []
-    /// Plano (EXPLAIN ANALYZE, FORMAT JSON) da última consulta ou escrita, quando pedido.
+    /// Plan (EXPLAIN ANALYZE, FORMAT JSON) of the last query or write, when requested.
     public var plan: Plan?
     public var planSQL: String?
     public var planError: String?
-    /// Falha na preparação do cenário, que não é culpa do código do usuário.
+    /// Failure in setting up the scenario, which isn't the user's code's fault.
     public var internalError: String?
 
     public init() {}
 
-    /// Só o que veio do código do aluno, os primeiros `length` caracteres do script; com
-    /// `keepingResults`, também os resultados do que o corretor rodou depois. Os avisos dele nunca.
+    /// Only what came from the learner's code, the first `length` characters of the script; with
+    /// `keepingResults`, also the results of what the grader ran afterwards. Never its notices.
     func ofAnswer(_ length: Int, keepingResults: Bool) -> ScriptRun {
         var out = self
         out.notices = statements.filter { $0.start < length }.flatMap(\.notices)
@@ -71,29 +72,30 @@ public struct ScriptRun: Hashable, Sendable {
         return out
     }
 
-    /// O script fez COMMIT, e ele valeu só dentro da transação que o app desfez.
+    /// The script ran COMMIT, and it only took effect inside the transaction the app rolled back.
     public var undidCommit: Bool { mode == .rollback && statements.contains { $0.command == "COMMIT" } }
 
-    /// Um COPY gravou um arquivo, que nem o ROLLBACK nem a restauração da loja apagam.
+    /// A COPY wrote a file, which neither the ROLLBACK nor restoring the store deletes.
     public var wroteFile: Bool {
         statements.contains { $0.command.hasPrefix("COPY") && $0.sql.contains(/\bto\s+(e?'|\$|program\b)/.ignoresCase()) }
     }
 
-    /// Só rodando como foi escrito, na cópia, o script mostra o que mostraria num servidor.
+    /// Only by running as written, in the copy, does the script show what it would show on a server.
     public var needsRealCommit: Bool { !unmetModes.isEmpty || !commitGaps.isEmpty }
 
-    /// A cópia é da loja original, e nela falta o que o aluno gravou na dele. A tabela ON COMMIT DROP falta com razão.
+    /// The copy is of the original store, and it lacks what the learner saved in theirs. The ON
+    /// COMMIT DROP table is rightly missing.
     public func missesWhatExists(in run: ScriptRun) -> Bool {
         guard run.error == nil, let code = error?.code, !run.commitGaps.contains(.temporaryTable) else { return false }
         return ["42P01", "42703", "42704", "42883", "3F000"].contains(code)
     }
 
-    /// O último resultado com colunas: é ele que os exercícios comparam.
+    /// The last result with columns: it's the one exercises compare.
     public var last: PGResult? { statements.last { $0.result?.hasRows == true }?.result }
 }
 
 extension AppLanguage {
-    /// Um prazo em segundos: 3500 ms é "3,5 s".
+    /// A time limit in seconds: 3500 ms is "3,5 s".
     public func seconds(ms: Int) -> String {
         (Double(ms) / 1000).formatted(.number.precision(.fractionLength(0...1)).locale(locale)) + " s"
     }
@@ -104,19 +106,21 @@ func nowMs() -> Double { Double(DispatchTime.now().uptimeNanoseconds) / 1_000_00
 public enum ScriptRunner {
     public static let displayLimit = 500
 
-    /// O prazo de cada comando de um exemplo do guia: uma recursão sem fim não prende o banco. Um
-    /// exemplo que mexe no próprio `statement_timeout` roda com o valor padrão do servidor, que ele mostra.
+    /// The time limit of each command in a guide example: an endless recursion doesn't tie up the
+    /// database. An example that touches its own `statement_timeout` runs with the server's default
+    /// value, which it shows.
     public static func exampleTimeout(_ sql: String) -> Int? {
         sql.localizedCaseInsensitiveContains("statement_timeout") ? nil : 60_000
     }
 
-    /// Roda um script dentro de BEGIN … ROLLBACK (ou COMMIT), comando a comando. Se o script
-    /// controla a própria transação ou tem comandos que não rodam numa (VACUUM, CREATE INDEX
-    /// CONCURRENTLY), roda como veio. `setup` prepara o cenário antes, sem entrar no resultado.
-    /// Com `nestsTx`, BEGIN, COMMIT e ROLLBACK valem dentro da transação do app (`NestedTransaction`),
-    /// e só um comando que não roda numa faz o script rodar como veio. Com `alwaysUndo` nem ele: nada
-    /// fica gravado, e um VACUUM falha com o erro do próprio PostgreSQL. `keepsLocals` é do corretor, que
-    /// confere a resposta como se ainda estivesse na transação dela.
+    /// Runs a script inside BEGIN … ROLLBACK (or COMMIT), command by command. If the script
+    /// controls its own transaction or has commands that don't run in one (VACUUM, CREATE INDEX
+    /// CONCURRENTLY), it runs as is. `setup` prepares the scenario first, without going into the
+    /// result. With `nestsTx`, BEGIN, COMMIT and ROLLBACK take effect inside the app's transaction
+    /// (`NestedTransaction`), and only a command that doesn't run in one makes the script run as
+    /// is. With `alwaysUndo` not even that: nothing is saved, and a VACUUM fails with PostgreSQL's
+    /// own error. `keepsLocals` is the grader's, which checks the answer as if still inside its
+    /// transaction.
     public static func run(_ c: PGConnection, _ sql: String, searchPath: String = "public", setup: String = "", mode: RunMode = .rollback, alwaysUndo: Bool = false,
                            nestsTx: Bool = false, keepsLocals: Bool = false, limit: Int = displayLimit, continueOnError: Bool = false, timeoutMs: Int? = nil) throws -> ScriptRun {
         let stmts = SQLText.split(sql)
@@ -132,12 +136,12 @@ public enum ScriptRunner {
         return res
     }
 
-    /// O número que a próxima transação que gravar vai receber.
+    /// The number the next transaction that writes will get.
     private static func nextTransaction(_ c: PGConnection) -> String? {
         (try? c.execNow("SELECT pg_snapshot_xmax(pg_current_snapshot())"))?.result.rows.first?.first ?? nil
     }
 
-    /// Se alguma transação que gravou, da `first` em diante, terminou em COMMIT.
+    /// Whether any transaction that wrote, from `first` on, ended in COMMIT.
     private static func hasCommitted(_ c: PGConnection, since first: String) -> Bool {
         (try? c.execNow("""
             SELECT EXISTS (SELECT FROM generate_series(\(first)::numeric, pg_snapshot_xmax(pg_current_snapshot())::text::numeric - 1) AS x
@@ -155,8 +159,8 @@ public enum ScriptRunner {
             if mode == .commit, res.error == nil { _ = try? c.execNow("COMMIT") }
             else if mode == .rollback { nested.close(on: c) }
             else if mode != .raw || stmts.contains(where: { SQLText.isTxControl($0.text) }) { _ = try? c.execNow("ROLLBACK") }
-            // O ROLLBACK não desfaz um PREPARE nem um advisory lock de sessão: rodar de novo daria 42P05.
-            // Fora de uma transação, nem um SET.
+            // ROLLBACK undoes neither a PREPARE nor a session advisory lock: running again would
+            // give 42P05. Outside a transaction, not even a SET.
             if !keepsSession, mode == .raw {
                 _ = try? c.execNow("DISCARD ALL")
             } else if !keepsSession {
@@ -200,26 +204,29 @@ public enum ScriptRunner {
         return res
     }
 
-    /// Se há uma transação aberta com algo a perder. A que só leu, ou a que um AND CHAIN acabou de abrir, não tem.
+    /// Whether there is an open transaction with something to lose. One that only read, or one an
+    /// AND CHAIN just opened, has nothing.
     private static func leavesWork(_ c: PGConnection, _ statements: [StatementRun]) -> Bool {
         guard c.isInTransaction else { return false }
         if c.isInFailedTransaction {
-            // Nela o servidor não responde mais nada: valem as etiquetas do que rodou depois do último BEGIN.
+            // In it the server doesn't answer anything anymore: the tags of what ran after the last
+            // BEGIN count.
             return statements.reversed().prefix { !SQLText.isTxControl($0.sql) }
                 .contains { $0.error == nil && $0.command.contains(/^(INSERT|UPDATE|DELETE|MERGE|COPY|CREATE|ALTER|DROP|TRUNCATE)\b/) }
         }
         return (try? c.execNow("SELECT pg_catalog.pg_current_xact_id_if_assigned() IS NOT NULL"))?.result.rows == [["t"]]
     }
 
-    /// Roda um script sem gravar nada e, se ele terminar numa consulta ou numa escrita, mede o plano
-    /// dela com EXPLAIN ANALYZE. O comando é desfeito antes da medição: um DELETE medido depois de
-    /// rodar já não acharia as linhas. É o "Experimentar" dos exercícios e o editor de consultas.
+    /// Runs a script without saving anything and, if it ends in a query or a write, measures its
+    /// plan with EXPLAIN ANALYZE. The command is undone before measuring: a DELETE measured after
+    /// running would no longer find the rows. It's the exercises' "Experimentar" and the query
+    /// editor.
     public static func tryRun(_ c: PGConnection, _ sql: String, searchPath: String = "public", prep: String = "", setup: String = "",
                               explain: Bool = true, analyzeOptions: String = "ANALYZE, BUFFERS", limit: Int = displayLimit,
                               timeoutMs: Int? = nil, language: AppLanguage = .en) throws -> ScriptRun {
         var stmts = SQLText.split(sql)
         let candidate = explain ? SQLText.explainTarget(stmts) : nil
-        // O COMMIT ou o ROLLBACK depois do comando medido soltaria o savepoint da medição.
+        // A COMMIT or ROLLBACK after the measured command would release the measurement savepoint.
         if let candidate { stmts = stmts[...candidate] + stmts[(candidate + 1)...].filter { !SQLText.isTxControl($0.text) } }
         let prologue = ["SET LOCAL search_path TO \(searchPath)"] + (timeoutMs.map { ["SET LOCAL statement_timeout = \($0)"] } ?? [])
         var nested = NestedTransaction(stmts, prologue: prologue, hasSetup: !prep.isEmpty || !setup.isEmpty)
@@ -276,7 +283,7 @@ public enum ScriptRunner {
         return res
     }
 
-    /// Roda cada comando de um script de preparação; o primeiro erro interrompe.
+    /// Runs each command of a setup script; the first error stops it.
     public static func execScript(_ c: PGConnection, _ sql: String) throws {
         for s in SQLText.split(sql) { try c.execNow(s.text) }
     }

@@ -4,8 +4,9 @@ import Testing
 @testable import SQLUI
 
 extension DatabaseTests {
-    /// Cada verificação gasta um segmento de WAL, e depois de umas 17 a faixa que o capítulo 22 lê já foi reciclada.
-    /// Um script pesado entre a cópia e a correção faz o mesmo com o banco dos corretores.
+    /// Each check uses up a WAL segment, and after about 17 the range chapter 22 reads has already
+    /// been recycled. A heavy script between the copy and the grading does the same to the graders'
+    /// database.
     @MainActor @Test func theRangeOfChapter22OutlivesTheWAL() async throws {
         let guide = try Guide.load(from: ResourceLocator.content(.pt)), chapter = try #require(guide.chapter(id: "c22"))
         let blocks = chapter.sections.flatMap(\.blocks), path = Self.searchPath(forChapter: "c22")
@@ -31,7 +32,8 @@ extension DatabaseTests {
             let verdict = try await db.grade { c in try GuideGrader.check(c, exercise, code: exercise.solution, searchPath: path, language: .pt) }
             #expect(verdict.ok, "\(exercise.id), Verificar: \(verdict.reason)")
         }
-        // Também espera a cópia de correção, que é trocada em segundo plano: o teste seguinte a acharia pela metade.
+        // Also waits for the grading copy, which is swapped in the background: the next test would
+        // find it half done.
         await db.resetStore()
     }
 }

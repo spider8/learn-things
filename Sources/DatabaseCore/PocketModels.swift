@@ -1,73 +1,73 @@
 import Foundation
 import LearnCore
 
-/// O que um comando do laboratório devolveu, com o rastro do que ele fez nas páginas.
+/// What a lab command returned, with the trace of what it did in the pages.
 public struct CommandResult: Decodable, Sendable, Hashable {
     public let ok: Bool
     public let columns: [String]?
-    /// No máximo as 200 primeiras linhas; `total` conta todas.
+    /// At most the first 200 rows; `total` counts them all.
     public let rows: [[JSONValue]]?
     public let total: Int?
     public let message: String?
-    /// Como a consulta foi feita, uma linha por tabela, no formato do EXPLAIN QUERY PLAN.
+    /// How the query was done, one line per table, in the format of EXPLAIN QUERY PLAN.
     public let plan: [String]?
-    /// As colunas que o SQLite mostra como real: 3 numa coluna REAL sai 3.0.
+    /// The columns SQLite shows as real: 3 in a REAL column comes out as 3.0.
     public let reals: [Bool]?
     public let error: String?
-    /// O `message` ou o `error` no outro idioma: o histórico fica na tela quando ele muda.
+    /// The `message` or the `error` in the other language: the history stays on screen when it changes.
     public let translated: String?
-    /// Um erro do SQL (tabela que não existe, tipo errado), e não uma exceção de uma peça.
+    /// A SQL error (a table that doesn't exist, a wrong type), not an exception from a piece.
     public let sqlError: Bool?
-    /// Os primeiros passos do rastro; `eventsDropped` diz quantos ficaram de fora. As contas do
-    /// comando inteiro são `splits` e `touched`.
+    /// The first steps of the trace; `eventsDropped` says how many were left out. The counts for
+    /// the whole command are `splits` and `touched`.
     public let events: [TraceEvent]
     public let eventsDropped: Int
     public let splits: Int
     public let touched: [Int]
-    /// Páginas lidas do disco e gravadas nele durante o comando, no banco e no WAL.
+    /// Pages read from disk and written to it during the command, in the database and in the WAL.
     public let reads: Int
     public let writes: Int
-    /// A conexão que rodou o comando, e o estado do banco depois dele.
+    /// The connection that ran the command, and the database's state after it.
     public let connection: String?
     public let mode: JournalMode?
     public let openA: Bool?
     public let openB: Bool?
     public let frames: Int?
 
-    /// Alguma conexão ficou no meio de um BEGIN … COMMIT.
+    /// Some connection was left in the middle of a BEGIN … COMMIT.
     public var transactionOpen: Bool { openA == true || openB == true }
 }
 
-/// Sem log, como as partes 1 e 2 gravam, ou com o WAL ligado por `PRAGMA journal_mode = WAL`.
+/// With no log, as parts 1 and 2 write, or with the WAL turned on by `PRAGMA journal_mode = WAL`.
 public enum JournalMode: String, Decodable, Sendable, Hashable {
     case off, wal
 }
 
-/// Um passo do rastro: o pager achou a página no cache ou leu do disco, gravou, alocou, liberou,
-/// dividiu uma página em duas.
+/// A step of the trace: the pager found the page in the cache or read it from disk, wrote,
+/// allocated, freed, split a page in two.
 public struct TraceEvent: Decodable, Sendable, Hashable {
     public let kind: String
     public let page: Int?
-    /// Num split, as duas páginas que saíram dele.
+    /// In a split, the two pages that came out of it.
     public let into: [Int]?
-    /// O split foi na raiz, que guarda o número e manda as duas metades para páginas novas.
+    /// The split was at the root, which keeps its number and sends both halves to new pages.
     public let root: Bool?
-    /// Num sync, qual arquivo: "db" ou "wal".
+    /// In a sync, which file: "db" or "wal".
     public let file: String?
-    /// Numa leitura do WAL, o quadro.
+    /// In a read from the WAL, the frame.
     public let frame: Int?
-    /// Numa gravação do WAL, onde ela começa no arquivo e quantos bytes tem.
+    /// In a write to the WAL, where it starts in the file and how many bytes it has.
     public let offset: Int?
     public let size: Int?
 
-    /// O quadro que uma gravação do WAL escreveu; nil no cabeçalho.
+    /// The frame a write to the WAL wrote; nil for the header.
     public var writtenFrame: Int? {
         guard kind == "wal-write", let offset, offset >= 32 else { return nil }
         return (offset - 32) / 4120 + 1
     }
 }
 
-/// O arquivo inteiro numa olhada: o cabeçalho, o esquema e cada página.
+/// The whole file at a glance: the header, the schema, and each page.
 public struct FileOverview: Decodable, Sendable, Hashable {
     public let pageCount: Int
     public let changeCounter: Int
@@ -81,7 +81,7 @@ public struct FileOverview: Decodable, Sendable, Hashable {
     public let openB: Bool?
 
     public var isWAL: Bool { mode == .wal }
-    /// Alguma conexão está no meio de um BEGIN … COMMIT.
+    /// Some connection is in the middle of a BEGIN … COMMIT.
     public var transactionOpen: Bool { openA == true || openB == true }
 
     public static let empty = FileOverview(pageCount: 0, changeCounter: 0, schemaCookie: 0, freeCount: 0, schema: [], pages: [],
@@ -99,14 +99,14 @@ public struct SchemaEntry: Decodable, Sendable, Hashable, Identifiable {
     public var isIndex: Bool { type == "index" }
 }
 
-/// O tipo de uma página, pelo primeiro byte do cabeçalho; 0 é uma página da lista de livres.
+/// A page's type, by the first byte of the header; 0 is a page of the freelist.
 public enum PageKind: Int, Sendable, Hashable, CaseIterable {
     case free = 0
     case indexInterior = 2
     case tableInterior = 5
     case indexLeaf = 10
     case tableLeaf = 13
-    /// Um byte que não é de página de árvore: o arquivo está estragado.
+    /// A byte that isn't a tree page's: the file is corrupted.
     case unknown = -1
 
     public var isLeaf: Bool { self == .tableLeaf || self == .indexLeaf }
@@ -116,27 +116,27 @@ public enum PageKind: Int, Sendable, Hashable, CaseIterable {
 public struct PageInfo: Decodable, Sendable, Hashable, Identifiable {
     public let n: Int
     let kind: Int
-    /// A tabela ou o índice a que a página pertence; nil numa página livre.
+    /// The table or index the page belongs to; nil for a free page.
     public let owner: String?
     public let cells: Int
     public let used: Int
     public let free: Int
-    /// A versão mais nova da página está num quadro do WAL, e não no arquivo do banco.
+    /// The newest version of the page is in a WAL frame, not in the database file.
     public let inWal: Bool?
 
     public var id: Int { n }
     public var pageKind: PageKind { PageKind(rawValue: kind) ?? .unknown }
 }
 
-/// Uma página por dentro.
+/// A page from the inside.
 public struct PageDetail: Decodable, Sendable, Hashable {
     public let n: Int
     let kind: Int
-    /// Uma página livre que é tronco da lista, e não folha dela.
+    /// A free page that is a trunk of the list, not a leaf of it.
     public let trunk: Bool?
-    /// Os 4.096 bytes, dois dígitos hexadecimais cada.
+    /// The 4,096 bytes, two hexadecimal digits each.
     public let hex: String
-    /// 100 na página 1, onde o cabeçalho do arquivo vem antes; 0 nas outras.
+    /// 100 on page 1, where the file header comes first; 0 on the others.
     public let start: Int
     public let headerSize: Int
     public let cellCount: Int
@@ -144,12 +144,12 @@ public struct PageDetail: Decodable, Sendable, Hashable {
     public let free: Int
     public let rightChild: Int?
     public let cells: [CellInfo]
-    /// O quadro do WAL de onde a página veio; 0 quando veio do arquivo do banco.
+    /// The WAL frame the page came from; 0 when it came from the database file.
     public let frame: Int?
 
     public var pageKind: PageKind { PageKind(rawValue: kind) ?? .unknown }
 
-    /// Onde terminam os ponteiros das células: o começo do espaço livre.
+    /// Where the cell pointers end: the start of the free space.
     public var pointersEnd: Int { start + headerSize + 2 * cellCount }
 
     public var bytes: [UInt8] {
@@ -168,21 +168,21 @@ public struct CellInfo: Decodable, Sendable, Hashable, Identifiable {
     public let i: Int
     public let offset: Int
     public let size: Int
-    /// O filho à esquerda, numa célula de página interna.
+    /// The left child, in an interior page cell.
     public let child: Int?
-    /// A célula decodificada: "7: 'ana', 12.5" numa folha de tabela, "≤ 40" numa interna.
+    /// The decoded cell: "7: 'ana', 12.5" in a table leaf, "≤ 40" in an interior one.
     public let text: String
 
     public var id: Int { i }
 }
 
-/// Uma árvore a partir da raiz, para desenhar.
+/// A tree from the root, for drawing.
 public struct TreeNode: Decodable, Sendable, Hashable, Identifiable {
     public let page: Int
     let kind: Int
     public let cells: Int
     public let used: Int
-    /// As chaves que cabem num rótulo: todas até 6, senão as três primeiras e as três últimas.
+    /// The keys that fit in a label: all of them up to 6, otherwise the first three and the last three.
     public let keys: [String]
     public let elided: Bool
     public let children: [TreeNode]
@@ -190,7 +190,7 @@ public struct TreeNode: Decodable, Sendable, Hashable, Identifiable {
     public var id: Int { page }
     public var pageKind: PageKind { PageKind(rawValue: kind) ?? .unknown }
 
-    /// Os nós por profundidade, da raiz às folhas.
+    /// The nodes by depth, from the root to the leaves.
     public var levels: [[TreeNode]] {
         var out: [[TreeNode]] = []
         var level = [self]
@@ -202,7 +202,7 @@ public struct TreeNode: Decodable, Sendable, Hashable, Identifiable {
     }
 }
 
-/// O arquivo -wal quadro a quadro.
+/// The -wal file frame by frame.
 public struct WalOverview: Decodable, Sendable, Hashable {
     public let mode: JournalMode
     public let size: Int
@@ -210,12 +210,12 @@ public struct WalOverview: Decodable, Sendable, Hashable {
     public let checkpointSeq: Int?
     public let salt1: Int?
     public let salt2: Int?
-    /// O último quadro do último commit inteiro.
+    /// The last frame of the last whole commit.
     public let committed: Int?
-    /// Até que quadro o conteúdo já voltou para o arquivo do banco.
+    /// Up to which frame the content has already gone back into the database file.
     public let backfilled: Int?
     public let dbSize: Int?
-    /// A marca de cada leitor aberto, e a do escritor.
+    /// The mark of each open reader, and the writer's.
     public let readers: [Int]?
     public let writer: Int?
     public let frames: [WalFrame]
@@ -229,30 +229,30 @@ public struct WalOverview: Decodable, Sendable, Hashable {
 public struct WalFrame: Decodable, Sendable, Hashable, Identifiable {
     public let k: Int
     public let page: Int
-    /// O tamanho do banco depois do commit, no último quadro de uma transação; 0 nos outros.
+    /// The database size after the commit, in the last frame of a transaction; 0 in the others.
     public let commit: Int
     public let sum1: Int
     public let sum2: Int
-    /// Tem os sais do cabeçalho e é de um commit inteiro.
+    /// Has the header's salts and belongs to a whole commit.
     public let current: Bool
-    /// É a versão mais nova da página.
+    /// It is the newest version of the page.
     public let latest: Bool
-    /// Já foi copiado de volta para o arquivo do banco.
+    /// Already copied back into the database file.
     public let copied: Bool
 
     public var id: Int { k }
     public var isCommit: Bool { commit != 0 }
 }
 
-// MARK: Queda de energia
+// MARK: Power failure
 
 public enum CrashScenario: String, CaseIterable, Sendable, Hashable, Identifiable {
     case transfer, inserts, checkpoint
     public var id: String { rawValue }
 }
 
-/// Um roteiro gravado: cada operação de disco que ele fez, em ordem, e onde cada transação foi
-/// confirmada.
+/// A recorded script: each disk operation it did, in order, and where each transaction was
+/// committed.
 public struct CrashRecording: Decodable, Sendable, Hashable {
     public let scenario: String
     public let mode: JournalMode
@@ -265,23 +265,23 @@ public struct CrashRecording: Decodable, Sendable, Hashable {
 }
 
 public struct CrashCommit: Decodable, Sendable, Hashable {
-    /// Depois de quantas operações o commit voltou para quem pediu.
+    /// After how many operations the commit returned to the caller.
     public let after: Int
     public let statement: Int
 }
 
 public struct DiskOp: Decodable, Sendable, Hashable, Identifiable {
     public let i: Int
-    /// "db" ou "wal".
+    /// "db" or "wal".
     public let file: String
-    /// "write", "sync" ou "truncate".
+    /// "write", "sync", or "truncate".
     public let kind: String
-    /// O comando do roteiro que fez a operação.
+    /// The script command that did the operation.
     public let statement: Int
     public let page: Int?
     public let frame: Int?
     public let header: Bool?
-    /// A página que o quadro guarda.
+    /// The page the frame holds.
     public let walPage: Int?
 
     public var id: Int { i }
@@ -289,22 +289,23 @@ public struct DiskOp: Decodable, Sendable, Hashable, Identifiable {
     public var isSync: Bool { kind == "sync" }
 }
 
-/// O que sobrou depois de um corte de energia.
+/// What was left after a power cut.
 public struct CrashVerdict: Decodable, Sendable, Hashable {
     public let survived: Bool
-    /// "confirmed": o estado da última transação confirmada; "inFlight": o da que estava a caminho,
-    /// inteira; "broken": nenhum dos dois.
+    /// "confirmed": the state of the last committed transaction; "inFlight": that of the one on its
+    /// way, whole; "broken": neither of the two.
     public let outcome: String
     public let problem: String?
-    /// Quantas transações tinham sido confirmadas antes do corte.
+    /// How many transactions had been committed before the cut.
     public let confirmed: Int
-    /// As linhas da consulta de conferência, em JSON.
+    /// The rows of the check query, in JSON.
     public let state: String?
     public let expected: String
     public let inFlight: String?
 
-    /// O que um corte deixou diferente da última transação confirmada: uma linha da conferência por
-    /// `id`, com o valor esperado e o encontrado (nil quando a linha não existe daquele lado).
+    /// What a cut left different from the last committed transaction: one row of the check per
+    /// `id`, with the expected value and the one found (nil when the row doesn't exist on that
+    /// side).
     public struct Damage: Sendable, Hashable {
         public struct Row: Sendable, Hashable {
             public let id: Int
@@ -313,12 +314,12 @@ public struct CrashVerdict: Decodable, Sendable, Hashable {
         }
 
         public let rows: [Row]
-        /// A soma dos valores de cada lado, quando todos são números.
+        /// The sum of the values on each side, when all are numbers.
         public let expectedSum: Int?
         public let foundSum: Int?
     }
 
-    /// Só num banco que não sobreviveu e cuja consulta ainda rodou.
+    /// Only for a database that didn't survive and whose query still ran.
     public var damage: Damage? {
         guard !survived, let state, let found = Self.values(state), let wanted = Self.values(expected) else { return nil }
         let rows = Set(found.keys).union(wanted.keys).sorted()
@@ -341,14 +342,14 @@ public struct CrashVerdict: Decodable, Sendable, Hashable {
 }
 
 public struct CrashSummary: Decodable, Sendable, Hashable {
-    /// Quantos pontos de corte o roteiro tem.
+    /// How many cut points the script has.
     public let points: Int
-    /// Os cortes feitos: três por ponto, um para cada destino do cache.
+    /// The cuts done: three per point, one for each fate of the cache.
     public private(set) var total: Int
     public private(set) var survived: Int
     public private(set) var firstFailure: CrashFailure?
 
-    /// Os cortes do roteiro inteiro.
+    /// The cuts of the whole script.
     public var expected: Int { points * 3 }
 
     mutating func add(_ next: CrashSummary) {
@@ -365,33 +366,33 @@ public struct CrashFailure: Decodable, Sendable, Hashable {
     public let problem: String?
 }
 
-// MARK: Desafios
+// MARK: Challenges
 
 public enum ChallengeID: String, CaseIterable, Sendable, Hashable, Identifiable {
     case row, name, cover, first, join, range, crash
     public var id: String { rawValue }
 
-    /// As peças de referência, que seguem as regras do checkpoint 12, não passam: pede estatísticas.
+    /// The reference pieces, which follow the rules of checkpoint 12, don't pass: it needs statistics.
     public var beyondTheCourse: Bool { self == .range }
 }
 
 public struct ChallengeResult: Decodable, Sendable, Hashable {
     public let id: String
     public let sql: String?
-    /// Páginas lidas; no desafio da queda, quantos cortes não sobreviveram.
+    /// Pages read; in the crash challenge, how many cuts didn't survive.
     public let reads: Int
     public let budget: Int
-    /// O resultado bate com o da referência.
+    /// The result matches the reference's.
     public let correct: Bool
     public let passed: Bool
     public let plan: [String]?
     public let error: String?
     public let rows: Int?
     public let expectedRows: Int?
-    /// Só no desafio da queda: quantos cortes, e quantos sobreviveram.
+    /// Only in the crash challenge: how many cuts, and how many survived.
     public let total: Int?
     public let survived: Int?
-    /// A mesma pergunta por outro caminho, com a referência.
+    /// The same question by another path, with the reference.
     public let other: Other?
 
     public struct Other: Decodable, Sendable, Hashable {

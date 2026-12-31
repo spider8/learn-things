@@ -4,12 +4,12 @@ import Testing
 @testable import SQLCore
 import LearnCore
 
-/// O inglês é montado por `tools/sql/i18n.mjs` a partir da estrutura do português: mesmos capítulos,
-/// seções, blocos, ids e SQL. Estes testes conferem o resultado que o app carrega; a validação
-/// das traduções (texto velho, português que sobrou, tags) é `node tools/sql/i18n.mjs check`.
+/// The English is built by `tools/sql/i18n.mjs` from the structure of the Portuguese: same
+/// chapters, sections, blocks, ids and SQL. These tests check the result the app loads; validating
+/// the translations (stale text, leftover Portuguese, tags) is `node tools/sql/i18n.mjs check`.
 @Suite struct LanguageTests {
-    /// Regerar o português sem refazer o inglês deixa este teste vermelho, em vez de deixar o
-    /// inglês descrever um texto que mudou.
+    /// Regenerating the Portuguese without redoing the English turns this test red, instead of
+    /// letting the English describe a text that has changed.
     @Test func englishWasBuiltFromThisPortuguese() throws {
         let pt = try Data(contentsOf: ResourceLocator.content(.pt).appendingPathComponent("guide.json"))
         let en = try Data(contentsOf: ResourceLocator.content(.en).appendingPathComponent("guide.json"))
@@ -19,8 +19,8 @@ import LearnCore
                 "Resources/sql/en/guide.json é de outra versão do português: rode node tools/sql/i18n.mjs build")
     }
 
-    /// No guia de origem a certa era a B em 81 das 142 perguntas. O extrator espalha a posição
-    /// dela; a `key`, que o progresso guarda, continua a letra do original.
+    /// In the source guide the right answer was B in 81 of the 142 questions. The extractor spreads
+    /// its position; the `key`, which progress stores, is still the original letter.
     @Test(arguments: AppLanguage.allCases) func quizAnswersAreSpreadAcrossPositions(_ lang: AppLanguage) throws {
         let quizzes = try Guide.load(from: ResourceLocator.content(lang)).chapters.flatMap(\.quizzes)
         var positions = [0, 0, 0, 0]
@@ -79,8 +79,8 @@ import LearnCore
         #expect(differences.isEmpty, "\(differences.joined(separator: "\n"))")
     }
 
-    /// O laboratório troca o texto de um roteiro em andamento pelo do outro idioma passo a passo:
-    /// os dois arquivos precisam ter os mesmos roteiros, com os mesmos passos e o mesmo SQL.
+    /// The lab swaps the text of a scenario in progress for the other language's step by step: both
+    /// files must have the same scenarios, with the same steps and the same SQL.
     @Test func concurrencyScenariosHaveTheSameShape() throws {
         let pt = try ConcurrencyContent.load(from: ResourceLocator.content(.pt)).scenarios
         let en = try ConcurrencyContent.load(from: ResourceLocator.content(.en)).scenarios
@@ -103,7 +103,7 @@ import LearnCore
         }
     }
 
-    /// O painel do modo livre mostra um desfecho por nível e a ajuda, em HTML do guia, nos dois idiomas.
+    /// The free mode panel shows one outcome per level and the help, in the guide's HTML, in both languages.
     @Test func concurrencyFreeModeHasTheSameShape() throws {
         let pt = try ConcurrencyContent.load(from: ResourceLocator.content(.pt)).free
         let en = try ConcurrencyContent.load(from: ResourceLocator.content(.en)).free
@@ -117,8 +117,8 @@ import LearnCore
         }
     }
 
-    /// Sem roteiros ou sem o modo livre, o curso abre a tela de conteúdo danificado
-    /// (CourseResourceError), não para num `scenarios[0]` nem mostra o painel vazio.
+    /// Without scenarios or without free mode, the course opens the damaged content screen
+    /// (CourseResourceError), rather than crashing on a `scenarios[0]` or showing an empty panel.
     @Test func missingOrEmptyConcurrencyContentThrows() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -144,8 +144,8 @@ import LearnCore
 
     // MARK: -
 
-    /// Mesmo código a menos de comentários e de literais que são texto mostrado ao aluno. Uma solução pode estar em
-    /// Go, com os comentários em `//`.
+    /// Same code apart from comments and literals that are text shown to the learner. A solution
+    /// may be in Go, with `//` comments.
     static func sameSQL(_ a: String, _ b: String) -> Bool {
         let slashes = #"(?m)(^|\s)// .*$"#
         let ca = SQLText.code(a.replacingOccurrences(of: slashes, with: "", options: .regularExpression))

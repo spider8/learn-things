@@ -17,7 +17,7 @@ enum VariableFigures: String, FigureGroup {
     }
 }
 
-// MARK: Sem aspas, com aspas duplas, com aspas simples
+// MARK: No quotes, double quotes, single quotes
 
 nonisolated struct QuotingSketch: Sendable {
     enum Way: Int, CaseIterable, Sendable { case bare, double, single }
@@ -36,7 +36,7 @@ nonisolated struct QuotingSketch: Sendable {
     }
 
     let ways: [ExpansionSketch]
-    /// Uma `\` que vem de uma variável tem regras próprias, que a figura não desenha.
+    /// A `\` that comes from a variable has its own rules, which the figure doesn't draw.
     let knows: Bool
 
     init(value: String) {
@@ -44,10 +44,10 @@ nonisolated struct QuotingSketch: Sendable {
         ways = Way.allCases.map { ExpansionSketch(Self.line($0), variables: [Self.variable: value], files: Self.files) }
     }
 
-    /// As fases que a figura mostra. As chaves ficam de fora: não há nenhuma nestas linhas.
+    /// The phases the figure shows. Braces are left out: there are none in these lines.
     static let phases: [ExpansionSketch.Phase] = [.typed, .variables, .splitting, .globs, .quotes, .quotes]
 
-    /// Os argumentos do `cat`, sem o nome dele.
+    /// The arguments of `cat`, without its name.
     func words(_ way: Way, _ step: Int) -> [ExpansionSketch.Word] { Array(ways[way.rawValue].phases[Self.phases[knows ? step : 0].rawValue].dropFirst()) }
     func arguments(_ way: Way) -> [String] { Array(ways[way.rawValue].argv.dropFirst()) }
 }
@@ -145,9 +145,10 @@ private struct QuotingFigure: View {
     }
 }
 
-// MARK: O ambiente
+// MARK: The environment
 
-/// O script da figura, e o que o pai e o filho têm em cada passo. O teste roda com e sem o `export`.
+/// The figure's script, and what the parent and the child have at each step. The test runs with and
+/// without `export`.
 nonisolated struct EnvironmentSketch: Sendable {
     struct Variable: Sendable, Hashable { let name: String, value: String, exported: Bool }
     let exportsName: Bool
@@ -196,7 +197,7 @@ private struct EnvironmentFigure: View {
             house(lang.t("your script", "seu script"), ShellInk.program, true).pin(CGRect(x: 0, y: 0, width: wide, height: tall))
             house(lang.t("child: bash -c", "filho: bash -c"), ShellInk.copy, alive).pin(CGRect(x: wide + gap, y: 0, width: wide, height: tall))
             ForEach(Array(sketch.parent(1).enumerated()), id: \.element.name) { row, variable in
-                // A cópia nasce em cima da original e anda até o filho.
+                // The copy is born on top of the original and moves to the child.
                 if variable.exported, step >= 1, step <= 3 {
                     chip(sketch.child(step).first { $0.name == variable.name } ?? variable, copy: true)
                         .transition(.opacity)
@@ -252,7 +253,7 @@ private struct EnvironmentFigure: View {
 
 // MARK: read
 
-/// O que o `read` faz com uma linha: que caracteres chegam à variável.
+/// What `read` does with a line: which characters reach the variable.
 nonisolated struct ReadSketch: Sendable {
     enum Fate: Sendable { case kept, trimmed, backslash }
     let text: String

@@ -18,8 +18,8 @@ enum TreeCheckpointsFigures: String, FigureGroup {
     }
 }
 
-/// Uma árvore pequena para desenhar: uma página interna com as chaves e um filho a mais que elas,
-/// ou uma folha com o nome dela.
+/// A small tree to draw: an interior page with the keys and one more child than keys, or a leaf
+/// with its name.
 indirect enum KeyTree: Equatable {
     case leaf(String)
     case interior([Int], [KeyTree])
@@ -40,8 +40,8 @@ indirect enum KeyTree: Equatable {
     }
 }
 
-/// A árvore com cada página sobre os filhos dela. A chave fica na divisa entre os dois filhos que
-/// separa, o que o `TreeLevels` não mostra, e o desenho cabe no painel em qualquer largura.
+/// The tree with each page over its children. The key sits on the boundary between the two children
+/// it separates, which `TreeLevels` doesn't show, and the drawing fits the panel at any width.
 private struct KeyTreeView: View {
     let tree: KeyTree
     @State private var width: CGFloat = 0
@@ -63,7 +63,7 @@ private struct KeyTreeView: View {
 private struct KeyTreeNode: View {
     @Environment(\.textScale) private var scale
     let tree: KeyTree
-    /// A largura de uma folha, com o vão.
+    /// The width of a leaf, with the gap.
     let column: CGFloat
 
     var body: some View {
@@ -91,7 +91,7 @@ private struct KeyTreeNode: View {
         }
     }
 
-    /// Uma célula: o filho embaixo dela e, na borda direita, a chave. O filho da direita não tem chave.
+    /// A cell: the child below it and, on the right edge, the key. The rightmost child has no key.
     @ViewBuilder private func slot(_ key: Int?) -> some View {
         if let key {
             HStack(spacing: 3) {
@@ -126,7 +126,7 @@ private struct PageBox: ViewModifier {
     }
 }
 
-/// Uma raiz de duas chaves e três folhas: que rowids moram em cada uma.
+/// A root with two keys and three leaves: which rowids live in each one.
 private struct SeparatorsFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -156,7 +156,7 @@ private struct SeparatorsFigure: View {
     }
 }
 
-/// A página do meio perde a última chave, e a irmã da esquerda empresta um filho.
+/// The middle page loses its last key, and the left sibling lends a child.
 private struct LendFigure: View {
     @Environment(\.appLanguage) private var lang
 
@@ -176,9 +176,9 @@ private struct LendFigure: View {
     }
 }
 
-/// Onde uma folha cheia se divide: a esquerda termina na célula em que a soma chega à metade.
+/// Where a full leaf splits: the left one ends at the cell where the sum reaches half.
 nonisolated struct SplitCut: Equatable, Sendable {
-    /// O tamanho de cada célula, já com os 2 bytes do ponteiro.
+    /// The size of each cell, already with the pointer's 2 bytes.
     let cells: [Int]
 
     var total: Int { cells.reduce(0, +) }
@@ -187,7 +187,7 @@ nonisolated struct SplitCut: Equatable, Sendable {
     var right: Int { cells.count - left }
     func sum(_ n: Int) -> Int { cells.prefix(n).reduce(0, +) }
 
-    /// 39 linhas de texto de 100 letras, e a mesma folha com uma linha de 2.000 letras numa das pontas.
+    /// 39 rows of 100-letter text, and the same leaf with a row of 2,000 letters at one of the ends.
     enum Sample: CaseIterable, Sendable { case even, largeFirst, largeLast }
     static let letters: [Sample: [Int]] = [
         .even: Array(repeating: 100, count: 39),
@@ -195,7 +195,7 @@ nonisolated struct SplitCut: Equatable, Sendable {
         .largeLast: Array(repeating: 100, count: 20) + [2000],
     ]
 
-    /// Tamanho do registro, rowid, cabeçalho do registro, letras e ponteiro.
+    /// Size of the record, rowid, record header, letters and pointer.
     static func cell(letters: Int) -> Int {
         let header = letters < 58 ? 2 : 3, record = header + letters
         return (record < 128 ? 1 : 2) + 1 + record + 2
@@ -254,7 +254,7 @@ private struct SplitCutFigure: View {
             Text(lang.t("half: ", "metade: ") + cut.half.formatted(.number.locale(lang.locale)))
                 .font(Theme.scaled(12, scale: scale, maxFactor: 1.35, weight: .semibold).monospacedDigit())
                 .foregroundStyle(Theme.text)
-            // Para em cima da barra: por cima dela, esconderia a célula que a metade corta.
+            // Stops on top of the bar: over it, it would hide the cell that the half cuts.
             Rectangle().fill(Theme.text).frame(width: 1.5, height: 7)
             GeometryReader { proxy in
                 let unit = proxy.size.width / CGFloat(cut.total)

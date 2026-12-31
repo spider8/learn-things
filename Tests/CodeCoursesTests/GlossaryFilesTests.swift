@@ -6,13 +6,13 @@ import LearnCore
 @testable import RustCore
 @testable import ShellCore
 
-/// O texto dos glossários de erros fica em `Resources/<curso>/<idioma>/glossary.json`. Os trechos
-/// que escolhem a explicação de uma mensagem do Go e do bash, e a ordem deles, ficam no Swift; o
-/// Rust procura primeiro pelo código do erro, que é o id da explicação no arquivo.
+/// The text of the error glossaries lives in `Resources/<curso>/<idioma>/glossary.json`. The
+/// snippets that pick the explanation for a Go or bash message, and their order, stay in Swift;
+/// Rust looks up the error code first, which is the explanation's id in the file.
 @Suite struct GlossaryFiles {
     struct Glossary: Sendable, CustomTestStringConvertible {
         let course: CourseID
-        /// Os ids que o Swift casa, na ordem. No arquivo do Rust eles vêm depois dos códigos de erro.
+        /// The ids Swift matches, in order. In the Rust file they come after the error codes.
         let known: [String]
         let loaded: @Sendable (AppLanguage) -> Int
 
@@ -26,7 +26,7 @@ import LearnCore
         Glossary(course: .shell, known: ShellCore.ErrorGlossary.patterns.map(\.key), loaded: { ShellCore.ErrorGlossary.all(in: $0).count }),
     ]
 
-    /// Lido aqui de novo, para o teste falhar alto onde o app só deixaria o erro sem explicação.
+    /// Read again here, so the test fails loudly where the app would just leave the error unexplained.
     static func items(_ glossary: Glossary, _ language: AppLanguage) throws -> [GlossaryEntry] {
         try JSONDecoder().decode([GlossaryEntry].self, from: Data(contentsOf: glossary.file(language)))
     }
@@ -56,8 +56,8 @@ import LearnCore
         #expect(MessageGlossary(file: missing, patterns: GoCore.ErrorGlossary.patterns).all.isEmpty)
     }
 
-    /// A ordem dos trechos decide: a primeira explicação que casa vence, e uma saída de erro dá
-    /// cada explicação uma vez só.
+    /// The order of the snippets matters: the first explanation that matches wins, and one error
+    /// output gives each explanation only once.
     @Test func messageGlossaryMatchesInOrder() throws {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("glossary-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: file) }

@@ -1,20 +1,20 @@
-/// A chave de líder do Patroni, em segundos desde a última renovação, com os padrões da documentação.
+/// Patroni's leader key, in seconds since the last renewal, with the defaults from the documentation.
 package struct LeaderLease: Hashable, Sendable {
     package enum Trouble: CaseIterable, Sendable {
-        /// O primário fica sozinho; as réplicas e o etcd continuam se falando.
+        /// The primary is left alone; the replicas and etcd keep talking to each other.
         case isolated
-        /// O etcd perde a maioria: ninguém renova nem pega a chave.
+        /// etcd loses the majority: nobody renews or takes the key.
         case noQuorum
     }
     package enum Guardian: CaseIterable, Sendable {
         case patroni
-        /// O agente travou, e o PostgreSQL continua no ar.
+        /// The agent hung, and PostgreSQL is still up.
         case hung
         case hungWithWatchdog
     }
 
     package static let ttl = 30, loopWait = 10, safetyMargin = 5, horizon = 50
-    /// Eleger e promover não é instantâneo; um segundo é ilustração, não medida.
+    /// Electing and promoting is not instantaneous; one second is illustration, not measurement.
     package static let promotion = 1
     package static let rowsPerSecond = 10
 
@@ -28,7 +28,8 @@ package struct LeaderLease: Hashable, Sendable {
 
     package var respectsRule: Bool { Self.loopWait + 2 * retryTimeout <= Self.ttl }
 
-    /// Até quando o nó A aceita escrita. A próxima volta do laço tenta por `retry_timeout` e então desiste.
+    /// Until when node A accepts writes. The next turn of the loop tries for `retry_timeout` and
+    /// then gives up.
     package var oldStops: Int {
         switch guardian {
         case .patroni: min(Self.loopWait + retryTimeout, Self.horizon)
@@ -37,17 +38,18 @@ package struct LeaderLease: Hashable, Sendable {
         }
     }
 
-    /// Quando o nó B passa a aceitar escrita; sem maioria no etcd, nunca.
+    /// When node B starts accepting writes; without a majority in etcd, never.
     package var newStarts: Int? { trouble == .isolated ? Self.ttl + Self.promotion : nil }
 
-    /// Com `synchronous_mode`, o nó A isolado deixa de confirmar já na falha: cada COMMIT espera a réplica, e o Patroni
-    /// só pode tirá-la de `synchronous_standby_names` depois de tirá-la da chave `/sync`, que está no etcd.
+    /// With `synchronous_mode`, the isolated node A stops confirming right at the failure: each
+    /// COMMIT waits for the replica, and Patroni can only remove it from
+    /// `synchronous_standby_names` after removing it from the `/sync` key, which is in etcd.
     package var waitsForReplica: Bool { synchronous && trouble == .isolated }
 
-    /// Até quando o nó A confirma escrita.
+    /// Until when node A confirms writes.
     package var oldConfirms: Int { waitsForReplica ? min(cut, oldStops) : oldStops }
 
-    /// Ninguém confirma escrita.
+    /// Nobody confirms writes.
     package var nobody: Range<Int>? {
         let end = newStarts ?? Self.horizon
         return oldConfirms < end ? oldConfirms..<end : nil
@@ -55,6 +57,6 @@ package struct LeaderLease: Hashable, Sendable {
 
     package var both: Range<Int>? { newStarts.flatMap { $0 < oldStops ? $0..<oldStops : nil } }
 
-    /// Linhas confirmadas pelo nó A que não chegaram a ninguém e somem quando ele volta como réplica.
+    /// Rows confirmed by node A that didn't reach anyone and disappear when it comes back as a replica.
     package var lostRows: Int { trouble == .isolated ? max(0, oldConfirms - cut) * Self.rowsPerSecond : 0 }
 }

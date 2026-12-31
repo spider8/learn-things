@@ -1,14 +1,14 @@
 import LearnCore
 import SwiftUI
 
-/// O que a tela aberta põe na barra depois do caminho. Ele fica com a largura que estes botões deixam.
+/// What the open screen puts in the toolbar after the path. The path gets the width these buttons leave.
 public enum ScreenButton {
-    /// Um grupo de ícones: Restaurar, Mostrar a solução e Abrir no Rascunho, ou Marcar como lido.
+    /// A group of icons: Restore, Show solution and Open in Playground, or Mark as read.
     case icons(Int)
-    /// Um botão com símbolo, nome e atalho, como o Testar.
+    /// A button with symbol, name and shortcut, such as Test.
     case named(String, keys: String = "⌘↩")
 
-    /// Medida na barra, com o espaço antes dele.
+    /// Measured in the toolbar, with the space before it.
     var width: CGFloat {
         switch self {
         case .icons(let count): CGFloat(count) * 36 + 16
@@ -19,9 +19,10 @@ public enum ScreenButton {
     }
 }
 
-/// O caminho na barra de ferramentas, igual em todos os cursos: a seção, o título da tela e, nas
-/// leituras, a posição. Quem cede lugar é ele: sai o contador, depois a seção, o título encurta (`PathFit`) e, onde nem
-/// umas letras cabem, ele some. A tela traz o mesmo título, e o menu de sobra (») levaria os botões do exercício.
+/// The path in the toolbar, the same in every course: the section, the screen's title and, in
+/// readings, the position. It is the one that gives way: the counter goes, then the section, the
+/// title shortens (`PathFit`) and, where not even a few letters fit, it disappears. The screen
+/// shows the same title, and the overflow menu (») would swallow the exercise's buttons.
 public struct PathBar: View {
     @Environment(\.appLanguage) private var language
     private let section: String?
@@ -30,15 +31,16 @@ public struct PathBar: View {
     private let counter: String?
     private let limit: CGFloat
     private let key: String
-    /// Menos que isto não mostra nem o começo de uma palavra.
+    /// Less than this doesn't even show the start of a word.
     private static let least: CGFloat = 60
 
     /// - Parameters:
-    ///   - shortSection: vai antes do título quando a seção não cabe ("Pilha", "HTTP").
-    ///   - width: a largura que veio em `CoursePart.path`.
-    ///   - buttons: o que a tela põe na barra. A conta é só aqui: com um teto por curso, um título comprido
-    ///     mandava os botões para o ».
-    ///   - key: a rota. A barra só mede de novo um item com outra identidade.
+    ///   - shortSection: goes before the title when the section doesn't fit ("Pilha", "HTTP").
+    ///   - width: the width that came in `CoursePart.path`.
+    ///   - buttons: what the screen puts in the toolbar. The math is only here: with a cap per
+    ///     course, a long title
+    ///     sent the buttons to ».
+    ///   - key: the route. The toolbar only measures an item again if it has a different identity.
     public init(section: String?, shortSection: String? = nil, title: String, counter: String? = nil, width: CGFloat, beside buttons: [ScreenButton] = [], key: String) {
         self.section = section
         self.shortSection = shortSection

@@ -3,7 +3,7 @@ import Testing
 @testable import RustUI
 
 @Suite(.enabled(if: toolchain != nil)) struct ConcurrencyFigureTests {
-    /// Duas threads de verdade, com `load` e `store` separados, andando em cada uma das 20 ordens.
+    /// Two real threads, with separate `load` and `store`, stepping in each of the 20 orders.
     @Test func everyOrderOfTheStepsEndsWithTheFiguresNumber() async throws {
         let orders = SharedCount.everyOrder()
         #expect(orders.count == 20 && orders.count { $0.result == 2 } == 2)
@@ -48,7 +48,7 @@ import Testing
         #expect(printed == orders.map { "\($0.result)" })
     }
 
-    /// Com a trava, qualquer jeito de apertar os botões termina, e em 2.
+    /// With the lock, any way of pressing the buttons finishes, and at 2.
     @Test func withTheLockEveryOrderGivesTwo() {
         var endings = 0
         func go(_ count: SharedCount) {
@@ -89,7 +89,7 @@ import Testing
         #expect(run.steps.allSatisfy { $0.queue.count <= 2 }, "a fila desenhada tem dois lugares")
     }
 
-    /// Em cada passo, quem espera acharia a trava ocupada, e as outras estão como o desenho diz.
+    /// At each step, a waiting thread would find the lock taken, and the others are as the drawing says.
     @Test(arguments: [true, false]) func theLocksAreTakenAsDrawn(_ same: Bool) async throws {
         let steps = TwoLocks(sameOrder: same, .pt).steps
         var program = "use std::sync::Mutex;\nfn main() {\n"

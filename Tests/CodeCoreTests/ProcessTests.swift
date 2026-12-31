@@ -14,9 +14,10 @@ private let environment = ["PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "HOME": "/tm
         #expect(!result.timedOut)
     }
 
-    /// O prazo mata o grupo inteiro: o `sleep` de dentro do pipeline não segura a rodada. Os limites de tempo daqui
-    /// ficam longe do que se mede e perto dos 30 s do `sleep`: o defeito espera o `sleep` inteiro, e uma máquina
-    /// carregada atrasa a rodada em segundos, não em dezenas.
+    /// The deadline kills the whole group: the `sleep` inside the pipeline doesn't hold up the run.
+    /// The time limits here are far from what's measured and close to the 30 s of the `sleep`: the
+    /// bug waits out the whole `sleep`, and a loaded machine delays the run by seconds, not tens of
+    /// seconds.
     @Test(.timeLimit(.minutes(1))) func timeoutKillsTheWholeGroup() async throws {
         let clock = ContinuousClock()
         let start = clock.now
@@ -28,7 +29,7 @@ private let environment = ["PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "HOME": "/tm
         #expect(!result.stdout.contains("nunca"))
     }
 
-    /// Um processo deixado em segundo plano não prende os pipes depois que o script acaba.
+    /// A process left in the background doesn't hold the pipes after the script ends.
     @Test(.timeLimit(.minutes(1))) func backgroundChildDoesNotHoldTheRun() async throws {
         let clock = ContinuousClock()
         let start = clock.now
@@ -48,8 +49,8 @@ private let environment = ["PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "HOME": "/tm
         #expect(result.duration < .seconds(5))
     }
 
-    /// Com `set -m`, o bash põe cada comando em segundo plano num grupo só dele, e o sinal para o grupo do script não
-    /// o alcança: um laço ali ficava vivo, imprimindo, depois da rodada.
+    /// With `set -m`, bash puts each background command in a group of its own, and the signal to
+    /// the script's group doesn't reach it: a loop there stayed alive, printing, after the run.
     @Test(.timeLimit(.minutes(1)), arguments: ["sleep 60", "while true; do echo oi; done"])
     func jobControlDoesNotLeaveChildrenBehind(_ job: String) async throws {
         let result = try await ProcessRunner.run(bash, arguments: ["-c", "set -m; { \(job); } & echo $!"],
@@ -63,8 +64,8 @@ private let environment = ["PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "HOME": "/tm
 }
 
 @Suite struct ProcessOutput {
-    /// A última linha que o processo escreve antes de sair é a que diz `test ... ok` ou `--- PASS`: se ela se perde
-    /// na leitura do pipe, um teste que passou aparece como falha.
+    /// The last line the process writes before exiting is the one that says `test ... ok` or `---
+    /// PASS`: if it gets lost while reading the pipe, a test that passed shows up as a failure.
     @Test func keepsTheLastLine() async throws {
         let sh = URL(fileURLWithPath: "/bin/sh")
         try await withThrowingTaskGroup(of: String.self) { group in
@@ -80,7 +81,7 @@ private let environment = ["PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "HOME": "/tm
         }
     }
 
-    /// Um neto que segura o pipe não prende a rodada além do limite.
+    /// A grandchild holding the pipe doesn't keep the run going past the limit.
     @Test func doesNotWaitForGrandchildren() async throws {
         let result = try await ProcessRunner.run(URL(fileURLWithPath: "/bin/sh"), arguments: ["-c", "sleep 30 & echo pronto"])
         #expect(result.stdout == "pronto\n")

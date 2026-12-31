@@ -7,7 +7,7 @@ import Testing
 @testable import SQLCore
 @testable import SQLUI
 
-/// Os desenhos do guia do SQL e a árvore do plano no veredito. Não sobe o PostgreSQL.
+/// The drawings in the SQL guide and the plan tree in the verdict. Doesn't start PostgreSQL.
 @MainActor struct GuideDrawingTests {
     @Test(arguments: AppLanguage.allCases)
     func everyDrawingIsUsedOnce(_ language: AppLanguage) throws {
@@ -16,12 +16,13 @@ import Testing
             if case .drawing(let id, _, _) = block { id } else { nil }
         }
         #expect(ids.sorted() == SQLFigures.all.ids.sorted())
-        // Duas figuras com o mesmo id: a primeira aparece nos dois capítulos, e a outra em nenhum.
+        // Two figures with the same id: the first shows up in both chapters, and the other in none.
         #expect(Set(ids).count == ids.count)
     }
 
-    /// A janela mínima com a barra e o painel abertos deixa 460 pt para o capítulo. Tirando as margens da página e as
-    /// do cartão, sobram 348 pt no tamanho normal, que é até onde a letra de uma figura encolhe para caber.
+    /// The minimum window with the sidebar and panel open leaves 460 pt for the chapter. Minus the
+    /// page and card margins, 348 pt remain at normal size, which is how far a figure's text
+    /// shrinks to fit.
     @Test(arguments: AppLanguage.allCases)
     func everyDrawingFitsTheSmallestWindow(_ language: AppLanguage) throws {
         let room: CGFloat = 348
@@ -34,7 +35,8 @@ import Testing
         }
     }
 
-    /// Com `FIGURES=<pasta>`, grava as fotos. `ONLY=<ids>` escolhe os desenhos, e `STEPS=<n,n>`, os passos.
+    /// With `FIGURES=<pasta>`, saves the pictures. `ONLY=<ids>` picks the drawings, and
+    /// `STEPS=<n,n>` the steps.
     @Test(.enabled(if: ProcessInfo.processInfo.environment["FIGURES"] != nil))
     func photographDrawings() async throws {
         let environment = ProcessInfo.processInfo.environment

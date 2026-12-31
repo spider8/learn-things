@@ -1,9 +1,9 @@
 import LearnCore
 import SwiftUI
 
-/// Uma parada do curso (uma leitura, um exercício ou uma peça), na ordem da barra lateral.
+/// A stop in the course (a reading, an exercise or a piece), in sidebar order.
 public struct CourseStep: Equatable, Sendable {
-    /// Como em `-route`: "chapter:c20", "exercise:variaveis1".
+    /// As in `-route`: "chapter:c20", "exercise:variaveis1".
     public let key: String
     public let title: String
 
@@ -13,8 +13,8 @@ public struct CourseStep: Equatable, Sendable {
     }
 }
 
-/// O que vem antes e depois da tela aberta. As setas da barra e os itens ⌘[ e ⌘] do menu leem daqui,
-/// para os dois levarem ao mesmo lugar e nenhum pular uma leitura.
+/// What comes before and after the open screen. The toolbar arrows and the menu's ⌘[ and ⌘] items
+/// read from here, so both lead to the same place and neither skips a reading.
 public struct CourseSteps: Equatable, Sendable {
     public enum Direction: Sendable {
         case previous, next
@@ -23,7 +23,7 @@ public struct CourseSteps: Equatable, Sendable {
     public let previous: CourseStep?
     public let next: CourseStep?
 
-    /// `nil` numa tela fora do caminho, como a Visão geral e os laboratórios.
+    /// `nil` on a screen off the path, such as the Overview and the labs.
     public init?(_ path: [CourseStep], at key: String?) {
         guard let key, let i = path.firstIndex(where: { $0.key == key }) else { return nil }
         previous = i > 0 ? path[i - 1] : nil
@@ -35,11 +35,11 @@ public struct CourseSteps: Equatable, Sendable {
     }
 }
 
-/// As setas de anterior e próximo ao lado do Voltar, iguais em todos os cursos.
+/// The previous and next arrows next to Back, the same in every course.
 public struct StepToolbar: ToolbarContent {
     private let steps: CourseSteps?
-    /// As vizinhas na hora do clique. A barra demora a trocar o botão, e o clique dado logo depois de
-    /// mudar de tela ainda cai no da tela anterior.
+    /// The neighbors at the time of the click. The toolbar is slow to swap the button, and a click
+    /// right after changing screens still lands on the previous screen's one.
     private let now: () -> CourseSteps?
     private let language: AppLanguage
     private let open: (String) -> Void
@@ -62,7 +62,7 @@ public struct StepToolbar: ToolbarContent {
         }
     }
 
-    /// Sem o atalho: ele é só dos dois itens do menu, que nunca são trocados.
+    /// No shortcut: it belongs only to the two menu items, which are never swapped.
     private func button(_ direction: CourseSteps.Direction, _ steps: CourseSteps, _ name: String, symbol: String, keys: String, none: String) -> some View {
         let step = steps[direction]
         let help = step.map { "\(name): \($0.title) (\(keys))" } ?? none
@@ -70,7 +70,7 @@ public struct StepToolbar: ToolbarContent {
             .disabled(step == nil)
             .help(help)
             .accessibilityLabel(name)
-            // A barra guarda o rótulo e a dica do botão até o `id` mudar.
+            // The toolbar keeps the button's label and tooltip until the `id` changes.
             .id("\(symbol)-\(help)")
     }
 }

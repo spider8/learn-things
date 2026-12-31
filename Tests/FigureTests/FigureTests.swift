@@ -19,14 +19,15 @@ import RustCore
 import ShellCore
 @testable import TCPUI
 
-/// As figuras dos cursos de peças e de programação: todo bloco `figure` do texto tem desenho, e nenhum bloco de texto
-/// é um diagrama digitado. Se o que a figura mostra é o que a peça faz, quem cobra é o teste do curso.
+/// The figures of the piece courses and programming courses: every `figure` block in the text has a
+/// drawing, and no text block is a typed diagram. Whether what the figure shows is what the piece
+/// does is enforced by the course's test.
 
 private struct Fence: Sendable {
     let file: String
     let info: String
     let body: String
-    /// Num checkpoint o bloco sai no painel da direita; numa leitura, na largura do capítulo.
+    /// In a checkpoint the block goes in the right panel; in a reading, at the chapter's width.
     let panel: Bool
 
     var figure: String? { info.hasPrefix("figure ") ? String(info.dropFirst("figure ".count)) : nil }
@@ -36,15 +37,15 @@ private let courses: [(id: String, figures: CourseFigures)] = [
     ("tcp", TCPFigures.all), ("database", DatabaseFigures.all), ("editor", EditorFigures.all),
     ("browser", BrowserFigures.all), ("projection", ProjectionFigures.all),
 ]
-/// Nos de programação, o código dos capítulos é conferido em `CodeCoursesTests`.
+/// In the programming ones, the chapters' code is checked in `CodeCoursesTests`.
 private let languages: [String: any CodeLanguage] = ["rust": RustLanguage(), "go": GoLanguage(), "shell": ShellLanguage()]
 
 private let codeCourses: [(id: String, figures: CourseFigures)] = [
     ("rust", RustFigures.all), ("go", GoFigures.all), ("shell", ShellFigures.all),
 ]
 
-/// Todos os blocos cercados dos arquivos de um curso num idioma, na ordem dos arquivos: os do
-/// Markdown e os de qualquer texto dentro de um JSON.
+/// All the fenced blocks of a course's files in one language, in file order: those in the Markdown
+/// and those in any text inside a JSON.
 private func fences(_ course: String, _ language: AppLanguage) throws -> [Fence] {
     let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         .appending(path: "Resources/\(course)/\(language.rawValue)")
@@ -72,7 +73,7 @@ private func strings(_ json: Any) -> [String] {
 @Test(arguments: (courses + codeCourses).map(\.id))
 func everyFigureIsUsedOnceInTheSameOrder(course: String) throws {
     let figures = try #require((courses + codeCourses).first { $0.id == course }?.figures)
-    // Um id repetido em dois grupos passaria: a segunda figura nunca apareceria.
+    // A repeated id across two groups would pass: the second figure would never show up.
     #expect(Set(figures.ids).count == figures.ids.count, "\(figures.ids.sorted())")
     var orders: [[String]] = []
     for language in AppLanguage.allCases {
@@ -88,8 +89,8 @@ func everyFigureIsUsedOnceInTheSameOrder(course: String) throws {
     #expect(orders[0] == orders[1])
 }
 
-/// Um bloco sem linguagem é, quase sempre, um diagrama digitado: vira figura. O que é texto de
-/// propósito diz o que é: `ts`, `sql`, `console`, `text`.
+/// A block with no language is almost always a typed diagram: it becomes a figure. What is text on
+/// purpose says what it is: `ts`, `sql`, `console`, `text`.
 @Test(arguments: courses.map(\.id))
 func noFenceIsATypedDiagram(course: String) throws {
     for language in AppLanguage.allCases {
@@ -101,7 +102,8 @@ func noFenceIsATypedDiagram(course: String) throws {
     }
 }
 
-/// Código sai colorido: um bloco numa linguagem sem realce sairia todo da mesma cor sem ninguém acusar.
+/// Code comes out colored: a block in a language without highlighting would come out all in one
+/// color with nothing flagging it.
 @MainActor
 @Test(arguments: courses.map(\.id))
 func everyCodeFenceHasColor(course: String) throws {
@@ -112,13 +114,14 @@ func everyCodeFenceHasColor(course: String) throws {
     }
 }
 
-/// A coluna de uma leitura na janela mínima com a letra a 150%: 460 pt, menos a margem dos lados e a do cartão.
-/// Uma figura que pede mais encolhe a letra dela até 100%, e é nesse tamanho que ela tem de caber.
+/// A reading's column in the minimum window with text at 150%: 460 pt, minus the side margin and
+/// the card's. A figure that asks for more shrinks its text down to 100%, and that's the size it
+/// has to fit at.
 @MainActor
 @Test(arguments: (courses + codeCourses).map(\.id))
 func everyFigureFitsTheNarrowestColumn(course: String) throws {
     let figures = try #require((courses + codeCourses).first { $0.id == course }?.figures)
-    // As do TCP cabem sem encolher. As outras pedem o que o cartão resolve.
+    // The TCP ones fit without shrinking. The others ask for what the card takes care of.
     let scale: CGFloat = course == "tcp" ? 1.5 : 1, room: CGFloat = 376
     for language in AppLanguage.allCases {
         for block in try fences(course, language) where !block.panel {
@@ -137,7 +140,8 @@ func everyFigureFitsTheNarrowestColumn(course: String) throws {
     }
 }
 
-/// Um desenho largo demais não alarga a página: a letra dele encolhe até ele caber, e volta quando há lugar.
+/// A drawing that is too wide doesn't widen the page: its text shrinks until it fits, and grows
+/// back when there is room.
 @MainActor
 @Test func aWideDrawingShrinksInsteadOfWideningThePage() async throws {
     final class Seen { var width: CGFloat = 0 }
@@ -166,9 +170,9 @@ func everyFigureFitsTheNarrowestColumn(course: String) throws {
     #expect(abs(seen.width - 330 * 1.4) < 1, "\(seen.width)")
 }
 
-/// Com `FIGURES=<pasta>`, grava uma foto de cada figura, nas larguras de um capítulo ou do painel.
-/// `ONLY=<ids separados por vírgula>` fotografa só essas, e `COURSE=<curso>`, só as de um curso.
-/// `STEPS=<n,n>` mostra as figuras de passos (`FigureSteps`) em cada um deles, a contar de 0.
+/// With `FIGURES=<pasta>`, saves a picture of each figure, at the widths of a chapter or the panel.
+/// `ONLY=<ids separados por vírgula>` captures only those, and `COURSE=<curso>` only one course's.
+/// `STEPS=<n,n>` shows the step figures (`FigureSteps`) at each of them, counting from 0.
 @MainActor
 @Test(.enabled(if: ProcessInfo.processInfo.environment["FIGURES"] != nil))
 func photographFigures() async throws {

@@ -4,7 +4,7 @@ import Testing
 @testable import SQLCore
 @testable import SQLUI
 
-/// O modo livre do laboratório de concorrência, com duas sessões de verdade no servidor dos testes.
+/// The free mode of the concurrency lab, with two real sessions on the test server.
 extension DatabaseTests {
     @MainActor private static func freeLab() throws -> (lab: ConcurrencyLab, db: DatabaseService) {
         let db = DatabaseService(ready: shared, language: .pt)
@@ -31,7 +31,7 @@ extension DatabaseTests {
             let entry = try await Self.run(lab, .a, sql)
             #expect(Self.failure(entry) == nil, "\(sql) \(entry.state)")
         }
-        // A foto é a da consulta do aluno, e não a de uma leitura do painel.
+        // The snapshot is the one from the learner's query, not from a read by the panel.
         _ = try await Self.run(lab, .b, "UPDATE products SET stock = stock + 5 WHERE id = 1;")
         let again = try await Self.run(lab, .a, "SELECT current_setting('transaction_isolation');")
         guard case .done(let results) = again.state else { return #expect(Bool(false)) }
@@ -65,7 +65,7 @@ extension DatabaseTests {
         await lab.finish()
     }
 
-    /// Um SET de sessão que o aluno gravou no Editor mudava o que os cartões do guia respondiam.
+    /// A session SET the learner ran in the Editor changed what the guide's cards answered.
     @MainActor @Test func theEditorHasItsOwnSession() async throws {
         let db = DatabaseService(ready: Self.shared)
         let set = try await db.run(QueryTicket(), in: .editor) { c in

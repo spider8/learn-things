@@ -3,7 +3,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// As figuras de "Slices".
+/// The figures of "Slices".
 enum SliceFigures: String, FigureGroup {
     case cutter = "slice-cutter"
     case strings = "three-strings"
@@ -16,9 +16,9 @@ enum SliceFigures: String, FigureGroup {
     }
 }
 
-// MARK: - O corte
+// MARK: - The cut
 
-/// Um corte num texto, em bytes. O teste compara cada um com o que o rustc faz.
+/// A cut in a text, in bytes. The test compares each one with what rustc does.
 nonisolated struct TextCut: Equatable {
     let text: String
     var start: Int
@@ -26,7 +26,7 @@ nonisolated struct TextCut: Equatable {
 
     static func text(_ lang: AppLanguage) -> String { lang.t("café menu", "olá mundo") }
 
-    /// Cada caractere e os bytes que ele ocupa.
+    /// Each character and the bytes it takes up.
     var letters: [(text: String, bytes: Range<Int>)] {
         var at = 0
         return text.map { letter in
@@ -36,7 +36,7 @@ nonisolated struct TextCut: Equatable {
         }
     }
 
-    /// A ponta que cai dentro de uma letra. O Rust confere o começo antes do fim.
+    /// The end that falls inside a letter. Rust checks the start before the end.
     private var broken: (name: String, index: Int, letter: (text: String, bytes: Range<Int>))? {
         for (name, index) in [("start", start), ("end", end)] {
             if let letter = letters.first(where: { index > $0.bytes.lowerBound && index < $0.bytes.upperBound }) { return (name, index, letter) }
@@ -52,8 +52,8 @@ nonisolated struct TextCut: Equatable {
 
     enum Edge { case start, end }
 
-    /// Leva uma ponta até `index` e devolve a que se moveu. Com as duas no mesmo lugar, a de cima
-    /// esconde a outra, e quem escolhe a ponta é o lado para onde se arrasta.
+    /// Takes one end to `index` and returns the one that moved. With both in the same place, the
+    /// one on top hides the other, and the drag direction chooses the end.
     mutating func drag(_ edge: Edge, to index: Int) -> Edge {
         let index = min(max(index, 0), text.utf8.count)
         let edge = start == end && index != start ? (index < start ? .start : .end) : edge
@@ -71,10 +71,10 @@ private struct CutterFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     @State private var start = 0
-    /// Até o aluno mexer, o corte é a primeira palavra, que tem um byte a mais em inglês.
+    /// Until the learner touches it, the cut is the first word, which has one more byte in English.
     @State private var picked: Int?
     @State private var asks = false
-    /// A ponta que o arrasto em curso pegou.
+    /// The end grabbed by the drag in progress.
     @State private var held: TextCut.Edge?
 
     private var end: Int { picked ?? (lang == .pt ? 4 : 5) }
@@ -101,7 +101,7 @@ private struct CutterFigure: View {
         return .compiles(piece.isEmpty ? lang.t("`\"\"`, an empty slice: it points somewhere and has no bytes.", "`\"\"`, uma slice vazia: aponta para um lugar e não tem byte nenhum.") : "`\"\(piece)\"`")
     }
 
-    // MARK: Os bytes e as duas pontas
+    // MARK: The bytes and the two ends
 
     private func board(_ width: CGFloat) -> some View {
         let s = scale.figureScale
@@ -131,7 +131,7 @@ private struct CutterFigure: View {
                 }
                 .pin(CGRect(x: x(index), y: top, width: cell, height: height))
             }
-            // A slice, que é só isto: onde começa e quantos bytes tem.
+            // The slice, which is just this: where it starts and how many bytes it has.
             PointerArrow(from: CGPoint(x: boxX + 26 * s, y: boxY + 2), to: CGPoint(x: x(start) + min(cell / 2, 12 * s), y: bottom + 34 * s))
                 .stroke(tint, style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
                 .pin(CGRect(x: 0, y: 0, width: whole, height: boxY + 34 * s))
@@ -153,7 +153,7 @@ private struct CutterFigure: View {
         .accessibilityElement(children: .contain)
     }
 
-    /// Uma ponta do corte: um traço entre dois bytes, com uma alça embaixo que se arrasta.
+    /// One end of the cut: a stroke between two bytes, with a draggable handle below.
     private func handle(_ edge: TextCut.Edge, index: Int, height: CGFloat, cell: CGFloat) -> some View {
         let s = scale.figureScale
         let tint = cut.brokenIndex == index ? Theme.fail : RustInk.data
@@ -178,7 +178,7 @@ private struct CutterFigure: View {
         .accessibilityValue(Text(verbatim: "\(index)"))
         .accessibilityAdjustableAction { direction in
             let next = index + (direction == .increment ? 1 : -1)
-            // No VoiceOver a ponta escolhida é a que está em foco: ela para na outra em vez de trocar.
+            // In VoiceOver the chosen end is the one in focus: it stops at the other instead of swapping.
             guard edge == .start ? next <= end : next >= start else { return }
             _ = move(edge, to: next)
         }
@@ -192,9 +192,9 @@ private struct CutterFigure: View {
     }
 }
 
-// MARK: - Onde moram os textos
+// MARK: - Where texts live
 
-/// Os quatro jeitos de ter um texto e o tamanho de cada valor na pilha. O teste compara com `size_of`.
+/// The four ways of having a text and the size of each value on the stack. The test compares with `size_of`.
 nonisolated enum TextHome: CaseIterable {
     case literal, owned, reference, slice
 
@@ -225,7 +225,7 @@ nonisolated enum TextHome: CaseIterable {
         }
     }
 
-    /// O texto tem um `String` dono, com os bytes no heap.
+    /// The text has an owning `String`, with the bytes on the heap.
     var hasOwner: Bool { self != .literal }
 }
 
@@ -252,7 +252,7 @@ private struct StringsFigure: View {
         let high = 32 * s, low = third + 64 * s
         let field = column / 3
         func mid(_ y: CGFloat) -> CGFloat { y + high / 2 }
-        // De onde sai a seta dos bytes: do dono, ou de quem aponta direto para eles.
+        // Where the arrow to the bytes comes from: from the owner, or from whoever points straight at them.
         let bytesLeft = 3.0, bytesRight = bytesLeft + cell * CGFloat(bytes.count)
         return PinBoard(width, low) {
             region(lang.t("Executable", "Executável"), at: 0, column, low)
@@ -261,13 +261,13 @@ private struct StringsFigure: View {
             strip(bytes, cell: cell, high, lit: home == .literal).pin(bytesLeft, first)
             strip(bytes, cell: cell, high, lit: home.hasOwner).opacity(home.hasOwner ? 1 : 0).pin(heap + 3, first)
 
-            // O dono, quando existe.
+            // The owner, when there is one.
             value("name", type: "String", size: 24, fields: ["ptr", "len \(bytes.count)", "cap \(bytes.count)"], field: field, high, tint: RustInk.second)
                 .opacity(home.hasOwner ? 1 : 0)
                 .pin(stack, first)
             arrow(CGPoint(x: stack + column + 1, y: mid(first)), CGPoint(x: heap - 1, y: mid(first)), RustInk.second, width, low).opacity(home.hasOwner ? 1 : 0)
 
-            // O valor escolhido, quando não é o próprio dono.
+            // The chosen value, when it is not the owner itself.
             value(home.code(lang), type: home.type, size: home.size, fields: home == .reference ? ["ptr"] : ["ptr", "len \(bytes.count)"], field: field, high, tint: RustInk.data)
                 .opacity(home == .owned ? 0 : 1)
                 .pin(stack, home == .literal ? first : second)
@@ -277,7 +277,7 @@ private struct StringsFigure: View {
                   home == .literal ? CGPoint(x: bytesRight + 3, y: mid(first)) : CGPoint(x: heap + 3 + cell * 0.3, y: first + high + 4 * s), RustInk.data, width, low, bend: home == .literal ? 0 : 1)
                 .opacity(home == .literal || home == .slice ? 1 : 0)
 
-            // O que a função recebe.
+            // What the function receives.
             Rectangle().fill(Theme.hairline).pin(CGRect(x: stack, y: third - 24 * s, width: column, height: 1))
             CodeLabel("shout", color: Theme.secondary, size: 11, strong: true).pin(stack + column / 2, third - 19 * s, .top)
             value("text", type: "&str", size: 16, fields: ["ptr", "len \(bytes.count)"], field: field, high, tint: RustInk.text)
@@ -307,7 +307,7 @@ private struct StringsFigure: View {
         .inkBox(RustInk.text, lit: lit)
     }
 
-    /// Um valor na pilha: um campo de 8 bytes ao lado do outro, com o nome e o tamanho embaixo.
+    /// A value on the stack: one 8-byte field next to the other, with the name and size below.
     private func value(_ name: String, type: String, size: Int, fields: [String], field: CGFloat, _ height: CGFloat, tint: Color) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 0) {
@@ -344,7 +344,7 @@ private struct StringsFigure: View {
     }
 }
 
-/// Uma seta que sai na horizontal e, quando vira, chega por baixo.
+/// An arrow that leaves horizontally and, when it turns, arrives from below.
 private struct Elbow: Shape {
     let from: CGPoint
     let to: CGPoint

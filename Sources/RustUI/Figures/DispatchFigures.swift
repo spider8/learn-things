@@ -3,7 +3,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// A tabela que um `dyn` leva junto e o caminho da chamada por ela.
+/// The table a `dyn` carries along and the path of the call through it.
 enum DispatchFigures: String, FigureGroup {
     case vtable = "vtable-dispatch"
 
@@ -14,12 +14,12 @@ enum DispatchFigures: String, FigureGroup {
     }
 }
 
-/// Uma forma do capítulo atrás de um `Box<dyn Forma>`, com a tabela do tipo dela.
+/// A shape from the chapter behind a `Box<dyn Forma>`, with its type's table.
 nonisolated struct DynShape: Identifiable, Sendable {
     struct Row: Sendable {
         let name: String
         let value: String
-        /// A linha guarda o endereço de uma função do tipo.
+        /// The row holds the address of a function of the type.
         let isMethod: Bool
     }
 
@@ -34,7 +34,7 @@ nonisolated struct DynShape: Identifiable, Sendable {
     static func all(_ lang: AppLanguage) -> [DynShape] {
         return [("a", "Square", 3.0, "self.0 * self.0"), ("b", "Circle", 2.0, "PI * self.0 * self.0")].map { variable, type, field, formula in
             DynShape(variable: variable, type: type, field: field, formula: formula, result: variable == "a" ? "9.00" : "12.57", rows: [
-                // Nenhum dos dois tem o que descartar, e a entrada fica vazia.
+                // Neither of the two has anything to drop, and the entry stays empty.
                 Row(name: "drop", value: "0", isMethod: false),
                 Row(name: lang.t("size", "tamanho"), value: "8", isMethod: false),
                 Row(name: lang.t("alignment", "alinhamento"), value: "8", isMethod: false),
@@ -142,14 +142,15 @@ private struct VtableStage: View {
                 .padding(.leading, 10)
                 table(item, on: on && !generic).opacity(generic && on ? 0 : fade ? 0.5 : 1)
                     .overlay(alignment: .top) { if generic, on { copy(item) } }
-                    // A seta desce reta da segunda palavra, sem cruzar o valor.
+                    // The arrow goes straight down from the second word, without crossing the value.
                     .overlay(alignment: .topLeading) { Color.clear.frame(width: 62 * s, height: 1).linkEnd("\(item.variable).table").padding(.leading, 15 + 62 * s) }
             }
         }
         .accessibilityElement(children: .combine)
     }
 
-    /// A cópia que o compilador gera de `mostrar` para um tipo só: o endereço já está escrito nela.
+    /// The copy of `mostrar` the compiler generates for a single type: the address is already
+    /// written into it.
     private func copy(_ item: DynShape) -> some View {
         let s = scale.figureScale
         return NamedBox("show::<\(item.type)>", tint: accent) {

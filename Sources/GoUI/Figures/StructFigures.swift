@@ -4,7 +4,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Os bytes de uma struct, onde o Go acha cada nome e a cópia do receptor.
+/// A struct's bytes, where Go finds each name and the receiver copy.
 enum StructFigures: String, FigureGroup {
     case promotion = "method-promotion"
     case receiver = "receiver-copy"
@@ -19,7 +19,7 @@ enum StructFigures: String, FigureGroup {
     }
 }
 
-// MARK: - Bytes vazios
+// MARK: - Padding bytes
 
 private struct StructPaddingFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -153,7 +153,7 @@ private struct StructPaddingFigure: View {
     }
 }
 
-// MARK: - Onde o nome está
+// MARK: - Where the name is
 
 private struct MethodPromotionFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -235,7 +235,7 @@ private struct MethodPromotionFigure: View {
     }
 }
 
-// MARK: - A cópia do receptor
+// MARK: - The receiver copy
 
 private struct ReceiverCopyFigure: View {
     @Environment(\.appLanguage) private var lang

@@ -1,11 +1,11 @@
-// Gera a página de cada curso no repositório próprio dele (spider8/build-your-tcp e os outros),
-// a partir de docs/courses/<curso>/. O texto do curso mora só aqui; o repositório do curso
-// recebe uma cópia gerada, com os links relativos trocados por endereços do learn-things.
+// Generates each course's page in its own repository (spider8/build-your-tcp and the others), from
+// docs/courses/<curso>/. The course text lives only here; the course repository gets a generated
+// copy, with the relative links replaced by learn-things addresses.
 //
-//   node tools/landing/landing.mjs check           confere todos os cursos
-//   node tools/landing/landing.mjs build           gera build/landing/<repo>/
-//   node tools/landing/landing.mjs build tcp sql   só esses
-//   node tools/landing/landing.mjs shots tcp       os argumentos de cada captura, um por linha
+//   node tools/landing/landing.mjs check           checks all courses
+//   node tools/landing/landing.mjs build           generates build/landing/<repo>/
+//   node tools/landing/landing.mjs build tcp sql   only those
+//   node tools/landing/landing.mjs shots tcp       the arguments of each screenshot, one per line
 
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, posix, relative } from 'node:path';
@@ -27,8 +27,8 @@ export function loadCourse(id) {
   return { id, ...meta };
 }
 
-// Um link relativo que sai da pasta do curso aponta para o learn-things; os que ficam nela
-// (README.md ↔ README.pt-BR.md) valem igual nos dois repositórios.
+// A relative link that leaves the course folder points to learn-things; those that stay in it
+// (README.md ↔ README.pt-BR.md) work the same in both repositories.
 function absolutize(md, id) {
   const base = posix.join('docs/courses', id);
   return md.replace(/(!?)\[([^\]]*)\]\(([^)\s]+)\)|(<img[^>]*\ssrc=")([^"]+)(")/g, (all, bang, text, url, pre, src, post) => {
@@ -83,8 +83,8 @@ export function render(id, lang, courses = COURSES.map(loadCourse)) {
   return `${notice}\n\n${absolutize(body, id)}\n\n${tail.trimEnd()}\n`;
 }
 
-// O que precisa estar certo antes de publicar: os dois idiomas com a mesma forma, toda imagem e
-// todo link relativo apontando para um arquivo que existe, e o course.json completo.
+// What has to be right before publishing: both languages with the same shape, every image and every
+// relative link pointing to a file that exists, and the course.json complete.
 export function check(id) {
   const problems = [];
   const dir = courseDir(id);

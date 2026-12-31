@@ -5,13 +5,14 @@ import TestWindows
 import Testing
 @testable import LearnUI
 
-/// O transporte de uma figura em toda largura em que o rótulo do botão pode aparecer ou sumir. Um `ControlGroup` mede um
-/// ponto a mais depois de criado: quando a troca o recriava, numa largura exata as duas formas se revezavam sem parar, e
-/// com a página em volta o macOS derrubava o app.
+/// A figure's transport at every width where the button label can appear or disappear. A
+/// `ControlGroup` measures one point more after it is created: when the switch recreated it, at one
+/// exact width the two forms alternated endlessly, and with the page around them macOS crashed the
+/// app.
 @Suite(.serialized) struct FigurePlayerTests {
     @MainActor private final class Passes { var count = 0 }
 
-    /// Conta as passadas de layout que chegam ao que está dentro dela.
+    /// Counts the layout passes that reach what is inside it.
     private struct Counted: Layout {
         let passes: Passes
 
@@ -29,7 +30,7 @@ import Testing
     @MainActor func settlesAtEveryWidth(_ scale: Double, _ language: AppLanguage) async {
         _ = NSApplication.shared
         for width in 240...350 {
-            // Com barra de título: numa janela sem ela os controles não mudam de medida.
+            // With a title bar: in a window without one the controls don't change size.
             let window = OffscreenWindow(NSSize(width: width, height: 160), styleMask: [.titled])
             let passes = Passes()
             window.contentView = NSHostingView(rootView: ScrollView {

@@ -1,7 +1,7 @@
-/* O núcleo do navegador de bolso: o que liga as peças e não é peça do aluno. Os tipos que as peças
-   trocam entre si, a medida do texto pelas fontes de bolso, a folha de estilo do agente do
-   usuário, o caminho inteiro de uma página até a lista de pintura e as fotos que os testes e o
-   laboratório mostram. Roda depois de fonts.ts e antes de pieces.ts. */
+/* The pocket browser's kernel: what connects the pieces and is not a learner piece. The types the
+   pieces exchange, text measurement with the pocket fonts, the user agent style sheet, a page's
+   whole path to the display list, and the snapshots the tests and the lab show. Runs after fonts.ts
+   and before pieces.ts. */
 
 /* ---------- HTML ---------- */
 
@@ -44,8 +44,8 @@ function appendChild(parent: ParentNode, child: DomNode): void {
   parent.children.push(child);
 }
 
-/* A árvore no formato dos testes do html5lib, que é também como o laboratório a mostra:
-   uma linha por nó, dois espaços por nível, atributos em ordem alfabética. */
+/* The tree in the format of the html5lib tests, which is also how the lab shows it: one line per
+   node, two spaces per level, attributes in alphabetical order. */
 function serializeTree(doc: DocumentNode): string {
   const out: string[] = [];
   const walk = (node: DomNode, depth: number) => {
@@ -93,7 +93,7 @@ type CssToken =
 type Declaration = { name: string; value: CssToken[]; important: boolean };
 type Rule = { prelude: CssToken[]; declarations: Declaration[] };
 
-/* Um seletor composto (p.nota#a) e o combinador que o liga ao composto à sua esquerda. */
+/* A compound selector (p.nota#a) and the combinator that links it to the compound on its left. */
 type Compound = { tag: string | null; ids: string[]; classes: string[]; combinator: ' ' | '>' | null };
 type Selector = { compounds: Compound[]; specificity: [number, number, number] };
 
@@ -136,7 +136,7 @@ type Style = {
   'text-align': 'left' | 'right' | 'center';
 };
 
-/* O texto de uma lista de tokens, como estava, sem os espaços das pontas. */
+/* The text of a token list, as it was, without the surrounding whitespace. */
 function cssText(tokens: CssToken[]): string {
   const one = (t: CssToken): string => {
     switch (t.type) {
@@ -168,8 +168,8 @@ const NAMED_COLORS: Record<string, string> = {
   beige: 'f5f5dc', linen: 'faf0e6', tomato: 'ff6347', steelblue: '4682b4', slategray: '708090',
 };
 
-/* Uma cor em tokens: nome, #rgb, #rrggbb, transparent ou currentcolor (que vira null: quem chama
-   decide de quem é a cor do texto). undefined quando não é cor. */
+/* A color in tokens: name, #rgb, #rrggbb, transparent or currentcolor (which becomes null: the
+   caller decides whose text color it is). undefined when it is not a color. */
 function parseColor(tokens: CssToken[]): Color | null | undefined {
   const list = tokens.filter(t => t.type !== 'whitespace');
   if (list.length !== 1) return undefined;
@@ -192,12 +192,12 @@ function colorText(c: Color): string {
   return c[3] === 1 ? `rgb(${c[0]}, ${c[1]}, ${c[2]})` : `rgba(${c[0]}, ${c[1]}, ${c[2]}, ${c[3]})`;
 }
 
-/* O WebKit guarda comprimentos em múltiplos de 1/64 px (LayoutUnit), cortando para baixo. */
+/* WebKit stores lengths in multiples of 1/64 px (LayoutUnit), rounding down. */
 function layoutUnit(px: number): number {
   return Math.floor(px * 64 + 1e-7) / 64;
 }
 
-/* A folha de estilo do agente do usuário: a parte da do WebKit (html.css) que o curso cobre. */
+/* The user agent style sheet: the part of WebKit's (html.css) that the course covers. */
 const AGENT_CSS = `
 html, body, div, p, h1, h2, h3, h4, h5, h6, blockquote, address, article, aside, footer, header,
 main, nav, section { display: block }
@@ -216,7 +216,7 @@ i, em, address { font-style: italic }
 a { color: #0000ee }
 `;
 
-/* O estilo que o elemento raiz herda: o padrão do WebKit, Times de 16 px. */
+/* The style the root element inherits: WebKit's default, 16 px Times. */
 const INITIAL_STYLE: Style = {
   display: 'inline',
   'margin-top': 0, 'margin-right': 0, 'margin-bottom': 0, 'margin-left': 0,
@@ -238,9 +238,9 @@ const INITIAL_STYLE: Style = {
 
 const INHERITED = ['color', 'font-family', 'font-size', 'font-weight', 'font-style', 'line-height', 'text-align'];
 
-/* ---------- Fontes ---------- */
+/* ---------- Fonts ---------- */
 
-/* As famílias que o curso tem, e as genéricas. Fora delas, o WebKit cai na Times. */
+/* The families the course has, and the generic ones. Outside them, WebKit falls back to Times. */
 const FONT_FAMILIES = ['Helvetica', 'Georgia', 'Times', 'Verdana', 'Menlo'];
 const GENERIC_FAMILIES: Record<string, string> = { serif: 'Times', 'sans-serif': 'Helvetica' };
 
@@ -257,16 +257,16 @@ function faceOf(font: Font): FontFace {
   return face;
 }
 
-/* A largura de um texto: avanço de cada caractere, mais o kerning com o anterior, e as
-   ligaduras fi e fl, como o CoreText. */
+/* The width of a text: each character's advance, plus the kerning with the previous one, and the fi
+   and fl ligatures, like CoreText. */
 function measureText(text: string, font: Font): number {
   const face = faceOf(font);
   const chars = Array.from(text);
   let units = 0;
   let previous = '';
   for (let i = 0; i < chars.length; ) {
-    // Uma ligadura (fi, fl) é um desenho só no lugar de duas letras. O kerning é entre desenhos:
-    // a chave junta o texto do desenho anterior com o deste.
+    // A ligature (fi, fl) is a single glyph in place of two letters. Kerning is between glyphs: the
+    // key joins the previous glyph's text with this one's.
     let glyph = chars[i];
     if (i + 1 < chars.length && face.ligatures[glyph + chars[i + 1]] !== undefined) glyph += chars[i + 1];
     if (previous) units += face.kerning[previous + glyph] ?? 0;
@@ -277,16 +277,15 @@ function measureText(text: string, font: Font): number {
   return (units * font.size) / face.upem;
 }
 
-/* O WebKit guarda as medidas verticais de uma linha em float32, o número de 32 bits, e não no
-   double de 64 bits do JavaScript. Num caso em vinte e poucos a diferença muda o último 1/64 de
-   pixel da altura da linha; f32 arredonda um número para float32, e é usado nos mesmos lugares em
-   que o WebKit o usa. */
+/* WebKit stores a line's vertical measures in float32, the 32-bit number, not in JavaScript's
+   64-bit double. In one case out of twenty-odd the difference changes the last 1/64 pixel of the
+   line height; f32 rounds a number to float32, and is used in the same places where WebKit uses it. */
 const f32 = Math.fround;
 
-/* As métricas verticais da fonte. Na Times e na Helvetica (e na Courier, que o curso não usa) o
-   WebKit soma 15% da altura da fonte, arredondados, ao ascendente, por compatibilidade antiga. O
-   ascendente e o descendente ficam fracionários; só lineSpacing, a altura de line-height: normal,
-   é a soma das três métricas arredondadas. */
+/* The font's vertical metrics. In Times and Helvetica (and in Courier, which the course does not
+   use) WebKit adds 15% of the font height, rounded, to the ascent, for old compatibility. Ascent
+   and descent stay fractional; only lineSpacing, the height of line-height: normal, is the sum of
+   the three rounded metrics. */
 function fontMetrics(font: Font): { ascent: number; descent: number; lineGap: number; lineSpacing: number } {
   const face = faceOf(font);
   const size = f32(font.size);
@@ -297,7 +296,7 @@ function fontMetrics(font: Font): { ascent: number; descent: number; lineGap: nu
   return { ascent, descent, lineGap, lineSpacing: Math.round(ascent) + Math.round(descent) + Math.round(lineGap) };
 }
 
-/* ---------- Caixas, linhas e pintura ---------- */
+/* ---------- Boxes, lines and painting ---------- */
 
 type Edges = { top: number; right: number; bottom: number; left: number };
 
@@ -306,19 +305,19 @@ type Box = {
   node: ElementNode | TextNode | null;
   style: Style;
   children: Box[];
-  /* Só nas caixas de texto: o texto depois de juntar os espaços. */
+  /* Only in text boxes: the text after collapsing the spaces. */
   text?: string;
-  /* A caixa da borda, depois do layout dos blocos. */
+  /* The border box, after block layout. */
   x: number;
   y: number;
   width: number;
   height: number;
   margin: Edges;
-  /* Num bloco cujo conteúdo é texto: as linhas. */
+  /* In a block whose content is text: the lines. */
   lines: LineBox[];
 };
 
-/* Um pedaço de texto numa linha: uma palavra, com o espaço que vem depois dela quando há. */
+/* A piece of text on a line: a word, with the space that follows it when there is one. */
 type LineItem = { text: string; box: Box; x: number; width: number };
 type Line = { items: LineItem[]; width: number };
 
@@ -341,12 +340,12 @@ function boxLabel(box: Box): string {
   return labelOf(box.node as ElementNode);
 }
 
-/* Um elemento como se escreve num seletor: `p#a.lead`. */
+/* An element as written in a selector: `p#a.lead`. */
 function labelOf(el: ElementNode): string {
   return el.tag + (el.attrs.id ? '#' + el.attrs.id : '') + (el.attrs.class ? '.' + el.attrs.class.trim().split(/\s+/).join('.') : '');
 }
 
-/* ---------- O caminho inteiro ---------- */
+/* ---------- The whole path ---------- */
 
 type Rendered = {
   tokens: Token[];
@@ -357,8 +356,8 @@ type Rendered = {
   display: DisplayItem[];
 };
 
-/* Da página à lista de pintura, com as peças de P: as do aluno onde ele já fez, a referência no
-   resto. `width` é a largura da janela. */
+/* From the page to the display list, with the pieces from P: the learner's where they exist, the
+   reference for the rest. `width` is the window width. */
 function render(html: string, width: number, P: TestPieces): Rendered {
   const tokens = P.tokenize(html);
   const document = P.buildTree(tokens);
@@ -379,23 +378,24 @@ function render(html: string, width: number, P: TestPieces): Rendered {
   walk(document, INITIAL_STYLE);
   const html_ = document.children.find(n => n.kind === 'element') as ElementNode;
   const root = P.buildBoxes(html_, el => styles.get(el)!);
-  // A margem do html não colapsa com nada: a caixa dele começa abaixo dela.
+  // The html margin collapses with nothing: its box starts below it.
   const top = root.style['margin-top'];
   P.layoutBlock(root, { x: 0, y: top === 'auto' ? 0 : top, width }, P);
   const display = P.paint(root);
   return { tokens, document, sheets, styles, root, display };
 }
 
-/* A cor da tela atrás da página: o fundo do html ou, quando ele não tem, o do body, que o CSS manda
-   pintar a tela inteira e não a caixa (CSS Backgrounds 3, §2.11). Fica com quem desenha a lista, e
-   não na peça paint: o retângulo que ela dá ao body cai por cima, da mesma cor. */
+/* The canvas color behind the page: the html background or, when it has none, the body's, which CSS
+   says paints the whole canvas and not the box (CSS Backgrounds 3, §2.11). It belongs to whoever
+   draws the list, not to the paint piece: the rectangle it gives the body falls on top, in the same
+   color. */
 function canvasColor(root: Box): Color {
   const body = root.children.find(c => c.node?.kind === 'element' && c.node.tag === 'body');
   const colors = [root, body].map(box => box?.style['background-color']);
   return colors.find(c => c && c[3] > 0) ?? [255, 255, 255, 1];
 }
 
-/* As caixas de bloco com posição, para comparar com o getBoundingClientRect do WebKit. */
+/* The block boxes with position, to compare with WebKit's getBoundingClientRect. */
 function blockRects(root: Box): { label: string; x: number; y: number; width: number; height: number }[] {
   const out: { label: string; x: number; y: number; width: number; height: number }[] = [];
   const walk = (box: Box) => {
@@ -406,7 +406,7 @@ function blockRects(root: Box): { label: string; x: number; y: number; width: nu
   return out;
 }
 
-/* As linhas de cada bloco: o texto de cada uma e onde começa cada palavra. */
+/* The lines of each block: the text of each one and where each word starts. */
 function lineTexts(root: Box): string[][] {
   const out: string[][] = [];
   const walk = (box: Box) => {

@@ -1,20 +1,20 @@
-// Roda os testes de um checkpoint do banco no Node, sem o app: contra a solução (o trecho dele
-// em pieces.ts) e contra o código inicial. A solução precisa passar em tudo; o código inicial,
-// falhar em quase tudo.
+// Runs the tests of a database checkpoint in Node, without the app: against the solution (its
+// snippet in pieces.ts) and against the starting code. The solution has to pass everything; the
+// starting code has to fail almost everything.
 //
-//   node tools/database/check.mjs varint                 resumo
-//   node tools/database/check.mjs varint -v              passos de cada teste
-//   node tools/database/check.mjs varint arquivo.ts      testa um arquivo qualquer no lugar do aluno
-//   node tools/database/check.mjs tree/insert            um checkpoint da parte 2, a árvore
-//   node tools/database/check.mjs query/planner          da parte 3; crash/wal, da parte 4
-//   node tools/database/check.mjs closer/affinity        da parte 5; closer/alter e closer/shm também
+//   node tools/database/check.mjs varint                 summary
+//   node tools/database/check.mjs varint -v              steps of each test
+//   node tools/database/check.mjs varint file.ts         tests any file in place of the learner's
+//   node tools/database/check.mjs tree/insert            a checkpoint of part 2, the tree
+//   node tools/database/check.mjs query/planner          of part 3; crash/wal, of part 4
+//   node tools/database/check.mjs closer/affinity        of part 5; closer/alter and closer/shm too
 
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
-// O conteúdo do curso, em Resources/database.
+// The course content, in Resources/database.
 const root = join(dirname(fileURLToPath(import.meta.url)), '../../Resources/database');
 const read = (...p) => readFileSync(join(root, ...p), 'utf8');
 
@@ -34,16 +34,16 @@ vm.runInContext('var self = this;', compiler);
 vm.runInContext(read('../shared/js/sucrase.js'), compiler);
 const strip = code => compiler.__tsStrip(code);
 
-/* "tree/insert" mora em Resources/database/<lang>/tree/checkpoints/insert; "varint", sem parte, na
-   raiz do idioma. A solução de cada checkpoint é o trecho do marcador dele no arquivo de referência
-   que o tem: pieces.ts (1 a 8), query.ts (9 a 12), wal.ts (13 a 16), closer.ts (17), alter.ts (18),
-   shm.ts (19). */
+/* "tree/insert" lives in Resources/database/<lang>/tree/checkpoints/insert; "varint", with no part,
+   at the language's root. Each checkpoint's solution is the snippet of its marker in the reference
+   file that has it: pieces.ts (1 to 8), query.ts (9 to 12), wal.ts (13 to 16), closer.ts (17),
+   alter.ts (18), shm.ts (19). */
 const [part, name] = id.includes('/') ? id.split('/') : [null, id];
 const folder = part ? [part, 'checkpoints', name] : ['checkpoints', name];
 const meta = JSON.parse(read(lang, ...folder, 'checkpoint.json'));
 const ENGINE = ['kernel.ts', 'pieces.ts', 'sql.ts', 'query.ts', 'wal.ts', 'closer.ts', 'alter.ts', 'shm.ts', 'commands.ts', 'processes.ts', 'reference.ts'];
 
-/* O mesmo recorte que o app mostra como solução. */
+/* The same cut the app shows as the solution. */
 function solution(number) {
   const reference = ENGINE.map(f => read('js/' + f)).find(text => new RegExp(`/\\* -+ Checkpoint ${number} -+ \\*/\\n`).test(text)) ?? '';
   const marks = [...reference.matchAll(/\/\* -+ Checkpoint (\d+) -+ \*\/\n/g)];
@@ -53,8 +53,8 @@ function solution(number) {
   return reference.slice(marks[i].index + marks[i][0].length, end).trim() + '\n';
 }
 
-/* Igual ao PieceRunner.wrap do app: o cabeçalho fica na linha 1 do aluno, e o arquivo devolve
-   as peças com os nomes de __reference. */
+/* Same as the app's PieceRunner.wrap: the header stays on the learner's line 1, and the file
+   returns the pieces with the names from __reference. */
 function wrapUser(js, names) {
   const exports = names.map(n => `${n}:typeof ${n}==="undefined"?undefined:${n}`).join(',');
   return '__user.push((function(){"use strict";const console=__tests.console;' + js + '\n;return{' + exports + '};})());';

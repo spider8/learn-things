@@ -1,8 +1,8 @@
 import LearnCore
 
 public extension PieceRunner {
-    /// O autocomplete do código do aluno: os tipos e as peças que já estão no contexto dele. As
-    /// tabelas de casos dos testes ficam de fora, que são grandes e não declaram nada de útil.
+    /// Autocomplete for the learner's code: the types and pieces already in its context. The tests'
+    /// case tables are left out, since they're large and declare nothing useful.
     func completer(_ language: AppLanguage) -> TypeScriptCompleter {
         completers.withLock { made in
             if let completer = made[language] { return completer }
@@ -14,8 +14,9 @@ public extension PieceRunner {
         }
     }
 
-    /// Dos comentários dos scripts, só os `// en:` e `// pt:` são para o aluno: fica o do idioma
-    /// pedido, sem a etiqueta. Os outros estão só em português e falam do funcionamento do curso.
+    /// Of the scripts' comments, only the `// en:` and `// pt:` ones are for the learner: the one
+    /// in the requested language stays, without the tag. The others talk about how the course
+    /// works.
     internal static func documented(_ source: String, _ language: AppLanguage) -> String {
         let tagged = /^\s*\/\/ (en|pt): (.*)$/
         return source.replacing(/(?m)^[ \t]*\/\*[\s\S]*?\*\//, with: "")

@@ -1,8 +1,8 @@
 import LearnCore
 @testable import ParsersCore
 
-/// O Earley do motor em JavaScript, que o guia da web usava. O app desenha `EarleyTrace`; este
-/// ficou como segunda opinião, escrita por outra mão.
+/// The JavaScript engine's Earley, which the web guide used. The app draws `EarleyTrace`; this one
+/// stayed as a second opinion, written by another hand.
 struct EngineEarley: Decodable {
     struct Item: Decodable {
         let lhs: String
@@ -18,7 +18,7 @@ struct EngineEarley: Decodable {
 
     @MainActor static func run(_ source: String) throws -> EngineEarley {
         let engine = try GuideEngine(language: .en)
-        // O motor guarda só o índice da regra em cada item; aqui ela vira lhs e rhs.
+        // The engine keeps only the rule index in each item; here it becomes lhs and rhs.
         engine.define("""
         function __earley(words) {
           const r = Engine.earley(words);

@@ -3,7 +3,8 @@ import Testing
 @testable import SQLCore
 
 extension DatabaseTests {
-    /// Cada passo da figura da página, com um índice e com dois, contra o que o `pageinspect` lê do servidor.
+    /// Each step of the page figure, with one index and with two, against what `pageinspect` reads
+    /// from the server.
     @Test(arguments: [false, true]) func theHeapPageIsTheServers(_ indexesValue: Bool) async throws {
         let c = try Self.grader(fresh: false)
         func rows(_ sql: String) async throws -> [[String]] { try await c.exec(sql).rows.map { $0.map { $0 ?? "" } } }
@@ -44,7 +45,7 @@ extension DatabaseTests {
         _ = try await c.exec("DROP SCHEMA figura CASCADE; RESET search_path")
     }
 
-    /// O arquivo de `vac2` em cada passo: o tamanho e as páginas sem nenhuma versão.
+    /// The `vac2` file at each step: the size and the pages with no version at all.
     @Test(arguments: FileStory.Ending.allCases) func theFileShrinksLikeTheServers(_ ending: FileStory.Ending) async throws {
         let c = try Self.grader(fresh: false)
         _ = try await c.exec("CREATE SCHEMA figura; SET search_path = figura, public; CREATE TABLE vac2 (id int PRIMARY KEY, v text NOT NULL)")
@@ -60,7 +61,8 @@ extension DatabaseTests {
         _ = try await c.exec("DROP SCHEMA figura CASCADE; RESET search_path")
     }
 
-    /// Várias atualizações, com e sem `ROLLBACK`, e um `VACUUM` no meio: os bits e o `Heap Fetches` do servidor.
+    /// Several updates, with and without `ROLLBACK`, and a `VACUUM` in the middle: the server's
+    /// bits and `Heap Fetches`.
     @Test func theVisibilityMapIsTheServers() async throws {
         let c = try Self.grader(fresh: false)
         _ = try await c.exec("""
@@ -69,7 +71,7 @@ extension DatabaseTests {
             """)
         _ = try await c.exec("VACUUM map")
         var map = VisibilityMap.mapa
-        // (página, linha dela, desfeita); nil é o VACUUM.
+        // (page, its line, undone); nil is the VACUUM.
         let actions: [(Int, Int, Bool)?] = [(1, 300, false), (3, 700, false), (8, 1900, false), (5, 1200, true), (0, 7, false), nil, (1, 301, false), (2, 460, false), (7, 1600, true), nil, (4, 1000, false)]
         for action in actions {
             if let (page, id, undone) = action {

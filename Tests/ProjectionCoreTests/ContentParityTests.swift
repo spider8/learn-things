@@ -4,17 +4,17 @@ import PieceCore
 import Testing
 @testable import ProjectionCore
 
-/// O curso existe em inglês e em português: os dois lados têm as mesmas peças, os mesmos testes e
-/// os mesmos capítulos, e nenhum pode ter sobrado no idioma do outro.
+/// The course exists in English and Portuguese: both sides have the same pieces, the same tests and
+/// the same chapters, and none may be left over in the other's language.
 
 private func chapters(_ language: AppLanguage) throws -> [Reading] {
     try ProjectionPart.allCases.flatMap { try Reading.loadAll(from: resources, part: $0, language: language) }
 }
 
-/// Acentos do português e palavras que não aparecem em inglês técnico.
+/// Portuguese accents and words that don't show up in technical English.
 private var portuguese: Regex<(Substring, Substring?)> { /[ãõçáéíóúâêôàÃÕÇÁÉÍÓÚÂÊÔ]|\b(não|uma|que|para|dos|das|você|está|são|mas|pelo|pela|quando|então|ainda|depois|antes|isso|esta|este)\b/
     .ignoresCase() }
-/// Palavras de função do inglês, que não aparecem em prosa portuguesa.
+/// English function words, which don't show up in Portuguese prose.
 private var english: Regex<(Substring, Substring)> { /\b(the|and|with|which|when|is|are|of|this|that|you|your)\b/ }
 
 private func prose(_ markdown: String) -> String {
@@ -24,8 +24,8 @@ private func prose(_ markdown: String) -> String {
         .replacing(/\*[^*\s][^*]*\*/, with: "")
 }
 
-/// Textos de exemplo, como `'ação'` num teste de UTF-8, podem ter acento em qualquer idioma. No
-/// código saem as strings; no texto, o que está entre crases.
+/// Sample text, like `'ação'` in a UTF-8 test, may have accents in either language. Strings are
+/// stripped from code; from prose, whatever is in backticks.
 private func literalsRemoved(_ line: String, code: Bool) -> String {
     let spans = line.replacing(/`[^`]*`/, with: "")
     guard code else { return spans }
@@ -56,7 +56,7 @@ private func withoutComments(_ code: String) -> String {
     }
 }
 
-/// Cada checkpoint aponta para um capítulo da própria parte, e tem papel para o mapa das peças.
+/// Each checkpoint points to a chapter in its own part, and has a role for the piece map.
 @Test func checkpointsPointToChaptersOfTheirPart() throws {
     for language in AppLanguage.allCases {
         for (part, book) in zip(ProjectionPart.allCases, books[language]!) {
@@ -151,8 +151,8 @@ func searchFindsChaptersAndCheckpoints(language: AppLanguage) {
     #expect(documents.filter { $0.kind == .reading }.count >= 5)
 }
 
-/// Os cartões de aposta: um por etapa, um por estágio do globo e o da volta, com a mesma forma e
-/// a mesma resposta nos dois idiomas.
+/// The guess cards: one per step, one per globe stage and the one for the way back, with the same
+/// shape and the same answer in both languages.
 @Test func guideCardsMatchAcrossLanguages() throws {
     let en = try Guide.load(from: resources, language: .en).cards
     let pt = try Guide.load(from: resources, language: .pt).cards
@@ -168,7 +168,7 @@ func searchFindsChaptersAndCheckpoints(language: AppLanguage) {
     }
 }
 
-/// Com a certa quase sempre no meio, dava para acertar a aposta sem pensar nela.
+/// With the correct one almost always in the middle, you could win the guess without thinking about it.
 @Test func theRightGuessIsNotAlwaysInTheSamePlace() throws {
     let cards = try Guide.load(from: resources, language: .en).cards
     let places = Dictionary(grouping: cards) { $0.order.firstIndex(of: $0.answer) }
@@ -176,8 +176,8 @@ func searchFindsChaptersAndCheckpoints(language: AppLanguage) {
     for (place, same) in places { #expect(same.count * 2 <= cards.count, "\(place ?? -1): \(same.map(\.id))") }
 }
 
-/// As apostas gravadas antes de `order` existir são índices de `options`: mexer nessa lista trocaria
-/// a resposta de quem já apostou.
+/// Guesses saved before `order` existed are indices into `options`: changing that list would change
+/// the answer of whoever already guessed.
 @Test func aRecordedGuessStillPointsToTheSameOption() throws {
     let recorded = ["plane": "No mesmo lugar do desenho", "line": "50", "motion": "150", "axes": "30°", "iso": "Bem abaixo",
                     "diamond": "Uma gravata", "box": "4", "visibility": "No máximo 3", "light": "Não", "camera": "A cerca de 35,3°",

@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Capítulo 8: window functions.
+/// Chapter 8: window functions.
 enum C08WindowFigures: String, FigureGroup {
     case overGroup = "window-vs-group-by"
     case ties = "ranking-ties"
@@ -20,8 +20,8 @@ enum C08WindowFigures: String, FigureGroup {
     }
 }
 
-/// A moldura anda pelas linhas. A régua embaixo é a da unidade escolhida, e as células mudam de lugar
-/// nela: lado a lado em `ROWS`, no próprio valor em `RANGE`, juntas por empate em `GROUPS`.
+/// The frame walks over the rows. The ruler below is that of the chosen unit, and the cells change
+/// place on it: side by side in `ROWS`, at their own value in `RANGE`, together by tie in `GROUPS`.
 private struct WindowFrameFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -61,7 +61,7 @@ private struct WindowFrameFigure: View {
         }
     }
 
-    // MARK: Os seletores
+    // MARK: The pickers
 
     private var controls: some View {
         FlowLayout(spacing: 12) {
@@ -99,7 +99,7 @@ private struct WindowFrameFigure: View {
             : ["avg(revenue) OVER (\n  ORDER BY day\n  RANGE BETWEEN interval '6 days' PRECEDING AND CURRENT ROW\n)"]
     }
 
-    // MARK: As médias, uma ao lado da outra
+    // MARK: The averages, side by side
 
     private func averages(_ row: Int) -> some View {
         HStack(spacing: 10) {
@@ -146,13 +146,13 @@ private struct WindowFrameFigure: View {
     }
 }
 
-/// As linhas na régua da unidade, com a moldura da linha atual por trás.
+/// The rows on the unit's ruler, with the current row's frame behind.
 private struct FrameStage: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     let sketch: FrameSketch
     let row: Int
-    /// As vendas têm uma barra por dia; os números, a célula e o resultado embaixo.
+    /// Sales have one bar per day; numbers have the cell and the result below.
     let bars: Bool
     let results: [String]?
     let function: String
@@ -215,7 +215,7 @@ private struct FrameStage: View {
         return sketch.bounded(row).contains(i) ? .gone : .idle
     }
 
-    /// A moldura vai de um limite ao outro da régua, com ou sem linha em cada ponto dela.
+    /// The frame goes from one bound of the ruler to the other, with or without a row at each of its points.
     private func band(_ ruler: Ruler, top: CGFloat, height: CGFloat, width: CGFloat) -> some View {
         let span = ruler.band(sketch.limits(of: row))
         let shape = RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous)
@@ -257,14 +257,14 @@ private struct FrameStage: View {
     }
 }
 
-/// Onde cada linha, cada marca e a moldura caem na largura, conforme a unidade.
+/// Where each row, each mark and the frame fall across the width, depending on the unit.
 private struct Ruler {
     let sketch: FrameSketch
     let width: CGFloat
-    /// O lado que a célula teria se coubesse.
+    /// The side the cell would have if it fit.
     let widest: CGFloat
 
-    /// Os pontos da régua: posições, valores (com uma folga dos dois lados) ou grupos.
+    /// The ruler's points: positions, values (with some slack on both sides) or groups.
     private var points: ClosedRange<Int> {
         switch sketch.unit {
         case .rows: 0...(sketch.keys.count - 1)
@@ -274,11 +274,11 @@ private struct Ruler {
     }
 
     private var slot: CGFloat { width / CGFloat(points.count) }
-    /// Um par de empatados precisa caber num ponto da régua, com a folga da moldura.
+    /// A tied pair has to fit in one point of the ruler, with the frame's slack.
     var cell: CGFloat { min(widest, Set(sketch.keys).count < sketch.keys.count ? slot / 2 - 6 : slot - 3) }
     private func x(_ point: Int) -> CGFloat { slot * (CGFloat(point - points.lowerBound) + 0.5) }
 
-    /// Empatados dividem o ponto, lado a lado.
+    /// Tied rows share the point, side by side.
     func center(of row: Int) -> CGFloat {
         guard sketch.unit != .rows else { return x(row) }
         let tied = sketch.keys.indices.filter { sketch.keys[$0] == sketch.keys[row] }
@@ -297,7 +297,7 @@ private struct Ruler {
     }
 
     func band(_ limits: (from: Int?, to: Int?)) -> Range<CGFloat> {
-        // Meia célula de cada lado do ponto, ou o par de empatados inteiro.
+        // Half a cell on each side of the point, or the whole tied pair.
         let tied = sketch.unit != .rows && Set(sketch.keys).count < sketch.keys.count
         let half = min((tied ? cell : cell / 2) + 6, slot / 2)
         let from = limits.from.map { max(x($0) - half, 0) } ?? 0

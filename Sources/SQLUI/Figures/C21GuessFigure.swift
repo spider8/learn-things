@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// O desafio: tocar na etapa em que a consulta vai parar, antes de soltá-la.
+/// The challenge: tap the stage where the query will stop, before letting it go.
 struct StageGuessFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -96,7 +96,7 @@ struct StageGuessFigure: View {
         .foregroundStyle(right ? Theme.pass : Theme.fail)
     }
 
-    // MARK: textos
+    // MARK: text
 
     private var opening: String {
         lang.t("Tap the stage where this query stops, or say that it gets to the end.", "Toque na etapa em que esta consulta para, ou diga que ela chega ao fim.")

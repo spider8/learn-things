@@ -1,13 +1,14 @@
-/// O que dizem em inglês os textos do banco. O SQL é um só nos dois idiomas, com os nomes em inglês e os
-/// dados em português: quem não lê português consulta o significado aqui, no Esquema.
+/// What the database texts say in English. There is a single SQL for both languages, with names in
+/// English and data in Portuguese: those who don't read Portuguese look up the meaning here, in the
+/// Schema.
 public enum StoreGlossary {
-    /// Um texto guardado numa coluna e o que ele diz em inglês.
+    /// A text stored in a column and what it says in English.
     public struct Value: Hashable, Sendable {
         public let text: String
         public let meaning: String
     }
 
-    /// Os textos em português de uma tabela da loja, por coluna, na ordem das colunas.
+    /// The Portuguese texts of a store table, by column, in column order.
     public static func values(of table: String) -> [(column: String, values: [Value])] {
         (values[table] ?? []).map { column, pairs in (column, pairs.map { Value(text: $0, meaning: $1) }) }
     }

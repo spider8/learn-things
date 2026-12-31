@@ -4,28 +4,28 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-// O que as figuras do curso dividem: a cor de cada papel, os textos, os controles e a área em que cada
-// peça diz o lugar dela.
+// What the course's figures share: each role's color, the texts, the controls and the area where
+// each piece states its place.
 
-/// Uma cor por papel, a mesma em todas as figuras do curso. O papel também vai escrito no desenho.
+/// One color per role, the same in all the course's figures. The role is also written in the drawing.
 enum ShellInk {
-    /// Um programa, o nome de um comando.
+    /// A program, the name of a command.
     static let program = TokenPalette.identifier
     static let argument = TokenPalette.type
-    /// O que as aspas protegem.
+    /// What quotes protect.
     static let quoted = TokenPalette.string
-    /// O que uma variável guarda, e o que veio dela.
+    /// What a variable holds, and what came from it.
     static let value = TokenPalette.number
-    /// O que um padrão de nomes de arquivo achou.
+    /// What a file name pattern found.
     static let glob = TokenPalette.op
-    /// Uma cópia do shell, um processo filho.
+    /// A copy of the shell, a child process.
     static let copy = TokenPalette.keyword
     static let error = Theme.fail
-    /// O que o passo está olhando.
+    /// What the step is looking at.
     static let now = Theme.warn
 }
 
-/// Um pedaço de código ou de dado, na fonte de código.
+/// A piece of code or data, in the code font.
 struct Mono: View {
     @Environment(\.textScale) private var scale
     let text: String
@@ -48,7 +48,7 @@ struct Mono: View {
     }
 }
 
-/// O papel de uma peça, em poucas palavras.
+/// A piece's role, in a few words.
 struct SmallText: View {
     @Environment(\.textScale) private var scale
     let text: String
@@ -69,7 +69,7 @@ struct SmallText: View {
     }
 }
 
-/// Um comando colorido como nos exemplos do capítulo.
+/// A command colored as in the chapter's examples.
 struct ScriptText: View {
     @Environment(\.textScale) private var scale
     @Environment(\.codeLanguage) private var language
@@ -87,12 +87,12 @@ struct ScriptText: View {
     }
 }
 
-/// O que o terminal mostra, num quadro do tamanho do texto.
+/// What the terminal shows, in a box the size of the text.
 struct ScreenText: View {
     let title: String
     let text: String
     var tint: Color
-    /// As outras coisas que podem aparecer ali, para a figura não mudar de altura.
+    /// The other things that may appear there, so the figure doesn't change height.
     var reserving: [String]
 
     init(_ title: String, _ text: String, tint: Color = Theme.text, reserving: [String] = []) {
@@ -123,7 +123,7 @@ struct ScreenText: View {
     }
 }
 
-/// Texto de código que quebra a linha quando não cabe.
+/// Code text that wraps when it doesn't fit.
 struct WrappingMono: View {
     @Environment(\.textScale) private var scale
     let text: String
@@ -144,13 +144,13 @@ struct WrappingMono: View {
     }
 }
 
-/// O resultado, com símbolo, cor e palavra.
+/// The result, with symbol, color and word.
 struct Verdict: View {
     @Environment(\.textScale) private var scale
     enum Kind { case good, bad, warn, plain }
     let kind: Kind
     let text: String
-    /// Os outros resultados possíveis: a altura do maior fica guardada.
+    /// The other possible results: the height of the tallest is reserved.
     var reserving: [String]
 
     init(_ kind: Kind, _ text: String, reserving: [String] = []) {
@@ -196,7 +196,7 @@ struct Verdict: View {
     }
 }
 
-/// Um interruptor pequeno com o nome dele.
+/// A small switch with its name.
 struct SmallSwitch: View {
     @Environment(\.textScale) private var scale
     let label: String
@@ -215,7 +215,7 @@ struct SmallSwitch: View {
     }
 }
 
-/// O campo em que o aluno digita o exemplo dele.
+/// The field where the learner types their own example.
 struct SketchField: View {
     @Environment(\.textScale) private var scale
     let label: String
@@ -235,8 +235,8 @@ struct SketchField: View {
     }
 }
 
-/// Os exemplos prontos de uma figura que também tem um campo. Com um texto do aluno no campo, nenhum exemplo fica
-/// marcado; escolher um apaga o que ele digitou.
+/// The ready-made examples of a figure that also has a field. With the learner's text in the field,
+/// no example is selected; picking one erases what they typed.
 struct SamplePicker: View {
     @Environment(\.appLanguage) private var lang
     let label: String
@@ -250,12 +250,12 @@ struct SamplePicker: View {
     }
 }
 
-/// Um caractere no meio de uma nota, como código. A crase pede duas em volta.
+/// A character in the middle of a note, as code. A backtick needs two around it.
 func charCode(_ char: Character) -> String { char == "`" ? "`` ` ``" : "`\(char)`" }
 
-// MARK: Lugar e movimento
+// MARK: Place and motion
 
-/// Desenha com a largura que a figura tem.
+/// Draws with the width the figure has.
 struct WithWidth<Content: View>: View {
     @State private var width: CGFloat = 0
     @ViewBuilder let content: (CGFloat) -> Content
@@ -277,7 +277,8 @@ private struct Pin: LayoutValueKey {
     static let defaultValue = Value()
 }
 
-/// Uma área de tamanho fixo em que cada peça diz o lugar dela com `pin`. Mudar o lugar anima a peça até lá.
+/// A fixed-size area where each piece states its place with `pin`. Changing the place animates the
+/// piece there.
 struct PinBoard: Layout {
     let size: CGSize
 
@@ -294,7 +295,7 @@ struct PinBoard: Layout {
 }
 
 extension View {
-    /// - anchor: o ponto da peça que cai em `x`, `y`.
+    /// - anchor: the point of the piece that lands on `x`, `y`.
     func pin(_ x: CGFloat, _ y: CGFloat, _ anchor: UnitPoint = .topLeading) -> some View {
         layoutValue(key: Pin.self, value: .init(point: CGPoint(x: x, y: y), anchor: anchor))
     }
@@ -303,12 +304,12 @@ extension View {
         frame(width: max(rect.width, 0), height: max(rect.height, 0)).pin(rect.minX, rect.minY)
     }
 
-    /// Anima a mudança, a menos que o aluno tenha pedido menos movimento.
+    /// Animates the change, unless the learner has asked for reduced motion.
     func moves(_ value: some Equatable, _ animation: Animation = .smooth(duration: 0.4)) -> some View {
         modifier(Moves(value: value, animation: animation))
     }
 
-    /// A caixa de uma peça, tingida pelo papel dela.
+    /// The box of a piece, tinted by its role.
     func inkBox(_ tint: Color, lit: Bool = true, dashed: Bool = false, radius: CGFloat = Theme.rowRadius) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         return background(tint.opacity(lit ? 0.16 : 0.05), in: shape)
@@ -324,11 +325,11 @@ private struct Moves<Value: Equatable>: ViewModifier {
     func body(content: Content) -> some View { content.animation(still ? nil : animation, value: value) }
 }
 
-/// Uma seta que anda quando uma ponta muda de lugar.
+/// An arrow that moves when an end changes place.
 struct WireArrow: Shape {
     var from: CGPoint
     var to: CGPoint
-    /// Quanto a curva sai na horizontal antes de virar; zero é uma reta.
+    /// How far the curve goes out horizontally before turning; zero is a straight line.
     var bend: CGFloat = 0
     var head: CGFloat = 6
 
@@ -355,15 +356,15 @@ struct WireArrow: Shape {
     }
 }
 
-/// Como `FigureSteps`, com o passo do lado de fora: tocar numa peça leva a um passo, e trocar o exemplo pode
-/// manter o passo em que o aluno está.
+/// Like `FigureSteps`, with the step held outside: tapping or clicking a piece leads to a step, and
+/// switching the example can keep the step the learner is on.
 struct SteppedFigure<Drawing: View>: View {
     @Environment(\.accessibilityReduceMotion) private var still
     @Environment(\.figureStep) private var photographed
     @Binding var step: Int
     let notes: [String]
     var pace: Duration = .milliseconds(1800)
-    /// Os botões e a explicação em cima, para um desenho alto não os empurrar para fora da tela.
+    /// The buttons and the explanation on top, so a tall drawing doesn't push them off screen.
     var controlsFirst = false
     @ViewBuilder let drawing: (Int) -> Drawing
 

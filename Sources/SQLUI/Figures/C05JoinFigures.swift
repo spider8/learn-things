@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Capítulo 5: joins a fundo.
+/// Chapter 5: joins in depth.
 enum C05JoinFigures: String, FigureGroup {
     case product = "join-product"
     case grid = "join-grid"
@@ -22,15 +22,16 @@ enum C05JoinFigures: String, FigureGroup {
     }
 }
 
-/// Um pai com dois filhos na mesma consulta. O cartão do pai e o do valor se partem em cópias, uma por
-/// linha do primeiro filho; a soma e a média ficam embaixo, ao lado das certas.
+/// One parent with two children in the same query. The parent's card and the value's split into
+/// copies, one per row of the first child; the sum and the average sit below, next to the right
+/// ones.
 struct FanOutFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     let parents: [FanOutSketch.Parent]
-    /// Outro pai com um valor que já existe: o que o `sum(DISTINCT)` perde.
+    /// Another parent with a value that already exists: what `sum(DISTINCT)` loses.
     let twin: FanOutSketch.Parent
-    /// As tabelas: o filho que são vários por pai, o pai, o filho com o valor.
+    /// The tables: the child with several per parent, the parent, the child with the value.
     var tables = (many: "order_items", parent: "orders", value: "payments")
     @State private var way = FanOutSketch.Way.joinAll
     @State private var repeated = false
@@ -111,7 +112,7 @@ struct FanOutFigure: View {
     }
 }
 
-/// As três colunas: os itens, o pedido e o pagamento, um bloco de linhas por pedido.
+/// The three columns: the items, the order and the payment, one block of rows per order.
 private struct FanOutStage: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -160,7 +161,7 @@ private struct FanOutStage: View {
         }
     }
 
-    /// A linha `k` do bloco: o item, e as cópias do pedido e do valor que o join pôs ao lado dele.
+    /// Row `k` of the block: the item, and the copies of the order and the value the join put beside it.
     @ViewBuilder private func copy(_ block: Block, _ k: Int, xs: [CGFloat], s: CGFloat) -> some View {
         let n = block.parent.many.count
         let own = block.top + (CGFloat(k) + 0.5) * Self.row * s, middle = block.top + CGFloat(n) / 2 * Self.row * s
@@ -168,7 +169,7 @@ private struct FanOutStage: View {
         let split = way != .aggregateFirst
         let parentY = split && step >= 1 ? own : middle, valueY = split && step >= 2 ? own : middle
         let itemY = shrunk ? middle : own
-        // O valor que o DISTINCT descarta: repetido dentro do pedido, ou igual ao de um pedido anterior.
+        // The value DISTINCT discards: repeated within the order, or equal to that of an earlier order.
         let dropped = way == .distinct && step == 3 && (k > 0 || sketch.parents.prefix(block.index).contains { $0.value == block.parent.value })
         let copied = split && step >= 2 && k > 0
         link(from: xs[0], fromY: itemY, to: xs[1], toY: parentY, shown: !shrunk || k == 0, strong: step >= (split ? 1 : 2))

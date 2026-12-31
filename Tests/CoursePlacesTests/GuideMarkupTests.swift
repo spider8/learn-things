@@ -7,10 +7,10 @@ import Testing
 @testable import SQLCore
 @testable import SQLUI
 
-/// O conteúdo do SQL contra o que as telas desenham. Não sobe o PostgreSQL.
+/// The SQL content against what the screens draw. Doesn't start PostgreSQL.
 struct GuideMarkupTests {
-    /// Os campos que uma tela desenha com `GuideText`, `GuideText.line` ou `RichText.plain`. Os
-    /// outros vão crus para um `Text`: campo novo com HTML entra aqui e na tela.
+    /// The fields a screen draws with `GuideText`, `GuideText.line` or `RichText.plain`. The others
+    /// go raw into a `Text`: a new field with HTML gets added here and on the screen.
     private static let rich: Set<String> = [
         "chapters.lede", "prose.html", "quote.html", "definitions.items.term", "definitions.items.html",
         "table.head", "table.rows", "figure.caption", "drawing.caption", "exercise.task", "exercise.hints",
@@ -18,7 +18,7 @@ struct GuideMarkupTests {
         "exercises.summary", "exercises.hints", "exercises.traps.message",
         "free.help", "scenarios.explanation",
     ]
-    /// Código e desenho, onde `Set<string>` é o que está escrito.
+    /// Code and drawings, where `Set<string>` is what is written.
     private static let code: Set<String> = [
         "code.text", "example.sql", "figure.svg", "exercise.solution", "exercise.starter", "exercise.verify", "exercise.target",
         "exercises.solution", "exercises.starter", "exercises.prep", "exercises.traps.pattern", "exercises.forbid.pattern",
@@ -69,7 +69,7 @@ struct GuideMarkupTests {
     }
 }
 
-/// O veredito do exercício do guia, medido na foto da tela: a cor dele tem de estar à vista.
+/// The verdict of a guide exercise, measured on a picture of the screen: its color has to be in view.
 @MainActor struct GuideVerdictPlaceTests {
     private final class Trigger: ObservableObject { @Published var attempt = 0 }
 
@@ -93,7 +93,8 @@ struct GuideMarkupTests {
                     }
                     .scrollTargetLayout()
                 }
-                // Sem animação: com a tela do Mac apagada ela não anda, e a rolagem ficaria em zero.
+                // No animation: with the Mac's display off it doesn't move, and the scroll would
+                // stay at zero.
                 .environment(\.pageScroll, PageScroll(proxy: proxy, animation: nil))
             }
             .environment(\.colorScheme, .light)
@@ -110,7 +111,7 @@ struct GuideMarkupTests {
         return run
     }()
 
-    /// Onde a rolagem para depois de Verificar, e onde está o veredito na janela.
+    /// Where the scroll stops after Check, and where the verdict is in the window.
     private func check(above: CGFloat, moves: Bool) async throws -> (offset: CGFloat, verdict: ClosedRange<CGFloat>?) {
         let guide = try Guide.load(from: ResourceLocator.content(.pt))
         let exercise = try #require(guide.chapters.flatMap(\.exercises).first { $0.id == "c03-e1" })
@@ -123,7 +124,7 @@ struct GuideMarkupTests {
         try await Task.sleep(for: .milliseconds(200))
         trigger.attempt = 1
         let scroll = try #require(Self.scrollView(in: host))
-        // Com a suíte cheia a thread principal atrasa: espera a rolagem parar, e não um tempo fixo.
+        // With the full suite the main thread lags: waits for the scroll to stop, not for a fixed time.
         var last = scroll.documentVisibleRect.minY, still = 0
         for _ in 0..<100 where still < 10 || (moves && last == 0) {
             try await Task.sleep(for: .milliseconds(100))

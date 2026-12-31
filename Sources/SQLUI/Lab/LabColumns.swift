@@ -1,10 +1,10 @@
 import SwiftUI
 
-/// Os cartões de um laboratório: uma pilha enquanto a tela é estreita e, a partir de `splitsAt`,
-/// duas colunas. Os marcados com `inTrailingColumn()` vão para a da direita. É um `Layout`, e não
-/// um `if` com duas pilhas, para o editor não perder o foco e o desfazer quando a janela muda.
+/// A lab's cards: one stack while the screen is narrow and, from `splitsAt` up, two columns. Those
+/// marked with `inTrailingColumn()` go to the right one. It's a `Layout`, not an `if` with two
+/// stacks, so the editor keeps focus and undo when the window resizes.
 struct LabColumns: Layout {
-    /// A parte da largura que fica com a coluna da esquerda.
+    /// The share of the width that goes to the left column.
     var leading: CGFloat = 0.5
     let splitsAt: CGFloat
     var spacing: CGFloat = 18

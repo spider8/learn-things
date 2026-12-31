@@ -3,7 +3,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// O que custa ler um arquivo, e o que sobra dele quando algo para no meio.
+/// What it costs to read a file, and what is left of it when something stops midway.
 enum FileFigures: String, FigureGroup {
     case buffered = "buffered-reader"
     case save = "safe-save"
@@ -16,20 +16,20 @@ enum FileFigures: String, FigureGroup {
     }
 }
 
-// MARK: O buffer
+// MARK: The buffer
 
-/// Um arquivo de três linhas lido com `read_line`, por um buffer do tamanho escolhido.
+/// A three-line file read with `read_line`, through a buffer of the chosen size.
 nonisolated struct BufferedRead: Sendable {
     struct Step: Sendable {
-        /// Até onde o arquivo já foi lido.
+        /// How far the file has been read.
         var read = 0
-        /// O pedaço do arquivo que está no buffer, e até onde ele já foi entregue.
+        /// The part of the file that is in the buffer, and how far it has been handed out.
         var buffer = 0..<0
         var taken = 0
-        /// O pedaço do arquivo que está na `String`.
+        /// The part of the file that is in the `String`.
         var line = 0..<0
         var calls = 0
-        /// O pedido que este passo fez ao sistema.
+        /// The request this step made to the system.
         var asked: (size: Int, got: Int)?
         var gives = false
         let note: String
@@ -43,7 +43,7 @@ nonisolated struct BufferedRead: Sendable {
 
     let bytes: [UInt8]
     let steps: [Step]
-    /// O que cada `read` pediu e recebeu, na ordem.
+    /// What each `read` asked for and received, in order.
     let requests: [(size: Int, got: Int)]
 
     init(capacity: Int, _ lang: AppLanguage) {
@@ -159,7 +159,7 @@ private struct BufferedStage: View {
 
     private enum Look { case fresh, waiting, gone, line }
 
-    /// Os bytes de um pedaço do arquivo, dezesseis por linha, em `slots` lugares.
+    /// The bytes of a part of the file, sixteen per row, in `slots` places.
     private func cells(_ range: Range<Int>, slots: Int, look: @escaping (Int) -> Look) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             ForEach(0..<((slots + Self.perRow - 1) / Self.perRow), id: \.self) { row in
@@ -200,20 +200,20 @@ private struct BufferedStage: View {
     }
 }
 
-// MARK: Gravar sem estragar
+// MARK: Saving without breaking things
 
-/// A pasta depois de cada passo de uma gravação, e o que sobraria se tudo parasse ali.
+/// The folder after each step of a save, and what would be left if everything stopped there.
 nonisolated struct SafeSave: Sendable {
     enum Mode: String, CaseIterable, Sendable { case direct, swap, synced }
-    /// O que o arquivo de configuração teria ao voltar.
+    /// What the configuration file would contain afterwards.
     enum Remains: Sendable { case old, new, either, broken, maybeBroken }
 
     struct Step: Sendable {
         let config: String
         let temporary: String?
-        /// O programa para: o que ele já gravou continua com o sistema.
+        /// The program stops: what it has already written stays with the system.
         let crash: Remains
-        /// Falta energia: o que não chegou ao disco se perde.
+        /// The power goes out: whatever hasn't reached the disk is lost.
         let power: Remains
         let call: String
         let note: String

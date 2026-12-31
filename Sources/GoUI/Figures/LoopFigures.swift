@@ -4,7 +4,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// O caminho de um `for`, o texto percorrido de dois jeitos e a variável de cada volta.
+/// The path of a `for`, the text walked in two ways and each iteration's variable.
 enum LoopFigures: String, FigureGroup {
     case anatomy = "for-anatomy"
     case text = "range-over-string"
@@ -19,7 +19,7 @@ enum LoopFigures: String, FigureGroup {
     }
 }
 
-// MARK: - As peças do for
+// MARK: - The parts of the for
 
 private struct ForAnatomyFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -87,7 +87,7 @@ private struct ForAnatomyFigure: View {
     }
 }
 
-// MARK: - De byte em byte, de runa em runa
+// MARK: - Byte by byte, rune by rune
 
 private struct RangeOverStringFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -136,14 +136,14 @@ private struct RangeOverStringFigure: View {
                 sketch.labels.append(.init(id: "at-\(at)", text: "\(at)", at: CGPoint(x: x(at) + pitch / 2 - 2, y: 90), anchor: .center, tint: at == stop.offset ? GoInk.now : Theme.secondary, size: 11.5, strong: at == stop.offset, mono: true))
             }
         }
-        // O cursor, do tamanho do que a volta lê.
+        // The cursor, the size of what the iteration reads.
         sketch.boxes.append(.init(id: "cursor", rect: CGRect(x: x(stop.offset) - 2, y: 33, width: CGFloat(stop.size) * pitch, height: 68), look: .lit))
         sketch.labels.append(.init(id: "read", text: "i = \(stop.offset)", at: CGPoint(x: min(max(x(stop.offset) + CGFloat(stop.size) * pitch / 2 - 2, 26), 314), y: 118), anchor: .center, tint: GoInk.now, size: 13, strong: true, mono: true))
         return sketch
     }
 }
 
-// MARK: - Um i por volta
+// MARK: - One i per iteration
 
 private struct LoopVariableFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -151,12 +151,12 @@ private struct LoopVariableFigure: View {
 
     private struct Step {
         let line: Int
-        /// Os `i` que existem, do primeiro ao último.
+        /// The `i`s that exist, from first to last.
         let values: [Int]
-        /// O `i` que cada uma das duas funções guardou; nulo antes de existir.
+        /// The `i` that each of the two functions kept; nil before it exists.
         var first: Int?
         var last: Int?
-        /// O que o passo mexeu.
+        /// What the step touched.
         var lit: Set<String> = []
         var done = false
         let note: String

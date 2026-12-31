@@ -1,6 +1,6 @@
 import LearnCore
 
-/// Quatro campos em qualquer ordem, e os bytes vazios que cada ordem custa.
+/// Four fields in any order, and the empty bytes each order costs.
 package struct PaddingSketch: Sendable, Equatable {
     package enum Field: CaseIterable, Sendable {
         case active, balance, paused, level
@@ -60,7 +60,7 @@ package struct PaddingSketch: Sendable, Equatable {
 
     package var used: Int { order.map(\.size).reduce(0, +) }
 
-    /// Os bytes vazios, em trechos que não passam de uma linha de oito.
+    /// The empty bytes, in stretches that don't go past one row of eight.
     package var gaps: [Range<Int>] {
         var gaps: [Range<Int>] = [], at = 0
         for edge in slots.map({ ($0.offset, $0.offset + $0.field.size) }) + [(size, size)] {
@@ -77,7 +77,7 @@ package struct PaddingSketch: Sendable, Equatable {
     private static func round(_ n: Int, to multiple: Int) -> Int { (n + multiple - 1) / multiple * multiple }
 }
 
-/// Onde o Go acha um nome escrito depois do ponto: na struct de fora, depois nas embutidas.
+/// Where Go finds a name written after the dot: in the outer struct, then in the embedded ones.
 package enum NameLookup: CaseIterable, Sendable {
     case own, promoted, repeated, method, ambiguous
 
@@ -112,7 +112,7 @@ package enum NameLookup: CaseIterable, Sendable {
                              failure: output(lang) == nil ? "ambiguous selector \(code)" : nil)
     }
 
-    /// O setor da Ana.
+    /// Ana's department.
     package static func department(_ lang: AppLanguage) -> String { lang.t("Finance", "Financeiro") }
 
     package func output(_ lang: AppLanguage) -> String? {
@@ -126,7 +126,7 @@ package enum NameLookup: CaseIterable, Sendable {
     }
 }
 
-/// O método que muda a cópia.
+/// The method that changes the copy.
 package enum ReceiverCopy {
     package static func product(_ lang: AppLanguage) -> String { lang.t("coffee", "café") }
 

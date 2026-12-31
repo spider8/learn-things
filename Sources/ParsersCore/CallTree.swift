@@ -1,14 +1,14 @@
 import Foundation
 import LearnCore
 
-/// Uma chamada de regra registrada pelo runtime.
+/// A rule call recorded by the runtime.
 public struct CallNode: Identifiable, Hashable, Sendable {
     public let id: Int
     public let rule: String
     public let start: Int
     public internal(set) var end: Int
     public let args: String
-    /// Linha do código do aluno que fez a chamada (0 se veio de fora dele).
+    /// Line of the learner's code that made the call (0 if it came from outside it).
     public let callLine: Int
     public internal(set) var result: String?
     public internal(set) var error: String?
@@ -16,20 +16,20 @@ public struct CallNode: Identifiable, Hashable, Sendable {
     public let depth: Int
     public let parent: Int?
     public internal(set) var children: [Int] = []
-    /// Passo em que a chamada começa e termina; passo = índice do evento.
+    /// Step at which the call starts and ends; step = event index.
     public let enterStep: Int
     public internal(set) var exitStep: Int
 
     public var isEmpty: Bool { end <= start }
 }
 
-/// Árvore de chamadas montada a partir dos eventos de um `TraceResult`.
+/// Call tree built from the events of a `TraceResult`.
 public struct CallTree: Sendable {
     public let nodes: [CallNode]
     public let roots: [Int]
-    /// Total de passos (eventos).
+    /// Total steps (events).
     public let stepCount: Int
-    /// Para cada passo, o nó que entrou ou saiu nele.
+    /// For each step, the node that was entered or left in it.
     public let nodeAtStep: [Int]
 
     public init(events: [[JSONValue]], names: [String]) {
@@ -76,23 +76,23 @@ public struct CallTree: Sendable {
         self.nodeAtStep = nodeAtStep
     }
 
-    /// Pilha de chamadas abertas logo depois do passo `step` (0 = nada aconteceu).
+    /// Stack of open calls right after step `step` (0 = nothing has happened).
     public func stack(at step: Int) -> [Int] {
         nodes.filter { $0.enterStep < step && $0.exitStep >= step }.map(\.id)
     }
 
-    /// Até onde o cursor tinha lido depois do passo `step`.
+    /// How far the cursor had read after step `step`.
     public func cursor(at step: Int) -> Int {
         guard step > 0, step <= nodeAtStep.count else { return 0 }
         let n = nodes[nodeAtStep[step - 1]]
         return n.exitStep == step - 1 ? n.end : n.start
     }
 
-    /// Linhas de uma visão em faixas: cada nível de profundidade vira uma ou mais linhas, de
-    /// modo que chamadas irmãs que se sobrepõem (tentativas com retrocesso) não se cubram.
+    /// Rows of a lane view: each depth level becomes one or more rows, so that overlapping sibling
+    /// calls (backtracking attempts) don't cover each other.
     public func lanes(includeEmpty: Bool) -> [[Int]] {
         var rows: [[Int]] = []
-        var rowOfDepth: [Int: [Int]] = [:] // profundidade -> índices de linhas
+        var rowOfDepth: [Int: [Int]] = [:] // depth -> row indices
         var rowEnds: [Int: Double] = [:]
         let byDepth = Dictionary(grouping: nodes.filter { includeEmpty || !$0.isEmpty }, by: \.depth)
         for depth in byDepth.keys.sorted() {

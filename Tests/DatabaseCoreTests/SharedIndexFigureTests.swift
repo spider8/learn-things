@@ -17,7 +17,7 @@ import Testing
     #expect(shot.found == queries.map { HashProbe.visits($0[0], mark: $0[1]).last!.best ?? 0 })
 }
 
-/// Cada par de momentos, nas duas ordens, lido pelo `shmReadHeader` de referência.
+/// Each pair of moments, in both orders, read by the reference `shmReadHeader`.
 @Test(arguments: [true, false]) func twoCopiesAreAcceptedLikeTheEngine(secondFirst: Bool) async throws {
     let race = TwoCopies(secondFirst: secondFirst)
     let read = try await engineShot("""
@@ -103,8 +103,8 @@ import Testing
     }
 }
 
-/// Seis leitores para quatro marcas, um depois de cada commit: os dois últimos ficam com uma marca menor
-/// que o log e mesmo assim contam tudo o que foi confirmado. Quem para na marca é o checkpoint.
+/// Six readers for four marks, one after each commit: the last two get a mark smaller than the log
+/// and still count everything that was committed. The one that stops at the mark is the checkpoint.
 @Test func aSmallerMarkStillReadsTheWholeLog() throws {
     try withDatabaseFolder { folder in
         let file = folder.appending(path: "a.db")

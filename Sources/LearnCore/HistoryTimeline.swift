@@ -1,7 +1,7 @@
 import Foundation
 
-/// Uma linha do histórico: um item resolvido ou errado, ou um capítulo lido, com o título no
-/// idioma. `title` é `nil` quando o curso não conhece mais o item ou a tela.
+/// A history row: an item solved or missed, or a chapter read, with the title in the language.
+/// `title` is `nil` when the course no longer knows the item or the screen.
 public struct HistoryEntry: Sendable, Equatable, Identifiable {
     public enum Kind: Int, Sendable, Comparable {
         case read, solved, right, missed
@@ -10,7 +10,7 @@ public struct HistoryEntry: Sendable, Equatable, Identifiable {
     }
 
     public let course: CourseID
-    /// O id do item, ou a rota do capítulo quando `kind` é `.read`.
+    /// The item's id, or the chapter's route when `kind` is `.read`.
     public let target: String
     public let kind: Kind
     public let title: String?
@@ -19,7 +19,7 @@ public struct HistoryEntry: Sendable, Equatable, Identifiable {
     public var id: String { "\(kind.rawValue)/" + StudyLog.key(course, target) }
 }
 
-/// Um dia do histórico, pronto para mostrar.
+/// A day of history, ready to show.
 public struct HistoryDay: Sendable, Equatable, Identifiable {
     public let day: StudyDay
     public let entries: [HistoryEntry]
@@ -31,9 +31,9 @@ public struct HistoryDay: Sendable, Equatable, Identifiable {
 }
 
 public enum HistoryTimeline {
-    /// Os dias com estudo, do mais novo para o mais velho. Em cada dia, os cursos na ordem do app
-    /// e, em cada curso, os capítulos lidos, depois os acertos e os erros, cada grupo na ordem do
-    /// curso: o histórico guarda o dia, e não a hora.
+    /// The days with study, newest to oldest. In each day, the courses in app order and, in each
+    /// course, the chapters read, then the hits and the misses, each group in course order: the
+    /// history keeps the day, not the time.
     public static func days(
         _ days: [StudyDay: StudyDayRecord],
         catalogs: [CourseID: [StudyItem]],
@@ -72,7 +72,7 @@ public enum HistoryTimeline {
         }
     }
 
-    /// "rust/variaveis1" → (.rust, "variaveis1"); `nil` para um curso que o app não tem mais.
+    /// "rust/variaveis1" → (.rust, "variaveis1"); `nil` for a course the app no longer has.
     static func split(_ key: String) -> (CourseID, String)? {
         guard let slash = key.firstIndex(of: "/"), let course = CourseID(rawValue: String(key[..<slash])) else { return nil }
         return (course, String(key[key.index(after: slash)...]))
@@ -80,7 +80,7 @@ public enum HistoryTimeline {
 }
 
 extension StudyDayRecord {
-    /// "3 exercícios e perguntas, 1 capítulo, 8 revisões": o que foi feito num dia, numa linha.
+    /// "3 exercises and questions, 1 chapter, 8 reviews": what was done in a day, in one line.
     public func summary(_ language: AppLanguage) -> String {
         let answered = solved.union(missed).count
         let parts = [
@@ -99,7 +99,7 @@ extension StudyDayRecord {
 }
 
 extension StudyDay {
-    /// O dia da semana, de 0 (segunda) a 6 (domingo).
+    /// The day of the week, from 0 (Monday) to 6 (Sunday).
     public var weekdayFromMonday: Int {
         var utc = Calendar(identifier: .gregorian)
         utc.timeZone = .gmt
@@ -107,15 +107,15 @@ extension StudyDay {
         return (utc.component(.weekday, from: date) + 5) % 7
     }
 
-    /// O meio-dia do dia no calendário dado, para formatar a data.
+    /// Noon of the day in the given calendar, to format the date.
     public func date(in calendar: Calendar = .current) -> Date {
         calendar.date(from: DateComponents(year: year, month: month, day: day, hour: 12))!
     }
 }
 
 extension HistoryTimeline {
-    /// As últimas `count` semanas do calendário, de segunda a domingo, a última com `today`. Os
-    /// dias depois de hoje ficam na grade, para as colunas terem sempre sete linhas.
+    /// The last `count` weeks of the calendar, Monday to Sunday, the last one with `today`. The
+    /// days after today stay in the grid, so the columns always have seven rows.
     public static func weeks(endingWith today: StudyDay, count: Int) -> [[StudyDay]] {
         let monday = today.adding(days: -today.weekdayFromMonday)
         let first = monday.adding(days: -7 * (count - 1))

@@ -12,7 +12,7 @@ struct VisitHistoryTests {
         #expect(history.next == "shell/pipes")
     }
 
-    /// Abrir a tela pedida por `goBack` avisa a mudança como qualquer outra.
+    /// Opening the screen `goBack` asked for reports the change like any other.
     @Test func arrivingWhereBackPointedIsNotAVisit() {
         var history = VisitHistory(start: 1)
         history.visit(2)

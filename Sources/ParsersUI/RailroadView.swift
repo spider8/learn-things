@@ -3,16 +3,16 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Desenha um diagrama de sintaxe, ampliado por `zoom`.
+/// Draws a syntax diagram, magnified by `zoom`.
 struct RailroadView: View {
     @Environment(CourseModel.self) private var app
     let diagram: RailroadDiagram
-    /// O que o desenho diz, em EBNF, para o leitor de tela.
+    /// What the drawing says, in EBNF, for the screen reader.
     let ebnf: String
     var zoom: CGFloat = 1
     var onRule: ((String) -> Void)?
 
-    /// O texto do desenho tem 12 pt; nesta escala ele chega aos 10 pt, o menor do app.
+    /// The drawing's text is 12 pt; at this scale it reaches 10 pt, the smallest in the app.
     static let readable: CGFloat = 10 / 12
 
     var body: some View {
@@ -81,7 +81,7 @@ struct RailroadView: View {
     }
 }
 
-/// Um diagrama do tamanho que a largura deixa, alinhado à esquerda e ampliado até `limit`.
+/// A diagram at the size the width allows, left-aligned and magnified up to `limit`.
 struct FittedRailroad: View {
     let diagram: RailroadDiagram
     let ebnf: String
@@ -97,14 +97,14 @@ struct FittedRailroad: View {
     }
 }
 
-/// A gramática de um exercício, como diagramas ou como texto. Cada regra quebra na largura da
-/// coluna dela, e as regras ficam lado a lado quando há espaço.
+/// An exercise's grammar, as diagrams or as text. Each rule wraps at its column's width, and the
+/// rules sit side by side when there's room.
 struct GrammarPanel: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let grammar: String
-    /// Até quanto ampliar os diagramas, sobre o tamanho do texto.
+    /// How far to magnify the diagrams, over the text size.
     var limit: CGFloat = 1
     @AppStorage("grammarView") private var mode = "diagram"
     @State private var highlighted: String?
@@ -137,14 +137,14 @@ struct GrammarPanel: View {
             let base = min(scale, 1.5)
             let grid = CardGrid(minimum: 290 * base)
             let cell = grid.columnWidth(in: width) - 2 * Self.inset
-            // Encolher um pouco vem antes de quebrar em mais linhas.
+            // Shrinking a little comes before wrapping into more lines.
             let smallest = 0.88 * base
             let drawn = rules.map { (name: $0.name, ebnf: "\($0.name) = \($0.expr.ebnf)", diagram: Railroad.diagram(for: $0.expr, maxWidth: cell / smallest)) }
-            // Uma ampliação só para todas as regras: a que a mais larga aceita.
+            // A single magnification for all rules: the one the widest accepts.
             let zoom = max(smallest, min(limit * base, cell / (drawn.map(\.diagram.size.width).max() ?? cell)))
             ScrollViewReader { proxy in
                 grid {
-                    // Pela posição: enquanto se escreve, duas regras podem ter o mesmo nome.
+                    // By position: while typing, two rules can have the same name.
                     ForEach(Array(drawn.enumerated()), id: \.offset) { _, rule in
                         VStack(alignment: .leading, spacing: 2) {
                             Text(rule.name)

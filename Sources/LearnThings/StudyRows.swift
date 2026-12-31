@@ -3,19 +3,19 @@ import LearnUI
 import SwiftUI
 
 extension Pane {
-    /// A largura do conteúdo das páginas do app, entre as margens.
+    /// The width of the app pages' content, between the margins.
     var pageWidth: CGFloat { width(upTo: Theme.overviewGridMaxWidth - 56, margins: 56) }
 
-    /// Numa janela larga as listas ficam em duas colunas: numa só, a nota da linha iria parar longe
-    /// do título.
+    /// In a wide window the lists go in two columns: in a single one, the row's note would end up
+    /// far from the title.
     func listColumns(_ scale: CGFloat) -> Int { pageWidth >= 1000 * min(scale, 1.4) ? 2 : 1 }
 }
 
-/// Linhas num cartão, com um fio entre elas, em uma ou mais colunas.
+/// Rows in a card, with a hairline between them, in one or more columns.
 struct CardRows<Item: Identifiable, Row: View>: View {
     let items: [Item]
     var columns = 1
-    /// Onde o fio entre as linhas começa.
+    /// Where the line between rows starts.
     let inset: CGFloat
     @ViewBuilder let row: (Item) -> Row
 
@@ -48,8 +48,7 @@ struct CardRows<Item: Identifiable, Row: View>: View {
     }
 }
 
-/// Uma lista por curso, com o nome dele em cima; numa janela larga, em duas pilhas de altura
-/// parecida.
+/// One list per course, with its name on top; in a wide window, in two stacks of similar height.
 struct CourseSections<Content: View>: View {
     @Environment(Library.self) private var library
     @Environment(\.textScale) private var scale
@@ -84,7 +83,7 @@ struct CourseSections<Content: View>: View {
         }
     }
 
-    /// Na ordem dos cursos, cada um vai para a pilha mais curta. O nome do curso vale por uma linha.
+    /// In course order, each one goes to the shortest stack. The course name counts as one row.
     private static func balanced(_ counts: [(course: CourseID, count: Int)], into columns: Int) -> [[(course: CourseID, count: Int)]] {
         var stacks = Array(repeating: [(course: CourseID, count: Int)](), count: max(columns, 1))
         for entry in counts {
@@ -95,7 +94,7 @@ struct CourseSections<Content: View>: View {
     }
 }
 
-/// Linhas de curso num cartão: os pontos fracos, o fim da revisão e o histórico.
+/// Course rows in a card: the weak spots, the end of the review and the history.
 struct StudyItemList: View {
     let rows: [StudyItemRow]
     var columns = 1
@@ -105,8 +104,8 @@ struct StudyItemList: View {
     }
 }
 
-/// Uma linha de curso: o título, onde fica e uma nota. Abre o item ou a tela no curso; o que o
-/// curso não conhece mais aparece em cinza e não abre nada.
+/// A course row: the title, where it is and a note. Opens the item or the screen in the course;
+/// what the course no longer knows shows in gray and opens nothing.
 struct StudyItemRow: View, @MainActor Identifiable {
     enum Target {
         case item(String)
@@ -122,7 +121,7 @@ struct StudyItemRow: View, @MainActor Identifiable {
     let title: String
     let place: String?
     let note: String
-    /// A nota em laranja: errou ou viu a solução.
+    /// The note in orange: got it wrong or saw the solution.
     let warns: Bool
     let showsCourse: Bool
     let target: Target

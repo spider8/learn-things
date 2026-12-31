@@ -1,15 +1,15 @@
 import Foundation
 
-/// A soma de 16 bits da internet (RFC 1071).
+/// The 16-bit internet checksum (RFC 1071).
 package enum InternetChecksum {
     package static func words(_ bytes: [UInt8]) -> [UInt16] {
         stride(from: 0, to: bytes.count, by: 2).map { UInt16(bytes[$0]) << 8 | UInt16($0 + 1 < bytes.count ? bytes[$0 + 1] : 0) }
     }
 
-    /// A soma sem dobrar: pode passar de 16 bits.
+    /// The sum without folding: it may exceed 16 bits.
     package static func sum(_ words: [UInt16]) -> UInt32 { words.reduce(0) { $0 + UInt32($1) } }
 
-    /// O que passou do bit 16 volta para o começo.
+    /// What went past bit 16 wraps back to the start.
     package static func fold(_ sum: UInt32) -> UInt16 {
         var sum = sum
         while sum > 0xFFFF { sum = (sum & 0xFFFF) + (sum >> 16) }
@@ -19,15 +19,15 @@ package enum InternetChecksum {
     package static func of(_ words: [UInt16]) -> UInt16 { ~fold(sum(words)) }
 }
 
-/// O primeiro SYN da ana como uma placa de verdade o mandaria: Ethernet, IPv4 e TCP, byte a byte. Na rede
-/// de bolso os cabeçalhos são objetos; os valores são os do cenário Aperto de mãos.
+/// ana's first SYN as a real network card would send it: Ethernet, IPv4 and TCP, byte by byte. In
+/// the pocket network the headers are objects; the values are those of the Handshake scenario.
 package struct SYNFrame: Hashable, Sendable {
     package enum Layer: Hashable, Sendable, CaseIterable { case ethernet, ip, tcp }
 
     package struct Field: Hashable, Sendable, Identifiable {
         package let id: String
         package let layer: Layer
-        /// Onde começa no cabeçalho dele, em bits, e quantos ocupa.
+        /// Where it starts in its header, in bits, and how many it takes.
         package let offset: Int
         package let bits: Int
     }
@@ -36,7 +36,7 @@ package struct SYNFrame: Hashable, Sendable {
     package let ip: [UInt8]
     package let tcp: [UInt8]
 
-    /// O quadro Ethernet leva no mínimo 46 bytes de carga.
+    /// An Ethernet frame carries at least 46 bytes of payload.
     package static let padding = 6
     package static let trailer = 4
 
@@ -65,7 +65,7 @@ package struct SYNFrame: Hashable, Sendable {
         }
     }
 
-    /// O valor de um campo de até 48 bits.
+    /// The value of a field of up to 48 bits.
     package func value(_ field: Field) -> UInt64 {
         let bytes = bytes(field.layer)
         return (field.offset..<field.offset + field.bits).reduce(0) { $0 << 1 | UInt64(bytes[$1 / 8] >> (7 - $1 % 8) & 1) }
@@ -84,7 +84,7 @@ package struct SYNFrame: Hashable, Sendable {
     }
 }
 
-/// Quanto do fio é dado: um segmento de `payload` bytes num quadro Ethernet.
+/// How much of the wire is data: a segment of `payload` bytes in an Ethernet frame.
 package struct WireCost: Hashable, Sendable {
     package let payload: Int
     package init(payload: Int) { self.payload = payload }

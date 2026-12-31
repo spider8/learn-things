@@ -12,12 +12,12 @@ enum SnapshotFigures: String, FigureGroup {
     }
 }
 
-/// Dois leitores e um checkpoint sobre o mesmo log. Uma versão de página é o número do quadro que a
-/// trouxe; 0 é a que já estava no arquivo do banco.
+/// Two readers and a checkpoint over the same log. A page version is the number of the frame that
+/// brought it; 0 is the one already in the database file.
 nonisolated struct SnapshotRun: Sendable {
     enum Event: Equatable, Sendable {
         case empty
-        /// Uma transação grava dois quadros e confirma.
+        /// A transaction writes two frames and commits.
         case commit
         case open(Int)
         case read(Int, page: Int)
@@ -28,21 +28,21 @@ nonisolated struct SnapshotRun: Sendable {
     struct Step: Sendable {
         let event: Event
         var frames = 0
-        /// As marcas de A e B; nula quem não está lendo.
+        /// The marks of A and B; nil for whoever isn't reading.
         var marks: [Int?] = [nil, nil]
-        /// O arquivo do banco: a versão de cada página.
+        /// The database file: each page's version.
         var file = [2: 0, 5: 0, 7: 0]
-        /// De onde veio a página lida: o quadro, ou nulo no arquivo do banco. E a versão que veio.
+        /// Where the page read came from: the frame, or nil for the database file. And the version that came.
         var source: Int?
         var version: Int?
-        /// Até onde o checkpoint copiou.
+        /// How far the checkpoint copied.
         var limit: Int?
     }
 
     static let log = CrashCheckpointsFigures.SampleLog.reads
     let steps: [Step]
 
-    /// - waits: o checkpoint para na marca mais antiga, como deve, ou copia o log inteiro.
+    /// - waits: whether the checkpoint stops at the oldest mark, as it should, or copies the whole log.
     init(waits: Bool) {
         var events: [Event] = [.empty, .commit, .open(0), .commit, .open(1), .read(0, page: 2), .read(1, page: 2),
                                .read(0, page: 7), .read(1, page: 7), .checkpoint, .read(0, page: 7)]
@@ -109,7 +109,7 @@ private struct SnapshotTimelineFigure: View {
         }
     }
 
-    // MARK: O log e o que cada um alcança nele
+    // MARK: The log and what each one reaches in it
 
     private func frame(_ k: Int, _ step: SnapshotRun.Step) -> TapeCell {
         guard k <= step.frames else { return TapeCell(id: k, heading: lang.t("frame \(k)", "quadro \(k)"), small: " ", large: " ", outside: true) }
@@ -119,7 +119,7 @@ private struct SnapshotTimelineFigure: View {
                         tint: step.source == k || copied ? LogInk.newest : nil, commit: k.isMultiple(of: 2))
     }
 
-    /// Até onde vai a marca de cada leitor e a cópia do checkpoint, embaixo dos quadros.
+    /// How far each reader's mark and the checkpoint's copy go, under the frames.
     private func reach(_ step: SnapshotRun.Step) -> some View {
         VStack(spacing: 4) {
             ForEach(0..<3, id: \.self) { row in
@@ -146,9 +146,9 @@ private struct SnapshotTimelineFigure: View {
         }
     }
 
-    // MARK: Os leitores
+    // MARK: The readers
 
-    /// O que o leitor leu por último, e se era do snapshot dele.
+    /// What the reader read last, and whether it was from their snapshot.
     private func reader(_ who: Int, _ steps: [SnapshotRun.Step], _ i: Int) -> some View {
         let mark = steps[i].marks[who]
         let last = steps.prefix(i + 1).last { if case .read(who, _) = $0.event { true } else { false } }
@@ -177,7 +177,7 @@ private struct SnapshotTimelineFigure: View {
             ?? lang.t("page \(page) from the database file", "página \(page) do arquivo do banco")
     }
 
-    // MARK: O arquivo do banco
+    // MARK: The database file
 
     private func file(_ i: Int, page: Int, _ step: SnapshotRun.Step, previous: SnapshotRun.Step) -> TapeCell {
         let current = step.file[page]!

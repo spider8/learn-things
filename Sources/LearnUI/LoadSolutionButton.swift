@@ -1,21 +1,21 @@
 import LearnCore
 import SwiftUI
 
-/// "Carregar no editor", na folha da solução. Pergunta antes de trocar um código escrito pelo aluno,
-/// como o Restaurar, e não é o botão padrão: o Return não troca nada.
+/// "Load into Editor", on the solution sheet. It asks before replacing code the learner wrote, like
+/// Restore, and it isn't the default button: Return replaces nothing.
 public struct LoadSolutionButton: View {
     @Environment(\.appLanguage) private var lang
     @State private var confirming = false
     let replacesWork: Bool
     let load: () -> Void
 
-    /// `load` troca o código e fecha a folha.
+    /// `load` replaces the code and closes the sheet.
     public init(code: String, starter: String, solution: String, load: @escaping () -> Void) {
         replacesWork = Self.replacesWork(code: code, starter: starter, solution: solution)
         self.load = load
     }
 
-    /// Há algo do aluno no editor: nem o código inicial, nem a própria solução, nem nada.
+    /// The editor has work of the learner's: not the starter code, not the solution itself, and not nothing.
     static func replacesWork(code: String, starter: String, solution: String) -> Bool {
         code != starter && code != solution && !code.allSatisfy(\.isWhitespace)
     }

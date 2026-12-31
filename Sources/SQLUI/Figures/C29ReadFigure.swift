@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Salvar o perfil e ler de volta 3 s depois, por réplicas com atrasos diferentes.
+/// Saving the profile and reading it back 3 s later, through replicas with different lags.
 struct ReadYourWritesFigure: View {
     @Environment(\.appLanguage) private var lang
     @State private var choice = ReplicaChoice(.b, .none)

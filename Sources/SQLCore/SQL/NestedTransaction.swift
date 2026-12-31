@@ -1,67 +1,70 @@
 import Foundation
 import LearnCore
 
-/// As transações do aluno dentro de uma que o app desfaz no fim.
+/// The learner's transactions inside one the app rolls back at the end.
 ///
-/// Enquanto o script não gravou nada, cada BEGIN dele fecha a do app (não há o que desfazer) e abre uma de
-/// verdade: o nível de isolamento, o READ ONLY e o que só dura uma transação valem como no servidor. Depois
-/// da primeira gravação a do app não pode mais acabar, e as do aluno viram savepoints dentro dela: o
-/// ROLLBACK desfaz o que veio depois do BEGIN, e o COMMIT confere as constraints adiadas. Só o nível de
-/// isolamento não muda mais; o que ficou sem efeito sai em `unmet`. O que um COMMIT imitado não faz, como soltar um
-/// lock ou dar outro número à transação seguinte, sai em `gaps`, e só quando o script olha para isso depois.
+/// While the script hasn't written anything, each of its BEGINs closes the app's one (there is
+/// nothing to undo) and opens a real one: the isolation level, READ ONLY and whatever only lasts
+/// one transaction work as on the server. After the first write the app's one can't end anymore,
+/// and the learner's become savepoints inside it: ROLLBACK undoes what came after the BEGIN, and
+/// COMMIT checks the deferred constraints. Only the isolation level no longer changes; what had no
+/// effect comes out in `unmet`. What an imitated COMMIT doesn't do, such as releasing a lock or
+/// giving the next transaction another number, comes out in `gaps`, and only when the script looks
+/// at it afterwards.
 ///
-/// Fora de um BEGIN, o bloco é a transação do app: um SAVEPOINT ou um SET LOCAL sem BEGIN funciona.
+/// Outside a BEGIN, the block is the app's transaction: a SAVEPOINT or a SET LOCAL without BEGIN works.
 struct NestedTransaction {
-    /// Os modos em que uma parte do script rodaria e que não valeram, na ordem dele.
+    /// The modes in which part of the script should have run and that didn't apply, in its order.
     private(set) var unmet: [String] = []
     private(set) var gaps: [CommitGap] = []
 
     private struct Block {
-        /// Uma transação do servidor, e não um pedaço da do app.
+        /// A server transaction, not a piece of the app's.
         let isReal: Bool
         var modes: TransactionModes
-        /// Existe o savepoint do BEGIN.
+        /// The BEGIN's savepoint exists.
         var hasSavepoint = false
-        /// Já rodou uma consulta: o nível não muda mais.
+        /// A query has already run: the level doesn't change anymore.
         var isTouched = false
         var hasFailed = false
         var checkedLevel = false
-        /// Os savepoints abertos, do mais antigo ao mais novo.
+        /// The open savepoints, from oldest to newest.
         var savepoints: [String] = []
-        /// O que cada SET LOCAL mudou, com o valor de antes, e como ele foi escrito.
+        /// What each SET LOCAL changed, with the value from before, and how it was written.
         var locals: [(name: String, before: String)] = []
         var localTexts: [String] = []
-        /// O que o COMMIT dela acabaria, e o imitado deixa.
+        /// What its COMMIT would end, and the imitated one leaves.
         var endsWithCommit: Set<CommitGap> = []
     }
 
     private static let begin = "app_begin", readOnly = "app_read_only", commit = "app_commit"
-    /// O BEGIN do app. O primeiro nível que o script pede já vale para o cenário do exercício, que grava
-    /// antes dele.
+    /// The app's BEGIN. The first level the script asks for already applies to the exercise's
+    /// scenario, which writes before it.
     let opening: String
     private let canRestart: Bool
     private let keepsLocals: Bool
     private let undoes: Bool
     private let controls: Bool
-    /// O que vale na transação do app inteira, e se repete em cada uma que se abre no lugar dela.
+    /// What applies to the app's whole transaction, and is repeated in each one opened in its place.
     private var prologue: [String]
     private var block: Block?
     private var session: [[String?]]?
     private var restarted = false
-    /// Uma transação do aluno já acabou.
+    /// One of the learner's transactions has already ended.
     private var hasClosed = false
-    /// Alguma transação do aluno começou ou acabou só na imitação.
+    /// Some learner transaction began or ended only in the imitation.
     private var isImitating = false
-    /// O que os comandos fora de um BEGIN criaram e um COMMIT acabaria.
+    /// What commands outside a BEGIN created and a COMMIT would end.
     private var loose: Set<CommitGap> = []
-    /// O que já devia ter acabado num COMMIT.
+    /// What should already have ended at a COMMIT.
     private var overdue: Set<CommitGap> = []
-    /// O slot de replicação não faz parte da transação: o ROLLBACK do app não o tira.
+    /// A replication slot isn't part of the transaction: the app's ROLLBACK doesn't remove it.
     private let makesSlots: Bool
     private var slots: [String] = []
 
-    /// `hasSetup`: um cenário entra na transação antes do script. `keepsLocals`: o que o corretor roda depois
-    /// da resposta ainda vê os SET LOCAL dela e o que ela segurava. `continues`: o script segue depois de um erro.
+    /// `hasSetup`: a scenario enters the transaction before the script. `keepsLocals`: what the
+    /// grader runs after the answer still sees its SET LOCALs and what it was holding. `continues`:
+    /// the script goes on after an error.
     init(_ statements: [Statement], prologue: [String] = [], hasSetup: Bool = false, keepsLocals: Bool = false, continues: Bool = false) {
         let commands = statements.map { TransactionCommand($0.text) }
         controls = statements.contains { SQLText.isTxControl($0.text) }
@@ -78,9 +81,9 @@ struct NestedTransaction {
         opening = "BEGIN" + (hasSetup ? level.map { " ISOLATION LEVEL \($0.rawValue)" } ?? "" : "")
     }
 
-    /// Abre a transação do app.
+    /// Opens the app's transaction.
     mutating func open(on c: PGConnection) throws {
-        // Um COMMIT de verdade guarda os SET de sessão do script, que o ROLLBACK do fim desfaria.
+        // A real COMMIT keeps the script's session SETs, which the final ROLLBACK would undo.
         if controls, canRestart {
             session = try c.execNow("SELECT name, pg_catalog.current_setting(name) FROM pg_catalog.pg_settings WHERE source = 'session' AND name NOT LIKE 'transaction%'").result.rows
         }
@@ -97,7 +100,7 @@ struct NestedTransaction {
         for text in prologue { try c.execNow(text) }
     }
 
-    /// Desfaz tudo e devolve a sessão como estava.
+    /// Undoes everything and returns the session as it was.
     func close(on c: PGConnection) {
         _ = try? c.execNow("ROLLBACK")
         if makesSlots {
@@ -111,7 +114,7 @@ struct NestedTransaction {
         }
     }
 
-    /// Um comando do script: os que não controlam a transação vão direto para o servidor.
+    /// One command of the script: those that don't control the transaction go straight to the server.
     mutating func execute(_ text: String, on c: PGConnection) throws -> (result: PGResult, notices: [String]) {
         switch TransactionCommand(text) {
         case .begin(let modes): try begin(modes, text, c)
@@ -130,7 +133,8 @@ struct NestedTransaction {
         }
     }
 
-    /// Manda o comando como veio. Um erro deixa a transação do aluno falha até um ROLLBACK, como no servidor.
+    /// Sends the command as it came. An error leaves the learner's transaction failed until a
+    /// ROLLBACK, as on the server.
     private mutating func send(_ text: String, _ c: PGConnection, then update: (inout Block) -> Void = { _ in }) throws -> (result: PGResult, notices: [String]) {
         do {
             let out = try c.execNow(text)
@@ -147,15 +151,16 @@ struct NestedTransaction {
         let setting = SQLText.setting(text)
         var before: String?
         if let setting, setting.isLocal, block?.hasFailed == false, !keepsLocals {
-            // Um parâmetro com ponto pode não existir, e o SHOW daria erro. A consulta fixaria o nível de
-            // isolamento, então antes da primeira do aluno vale o valor vazio, que é o de quem nunca o definiu.
+            // A dotted parameter may not exist, and SHOW would raise an error. The query would fix
+            // the isolation level, so before the learner's first one the value is taken as empty,
+            // which is what someone who never set it has.
             if !setting.name.contains(".") { before = try c.execNow("SHOW \(setting.name)").result.rows.first?.first ?? nil }
             else if block?.isTouched == true { before = try c.execNow("SELECT pg_catalog.current_setting(\(Self.literal(setting.name)), true)").result.rows.first?.first ?? "" }
             else { before = "" }
         }
         let touches = SQLText.takesSnapshot(text)
         let isBlock = block != nil
-        // A conferência do corretor vem depois da resposta, e o que ela olha não é do aluno.
+        // The grader's check comes after the answer, and what it looks at isn't the learner's.
         let looked = keepsLocals ? [] : CommitGap.seen(by: text, imitating: isImitating, overdue: overdue)
         let ending = CommitGap.ended(byCommitAfter: text)
         let out = try send(text, c) {
@@ -174,7 +179,7 @@ struct NestedTransaction {
         return out
     }
 
-    // MARK: - Abrir
+    // MARK: - Open
 
     private mutating func begin(_ modes: TransactionModes, _ text: String, _ c: PGConnection) throws -> (result: PGResult, notices: [String]) {
         let tag = SQLWords(text, limit: 1).words.first == "start" ? "START TRANSACTION" : "BEGIN"
@@ -206,7 +211,8 @@ struct NestedTransaction {
     }
 
     private mutating func setTransaction(_ modes: TransactionModes, _ text: String, _ c: PGConnection) throws -> (result: PGResult, notices: [String]) {
-        // Uma transação de verdade que gravou não acaba mais sozinha: só um savepoint tira dela o READ ONLY.
+        // A real transaction that has written doesn't end on its own anymore: only a savepoint
+        // takes READ ONLY off it.
         guard let current = block, !current.hasFailed, try !current.isReal || current.isTouched && hasWritten(c) else {
             return try send(text, c) { $0.modes = $0.modes.overridden(by: modes) }
         }
@@ -218,7 +224,7 @@ struct NestedTransaction {
         } else if modes.readOnly == false, current.modes.readOnly == true {
             if current.isTouched {
                 do { return try send(text, c) } catch var e as PGError {
-                    // O savepoint é do app: sem ele a recusa do servidor seria esta.
+                    // The savepoint is the app's: without it the server's refusal would be this one.
                     if current.savepoints.isEmpty { e.message = "transaction read-write mode must be set before any query" }
                     throw e
                 }
@@ -230,31 +236,32 @@ struct NestedTransaction {
         return (PGResult(command: "SET"), [])
     }
 
-    /// O nível desta transação é o da do app, e o que o aluno pediu pode ser outro.
-    /// Sem um nível escrito, a diferença só existe para quem a procura.
+    /// This transaction's level is that of the app's, and what the learner asked for may be
+    /// another.
+    /// With no level written, the difference only exists for someone who looks for it.
     private mutating func checkLevel(_ text: String, _ c: PGConnection) throws {
         let asked = block?.modes.level
         guard controls, block?.checkedLevel != true, asked != nil || text.contains(/transaction_isolation|SIReadLock/.ignoresCase()) else { return }
         let current = block ?? Block(isReal: false, modes: TransactionModes())
-        // Antes do primeiro BEGIN quem manda é a transação do app, que o aluno pode ter mudado.
+        // Before the first BEGIN the app's transaction rules, and the learner may have changed it.
         guard block != nil || hasClosed else { return }
         block?.checkedLevel = true
         var missing = TransactionModes()
         let wanted = try asked ?? level(of: "default_transaction_isolation", c)
         if let wanted, wanted != (try currentLevel(c)) { missing.level = wanted }
-        // Fora de uma serializável só de leitura o DEFERRABLE não faz nada.
+        // Outside a read-only serializable one, DEFERRABLE does nothing.
         if current.modes.deferrable == true, wanted == .serializable, current.modes.readOnly == true { missing.deferrable = true }
         if missing != TransactionModes(), !unmet.contains(missing.sql) { unmet.append(missing.sql) }
     }
 
     private func currentLevel(_ c: PGConnection) throws -> TransactionModes.Level? { try level(of: "transaction_isolation", c) }
 
-    /// Com SHOW, que não conta como a primeira consulta da transação.
+    /// With SHOW, which doesn't count as the transaction's first query.
     private func level(of setting: String, _ c: PGConnection) throws -> TransactionModes.Level? {
         (try c.execNow("SHOW \(setting)").result.rows.first?.first ?? nil).flatMap { TransactionModes.Level(rawValue: $0.uppercased()) }
     }
 
-    // MARK: - Fechar
+    // MARK: - Close
 
     private mutating func end(chain: Bool, undo: Bool, _ text: String, _ c: PGConnection) throws -> (result: PGResult, notices: [String]) {
         defer { hasClosed = true }
@@ -269,8 +276,9 @@ struct NestedTransaction {
             return (PGResult(command: undo ? "ROLLBACK" : "COMMIT"), ["WARNING:  there is no transaction in progress"])
         }
         let undone = undo || current.hasFailed
-        // O corretor confere depois da resposta o que a última transação dela segurava, como um lock: o COMMIT de
-        // verdade o soltaria. Uma só de leitura acaba mesmo, ou o que vem depois não gravaria.
+        // After the answer, the grader checks what its last transaction was holding, such as a
+        // lock: a real COMMIT would release it. A read-only one really ends, or what comes next
+        // couldn't write.
         let isHeld = keepsLocals && !chain && current.modes.readOnly != true
         if current.isReal, try undone || !isHeld && !hasWritten(c) {
             block = nil
@@ -297,13 +305,13 @@ struct NestedTransaction {
         try c.execNow("ROLLBACK TO SAVEPOINT \(Self.begin); RELEASE SAVEPOINT \(Self.begin)")
     }
 
-    /// O COMMIT de uma transação que gravou: ela continua aberta até o app a desfazer, mas o que só durava até
-    /// o COMMIT acaba aqui.
+    /// The COMMIT of a transaction that wrote: it stays open until the app rolls it back, but what
+    /// only lasted until COMMIT ends here.
     private mutating func keepNested(_ current: Block, _ c: PGConnection) throws {
         isImitating = true
         overdue.formUnion(current.endsWithCommit.union(loose))
         do {
-            // Desfeito em seguida: o SET CONSTRAINTS valeria também para o que vem depois do COMMIT.
+            // Undone right away: SET CONSTRAINTS would also apply to what comes after the COMMIT.
             try c.execNow("SAVEPOINT \(Self.commit); SET CONSTRAINTS ALL IMMEDIATE; ROLLBACK TO SAVEPOINT \(Self.commit); RELEASE SAVEPOINT \(Self.commit)")
         } catch {
             block = nil
@@ -318,7 +326,7 @@ struct NestedTransaction {
         if current.hasSavepoint { try c.execNow("RELEASE SAVEPOINT \(Self.begin)") }
     }
 
-    /// Uma transação só de leitura não volta a gravar, a não ser desfazendo o que a deixou assim.
+    /// A read-only transaction can't write again, except by undoing what made it so.
     private mutating func leaveReadOnly(_ c: PGConnection) throws {
         if block?.savepoints.contains(Self.readOnly) == true {
             try c.execNow("ROLLBACK TO SAVEPOINT \(Self.readOnly)")
@@ -332,7 +340,8 @@ struct NestedTransaction {
     private mutating func prepare(_ text: String, _ c: PGConnection) throws -> (result: PGResult, notices: [String]) {
         guard let current = block else { return (PGResult(command: "ROLLBACK"), ["WARNING:  there is no transaction in progress"]) }
         guard !current.hasFailed else { return try end(chain: false, undo: true, "ROLLBACK", c) }
-        // Com o recurso ligado ela sobreviveria ao ROLLBACK do app, e o banco não poderia mais ser apagado.
+        // With the feature on, it would survive the app's ROLLBACK, and the database couldn't be
+        // dropped anymore.
         guard try c.execNow("SHOW max_prepared_transactions").result.rows == [["0"]] else {
             throw PGError(code: "0A000", message: AppLanguage.current.t(
                 "PREPARE TRANSACTION leaves the transaction stored in the server, and here the script is rolled back at the end",
@@ -343,7 +352,7 @@ struct NestedTransaction {
         return try c.execNow(text)
     }
 
-    /// Se a transação aberta gravou algo. Numa que falhou não há o que guardar.
+    /// Whether the open transaction has written anything. A failed one has nothing to keep.
     private func hasWritten(_ c: PGConnection) throws -> Bool {
         guard !c.isInFailedTransaction else { return false }
         return try c.execNow("SELECT pg_catalog.pg_current_xact_id_if_assigned() IS NOT NULL").result.rows == [["t"]]
@@ -352,20 +361,21 @@ struct NestedTransaction {
     static func literal(_ text: String) -> String { "'" + text.replacingOccurrences(of: "'", with: "''") + "'" }
 }
 
-/// O que um COMMIT faz e o imitado não: a transação do app continua aberta até o fim do script.
+/// What a COMMIT does and the imitated one doesn't: the app's transaction stays open until the end
+/// of the script.
 public enum CommitGap: Hashable, Sendable {
-    /// As transações seguintes têm o mesmo número e a mesma hora da primeira.
+    /// The following transactions have the same number and the same time as the first.
     case identity
-    /// A tabela ON COMMIT DROP continua lá, e a ON COMMIT DELETE ROWS, com as linhas.
+    /// The ON COMMIT DROP table is still there, and so are the rows of the ON COMMIT DELETE ROWS one.
     case temporaryTable
     case cursor
     case locks
-    /// `set_config(…, true)`: o SET LOCAL o app desfaz.
+    /// `set_config(…, true)`: the app undoes SET LOCAL.
     case localSetting
-    /// O que lê páginas, contagens ou o estado de uma transação ainda a vê em andamento.
+    /// What reads pages, counts or a transaction's status still sees it in progress.
     case status
 
-    /// O que o comando mostraria diferente depois de um COMMIT de verdade.
+    /// What the command would show differently after a real COMMIT.
     fileprivate static func seen(by text: String, imitating: Bool, overdue: Set<CommitGap>) -> [CommitGap] {
         guard imitating || !overdue.isEmpty else { return [] }
         func has(_ words: Regex<some Any>) -> Bool { text.contains(words.ignoresCase().wordBoundaryKind(.simple)) }
@@ -377,7 +387,7 @@ public enum CommitGap: Hashable, Sendable {
         return out + [.temporaryTable, .localSetting].filter(overdue.contains)
     }
 
-    /// O que o comando criou e que só dura até o COMMIT.
+    /// What the command created that only lasts until COMMIT.
     fileprivate static func ended(byCommitAfter text: String) -> Set<CommitGap> {
         func has(_ words: Regex<some Any>) -> Bool { text.contains(words.ignoresCase().wordBoundaryKind(.simple)) }
         var out: Set<CommitGap> = []
@@ -389,7 +399,8 @@ public enum CommitGap: Hashable, Sendable {
 }
 
 private extension [String] {
-    /// Tira o que veio depois de `name`, e ele também se `inclusive`. O mais novo com esse nome é o que vale.
+    /// Removes what came after `name`, and it too if `inclusive`. The newest one with that name is
+    /// the one that counts.
     mutating func removeLast(from name: String, inclusive: Bool) {
         guard let i = lastIndex(of: name) else { return }
         removeSubrange((inclusive ? i : i + 1)...)
@@ -399,7 +410,7 @@ private extension [String] {
 extension SQLText {
     private static let snapshotless: Set<String> = ["set", "reset", "show", "lock", "fetch", "move", "listen", "unlisten", "notify", "checkpoint"]
 
-    /// Se o comando é uma "consulta" para o SET TRANSACTION, que só vale antes da primeira.
+    /// Whether the command is a "query" for SET TRANSACTION, which only works before the first one.
     static func takesSnapshot(_ text: String) -> Bool {
         if case .setTransaction = TransactionCommand(text) { return false }
         guard let word = SQLWords(text, limit: 1).words.first else { return false }
@@ -410,7 +421,7 @@ extension SQLText {
         if case .savepoint = TransactionCommand(text) { true } else { false }
     }
 
-    /// O parâmetro que um SET ou RESET muda, e se só até o fim da transação.
+    /// The parameter a SET or RESET changes, and whether only until the end of the transaction.
     static func setting(_ text: String) -> (name: String, isLocal: Bool)? {
         guard let first = SQLWords(text, limit: 1).words.first, first == "set" || first == "reset" else { return nil }
         var words = SQLWords(text, limit: 8).words.dropFirst()

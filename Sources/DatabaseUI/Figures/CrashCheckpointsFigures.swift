@@ -18,7 +18,7 @@ enum CrashCheckpointsFigures: String, FigureGroup {
         }
     }
 
-    /// Um log de exemplo: a página de cada quadro e os quadros com o commit.
+    /// A sample log: the page of each frame and the frames with the commit.
     nonisolated struct SampleLog: Sendable {
         var pages: [Int] = []
         var commits: Set<Int> = []
@@ -27,15 +27,15 @@ enum CrashCheckpointsFigures: String, FigureGroup {
         static let copies = SampleLog(pages: [2, 3, 2, 5])
         static let crashed = SampleLog(commits: [2, 4, 6])
 
-        /// O quadro mais novo da página até o limite; nulo quando ela vem do arquivo do banco.
+        /// The newest frame of the page up to the limit; nil when it comes from the database file.
         func newest(_ page: Int, upTo limit: Int) -> Int? {
             (1...limit).last { pages[$0 - 1] == page }
         }
 
-        /// Como um quadro ficou no arquivo depois da queda.
+        /// How a frame ended up in the file after the crash.
         enum Health: CaseIterable, Sendable { case whole, torn, oldSalt }
 
-        /// O último quadro que a recuperação aceita: o do último commit antes do primeiro quadro que não vale.
+        /// The last frame recovery accepts: that of the last commit before the first frame that isn't valid.
         func recovered(_ frames: [Health]) -> Int {
             let whole = frames.prefix { $0 == .whole }.count
             return commits.filter { $0 <= whole }.max() ?? 0
@@ -78,7 +78,8 @@ enum CrashCheckpointsFigures: String, FigureGroup {
 private typealias SampleLog = CrashCheckpointsFigures.SampleLog
 private typealias WalField = CrashCheckpointsFigures.WalField
 
-/// As cores da tela do log: verde no que vale, laranja na marca de um leitor e no que não vale.
+/// The colors of the log screen: green for what is valid, orange for a reader's mark and for what
+/// isn't valid.
 enum LogInk {
     static let newest = Theme.pass
     static let mark = Theme.warn
@@ -87,7 +88,7 @@ enum LogInk {
     static let database = TokenPalette.identifier
 }
 
-/// Colunas de mesma largura, uma por quadro; cada filho ocupa o intervalo de colunas que pediu.
+/// Columns of equal width, one per frame; each child takes the range of columns it asked for.
 struct FrameColumns: Layout {
     struct Span: LayoutValueKey { static let defaultValue = 1...1 }
 
@@ -120,7 +121,7 @@ extension View {
     func columns(_ span: ClosedRange<Int>) -> some View { layoutValue(key: FrameColumns.Span.self, value: span) }
 }
 
-/// Um quadro do log, ou outra casa da mesma fita.
+/// A frame of the log, or another slot of the same tape.
 struct TapeCell: Identifiable {
     let id: Int
     var heading: String?
@@ -128,12 +129,12 @@ struct TapeCell: Identifiable {
     var large: String?
     var tint: Color?
     var commit = false
-    /// Fora do alcance de quem lê: tracejado.
+    /// Out of the reader's reach: dashed.
     var outside = false
     var torn = false
 }
 
-/// Um trecho da fita: até onde vai um leitor, um checkpoint ou uma transação.
+/// A span of the tape: how far a reader, a checkpoint or a transaction goes.
 struct TapeSpan: Identifiable {
     let range: ClosedRange<Int>
     let label: String
@@ -141,7 +142,7 @@ struct TapeSpan: Identifiable {
     var id: String { label }
 }
 
-/// A fita de quadros, com uma linha de trechos por item de `spans`.
+/// The frame tape, with one row of spans per item of `spans`.
 struct FrameTape: View {
     @Environment(\.textScale) private var scale
     let cells: [TapeCell]
@@ -193,14 +194,14 @@ struct FrameTape: View {
         .padding(.vertical, 5)
         .frame(maxWidth: .infinity, minHeight: 42 * scale.figureScale, maxHeight: .infinity)
         .visualEffect { [torn = cell.torn] content, box in
-            // O número fica no meio do pedaço que sobrou, longe do corte.
+            // The number sits in the middle of the remaining piece, away from the cut.
             content.offset(x: torn ? -box.size.width * (1 - TornBox.kept) / 2 : 0)
         }
         .background(tint.opacity(cell.outside ? 0 : 0.18), in: shape)
         .overlay(shape.stroke(tint.opacity(0.65), style: StrokeStyle(lineWidth: 1, dash: cell.outside ? [4, 3] : [])))
     }
 
-    /// O trecho termina num traço grosso, embaixo do último quadro que alcança.
+    /// The span ends in a thick stroke, under the last frame it reaches.
     private func bar(_ span: TapeSpan) -> some View {
         text(span.label, color: span.tint, maxFactor: 1.25)
             .fontWeight(.semibold)
@@ -221,10 +222,10 @@ struct FrameTape: View {
     }
 }
 
-/// A caixa de um quadro; a do quadro rasgado acaba no meio, num corte em zigue-zague.
+/// A frame's box; the torn frame's ends halfway, in a zigzag cut.
 struct TornBox: Shape {
     let torn: Bool
-    /// Quanto da largura sobrou do quadro rasgado.
+    /// How much of the width is left of the torn frame.
     static let kept: CGFloat = 0.78
 
     func path(in rect: CGRect) -> Path {
@@ -242,7 +243,7 @@ struct TornBox: Shape {
     }
 }
 
-/// O log e as marcas de dois leitores; o checkpoint para na mais antiga.
+/// The log and the marks of two readers; the checkpoint stops at the oldest.
 private struct OldestMarkFigure: View {
     @Environment(\.appLanguage) private var lang
     private let readers = [("A", 2), ("B", 4)]
@@ -264,7 +265,7 @@ private struct OldestMarkFigure: View {
     }
 }
 
-/// O que um checkpoint copia de um log de quatro quadros, para cada limite.
+/// What a checkpoint copies from a log of four frames, for each limit.
 private struct CheckpointCopiesFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -342,7 +343,7 @@ private struct CheckpointCopiesFigure: View {
     }
 }
 
-/// O log depois de uma queda: um toque num quadro muda como ele ficou, e o log termina em outro lugar.
+/// The log after a crash: a tap on a frame changes how it ended up, and the log ends somewhere else.
 private struct RecoveredLogFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -374,7 +375,7 @@ private struct RecoveredLogFigure: View {
         .animation(still ? nil : .smooth(duration: 0.3), value: frames)
     }
 
-    /// Um botão transparente em cima de cada quadro, na mesma coluna.
+    /// A transparent button over each frame, in the same column.
     private var buttons: some View {
         FrameColumns(count: frames.count) {
             ForEach(frames.indices, id: \.self) { i in
@@ -424,7 +425,7 @@ private struct RecoveredLogFigure: View {
     }
 }
 
-/// O arquivo -wal, e os campos do cabeçalho e de cada quadro, oito bytes por linha.
+/// The -wal file, and the fields of the header and of each frame, eight bytes per row.
 private struct WalFormatFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale

@@ -3,7 +3,8 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-// Parte 1: as contas das estruturas. O array que dobra, a busca nas linhas e o custo de cada ação.
+// Part 1: the math of the structures. The array that doubles, the search over the lines and the
+// cost of each action.
 
 enum StorageFigure: String, FigureGroup {
     case growthCost = "growth-cost", rowSearch = "row-search"
@@ -16,7 +17,7 @@ enum StorageFigure: String, FigureGroup {
     }
 }
 
-/// O mesmo texto digitado em dois arrays, um que dobra e um que cresce 16 casas por vez.
+/// The same text typed into two arrays, one that doubles and one that grows 16 slots at a time.
 private struct GrowthCostFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -45,7 +46,8 @@ private struct GrowthCostFigure: View {
         }
     }
 
-    /// O array como uma barra: cheio até as letras, vazio até a capacidade, com um corte onde ele já cresceu.
+    /// The array as a bar: full up to the letters, empty up to the capacity, with a cut where it
+    /// has already grown.
     private func array(_ name: String, _ sketch: GrowthSketch, cuts: [Int], tint: Color) -> some View {
         VStack(alignment: .leading, spacing: 5) {
             ViewThatFits(in: .horizontal) {
@@ -77,7 +79,7 @@ private struct GrowthCostFigure: View {
 
     private func facts(_ sketch: GrowthSketch) -> some View {
         ZStack(alignment: .leading) {
-            // As duas fileiras quebram juntas, e nenhuma pula quando o número cresce.
+            // The two rows wrap together, and neither one jumps when the number grows.
             facts(grows: 62, copied: 31_248, empty: 888).hidden()
             facts(grows: sketch.grows, copied: sketch.copied, empty: sketch.capacity - letters)
         }
@@ -88,14 +90,14 @@ private struct GrowthCostFigure: View {
                    "cresceu \(grows)×  ·  copiou \(lang.number(copied))  ·  \(empty) \(empty == 1 ? "vazia" : "vazias")"), size: 12)
     }
 
-    /// Os tamanhos que o array já teve.
+    /// The sizes the array has had.
     private func cuts(doubling: Bool) -> [Int] {
         (0...letters).map { GrowthSketch(letters: $0, doubling: doubling).capacity }.reduce(into: []) { sizes, size in
             if sizes.last != size { sizes.append(size) }
         }.dropLast()
     }
 
-    /// As duas somas ao longo da digitação, na mesma escala.
+    /// The two sums along the typing, on the same scale.
     private var chart: some View {
         let top = 32_000.0
         return GeometryReader { proxy in
@@ -137,7 +139,7 @@ private struct GrowthCostFigure: View {
     }
 }
 
-/// A busca binária nos começos das linhas, uma comparação por passo.
+/// The binary search over the line starts, one comparison per step.
 private struct RowSearchFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -232,7 +234,7 @@ private struct RowSearchFigure: View {
     }
 }
 
-/// Quantas casas da memória cada estrutura lê para achar o lugar e escreve para mudar o texto.
+/// How many memory slots each structure reads to find the place and writes to change the text.
 struct CostsFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale

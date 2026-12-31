@@ -1,14 +1,15 @@
-/// Dois índices com as mesmas colunas em ordens diferentes, e o trecho de cada um que uma consulta lê (capítulo 14).
-/// As posições saem de `EventsTable`; as páginas e as descidas foram medidas, e `AccessFigureTests` mede de novo.
+/// Two indexes with the same columns in different orders, and the part of each that a query reads
+/// (chapter 14). The positions come from `EventsTable`; the pages and descents were measured, and
+/// `AccessFigureTests` measures again.
 public struct CompositeIndex: Sendable {
     public struct Reading: Sendable {
         public let columns: [String]
-        /// Os grupos da primeira coluna, na ordem do índice, com o nome do que cada um é.
+        /// The groups of the first column, in index order, with the name of what each one is.
         public let groups: [(name: String, range: Range<Int>)]
-        /// As entradas lidas, e entre elas as que servem.
+        /// The entries read, and among them the ones that qualify.
         public let read: [Range<Int>]
         public let hits: [Range<Int>]
-        /// Onde cada descida pousou, na ordem.
+        /// Where each descent landed, in order.
         public let landings: [Int]
         public let searches: Int
         public let pages: Int
@@ -29,20 +30,20 @@ public struct CompositeIndex: Sendable {
             case .error: "type = 'erro'"
             }
         }
-        /// A outra coluna, além de `type`.
+        /// The other column, besides `type`.
         public var partner: String { self == .user || self == .error ? "user_id" : "created_at" }
     }
 
     public let query: Query
-    /// O índice que começa por `type` e o que começa pela outra coluna.
+    /// The index that starts with `type` and the one that starts with the other column.
     public let readings: [Reading]
 
-    private typealias Table = EventosTable
-    /// As linhas da quinzena, que na tabela são seguidas.
+    private typealias Table = EventsTable
+    /// The rows of the fortnight, which are contiguous in the table.
     static let fortnight = 108_720...118_799
     static let chosenUser = 4242
 
-    /// Os tipos em ordem alfabética, com as linhas de cada um na ordem do segundo campo.
+    /// The types in alphabetical order, with each one's rows in the order of the second field.
     private static let kinds: [(name: String, ids: [Int], users: [Int])] = Table.Kind.allCases.sorted { $0.rawValue < $1.rawValue }.map { kind in
         let ids = (1...Table.rows).filter { Table.kind($0) == kind }
         return (kind.rawValue, ids, ids.map(Table.user).sorted())
@@ -56,7 +57,7 @@ public struct CompositeIndex: Sendable {
             start += kind.ids.count
         }
 
-        // Pelo tipo: em cada grupo visitado, um trecho contínuo.
+        // By type: in each group visited, one contiguous stretch.
         var spans: [Range<Int>] = []
         for (kind, group) in zip(Self.kinds, groups) {
             let first: Int, count: Int
@@ -79,7 +80,7 @@ public struct CompositeIndex: Sendable {
                              landings: jumps ? zip(groups, spans).flatMap { [$0.range.lowerBound, $1.lowerBound] } : [spans[0].lowerBound],
                              searches: [.interval: 9, .user: 8][query] ?? 1, pages: [.both: 4, .interval: 70, .kind: 38, .user: 25, .error: 4][query]!)
 
-        // Pela outra coluna: um trecho só, com as que servem espalhadas nele.
+        // By the other column: a single stretch, with the qualifying ones scattered across it.
         let whole = 0..<Table.rows
         let read: Range<Int>, hits: [Range<Int>]
         switch query {
@@ -94,7 +95,7 @@ public struct CompositeIndex: Sendable {
             hits = [read]
         case .error:
             read = whole
-            // Dez linhas por usuário, e todas do mesmo tipo quando ele tem um erro.
+            // Ten rows per user, and all of the same type when the user has an error.
             let order = Self.kindsByUser
             hits = Self.runs(read) { order[$0] == .erro }
         }

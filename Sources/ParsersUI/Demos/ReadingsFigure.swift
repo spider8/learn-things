@@ -3,7 +3,7 @@ import LearnUI
 import ParsersCore
 import SwiftUI
 
-/// Todas as árvores de `8 - 3 - 2 - …` pela gramática ingênua, em miniatura e com o valor de cada uma.
+/// All the trees of `8 - 3 - 2 - …` under the naive grammar, in miniature and each with its value.
 struct ReadingsFigure: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -72,7 +72,7 @@ struct ReadingsFigure: View {
         .onChange(of: layered) { selected = 0 }
     }
 
-    /// Quantas árvores cada quantidade de operadores dá.
+    /// How many trees each number of operators gives.
     private var bars: some View {
         HStack(alignment: .bottom, spacing: 10) {
             ForEach(Self.totals.indices, id: \.self) { i in
@@ -105,7 +105,7 @@ struct ReadingsFigure: View {
     }
 }
 
-/// Uma árvore em miniatura: só a forma, com o valor embaixo.
+/// A miniature tree: just the shape, with the value below.
 private struct TreeThumbnail: View {
     @Environment(\.textScale) private var scale
     let tree: GuideTree

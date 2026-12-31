@@ -3,10 +3,11 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-// Peças comuns às figuras que andam sobre um rastro do ParsersCore: o transporte com o desenho do
-// passo, contadores, legenda de cores e a posição de cada peça para as linhas entre elas.
+// Pieces shared by the figures that walk over a ParsersCore trace: the transport with the step's
+// drawing, counters, a color legend and each piece's position for the lines between them.
 
-/// O transporte e o desenho do passo atual. Numa foto de teste o passo vem de `\.figureStep`.
+/// The transport and the drawing of the current step. In a test screenshot the step comes from
+/// `\.figureStep`.
 struct TraceSteps<Drawing: View>: View {
     @Environment(\.figureStep) private var photographed
     @Environment(\.accessibilityReduceMotion) private var still
@@ -28,13 +29,14 @@ struct TraceSteps<Drawing: View>: View {
         }
     }
 
-    /// Medir todas as mensagens de um rastro de mil passos custaria mais que o desenho: bastam as maiores.
+    /// Measuring all the messages of a thousand-step trace would cost more than the drawing: the
+    /// longest ones are enough.
     private static func longest(_ messages: [String]) -> [String] {
         Array(Set(messages).sorted { RichText.plain($0).count > RichText.plain($1).count }.prefix(3))
     }
 }
 
-/// Um número grande com o que ele conta.
+/// A large number with what it counts.
 struct TraceCounter: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -42,7 +44,7 @@ struct TraceCounter: View {
     let value: Int
     let color: Color
 
-    /// - one: o título quando o número é 1.
+    /// - one: the title when the number is 1.
     init(_ title: String, one: String? = nil, _ value: Int, color: Color = Theme.text) {
         self.title = value == 1 ? one ?? title : title
         self.value = value
@@ -66,7 +68,7 @@ struct TraceCounter: View {
     }
 }
 
-/// O que cada cor quer dizer, com a amostra dela.
+/// What each color means, with its sample.
 struct TraceLegend: View {
     @Environment(\.textScale) private var scale
     let entries: [(name: String, color: Color, dashed: Bool)]
@@ -87,7 +89,7 @@ struct TraceLegend: View {
     }
 }
 
-/// Uma escolha segmentada, ou um menu quando os nomes não cabem lado a lado.
+/// A segmented choice, or a menu when the names don't fit side by side.
 struct TracePicker<Value: Hashable>: View {
     @Environment(\.textScale) private var scale
     let label: String
@@ -110,9 +112,9 @@ struct TracePicker<Value: Hashable>: View {
     }
 }
 
-// MARK: - Linhas entre peças
+// MARK: - Lines between pieces
 
-/// Onde cada peça ficou, para uma linha sair de uma e chegar na outra em qualquer disposição.
+/// Where each piece ended up, so a line can leave one and reach another in any layout.
 struct PieceFrames: PreferenceKey {
     static var defaultValue: [AnyHashable: Anchor<CGRect>] { [:] }
     static func reduce(value: inout [AnyHashable: Anchor<CGRect>], nextValue: () -> [AnyHashable: Anchor<CGRect>]) {
@@ -126,11 +128,11 @@ extension View {
     }
 }
 
-/// Uma linha com ponta entre dois pontos, em curva, que se desenha da origem ao destino.
+/// A line with a tip between two points, curved, that draws itself from source to destination.
 struct TraceArrow: Shape {
     var from: CGPoint
     var to: CGPoint
-    /// Quanto a curva sai da reta, em pontos.
+    /// How far the curve departs from the straight line, in points.
     var bend: CGFloat = 0
     var head: CGFloat = 7
 
@@ -156,8 +158,8 @@ struct TraceArrow: Shape {
     }
 }
 
-/// Dá ao desenho a largura que ele tem, até um limite, e o centra no resto. Abaixo de `least`, o
-/// desenho para de encolher e rola de lado.
+/// Gives the drawing the width it has, up to a limit, and centers it in the rest. Below `least`,
+/// the drawing stops shrinking and scrolls sideways.
 struct FillWidth<Content: View>: View {
     @State private var width: CGFloat = 0
     var least: CGFloat = 0

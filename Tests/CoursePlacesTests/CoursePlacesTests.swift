@@ -13,8 +13,8 @@ import Testing
 @testable import ShellUI
 @testable import TCPUI
 
-/// O catálogo de telas de cada curso: o histórico e as anotações guardam só a rota e abrem a tela
-/// por ela, então toda rota do catálogo precisa abrir no curso, nos dois idiomas.
+/// Each course's catalog of screens: history and notes store only the route and open the screen
+/// through it, so every route in the catalog has to open in the course, in both languages.
 struct CoursePlacesTests {
     static let courses: [(entry: CourseEntry, opens: @Sendable (String) -> Bool)] = [
         (TCPCourse.entry, { TCPUI.Route(key: $0) != nil }),
@@ -34,8 +34,8 @@ struct CoursePlacesTests {
         let (entry, opens) = Self.courses[index]
         let english = entry.places(.en)
         let portuguese = entry.places(.pt)
-        // Um curso que não carregou fica só com a Visão geral; um que está nascendo, como o
-        // Navegador na fase 1, já tem leitura e peça.
+        // A course that didn't load has only the Overview; one that is just being born, like the
+        // Browser in phase 1, already has a reading and a piece.
         #expect(english.count > 2, "\(entry.id): \(english.count) places")
         #expect(english.map(\.route) == portuguese.map(\.route), "\(entry.id): the languages list different screens")
         #expect(Set(english.map(\.route)).count == english.count, "\(entry.id): repeated routes")
@@ -46,8 +46,9 @@ struct CoursePlacesTests {
         #expect(english.contains { $0.route.hasPrefix("chapter:") || $0.route.hasPrefix("reading:") })
     }
 
-    /// Os marcadores de seção ficam num arquivo só para os dois idiomas: cada tela tem as mesmas
-    /// âncoras em inglês e em português, sem repetir, e todo capítulo ou leitura tem seções.
+    /// The section markers live in a single file for both languages: each screen has the same
+    /// anchors in English and in Portuguese, without repeats, and every chapter or reading has
+    /// sections.
     @Test(arguments: 0..<courses.count)
     func sectionsKeepTheirAnchorsAcrossLanguages(_ index: Int) {
         let entry = Self.courses[index].entry
@@ -61,18 +62,18 @@ struct CoursePlacesTests {
             }
         }
         let pages = english.filter { $0.route.hasPrefix("chapter:") || $0.route.hasPrefix("reading:") }
-        // Os capítulos curtos do Parsers não têm seções: um terço deles.
+        // The short Parsers chapters have no sections: a third of them.
         #expect(pages.filter(\.sections.isEmpty).count <= pages.count / 2, "\(entry.id): pages without sections")
         let items = english.filter { $0.route.hasPrefix("exercise:") || $0.route.hasPrefix("checkpoint:") }
         #expect(items.filter { !$0.sections.isEmpty }.isEmpty)
     }
 }
 
-/// O que `-view` abre nos cursos que o aceitam, para as capturas das páginas dos cursos.
+/// What `-view` opens in the courses that accept it, for the screenshots of the course pages.
 @MainActor
 struct LaunchViewTests {
-    /// `-view stages` no capítulo de receitas do Shell: o pipeline mais longo de cada idioma é
-    /// o mesmo, de seis etapas, e a seção dele existe para a leitura rolar até ela.
+    /// `-view stages` in the Shell recipes chapter: the longest pipeline in each language is the
+    /// same, six stages long, and its section exists so the reading can scroll to it.
     @Test(arguments: [AppLanguage.en, .pt])
     func shellStagesFindsTheLongestPipeline(_ language: AppLanguage) throws {
         let engine = CourseSpec.shell.language
@@ -83,9 +84,9 @@ struct LaunchViewTests {
         #expect(CourseSection.anchors(chapter.text)[heading] != nil)
     }
 
-    /// Depois de as etapas aparecerem, a leitura rola até o bloco, que ela acha pelo exemplo: em
-    /// todo capítulo com pipeline, ele é um dos blocos de código que a página desenha. Rolar só
-    /// até o título deixava as etapas fora da janela em `argumentos` e `robustez`.
+    /// Once the stages appear, the reading scrolls to the block, which it finds by the example: in
+    /// every chapter with a pipeline, it is one of the code blocks the page draws. Scrolling only
+    /// to the heading left the stages outside the window in `argumentos` and `robustez`.
     @Test(arguments: [AppLanguage.en, .pt])
     func shellStagesBlockIsOnThePage(_ language: AppLanguage) throws {
         let engine = CourseSpec.shell.language
@@ -101,7 +102,7 @@ struct LaunchViewTests {
         #expect(withPipeline > 0)
     }
 
-    /// As abas que `-view` aceita no navegador de bolso.
+    /// The tabs `-view` accepts in the pocket browser.
     @Test func browserTabsByName() {
         for name in ["tokens", "dom", "style", "boxes", "lines"] {
             #expect(BrowserUI.PocketLab.Tab(rawValue: name) != nil, "\(name)")

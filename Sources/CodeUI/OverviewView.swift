@@ -4,7 +4,7 @@ import LearnUI
 import SwiftUI
 import CodeCore
 
-/// A Visão geral: por onde continuar, o mapa dos capítulos (e dos guias) e o estado da ferramenta.
+/// The Overview: where to continue, the map of the chapters (and guides), and the state of the tool.
 struct OverviewView: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -42,8 +42,8 @@ struct OverviewView: View {
         .heroUnderToolbar()
     }
 
-    /// Faixa de abertura na cor do curso com `backgroundExtensionEffect()`, dando profundidade
-    /// sob o Liquid Glass da barra lateral nos dois temas.
+    /// Opening band in the course color with `backgroundExtensionEffect()`, giving depth under the
+    /// sidebar's Liquid Glass in both themes.
     private var heroHeader: some View {
         let washOpacity = scheme == .dark ? 0.18 : 0.11
         return ZStack(alignment: .bottomLeading) {
@@ -76,8 +76,8 @@ struct OverviewView: View {
         }
     }
 
-    /// De um a três capítulos por linha conforme a largura útil e a escala do texto: abaixo de
-    /// 620 pt uma coluna só, para os resumos não cortarem.
+    /// One to three chapters per row depending on the usable width and the text scale: below 620 pt
+    /// a single column, so that the summaries aren't cut off.
     private var columns: Int {
         let width = pane.size.width / max(scale, 1)
         return width >= 1120 ? 3 : width >= 620 ? 2 : 1
@@ -149,7 +149,7 @@ struct OverviewView: View {
     }
 }
 
-/// Um capítulo no mapa: número, título, se foi lido e um ponto por exercício.
+/// A chapter on the map: number, title, whether it was read, and a dot per exercise.
 private struct ChapterCard: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -159,8 +159,8 @@ private struct ChapterCard: View {
     var body: some View {
         Button { app.route = .chapter(chapter.id) } label: {
             VStack(alignment: .leading, spacing: 8) {
-                // O selo de lido fica por cima, sem empurrar a linha: os cartões lado a lado
-                // começam na mesma altura, lidos ou não.
+                // The read badge sits on top, without pushing the line: cards side by side start at
+                // the same height, read or not.
                 LabelText(app.shortName(chapter), color: app.spec.id.accessibleColor)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .overlay(alignment: .trailing) {
@@ -209,7 +209,7 @@ private struct ChapterCard: View {
     }
 }
 
-/// Um cartão que leva a uma tela.
+/// A card that leads to a screen.
 struct ShortcutCard: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -256,7 +256,7 @@ struct ShortcutCard: View {
     }
 }
 
-/// O painel da Visão geral: a ferramenta, o progresso e como o curso funciona.
+/// The Overview's panel: the tool, the progress, and how the course works.
 struct OverviewInspector: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -286,7 +286,7 @@ struct OverviewInspector: View {
     }
 }
 
-/// A ferramenta encontrada, ou a procura por ela.
+/// The tool found, or the search for it.
 struct ToolchainStatus: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -350,7 +350,7 @@ struct ToolchainStatus: View {
     static func home(_ path: String) -> String { path.replacingOccurrences(of: NSHomeDirectory(), with: "~") }
 }
 
-/// Sem a ferramenta não há o que rodar: como instalar, e um botão para procurar de novo.
+/// Without the tool there is nothing to run: how to install it, and a button to look again.
 package struct ToolchainMissing: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -414,7 +414,7 @@ package struct ToolchainMissing: View {
         }
     }
 
-    /// O que o cartão pede: a ferramenta da linguagem, uma mais nova, ou o que ela precisa.
+    /// What the card asks for: the language's tool, a newer one, or what it needs.
     private var need: (title: String, explanation: String, command: String?, page: URL?) {
         let install = app.spec.install
         let title = app.missingTool ?? app.spec.missing(app.language)

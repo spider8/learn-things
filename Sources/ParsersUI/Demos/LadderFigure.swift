@@ -3,8 +3,8 @@ import LearnUI
 import ParsersCore
 import SwiftUI
 
-/// A escada de Chomsky: o aluno solta um texto numa das quatro faixas, uma dentro da outra, e a máquina daquela faixa
-/// tenta reconhecê-lo.
+/// The Chomsky ladder: the learner drops a text into one of the four bands, nested one inside the
+/// other, and that band's machine tries to recognize it.
 struct LadderFigure: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -60,7 +60,7 @@ struct LadderFigure: View {
         text == .halting ? app.t("does it halt?", "este programa para?") : String(text.text(n))
     }
 
-    /// Na faixa de dentro só cabem uns 14 caracteres ao lado do nome dela.
+    /// In the innermost band only about 14 characters fit next to its name.
     private func short(_ title: String) -> String { title.count <= 14 || sample == .halting ? title : title.prefix(12) + "…" }
 
     private func chip(_ text: LanguageLadder.Sample, strong: Bool) -> some View {
@@ -85,7 +85,8 @@ struct LadderFigure: View {
         }
     }
 
-    /// Uma faixa dentro da outra, da mais simples, no fundo, à mais geral. O texto fica na faixa em que foi solto.
+    /// One band inside the other, from the simplest, at the back, to the most general. The text
+    /// stays in the band where it was dropped.
     private func bands(_ ending: LanguageLadder.Ending?, done: Bool) -> some View {
         let strip: CGFloat = 58 * min(scale, 1.4), order: [LanguageLadder.Band] = [.unrestricted, .contextSensitive, .contextFree, .regular]
         return ZStack(alignment: .bottom) {
@@ -125,7 +126,7 @@ struct LadderFigure: View {
     }
 }
 
-/// A máquina da faixa parada num passo: os estados, a pilha ou a fita.
+/// The band's machine stopped at a step: the states, the stack or the tape.
 private struct MachineView: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -133,7 +134,7 @@ private struct MachineView: View {
     let band: LanguageLadder.Band
     let text: [Character]
     let step: LanguageLadder.Step
-    /// A maior altura a que a pilha chega.
+    /// The greatest height the stack reaches.
     let depth: Int
     let room: CGFloat
 
@@ -151,7 +152,7 @@ private struct MachineView: View {
         .motionSafeAnimation(.smooth(duration: 0.35), value: step)
     }
 
-    /// A entrada em casas, com a cabeça de leitura. Muito comprida, quebra em linhas.
+    /// The input in slots, with the read head. When very long, it wraps into lines.
     private var tape: some View {
         let side: CGFloat = 26, columns = min(text.count, max(Int(room / side), 6))
         let rows = (text.count + columns - 1) / columns
@@ -180,7 +181,7 @@ private struct MachineView: View {
                         .position(x: (side * (CGFloat(i % columns) + 0.5) + 6) * zoom, y: (CGFloat(i / columns) * 44 + 27) * zoom)
                 }
                 if sample != .halting {
-                    // Entre duas casas quando só lê; em cima de uma quando escreve na fita.
+                    // Between two slots when it only reads; on top of one when it writes on the tape.
                     Image(systemName: "arrowtriangle.down.fill")
                         .font(.system(size: 10 * zoom))
                         .foregroundStyle(step.ending == .lost ? Theme.fail : Theme.link)

@@ -2,12 +2,12 @@ import CodeCore
 import Foundation
 import LearnCore
 
-/// Um pipeline visto etapa por etapa: `cut -d, -f2 sales.csv | sort | uniq -c` vira três
-/// rodadas, `cut`, `cut | sort` e `cut | sort | uniq -c`, cada uma mostrando o que sai daquele
-/// ponto do cano.
+/// A pipeline seen stage by stage: `cut -d, -f2 sales.csv | sort | uniq -c` becomes three runs,
+/// `cut`, `cut | sort` and `cut | sort | uniq -c`, each showing what comes out at that point of the
+/// pipe.
 extension PipelineTrace {
-    /// O último comando do código, se ele for um pipeline de duas etapas ou mais. Um pipeline
-    /// com here-document, ou que termina em `&`, não se divide.
+    /// The code's last command, if it is a pipeline of two stages or more. A pipeline with a
+    /// here-document, or ending in `&`, isn't split.
     public static func find(in code: String) -> PipelineTrace? {
         let scan = Scanner(Array(code))
         guard let last = scan.commands.last else { return nil }
@@ -28,8 +28,8 @@ extension PipelineTrace {
         return PipelineTrace(preamble: preamble, stages: stages, sources: sources)
     }
 
-    /// A etapa como está, sem os espaços das pontas e sem o `\` de continuação que levava ao
-    /// `|`: a rodada junta as etapas com ` | ` na mesma linha.
+    /// The stage as is, without the surrounding spaces and without the continuation `\` that led to
+    /// the `|`: the run joins the stages with ` | ` on a single line.
     static func source(_ stage: String) -> String {
         var text = stage.trimmingCharacters(in: .whitespacesAndNewlines)
         while text.hasSuffix("\\") {
@@ -38,16 +38,16 @@ extension PipelineTrace {
         return text
     }
 
-    /// Junta as linhas continuadas (`\` no fim, ou um `|` que ficou na linha de cima) numa só.
+    /// Joins continued lines (`\` at the end, or a `|` left on the line above) into one.
     static func clean(_ stage: String) -> String {
         stage.replacingOccurrences(of: "\\\n", with: " ")
             .split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.joined(separator: " ")
             .trimmingCharacters(in: .whitespaces)
     }
 
-    /// Lê o código uma vez e marca onde cada comando de nível de cima começa e termina, e onde
-    /// estão os `|` dele. Aspas, `$(...)`, comentários e blocos (`if … fi`, `for … done`, `{ }`,
-    /// `( )`) são atravessados sem quebrar nada no meio.
+    /// Reads the code once and marks where each top-level command starts and ends, and where its
+    /// `|` are. Quotes, `$(...)`, comments and blocks (`if … fi`, `for … done`, `{ }`, `( )`) are
+    /// crossed without breaking anything in the middle.
     struct Scanner {
         struct Command {
             var range: Range<Int>
@@ -73,7 +73,7 @@ extension PipelineTrace {
             var heredoc = false
             var heredocs: [String] = []
             var commandPosition = true
-            /// O último token foi um `|`, `&&` ou `||`: a quebra de linha seguinte continua o comando.
+            /// The last token was a `|`, `&&` or `||`: the next line break continues the command.
             var continues = false
             var hasContent = false
 
@@ -96,7 +96,7 @@ extension PipelineTrace {
                     continues = false
                     continue
                 case "\n":
-                    // Corpos de here-document começam na linha seguinte.
+                    // Here-document bodies start on the next line.
                     if !heredocs.isEmpty {
                         i += 1
                         for delimiter in heredocs {

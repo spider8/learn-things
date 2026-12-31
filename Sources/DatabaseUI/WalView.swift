@@ -3,8 +3,8 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// O -wal quadro a quadro: o cabeçalho, até onde vai o último commit, até onde o checkpoint já
-/// copiou, as marcas dos leitores, e cada quadro com a página que guarda.
+/// The -wal frame by frame: the header, how far the last commit goes, how far the checkpoint has
+/// copied, the readers' marks, and each frame with the page it holds.
 struct WalView: View {
     @Environment(PocketLab.self) private var lab
     @Environment(\.appLanguage) private var lang
@@ -90,7 +90,7 @@ private struct FrameRow: View {
                     .fixedSize()
             }
             Spacer(minLength: 6)
-            // As somas são o que sai primeiro quando falta largura.
+            // The checksums are what goes first when width runs short.
             Text("\(WalView.hex(frame.sum1)) \(WalView.hex(frame.sum2))")
                 .foregroundStyle(Theme.tertiary)
                 .lineLimit(1)

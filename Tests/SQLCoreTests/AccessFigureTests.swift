@@ -2,11 +2,12 @@ import Foundation
 import Testing
 @testable import SQLCore
 
-/// As outras figuras do capítulo 14: os custos, os índices compostos, o bitmap e o BRIN, medidos de novo no servidor.
+/// The other figures of chapter 14: the costs, the composite indexes, the bitmap and BRIN, measured
+/// again on the server.
 extension DatabaseTests {
     private typealias Rows = (_ sql: String) async throws -> [[String]]
 
-    /// Roda com os índices criados numa transação que se desfaz.
+    /// Runs with the indexes created in a transaction that is rolled back.
     private static func with(_ indexes: String..., body: (Rows) async throws -> Void) async throws {
         let c = try grader(fresh: false)
         _ = try await c.exec("DROP INDEX IF EXISTS c14.figure_user, c14.figure_type, c14.figure_composite, c14.figure_brin")
@@ -17,7 +18,7 @@ extension DatabaseTests {
         _ = try await c.exec("ROLLBACK")
     }
 
-    /// O nó de cima do plano, medido.
+    /// The top node of the plan, measured.
     private static func plan(_ rows: Rows, _ condition: String, analyze: Bool = true) async throws -> [String: Any] {
         let json = try await rows("EXPLAIN (\(analyze ? "ANALYZE, " : "")FORMAT JSON) SELECT * FROM events WHERE \(condition)")[0][0]
         return try #require(((try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [[String: Any]])?.first)?["Plan"] as? [String: Any])
@@ -27,7 +28,7 @@ extension DatabaseTests {
 
     @Test func theAccessCostsAreTheServers() async throws {
         try await Self.with("figure_user ON events (user_id)") { rows in
-            // Amostra do tamanho da tabela: com a de sempre, a estimativa muda a cada rodada.
+            // A sample the size of the table: with the usual one, the estimate changes on every run.
             _ = try await rows("SET LOCAL default_statistics_target = 1000")
             _ = try await rows("ANALYZE events")
             for ssd in [false, true] {
@@ -43,7 +44,8 @@ extension DatabaseTests {
                             let node = try await Self.plan(rows, condition, analyze: false)
                             let found = try #require(node["Total Cost"] as? Double), expected = costs.cost(path, share: point.share)
                             #expect(node["Node Type"] as? String == path.rawValue)
-                            // A figura foi medida com a amostra comum, que erra mais nas frações pequenas.
+                            // The figure was measured with the ordinary sample, which is further
+                            // off at small fractions.
                             #expect(abs(found - expected) <= expected * (point.share < 5 ? 0.12 : 0.05), "\(column) \(path) \(point.share)%: \(found), e a figura diz \(expected)")
                         }
                     }
@@ -63,7 +65,7 @@ extension DatabaseTests {
                 #expect(index["Index Name"] as? String == "figure_composite")
                 #expect((index["Actual Rows"] as? NSNumber)?.intValue == reading.kept)
                 #expect(index["Index Searches"] as? Int == reading.searches)
-                // A primeira leitura de uma conexão passa também pela metapage.
+                // A connection's first read also goes through the metapage.
                 #expect(abs(Self.pages(index) - reading.pages) <= 3, "\(reading.columns): \(Self.pages(index)) páginas")
             }
         }
@@ -93,7 +95,7 @@ extension DatabaseTests {
             #expect(HeapVisits.errors.count { $0 > 0 } == 200 && HeapVisits.errors.reduce(0, +) == 1000)
             #expect(HeapVisits.lowUsers.allSatisfy { $0 > 0 } && HeapVisits.lowUsers.reduce(0, +) == 19_990)
 
-            // Uma visita por linha, mais as páginas do índice.
+            // One visit per row, plus the index pages.
             _ = try await rows("SET LOCAL enable_bitmapscan = off")
             let index = try await Self.plan(rows, condition)
             #expect(index["Node Type"] as? String == "Index Scan")

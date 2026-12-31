@@ -3,9 +3,9 @@ import LearnCore
 import Testing
 @testable import DatabaseUI
 
-/// Dois processos abre no roteiro e no passo do `-scenario` e do `-step`, anda e volta, e roda um
-/// comando do aluno depois do roteiro. Cada volta recomeça os dois processos, então o que a tela
-/// mostra num passo não depende do caminho até ele.
+/// Two processes opens at the script and step given by `-scenario` and `-step`, moves forward and
+/// back, and runs a learner's command after the script. Each rewind restarts both processes, so
+/// what the screen shows at a step doesn't depend on the path there.
 @MainActor
 struct DatabaseProcessesLabTests {
     @Test func stepsForwardAndBackGiveTheSameFiles() async throws {

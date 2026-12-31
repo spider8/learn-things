@@ -2,9 +2,10 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-// A cena 3D das figuras: arrastar gira a câmera, como no Projetor de bolso, e a conta é a da etapa 10.
+// The figures' 3D scene: dragging rotates the camera, as in the pocket projector, and the
+// calculation is that of stage 10.
 
-/// De onde uma cena é vista, em graus.
+/// Where a scene is seen from, in degrees.
 struct OrbitView: Hashable {
     var azimuth = 45.0
     var elevation = FigureMath.isoElevation
@@ -13,14 +14,15 @@ struct OrbitView: Hashable {
     static let above = OrbitView(azimuth: 0, elevation: 90)
     static let front = OrbitView(azimuth: 0, elevation: 0)
 
-    /// O gesto do laboratório: 0,4 grau por unidade arrastada, com a volta em ±180° e a câmera acima do chão.
+    /// The lab's gesture: 0.4 degrees per unit dragged, with the turn wrapping at ±180° and the
+    /// camera above the floor.
     func turned(by drag: CGSize) -> OrbitView {
         let turn = (azimuth - drag.width * 0.4 + 180).truncatingRemainder(dividingBy: 360)
         return OrbitView(azimuth: (turn < 0 ? turn + 360 : turn) - 180, elevation: min(90, max(0, elevation + drag.height * 0.4)))
     }
 }
 
-/// Como o mundo chega ao desenho: a câmera ortográfica, com `target` caindo em `middle`.
+/// How the world reaches the drawing: the orthographic camera, with `target` landing on `middle`.
 struct OrbitLens {
     let target: [Double]
     let scale: Double
@@ -34,7 +36,7 @@ struct OrbitLens {
         basis = FigureMath.cameraBasis(view.azimuth, view.elevation)
     }
 
-    /// Uma câmera montada de outro jeito que não órbita e elevação.
+    /// A camera built in some way other than orbit and elevation.
     init(basis: CameraBasis, target: [Double] = [0, 0, 0], scale: Double, middle: CGPoint) {
         self.target = target
         self.scale = scale
@@ -42,7 +44,7 @@ struct OrbitLens {
         self.basis = basis
     }
 
-    /// A mesma lente, afastada e deslocada só o bastante para os pontos caberem no desenho.
+    /// The same lens, moved away and shifted just enough for the points to fit in the drawing.
     func fitting(_ points: [[Double]], in size: CGSize, margin: CGFloat) -> OrbitLens {
         let spots = points.map(OrbitLens(basis: basis, target: target, scale: 1, middle: .zero).point)
         guard let left = spots.map(\.x).min(), let right = spots.map(\.x).max(), let top = spots.map(\.y).min(), let bottom = spots.map(\.y).max() else { return self }
@@ -52,7 +54,7 @@ struct OrbitLens {
             y: min(max(middle.y, margin - top * scale), size.height - margin - bottom * scale)))
     }
 
-    /// Da cena para o olho, com comprimento 1.
+    /// From the scene to the eye, with length 1.
     var toEye: [Double] { FigureMath.scale(basis.forward, -1) }
 
     func point(_ p: [Double]) -> CGPoint {
@@ -60,17 +62,17 @@ struct OrbitLens {
         return CGPoint(x: spot[0], y: spot[1])
     }
 
-    /// Quanto o ponto está além do alvo; maior é mais longe do olho.
+    /// How far the point is beyond the target; larger is farther from the eye.
     func depth(_ p: [Double]) -> Double { FigureMath.dot(FigureMath.subtract(p, target), basis.forward) }
 
-    /// O produto da normal com a direção do olho. A folga é a de `isFacing`.
+    /// The product of the normal with the eye direction. The tolerance is that of `isFacing`.
     func facing(_ normal: [Double]) -> Double {
         let product = FigureMath.dot(normal, toEye)
         return abs(product) < 1e-9 ? 0 : product
     }
 }
 
-/// Os números que uma figura leva de um valor a outro durante uma animação.
+/// The numbers a figure takes from one value to another during an animation.
 nonisolated struct FigureValues: VectorArithmetic {
     var numbers: [Double]
 
@@ -81,7 +83,7 @@ nonisolated struct FigureValues: VectorArithmetic {
     mutating func scale(by factor: Double) { numbers = numbers.map { $0 * factor } }
     var magnitudeSquared: Double { numbers.reduce(0) { $0 + $1 * $1 } }
 
-    /// O zero que o SwiftUI usa não sabe quantos números há: o que falta vale zero.
+    /// The zero SwiftUI uses doesn't know how many numbers there are: whatever is missing counts as zero.
     private static func combine(_ a: FigureValues, _ b: FigureValues, _ join: (Double, Double) -> Double) -> FigureValues {
         let count = max(a.numbers.count, b.numbers.count)
         return FigureValues(numbers: (0..<count).map { i in
@@ -90,7 +92,8 @@ nonisolated struct FigureValues: VectorArithmetic {
     }
 }
 
-/// Um desenho refeito com os valores do meio: numa troca animada a forma gira ou desliza até o lugar novo.
+/// A drawing redone with the in-between values: in an animated change the shape rotates or slides
+/// to its new place.
 struct MovingScene<Content: View>: View, Animatable {
     nonisolated var animatableData: FigureValues
     let content: ([Double]) -> Content
@@ -103,7 +106,8 @@ struct MovingScene<Content: View>: View, Animatable {
     var body: some View { content(animatableData.numbers) }
 }
 
-/// Uma cena que o aluno gira arrastando. Tudo o que depende da vista sai de `OrbitLens` dentro de `draw`.
+/// A scene the learner rotates by dragging. Everything that depends on the view comes from
+/// `OrbitLens` inside `draw`.
 struct OrbitScene: View {
     @Binding var view: OrbitView
     let size: CGSize
@@ -115,8 +119,9 @@ struct OrbitScene: View {
     let draw: (FigurePen, OrbitLens, [Double]) -> Void
     @State private var grabbed: (spot: CGPoint, view: OrbitView)?
 
-    /// - scale: unidades do desenho por unidade do mundo. - target: o ponto do mundo que fica em `middle`,
-    /// o centro do desenho se nada for dito. - moving: outros números que a figura anima, entregues a `draw`.
+    /// - scale: drawing units per world unit. - target: the world point that sits at `middle`, the
+    ///   center of the drawing if nothing is said. - moving: other numbers the figure animates,
+    ///   handed to `draw`.
     init(_ width: CGFloat, _ height: CGFloat, view: Binding<OrbitView>, scale: Double, target: [Double] = [0, 0, 0], middle: CGPoint? = nil,
          moving: [Double] = [], label: String, draw: @escaping (FigurePen, OrbitLens, [Double]) -> Void) {
         _view = view
@@ -145,7 +150,8 @@ struct OrbitScene: View {
     }
 }
 
-/// As vistas prontas e os dois ângulos de uma `OrbitScene`: o mesmo que arrastar, para o teclado e o VoiceOver.
+/// The ready-made views and the two angles of an `OrbitScene`: the same as dragging, for the
+/// keyboard and VoiceOver.
 struct OrbitControls: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -196,7 +202,7 @@ struct OrbitControls: View {
     }
 }
 
-/// O tom de uma face com luz de uma lâmpada fixa no mundo, para o volume aparecer sem contorno.
+/// The tone of a face lit by a lamp fixed in the world, so the volume shows without an outline.
 enum SolidInk {
     static func face(_ color: Color, normal: [Double]) -> Color {
         let tone = FigureMath.shade(normal, toLight: [0.55, 0.25, 1], ambient: 0.35)
@@ -205,21 +211,21 @@ enum SolidInk {
 }
 
 extension FigurePen {
-    /// Uma face cheia com contorno, no tom da luz.
+    /// A filled face with an outline, in the light's tone.
     func face(_ ring: [[Double]], _ lens: OrbitLens, _ color: Color, opacity: Double = 0.85, edge: Color = Theme.text) {
         let outline = ring.map(lens.point)
         fill(outline, SolidInk.face(color, normal: FigureMath.faceNormal(ring[0], ring[1], ring[2])).opacity(opacity))
         line(outline, edge, width: 1.5, closed: true)
     }
 
-    /// Os três eixos do mundo, a partir da origem, com a letra na ponta de cada um.
+    /// The three world axes, from the origin, with the letter at the tip of each.
     func axes(_ lens: OrbitLens, _ lengths: [Double], only: Set<Int> = [0, 1, 2]) {
         let from = lens.point([0, 0, 0])
         for (i, ink) in [AxisPalette.x, AxisPalette.y, AxisPalette.z].enumerated() where only.contains(i) {
             var end = [0.0, 0, 0]
             end[i] = lengths[i]
             let to = lens.point(end), length = hypot(to.x - from.x, to.y - from.y)
-            // De topo o eixo é um ponto, e a letra ficaria em cima da origem.
+            // Seen end-on the axis is a point, and the letter would sit on top of the origin.
             guard length > 6 else { continue }
             arrow(from, to, ink, width: 1.5)
             text(["X", "Y", "Z"][i], CGPoint(x: to.x + (to.x - from.x) / length * 10, y: to.y + (to.y - from.y) / length * 10), ink, strong: true)

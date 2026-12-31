@@ -12,23 +12,24 @@ enum BoxTreeFigures: String, FigureGroup {
     }
 }
 
-/// Da árvore da página à de caixas, uma passada de cada vez. O teste compara o último passo com `buildBoxes`,
-/// menos no exemplo do bloco dentro de um elemento em linha, que o motor do curso não trata: ali vale o que o
-/// WebKit deste Mac fez (`getClientRects` do `<a>`: uma linha, o bloco, outra linha).
+/// From the page tree to the box tree, one pass at a time. The test compares the last step with
+/// `buildBoxes`, except in the example of the block inside an inline element, which the course
+/// engine does not handle: there what counts is what this Mac's WebKit did (`getClientRects` of the
+/// `<a>`: a line, the block, another line).
 struct BoxTreeSketch {
     enum Example: CaseIterable { case mixed, spaces, split }
     enum Kind { case block, inline, anonymous, text }
 
-    /// Um nó de qualquer das duas árvores, já na linha em que é desenhado.
+    /// A node of either tree, already on the row where it is drawn.
     struct Row: Identifiable, Equatable {
         let id: String
         let label: String
         let kind: Kind
         let depth: Int
         let line: Int
-        /// A linha do pai, para a haste.
+        /// The parent's row, for the stem.
         let parent: Int?
-        /// O nó do DOM de onde a caixa veio.
+        /// The DOM node the box came from.
         let source: String?
         var hidden = false
     }
@@ -103,12 +104,12 @@ struct BoxTreeSketch {
         Self.wrap(root)
         stages.append(Stage(name: .anonymous, boxes: Self.rows(root)))
         Self.trim(root)
-        // Sem espaço para tirar, a passada não muda nada, e o passo não aparece.
+        // With no space to remove, the pass changes nothing, and the step does not show up.
         if Self.rows(root) != stages.last?.boxes { stages.append(Stage(name: .spaces, boxes: Self.rows(root))) }
         self.stages = stages
     }
 
-    /// Uma caixa em linha com um bloco dentro parte em volta dele, e o bloco sobe para o pai.
+    /// An inline box with a block inside splits around it, and the block moves up to the parent.
     private static func split(_ box: Node) {
         box.children = box.children.flatMap { child -> [Node] in
             guard child.kind == .inline, let cut = child.children.firstIndex(where: { $0.kind == .block }) else { return [child] }
@@ -119,13 +120,13 @@ struct BoxTreeSketch {
         }
     }
 
-    /// Num bloco com filho de bloco, cada sequência de outras caixas vai para um bloco anônimo.
+    /// In a block with a block child, each run of other boxes goes into an anonymous block.
     private static func wrap(_ box: Node) {
         box.children.forEach(wrap)
         guard box.kind == .block, box.children.contains(where: { $0.kind == .block }) else { return }
         var out: [Node] = [], run: [Node] = []
         func flush() {
-            // A sequência só de espaços fica solta: ela some na passada seguinte.
+            // The run of only spaces stays loose: it disappears in the next pass.
             if run.contains(where: hasContent) { out.append(Node("anon-" + run[0].id, .anonymous, "", run)) } else { out += run }
             run = []
         }
@@ -141,7 +142,7 @@ struct BoxTreeSketch {
 
     private static func hasContent(_ box: Node) -> Bool { box.text?.contains { $0 != " " } ?? box.children.contains(where: hasContent) }
 
-    /// Os espaços das pontas de cada bloco de texto somem, e com eles as caixas que ficam vazias.
+    /// The spaces at the ends of each text block disappear, and with them the boxes that end up empty.
     private static func trim(_ box: Node) {
         box.children.forEach(trim)
         guard box.kind == .block || box.kind == .anonymous else { return }
@@ -180,7 +181,7 @@ struct BoxTreeSketch {
         return "<\(node.label)\(node.hidden ? " style=\"display: none\"" : "")>\(node.children.map(markup).joined())</\(node.label)>"
     }
 
-    /// A árvore de um passo no formato de `shownBoxes`, dos testes das peças.
+    /// A step's tree in the format of `shownBoxes`, from the piece tests.
     static func shown(_ rows: [Row]) -> [String] {
         rows.map { row in
             let name = switch row.kind {
@@ -230,7 +231,7 @@ private struct DomToBoxesFigure: View {
     }
 }
 
-/// As duas árvores lado a lado, ligadas nó a nó. Passar o ponteiro num nó acende o par.
+/// The two trees side by side, linked node by node. Hovering a node highlights the pair.
 private struct TwoTrees: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -309,7 +310,7 @@ private struct TwoTrees: View {
             .opacity(on ? 1 : 0.4)
     }
 
-    /// Do pai até o nó: desce e entra.
+    /// From the parent to the node: down, then in.
     @ViewBuilder private func rail(_ row: BoxTreeSketch.Row, x: CGFloat, head: CGFloat, line: CGFloat, indent: CGFloat) -> some View {
         if let parent = row.parent {
             let top = y(parent, head, line) + line * 0.4, bottom = y(row.line, head, line)
@@ -326,7 +327,7 @@ private struct TreeElbowDown: Shape {
     }
 }
 
-/// A ligação entre um nó e a caixa dele, uma curva que acompanha a caixa quando ela muda de linha.
+/// The link between a node and its box, a curve that follows the box when it changes row.
 private struct TreeLink: Shape {
     var from: CGFloat
     var to: CGFloat

@@ -2,17 +2,17 @@ import Foundation
 import CodeCore
 import LearnCore
 
-/// O Rust instalado na máquina: onde está o `rustc` e qual versão ele diz ser.
+/// The Rust installed on the machine: where `rustc` is and which version it reports.
 ///
-/// Um app aberto pelo Finder não herda o PATH do terminal, então o `rustc` é procurado nos
-/// lugares em que o rustup e o Homebrew o põem.
+/// An app opened from Finder does not inherit the terminal's PATH, so `rustc` is searched for where
+/// rustup and Homebrew put it.
 public struct RustToolchain: CodeToolchain, Equatable {
     public let rustc: URL
-    /// `cargo` na mesma pasta do `rustc`, quando disponível.
+    /// `cargo` in the same folder as `rustc`, when available.
     public let cargo: URL?
-    /// `rustfmt` na mesma pasta do `rustc`, quando disponível.
+    /// `rustfmt` in the same folder as `rustc`, when available.
     public let rustfmt: URL?
-    /// `cargo-clippy` na mesma pasta do `rustc`, quando disponível.
+    /// `cargo-clippy` in the same folder as `rustc`, when available.
     public let hasClippy: Bool
     /// "rustc 1.100.1 (20ddd0171 2026-11-25)"
     public let version: String
@@ -30,7 +30,7 @@ public struct RustToolchain: CodeToolchain, Equatable {
         return FileManager.default.isExecutableFile(atPath: candidate.path) ? candidate : nil
     }
 
-    /// A edição usada em tudo o que o app compila.
+    /// The edition used for everything the app compiles.
     public static let edition = "2024"
 
     /// "1.100.1"
@@ -40,7 +40,7 @@ public struct RustToolchain: CodeToolchain, Equatable {
 
     public static let installCommand = "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh"
 
-    /// Os lugares onde procurar, na ordem.
+    /// The places to look, in order.
     public static func candidates(home: URL = FileManager.default.homeDirectoryForCurrentUser,
                                   environment: [String: String] = ProcessInfo.processInfo.environment) -> [URL] {
         var dirs: [URL] = []
@@ -53,8 +53,8 @@ public struct RustToolchain: CodeToolchain, Equatable {
         return dirs.map { $0.appendingPathComponent("rustc") }
     }
 
-    /// O primeiro `rustc` que responde a `--version`. O proxy do rustup sem toolchain padrão
-    /// existe mas falha, e é pulado.
+    /// The first `rustc` that answers `--version`. The rustup proxy with no default toolchain
+    /// exists but fails, and is skipped.
     public static func locate(candidates: [URL] = candidates()) async -> RustToolchain? {
         for url in candidates where FileManager.default.isExecutableFile(atPath: url.path) {
             let result = try? await ProcessRunner.run(url, arguments: ["--version"], environment: environment(for: url),
@@ -67,14 +67,14 @@ public struct RustToolchain: CodeToolchain, Equatable {
         return nil
     }
 
-    /// O ambiente dos processos do compilador: a pasta do rustc à frente do PATH do sistema, para
-    /// o proxy do rustup se achar e o `cc` do linker estar à mão.
+    /// The environment of the compiler processes: the rustc folder ahead of the system PATH, so
+    /// that the rustup proxy finds itself and the linker's `cc` is at hand.
     public static func environment(for rustc: URL) -> [String: String] {
         var env = ProcessInfo.processInfo.environment
         let system = "/usr/bin:/bin:/usr/sbin:/sbin"
         env["PATH"] = rustc.deletingLastPathComponent().path + ":" + system
         env["RUST_BACKTRACE"] = "0"
-        // As mensagens do compilador não vêm coloridas nem com largura de terminal.
+        // Compiler messages come without color or terminal width.
         env["TERM"] = "dumb"
         env.removeValue(forKey: "RUSTFLAGS")
         return env

@@ -1,18 +1,18 @@
-/// Cinco linhas do `flat_sheet` do capítulo 11 e os três cortes que as levam à 3FN.
+/// Five rows of the chapter 11 `flat_sheet` and the three cuts that take them to 3NF.
 package struct DecompositionSketch: Sendable {
     package struct Row: Sendable {
         package let order: Int, date: String, email: String, name: String, city: String
         package let sku: String, product: String, price: Int, quantity: Int, paid: Int
     }
 
-    /// Os quatro assuntos misturados na linha, cada um com o seu determinante.
+    /// The four subjects mixed in the row, each with its determinant.
     package enum Fact: Int, CaseIterable, Sendable { case customer, order, item, product }
 
     package enum Stage: Int, CaseIterable, Sendable {
-        /// O planilhão, a 2FN em dois cortes, a 3FN, e o join de volta.
+        /// The big flat sheet, 2NF in two cuts, 3NF, and the join back.
         case wide, products, orders, customers, joined
 
-        /// Que assuntos moram juntos.
+        /// Which subjects live together.
         package var tables: [[Fact]] {
             switch self {
             case .wide, .joined: [[.customer, .order, .item, .product]]
@@ -24,7 +24,7 @@ package struct DecompositionSketch: Sendable {
     }
 
     package enum Mishap: String, CaseIterable, Sendable { case none, rename, insert, delete }
-    /// O que uma escrita faz com um pedaço de linha.
+    /// What a write does to a piece of a row.
     package enum Effect: Sendable { case none, changed, stale, removed, lost }
 
     package let stage: Stage
@@ -33,7 +33,7 @@ package struct DecompositionSketch: Sendable {
 
     package func table(of fact: Fact) -> [Fact] { stage.tables.first { $0.contains(fact) }! }
 
-    /// A chave da linha na tabela em que o assunto mora.
+    /// The row's key in the table where the subject lives.
     private static func key(_ row: Row, _ table: [Fact]) -> String {
         if table.contains(.item) { return "\(row.order) \(row.sku)" }
         return table.contains(.order) ? "\(row.order)" : table.contains(.customer) ? row.email : row.sku
@@ -48,21 +48,21 @@ package struct DecompositionSketch: Sendable {
 
     package func count(_ table: [Fact]) -> Int { keys(table).count }
 
-    /// A linha da tabela em que o pedaço cai: pedaços iguais caem na mesma.
+    /// The table row the piece lands on: equal pieces land on the same one.
     package func slot(_ row: Int, _ fact: Fact) -> Int {
         let table = table(of: fact)
         return keys(table).firstIndex(of: Self.key(Self.rows[row], table))!
     }
 
-    /// Se o mesmo fato já está gravado numa linha de cima da mesma tabela.
+    /// Whether the same fact is already stored in a row above in the same table.
     package func isCopy(_ row: Int, _ fact: Fact) -> Bool {
         (0..<row).contains { Self.key(Self.rows[$0], [fact]) == Self.key(Self.rows[row], [fact]) && slot($0, fact) != slot(row, fact) }
     }
 
-    /// `UPDATE … SET name WHERE order_id = 1`, e `DELETE … WHERE order_id = 37`.
+    /// `UPDATE … SET name WHERE order_id = 1`, and `DELETE … WHERE order_id = 37`.
     package func effect(_ mishap: Mishap, row: Int, _ fact: Fact) -> Effect {
         let r = Self.rows[row], alone = table(of: fact) == [fact]
-        // O join é uma consulta: a escrita é feita nas quatro tabelas, e ele mostra o que elas passaram a ter.
+        // The join is a query: the write is made to the four tables, and it shows what they now hold.
         if stage == .joined {
             return mishap == .rename && fact == .customer && r.email == Self.rows[0].email ? .changed : mishap == .delete && r.order == 37 ? .removed : .none
         }
@@ -77,13 +77,13 @@ package struct DecompositionSketch: Sendable {
             case .order, .item: return .removed
             case .customer, .product:
                 if alone { return .none }
-                // O fato some do banco se nenhuma linha que fica o repete.
+                // The fact disappears from the database if no remaining row repeats it.
                 return Self.rows.contains { $0.order != 37 && Self.key($0, [fact]) == Self.key(r, [fact]) } ? .removed : .lost
             }
         }
     }
 
-    /// Um produto sem pedido só cabe onde o produto é a chave.
+    /// A product without an order only fits where the product is the key.
     package var acceptsLoneProduct: Bool { stage == .joined || table(of: .product) == [.product] }
 
     package static let rows = [
@@ -95,7 +95,7 @@ package struct DecompositionSketch: Sendable {
     ]
 }
 
-/// Pedidos e clientes separados por uma coluna, e o join das duas partes.
+/// Orders and customers separated by a column, and the join of the two parts.
 package struct SplitSketch: Sendable {
     package enum Cut: String, CaseIterable, Sendable { case city = "customer_city", email = "customer_email" }
     package struct Row: Hashable, Sendable { package let order: Int, customer: String, city: String?, email: String }
@@ -116,7 +116,7 @@ package struct SplitSketch: Sendable {
         }
     }
 
-    /// Uma linha para cada par com a mesma chave. NULL não é igual a NULL.
+    /// One row for each pair with the same key. NULL is not equal to NULL.
     package var joined: [Joined] {
         Self.rows.flatMap { row in
             customers.compactMap { other in
@@ -132,11 +132,11 @@ package struct SplitSketch: Sendable {
         Row(order: 4, customer: "Bruno", city: "Rio de Janeiro", email: "bruno.lima@…"), Row(order: 5, customer: "Lucas", city: "Rio de Janeiro", email: "lucas.carvalho@…"),
         Row(order: 17, customer: "Úrsula", city: nil, email: "ursula.pinto@…"), Row(order: 23, customer: "Lucas", city: "Rio de Janeiro", email: "lucas.carvalho@…"),
     ]
-    /// Os 60 pedidos do capítulo: o que cada corte reconstrói (c11-x23 e c11-x24).
+    /// The chapter's 60 orders: what each cut reconstructs (c11-x23 and c11-x24).
     package static let whole: [Cut: (original: Int, rebuilt: Int, spurious: Int, lost: Int)] = [.city: (60, 115, 60, 5), .email: (60, 60, 0, 0)]
 }
 
-/// O fecho de um conjunto de atributos: aplicar dependências até nada mudar.
+/// The closure of a set of attributes: apply dependencies until nothing changes.
 package struct ClosureSketch: Sendable {
     package struct Dependency: Identifiable, Sendable {
         package let id: Int, left: [String], right: [String]
@@ -147,7 +147,7 @@ package struct ClosureSketch: Sendable {
 
     package init(start: Set<String>) { self.start = start }
 
-    /// O conjunto depois de cada dependência aplicada, com a que o ampliou.
+    /// The set after each applied dependency, with the one that expanded it.
     package var steps: [(applied: Dependency?, set: Set<String>)] {
         var set = start, steps: [(applied: Dependency?, set: Set<String>)] = [(nil, set)]
         while let next = Self.dependencies.first(where: { set.isSuperset(of: $0.left) && !set.isSuperset(of: $0.right) }) {
@@ -160,7 +160,7 @@ package struct ClosureSketch: Sendable {
     package var closure: Set<String> { steps.last!.set }
     package var isSuperkey: Bool { closure.count == Self.attributes.count }
 
-    /// De que o atributo depende: a chave toda, parte dela, ou outro atributo no meio.
+    /// What the attribute depends on: the whole key, part of it, or another attribute in between.
     package static func kind(of attribute: String) -> Kind {
         if key.contains(attribute) { return .key }
         let from = dependencies.first { $0.right.contains(attribute) }!.left
@@ -180,7 +180,7 @@ package struct ClosureSketch: Sendable {
     ]
 }
 
-/// Os três esquemas do suporte e as duas escritas que cada regra proíbe.
+/// The three support schemas and the two writes each rule forbids.
 package struct SupportSketch: Sendable {
     package enum Schema: String, CaseIterable, Sendable { case third, boyceCodd, composite }
     package enum Rule: Sendable { case oneAnalystPerArea, oneAreaPerAnalyst }

@@ -4,7 +4,7 @@ import ParsersCore
 import Testing
 @testable import ParsersUI
 
-/// A marca do erro na entrada e o rastro do laboratório de Pratt, sem desenhar.
+/// The error mark in the input and the trace in the Pratt lab, without drawing.
 struct ParsersMarkTests {
     @Test func aPositionFindsItsCharacter() {
         #expect(InputPlace(0, in: "") == .end)
@@ -12,7 +12,7 @@ struct ParsersMarkTests {
         #expect(InputPlace(3, in: "a\tb") == .end)
         #expect(InputPlace(4, in: "a\tb") == .outside)
         #expect(InputPlace(-1, in: "ab") == .outside)
-        // O JavaScript conta 2 para o emoji e para o \r\n, que aqui são um caractere só.
+        // JavaScript counts 2 for the emoji and for \r\n, which here are a single character.
         #expect(InputPlace(2, in: "😀x") == .character(1))
         #expect(InputPlace(2, in: "a\r\nb") == .character(1))
         #expect(InputPlace(3, in: "a\r\nb") == .character(2))
@@ -25,7 +25,7 @@ struct ParsersMarkTests {
         #expect(MarkedInput.excerpt(count: 5000, around: [1000, 1100]) == [880..<1220])
     }
 
-    /// O texto vem do motor em JavaScript: mudou uma frase lá, a árvore perderia o token.
+    /// The text comes from the JavaScript engine: if a sentence changes there, the tree would lose the token.
     @MainActor
     @Test(arguments: AppLanguage.allCases)
     func everyTraceLineIsUnderstood(_ language: AppLanguage) throws {

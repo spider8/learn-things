@@ -1,24 +1,26 @@
 import Foundation
 
-/// Onde uma linha de código que não cabe na largura quebra, e onde começa a continuação dela.
+/// Where a line of code that doesn't fit the width breaks, and where its continuation starts.
 public enum CodeWrap {
-    /// O recuo da continuação, além do da própria linha.
+    /// The continuation's indent, on top of the line's own.
     public static let hanging = 2
 
-    /// Em que coluna a continuação começa. Com o recuo inteiro, um código bem recuado numa coluna estreita ficava
-    /// com uma letra por linha: ela nunca passa de um terço da largura.
+    /// The column where the continuation starts. With the full indent, deeply indented code in a
+    /// narrow column ended up with one letter per line: it never goes past a third of the width.
     public static func continuation(indent: Int, width: Int) -> Int { min(indent + hanging, max(width / 3, hanging)) }
 
-    /// Quanto do recuo aparece, para o mais fundo não passar de pouco menos da metade da largura. Encolhem todos juntos, em
-    /// colunas inteiras por nível: assim cada linha continua à direita de quem a contém, e a continuação, à direita dela.
+    /// How much of the indent shows, so the deepest one doesn't go past just under half the width.
+    /// They all shrink together, in whole columns per level: that way each line stays to the right
+    /// of the one containing it, and the continuation, to its right.
     public static func indentScale(deepest: Int, level: Int, width: Int) -> Double {
         let room = Double(width) * 0.45
         guard level > 0, Double(deepest) > room else { return 1 }
         return max((Double(level) * room / Double(deepest)).rounded(.down), 1) / Double(level)
     }
 
-    /// Antes de que letra quebrar uma linha da tela que começa em `start`, quando a letra `overflow` já não cabe: no último
-    /// espaço, ou no último símbolo, e só sem nenhum dos dois no meio da palavra.
+    /// The letter before which to break a screen line that starts at `start`, when the letter
+    /// `overflow` no longer fits: at the last space, or at the last symbol, and only with neither
+    /// one in the middle of the word.
     public static func breakPoint(in text: NSString, from start: Int, overflow: Int) -> Int {
         var ink = start
         while ink < overflow, isBlank(text.character(at: ink)) { ink += 1 }
@@ -37,7 +39,7 @@ public enum CodeWrap {
         var rows = 1, start = 0, room = width
         while start + room < text.length {
             var overflow = start + room
-            // Os espaços no fim de uma linha da tela não ocupam lugar.
+            // Spaces at the end of a screen line take no room.
             while overflow < text.length, isBlank(text.character(at: overflow)) { overflow += 1 }
             if overflow == text.length { break }
             start = max(breakPoint(in: text, from: start, overflow: overflow), start + 1)
@@ -52,7 +54,8 @@ public enum CodeWrap {
     private static let after = Set(",;({=|&/+".utf16), before = Set(".$".utf16), digits = Set("0123456789".utf16)
     private static let dollar = "$".utf16.first!, dot = ".".utf16.first!
 
-    /// Um símbolo separa aqui. Os que andam juntos (`&&`, `=>`, `()`, `${`, `..`) e o ponto de um número não se partem.
+    /// A symbol separates here. The ones that go together (`&&`, `=>`, `()`, `${`, `..`) and a
+    /// number's point don't split.
     private static func splits(_ text: NSString, at index: Int) -> Bool {
         let left = text.character(at: index - 1), right = text.character(at: index)
         if before.contains(right) { return left != right && !(right == dot && digits.contains(left)) && !"({".utf16.contains(left) }

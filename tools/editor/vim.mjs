@@ -1,6 +1,6 @@
-// Roda casos no Vim deste Mac (/usr/bin/vim, sem configuração) e devolve o que ele fez: o texto,
-// o cursor, o registrador sem nome e o modo. Cada caso começa com o histórico do desfazer vazio,
-// o registrador vazio e sem busca de f/t.
+// Runs cases in this Mac's Vim (/usr/bin/vim, with no configuration) and returns what it did: the
+// text, the cursor, the unnamed register and the mode. Each case starts with an empty undo history,
+// an empty register and no f/t search.
 
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -9,7 +9,7 @@ import { join } from 'node:path';
 
 const SPECIAL = { '<Esc>': '\\<Esc>', '<CR>': '\\<CR>', '<BS>': '\\<BS>', '<Tab>': '\\<Tab>', '<Del>': '\\<Del>', '<C-r>': '\\<C-r>' };
 
-/* As teclas na notação do curso viram uma string do Vim entre aspas duplas. */
+/* The keys in the course notation become a Vim string in double quotes. */
 function vimKeys(notation) {
   let out = '';
   for (let i = 0; i < notation.length; ) {
@@ -49,10 +49,11 @@ export function runVim(cases) {
         "call setreg('\"', '')",
         "call setcharsearch({'char': ''})",
         `call setcursorcharpos(${c.row + 1}, ${c.col + 1})`,
-        // Um :normal por comando, com o desfazer quebrado entre eles: dentro de um :normal só, o
-        // Vim junta todas as mudanças num bloco, e o u desfaria tudo de uma vez. É silent, e não silent!:
-        // com o !, um comando que falha não descarta as teclas que vêm depois dele, e o ponto que falha
-        // digita o resto como comandos, o que o Vim não faz com alguém ao teclado.
+        // One :normal per command, with undo broken between them: inside a single :normal, Vim
+        // joins all changes into one block, and u would undo everything at once. It is silent, not
+        // silent!: with the !, a command that fails doesn't discard the keys that come after it,
+        // and the dot that fails types the rest as commands, which Vim doesn't do to someone at the
+        // keyboard.
         ...(c.chunks ?? [c.keys]).flatMap(k => [`silent execute "normal! " . ${vimKeys(k)}`, 'let &undolevels = &undolevels']),
         "call add(s:out, [getline(1, '$'), line('.') - 1, charcol('.') - 1, getreg('\"'), getregtype('\"'), mode()])",
       );

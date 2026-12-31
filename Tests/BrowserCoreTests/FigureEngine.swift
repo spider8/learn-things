@@ -5,8 +5,8 @@ import PieceCore
 import Testing
 @testable import BrowserCore
 
-/// Roda um trecho de JavaScript com o motor de referência em `P` e os ajudantes dos testes das
-/// peças à mão, e lê o que ele devolve. É com isto que as figuras se conferem.
+/// Runs a JavaScript snippet with the reference engine in `P` and the helpers from the hand-written
+/// piece tests, and reads what it returns. This is what the figures are checked against.
 func reference<T: Decodable & Sendable>(_ script: String, as type: T.Type = T.self) async throws -> T {
     let output = await engine.pieces.perform { () -> String? in
         guard let ctx = JSContext(virtualMachine: JSVirtualMachine()) else { return nil }

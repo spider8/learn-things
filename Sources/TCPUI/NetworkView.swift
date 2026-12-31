@@ -131,7 +131,7 @@ struct PiecesNote: View {
     @Environment(\.appLanguage) private var lang
     let mine: [Checkpoint]
 
-    /// As contas da Visão geral, uma por parte: sem elas o total daqui não batia com o de lá.
+    /// The Overview's counts, one per part: without them the total here didn't match the one there.
     private var split: String {
         Part.allCases.compactMap { part in
             let count = app.ownership(of: app.book(part).checkpoints).elsewhere
@@ -362,7 +362,8 @@ private struct EventList: View {
                 .onKeyPress(.upArrow) { lab.go(lab.step - 1); return .handled }
                 .onKeyPress(.downArrow) { lab.go(lab.step + 1); return .handled }
                 .task(id: lab.runs) { proxy.scrollTo(lab.step, anchor: .center) }
-                // Com outra letra ou outra largura, cada linha tem outra altura, e o passo atual saía da vista.
+                // With another font size or width, each row has another height, and the current
+                // step went out of view.
                 .onChange(of: Fit(columns: columns, width: width, scale: scale)) {
                     Task { proxy.scrollTo(lab.step, anchor: .center) }
                 }
@@ -399,7 +400,8 @@ private struct EventColumns: Equatable {
     var time: CGFloat = 54
     var route: CGFloat = 108
     var tag: CGFloat = 66
-    /// Numa lista estreita o texto vai para baixo das colunas curtas: ao lado delas sobrava lugar para uma palavra por linha.
+    /// In a narrow list the text moves below the short columns: beside them there was room for one
+    /// word per line.
     var isStacked = false
 
     init() {}

@@ -3,8 +3,8 @@ import LearnUI
 import SwiftUI
 import CodeCore
 
-/// Os testes do exercício: o resultado da rodada numa faixa em cima, a lista à esquerda e o
-/// teste escolhido à direita. Quando o arquivo não compila, o lugar todo é dos erros.
+/// The exercise's tests: the run's result in a band on top, the list on the left, and the chosen
+/// test on the right. When the file doesn't compile, the whole space belongs to the errors.
 struct TestPanel: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -147,8 +147,8 @@ struct TestPanel: View {
     }
 }
 
-/// O resultado da última rodada. Fica numa faixa acima da lista, e não flutuando sobre ela,
-/// para nunca cobrir os últimos testes.
+/// The last run's result. It sits in a band above the list, not floating over it, so as never to
+/// cover the last tests.
 private struct RunSummary: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -263,7 +263,7 @@ private struct WarningsRow: View {
 private struct TestRow: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
-    /// Aumentado na linha escolhida com o foco na lista: o fundo é a cor de destaque.
+    /// Increased on the chosen row with focus on the list: the background is the accent color.
     @Environment(\.backgroundProminence) private var prominence
     let name: String
     let outcome: TestResult.Outcome?
@@ -317,7 +317,7 @@ private struct TestRow: View {
     }
 }
 
-/// O teste escolhido: o que se esperava e o que veio, onde quebrou e o que o código imprimiu.
+/// The chosen test: what was expected and what came, where it broke, and what the code printed.
 private struct TestDetail: View {
     @Environment(\.appLanguage) private var lang
     let session: ExerciseSession
@@ -488,7 +488,7 @@ private struct TestDetail: View {
     }
 }
 
-/// Um teste que ainda não rodou: o que ele vai mandar para o programa e o que espera de volta.
+/// A test that hasn't run yet: what it will send to the program and what it expects back.
 private struct TestPreview: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -513,7 +513,7 @@ private struct TestPreview: View {
         }
     }
 
-    /// O que o teste manda e o que espera, lado a lado quando as linhas cabem inteiras.
+    /// What the test sends and what it expects, side by side when the lines fit whole.
     @ViewBuilder private var expectations: some View {
         TestInputs(test: test)
         if let stdout = test.program?.stdout {
@@ -522,8 +522,8 @@ private struct TestPreview: View {
     }
 }
 
-/// O nome do teste e, embaixo ou ao lado, a função que ele chama ou a linha de comando com que
-/// ele roda o script.
+/// The test's name and, below or beside it, the function it calls or the command line it runs the
+/// script with.
 private struct TestHeading: View {
     @Environment(\.textScale) private var scale
     let test: TestCase
@@ -547,8 +547,8 @@ private struct TestHeading: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         } else {
-            // Lado a lado quando cabe; numa janela estreita o nome da função desce, em vez de
-            // espremer o título em quatro linhas.
+            // Side by side when it fits; in a narrow window the function name moves down, instead
+            // of squeezing the title into four lines.
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     title.fixedSize()
@@ -572,7 +572,7 @@ private struct TestHeading: View {
     }
 }
 
-/// A entrada padrão e os arquivos que o teste põe na pasta antes de rodar.
+/// The standard input and the files the test puts in the folder before running.
 private struct TestInputs: View {
     @Environment(\.appLanguage) private var lang
     let test: TestCase
@@ -589,7 +589,7 @@ private struct TestInputs: View {
     }
 }
 
-/// Num teste que passou, como a pasta ficou: o que o teste conferiu nos arquivos.
+/// In a passed test, how the folder ended up: what the test checked in the files.
 private struct FilesLeft: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -613,7 +613,7 @@ private struct FilesLeft: View {
     }
 }
 
-/// O que não bateu, com o esperado e o obtido lado a lado quando cabe.
+/// What didn't match, with the expected and the actual side by side when it fits.
 private struct MismatchView: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -667,8 +667,9 @@ private struct MismatchView: View {
     }
 }
 
-/// Esperado e obtido alinhados, com as linhas que faltam marcadas num e as que sobram no outro: lado a lado quando são várias
-/// linhas e elas cabem inteiras, um embaixo do outro no resto.
+/// Expected and actual aligned, with the missing lines marked in one and the extra ones in the
+/// other: side by side when there are several lines and they fit whole, one below the other
+/// otherwise.
 private struct Comparison: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -686,11 +687,11 @@ private struct Comparison: View {
             }
             let diff = LineDiff(expected: Self.split(OutputHead(expected, size: .compared).text), got: Self.split(OutputHead(got, size: .compared).text))
             ViewThatFits(in: .horizontal) {
-                // Com uma ou duas linhas, uma embaixo da outra é mais fácil de comparar.
+                // With one or two lines, one below the other is easier to compare.
                 if max(Self.split(expected).count, Self.split(got).count) > 3 {
                     HStack(alignment: .top, spacing: 12) {
-                        // Na largura do próprio texto: em duas metades iguais, um lado quebrava as
-                        // linhas com o outro sobrando.
+                        // At the width of the text itself: in two equal halves, one side wrapped
+                        // lines while the other had room to spare.
                         column(lang.t("expected", "esperado")) { lines(expected, marked: diff.missing, color: Theme.pass) }.fixedSize(horizontal: true, vertical: false)
                         Theme.hairline.frame(width: 1)
                         column(lang.t("actual", "obtido")) { lines(got, marked: diff.extra, color: Theme.fail) }.fixedSize(horizontal: true, vertical: false)
@@ -738,7 +739,7 @@ private struct Comparison: View {
         }
     }
 
-    /// Uma pista para as diferenças que não aparecem a olho: espaços sobrando e linhas a mais.
+    /// A clue for the differences that don't show to the eye: extra spaces and extra lines.
     private var hint: String? {
         let want = Self.split(expected), have = Self.split(got)
         if want.map({ $0.trimmingCharacters(in: .whitespaces) }) == have.map({ $0.trimmingCharacters(in: .whitespaces) }) {
@@ -757,7 +758,7 @@ private struct Comparison: View {
     }
 
     private func rows(_ text: String, marked: Set<Int>, color: Color) -> some View {
-        // Cada linha é um texto à parte, e o `ViewThatFits` mede tudo duas vezes.
+        // Each line is a separate text, and `ViewThatFits` measures everything twice.
         let head = OutputHead(text, size: .compared)
         let rows = head.lineCount == 0 ? [] : head.text.components(separatedBy: "\n")
         return VStack(alignment: .leading, spacing: 1) {
@@ -776,7 +777,7 @@ private struct Comparison: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// Espaços no fim da linha e tabulações viram símbolos visíveis.
+    /// Trailing spaces and tabs become visible symbols.
     static func visible(_ line: String) -> String {
         let trailing = line.reversed().prefix { $0 == " " }.count
         let shown = line.replacingOccurrences(of: "\t", with: "→   ")
@@ -784,13 +785,13 @@ private struct Comparison: View {
     }
 }
 
-/// Um aviso com ícone e título, para quando não há resultado de teste para mostrar.
+/// A notice with icon and title, for when there is no test result to show.
 struct Notice<Content: View>: View {
     @Environment(\.textScale) private var scale
     let symbol: String
     let color: Color
     let title: String
-    /// O título traz código entre crases.
+    /// The title has code in backticks.
     var markdown = false
     @ViewBuilder let content: Content
 

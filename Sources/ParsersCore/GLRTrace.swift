@@ -1,30 +1,30 @@
 import LearnCore
 
-/// O GLR do capítulo sobre `E → E "+" E | E "*" E | num`, um passo por ação. A pilha é um grafo:
-/// cada nó é um estado depois de certo número de tokens, e cada aresta guarda o pedaço de árvore
-/// que foi empilhado entre dois estados. As tabelas vêm de `Engine.buildSLR`, conflitos inclusive.
+/// The chapter's GLR on `E → E "+" E | E "*" E | num`, one step per action. The stack is a graph:
+/// each node is a state after a certain number of tokens, and each edge holds the piece of tree
+/// pushed between two states. The tables come from `Engine.buildSLR`, conflicts included.
 public struct GLRTrace: Sendable {
     public struct Node: Hashable, Sendable {
         public let state: Int
-        /// Quantos tokens já tinham sido lidos.
+        /// How many tokens had been read.
         public let position: Int
     }
 
     public struct PlacedNode: Hashable, Sendable, Identifiable {
         public let node: Node
-        /// A faixa em que o desenho põe o nó, de cima para baixo.
+        /// The lane where the drawing puts the node, from top to bottom.
         public let lane: Int
         public var id: Node { node }
     }
 
     public struct PlacedEdge: Hashable, Sendable, Identifiable {
         public struct ID: Hashable, Sendable { public let from: Node; public let to: Node }
-        /// De quem está em cima na pilha para quem está embaixo.
+        /// From the one on top of the stack to the one below.
         public let from: Node
         public let to: Node
-        /// A faixa por onde a aresta corre quando pula colunas.
+        /// The lane the edge runs along when it skips columns.
         public let lane: Int
-        /// As árvores que o pedaço pode ter; mais de uma é ambiguidade.
+        /// The trees the piece may have; more than one is ambiguity.
         public let trees: [String]
         public var id: ID { ID(from: from, to: to) }
     }
@@ -37,22 +37,22 @@ public struct GLRTrace: Sendable {
     public struct Step: Sendable {
         public enum Kind: Sendable { case start, split, reduce, pack, shift, die, accept, reject }
         public let kind: Kind
-        /// Tokens já empilhados.
+        /// Tokens already pushed.
         public let consumed: Int
         public let nodes: [PlacedNode]
         public let edges: [PlacedEdge]
-        /// Os nós que ainda têm o que fazer: o topo de cada ramo.
+        /// The nodes that still have something to do: the top of each branch.
         public let tops: [Node]
-        /// As células da tabela ACTION consultadas neste passo.
+        /// The ACTION table cells looked up in this step.
         public let cells: [Cell]
-        /// O caminho que a redução percorreu, do topo até a base.
+        /// The path the reduction walked, from the top down to the base.
         public let path: [Node]
-        /// O nó que o passo criou ou ligou.
+        /// The node the step created or linked.
         public let fresh: Node?
-        /// HTML curto, com <code>.
+        /// Short HTML, with <code>.
         public let message: String
 
-        /// As pilhas comuns que o grafo representa, cada uma do fundo ao topo.
+        /// The ordinary stacks the graph represents, each from bottom to top.
         public var stacks: [[Node]] {
             func down(_ node: Node) -> [[Node]] {
                 let below = edges.filter { $0.from == node }.map(\.to)
@@ -65,13 +65,13 @@ public struct GLRTrace: Sendable {
     public let tokens: [String]
     public let table: ParserTables
     public private(set) var steps: [Step] = []
-    /// As árvores da entrada inteira, em S-expressão; vazio quando ela é recusada.
+    /// The trees of the whole input, as S-expressions; empty when it is rejected.
     public private(set) var trees: [String] = []
 
-    /// O que cabe no desenho, uma coluna por token.
+    /// What fits in the drawing, one column per token.
     public static let limit = TypingLimit.tokens(7, characters: 17) { tokens(in: $0).count }
 
-    /// Um número é um token só, com quantos algarismos tiver; o resto, um caractere cada um.
+    /// A number is a single token, however many digits it has; the rest, one character each.
     public static func tokens(in source: String) -> [String] {
         var tokens: [String] = []
         var isInNumber = false
@@ -83,14 +83,15 @@ public struct GLRTrace: Sendable {
         return tokens
     }
 
-    /// O símbolo da gramática de um token. Um `$` digitado não é o fim da entrada, que a tabela escreve do mesmo jeito.
+    /// The grammar symbol of a token. A typed `$` isn't the end of input, which the table writes
+    /// the same way.
     static func term(_ token: String) -> String { token.allSatisfy { $0.isASCII && $0.isNumber } ? "num" : token == "$" ? "“$”" : token }
 
     private struct Label: Hashable { let symbol: String; let start: Int; let end: Int }
 
     private let language: AppLanguage
     private let precedence: Bool
-    /// As alternativas de cada pedaço de árvore, cada uma com os pedaços de dentro.
+    /// The alternatives of each piece of tree, each with the pieces inside.
     private var forest: [Label: [[Label]]] = [:]
     private var nodes: [PlacedNode] = []
     private var links: [Link] = []
@@ -100,7 +101,7 @@ public struct GLRTrace: Sendable {
 
     private struct Link { let from: Node; let to: Node; let lane: Int; let label: Label }
 
-    /// - precedence: resolve cada conflito como o Bison com `%left '+'` e `%left '*'` declarados.
+    /// - precedence: resolves each conflict like Bison with `%left '+'` and `%left '*'` declared.
     public init(_ source: String, table: ParserTables, precedence: Bool = false, language: AppLanguage) {
         tokens = Self.tokens(in: source)
         self.table = table
@@ -109,7 +110,7 @@ public struct GLRTrace: Sendable {
         run()
     }
 
-    // MARK: - O laço
+    // MARK: - The loop
 
     private mutating func run() {
         let start = Node(state: 0, position: 0)
@@ -148,7 +149,7 @@ public struct GLRTrace: Sendable {
                 for action in actions where action.type == .reduce {
                     let rule = table.rules[action.rule ?? 0]
                     var walked: [[Node]] = []
-                    // Reduzir pode dar mais um pai ao próprio nó: os caminhos são relidos a cada volta.
+                    // Reducing may give the node itself one more parent: the paths are reread on each round.
                     while case let open = paths(from: node, length: rule.rhs.count).filter({ !walked.contains($0) }), let path = open.first {
                         walked.append(path)
                         let isLast = open.count == 1 && path.last.flatMap { table.goto[$0.state][rule.lhs] } != node.state
@@ -207,7 +208,7 @@ public struct GLRTrace: Sendable {
             ? t("State \(path[0].state) reduces by \(code(rule.text)) and goes back to state \(base.state).", "O estado \(path[0].state) reduz por \(code(rule.text)) e volta ao estado \(base.state).")
             : t("Reducing by \(code(rule.text)) goes back three nodes, to state \(base.state), and builds \(what).", "Reduzir por \(code(rule.text)) volta três nós, até o estado \(base.state), e monta \(what)."))
 
-        // O nó que terminou sai do grafo antes de o novo entrar, e a faixa dele fica livre.
+        // The finished node leaves the graph before the new one enters, and its lane is freed.
         if isLast { prune(keeping: [base]) }
         if links.contains(where: { $0.from == target && $0.to == base }) {
             record(.pack, cells: [cell], path: path, fresh: target, back + " " + t(
@@ -222,7 +223,7 @@ public struct GLRTrace: Sendable {
         record(.reduce, cells: [cell], path: path, fresh: target, back + " " + (known
             ? t("State \(state) already exists at this position and gets another parent.", "O estado \(state) já existe nesta posição e ganha mais um pai.")
             : t("From there, \(code(rule.lhs)) leads to state \(state).", "De lá, \(code(rule.lhs)) leva ao estado \(state).")))
-        // Uma aresta nova num nó já tratado abre caminhos que as reduções dele ainda não viram.
+        // A new edge on an already handled node opens paths its reductions haven't seen yet.
         guard known else { return }
         for node in done {
             for action in resolve(table.actions(in: node.state, on: cell.term), state: node.state, term: cell.term).actions where action.type == .reduce {
@@ -234,7 +235,7 @@ public struct GLRTrace: Sendable {
         }
     }
 
-    // MARK: - O grafo
+    // MARK: - The graph
 
     private func paths(from node: Node, length: Int) -> [[Node]] {
         guard length > 0 else { return [[node]] }
@@ -252,7 +253,7 @@ public struct GLRTrace: Sendable {
         }
     }
 
-    /// A primeira faixa sem nó nem aresta nas colunas dadas.
+    /// The first lane with no node or edge in the given columns.
     private func freeLane(over columns: [Int]) -> Int {
         var taken = Set(nodes.filter { columns.contains($0.node.position) }.map(\.lane))
         for link in links where columns.contains(where: { $0 > link.to.position && $0 < link.from.position }) { taken.insert(link.lane) }
@@ -270,14 +271,14 @@ public struct GLRTrace: Sendable {
         links.removeAll { !alive.contains($0.from) || !alive.contains($0.to) }
     }
 
-    // MARK: - Precedência
+    // MARK: - Precedence
 
-    /// As ações que o parser segue numa célula: todas, ou a que a precedência deixou.
+    /// The actions the parser follows in a cell: all of them, or the one precedence left.
     public func followed(in state: Int, on term: String) -> [LRAction] {
         resolve(table.actions(in: state, on: term), state: state, term: term).actions
     }
 
-    /// Com precedência, um conflito fica com uma ação só, e a nota diz por quê.
+    /// With precedence, a conflict keeps a single action, and the note says why.
     private func resolve(_ actions: [LRAction], state: Int, term: String) -> (actions: [LRAction], note: String?) {
         guard precedence, actions.count > 1,
               let shift = actions.first(where: { $0.type == .shift }),
@@ -294,7 +295,7 @@ public struct GLRTrace: Sendable {
 
     private static func level(_ op: String) -> Int? { ["+": 1, "*": 2][op] }
 
-    // MARK: - Texto
+    // MARK: - Text
 
     private func texts(of label: Label, only parts: [Label]? = nil) -> [String] {
         (parts.map { [$0] } ?? forest[label] ?? []).flatMap { children -> [String] in

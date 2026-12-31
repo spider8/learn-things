@@ -3,7 +3,7 @@ import LearnUI
 import SwiftUI
 import TCPCore
 
-/// O caminho de um datagrama entre ana e a outra ponta, com o que cada interface sabe e guarda.
+/// A datagram's path between ana and the other end, with what each interface knows and holds.
 nonisolated struct Delivery {
     enum Case: CaseIterable, Hashable {
         case first, second, nobody
@@ -23,22 +23,22 @@ nonisolated struct Delivery {
         case datagram(String)
     }
 
-    /// Um quadro num enlace. As máquinas são 0 (ana), 1 (r1) e 2 (web, ou ninguém).
+    /// A frame on a link. The machines are 0 (ana), 1 (r1) and 2 (web, or nobody).
     struct Frame: Hashable {
         let sent: Int
-        /// `nil` se não há ninguém para receber.
+        /// `nil` if there is nobody to receive.
         let arrival: Int?
         let from: Int
         let to: Int
         let content: Content
     }
 
-    /// O que as interfaces de cada máquina têm depois deste instante.
+    /// What each machine's interfaces have after this instant.
     struct Moment: Hashable {
         let time: Int
-        /// Os IPs de quem já se sabe o MAC.
+        /// The IPs whose MAC is already known.
         let known: [[String]]
-        /// Quantos datagramas esperam na fila.
+        /// How many datagrams wait in the queue.
         let waiting: [Int]
     }
 
@@ -94,7 +94,7 @@ nonisolated struct Delivery {
         }
     }
 
-    /// 5 s depois da pergunta sem resposta.
+    /// 5 s after the unanswered question.
     static let gaveUp = 5053
 
     static func notes(_ chosen: Case, _ lang: AppLanguage) -> [String] {
@@ -171,7 +171,7 @@ struct ARPFigure: View {
     }
 }
 
-/// O que uma máquina tem nas interfaces: a tabela ARP e os datagramas à espera de um MAC.
+/// What a machine has at its interfaces: the ARP table and the datagrams waiting for a MAC.
 private struct Desk: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale

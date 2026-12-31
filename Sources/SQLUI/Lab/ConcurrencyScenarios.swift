@@ -2,7 +2,7 @@ import Foundation
 import LearnCore
 import SQLCore
 
-// Os roteiros vêm de Resources/sql/<idioma>/concurrency.json (ConcurrencyScenario, no SQLCore).
+// The scripts come from Resources/sql/<idioma>/concurrency.json (ConcurrencyScenario, in SQLCore).
 
 extension ConcurrencyWatch {
     func title(language lang: AppLanguage) -> String {

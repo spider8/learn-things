@@ -3,9 +3,9 @@ import LearnCore
 import Testing
 @testable import DatabaseUI
 
-/// A figura da árvore liga cada página ao pai. A foto dos testes não diz de quem um nó é filho: sai
-/// da conta de chaves, e uma árvore em que a conta não fecha fica sem linhas em vez de com linhas
-/// inventadas.
+/// The tree figure links each page to its parent. The test picture doesn't say whose child a node
+/// is: that comes from counting keys, and a tree where the count doesn't add up gets no lines
+/// instead of made-up ones.
 struct TreePictureTests {
     private func parents(_ json: String) throws -> [[Int?]] {
         let value = try JSONDecoder().decode(JSONValue.self, from: Data(json.utf8))

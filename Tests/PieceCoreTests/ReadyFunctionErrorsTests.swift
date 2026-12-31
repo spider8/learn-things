@@ -3,7 +3,7 @@ import Testing
 @testable import PieceCore
 import LearnCore
 
-/// A exceção que nasce numa função pronta, com o sucrase e o JavaScriptCore de verdade.
+/// The exception born in a ready-made function, with the real sucrase and JavaScriptCore.
 struct ReadyFunctionErrorsTests {
     private static let ready = """
     function byteAt(b: Uint8Array, at: number): number { const v = b[at]; return v; }
@@ -33,7 +33,8 @@ struct ReadyFunctionErrorsTests {
         return try #require(results.first?.firstFailure)
     }
 
-    /// `return byteAt(…)` tira a função do aluno da pilha: não há linha, e o nome diz onde foi.
+    /// `return byteAt(…)` takes the learner's function off the stack: there is no line, and the
+    /// name says where it happened.
     @Test func aTailCallNamesTheReadyFunction() async throws {
         let code = "function twice(n: number): any { return byteAt(undefined as any, 0); }"
         let step = try await failure(code)
@@ -42,7 +43,7 @@ struct ReadyFunctionErrorsTests {
         #expect(try await failure(code, language: .en).error == "TypeError: undefined is not an object\nIt happened inside byteAt, a ready-made function: check the values that reach it.")
     }
 
-    /// Com a linha do aluno na pilha, ela continua, e o nome é o da função que ele chamou.
+    /// With the learner's line on the stack, it stays, and the name is that of the function they called.
     @Test func theFunctionTheStudentCalledIsTheOneNamed() async throws {
         let step = try await failure("function twice(n: number): any {\n  const h = header(undefined as any);\n  return h;\n}")
         #expect(step.at?.line == 2)

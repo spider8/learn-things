@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Capítulo 10: jsonb, busca textual, trigramas e intervalos.
+/// Chapter 10: jsonb, full-text search, trigrams and ranges.
 enum C10DocumentFigures: String, FigureGroup {
     case inverted = "inverted-index"
     case search = "text-search-pipeline"
@@ -20,9 +20,9 @@ enum C10DocumentFigures: String, FigureGroup {
     }
 }
 
-// MARK: O índice invertido
+// MARK: The inverted index
 
-/// Os documentos de `events` e as duas classes de operadores do GIN de `jsonb`.
+/// The documents of `events` and the two GIN operator classes for `jsonb`.
 private struct EventIndexFigure: View {
     @Environment(\.appLanguage) private var lang
     @State private var of = EventSketch.Class.keysAndValues
@@ -52,7 +52,8 @@ private struct EventIndexFigure: View {
     }
 }
 
-/// A figura do índice invertido, com os documentos de quem chama: as listas são colunas, e a interseção é uma coluna cheia.
+/// The inverted index figure, with the caller's documents: the lists are columns, and the
+/// intersection is a full column.
 struct InvertedIndexView: View {
     typealias Item = InvertedIndexSketch.Item
 
@@ -61,9 +62,9 @@ struct InvertedIndexView: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     let sketch: InvertedIndexSketch
-    /// As linhas do índice que a figura mostra; as outras viram uma contagem.
+    /// The index rows the figure shows; the others become a count.
     let shown: [Item]
-    /// Por que o índice não serve, para uma pergunta sem itens.
+    /// Why the index is no use, for a query with no items.
     var refusal = ""
 
     private var stages: [Stage] {
@@ -83,7 +84,7 @@ struct InvertedIndexView: View {
 
     private var asked: [Item] { sketch.question.items ?? [] }
 
-    // MARK: Os documentos
+    // MARK: The documents
 
     private func documents(_ stage: Stage) -> some View {
         VStack(alignment: .leading, spacing: 5) {
@@ -117,7 +118,7 @@ struct InvertedIndexView: View {
         }
     }
 
-    /// Os pedaços pedidos acesos dentro do documento: é onde se vê o `ios` fora do lugar.
+    /// The requested pieces highlighted inside the document: that's where you see the `ios` out of place.
     private func marked(_ document: InvertedIndexSketch.Document, _ stage: Stage) -> AttributedString {
         var text = AttributedString(document.text)
         text.foregroundColor = Theme.text
@@ -137,7 +138,7 @@ struct InvertedIndexView: View {
         item.kind == .path ? item.text.replacingOccurrences(of: " = ", with: ".").split(separator: ".").map(String.init) : [item.text]
     }
 
-    // MARK: O índice
+    // MARK: The index
 
     private static let cell: CGFloat = 23
 
@@ -220,9 +221,9 @@ struct InvertedIndexView: View {
     }
 }
 
-// MARK: O funil da busca textual
+// MARK: The full-text search funnel
 
-/// O documento e a busca pelo mesmo caminho: palavras numeradas, dicionário, lexemas.
+/// The document and the search along the same path: numbered words, dictionary, lexemes.
 private struct SearchFigure: View {
     typealias Query = SearchSketch.Query
 
@@ -355,9 +356,9 @@ private struct SearchFigure: View {
     }
 }
 
-// MARK: Os trigramas
+// MARK: The trigrams
 
-/// Duas palavras do leitor, os trigramas de cada uma e a fração em comum.
+/// Two words from the reader, each one's trigrams and the fraction in common.
 private struct TrigramFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -408,7 +409,7 @@ private struct TrigramFigure: View {
             FigureTitle("\(name) · \(trigrams.count)", color: tint)
             FlowLayout(spacing: 5) {
                 if trigrams.isEmpty { FigureNote(lang.t("none", "nenhum")) }
-                // O espaço conta como caractere, e precisa aparecer.
+                // The space counts as a character, and has to show.
                 ForEach(trigrams.sorted(), id: \.self) { RowChip(text: $0.replacingOccurrences(of: " ", with: "␣"), tint: tint, look: .lit) }
             }
             .frame(minHeight: 24 * scale.figureScale)
@@ -436,9 +437,9 @@ private struct TrigramFigure: View {
     }
 }
 
-// MARK: A restrição de exclusão
+// MARK: The exclusion constraint
 
-/// Uma reserva que o leitor arrasta, contra as que já existem.
+/// A booking the reader drags, against the existing ones.
 private struct ExclusionFigure: View {
     typealias Sketch = BookingSketch
 
@@ -448,7 +449,7 @@ private struct ExclusionFigure: View {
     @State private var end = 24
     @State private var room = 1
     @State private var closed = false
-    /// O período no começo do arrasto da barra inteira.
+    /// The period at the start of a drag of the whole bar.
     @State private var grabbed: Sketch.Period?
 
     var body: some View {
@@ -493,7 +494,7 @@ private struct ExclusionFigure: View {
         }
     }
 
-    // MARK: A régua
+    // MARK: The ruler
 
     private func timeline(_ sketch: Sketch) -> some View {
         let s = scale.figureScale, lane = 30 * s, gap = 6 * s, top = 18 * s, tag = 46 * s
@@ -572,7 +573,7 @@ private struct ExclusionFigure: View {
             .position(x: x, y: y)
     }
 
-    // MARK: Os operadores
+    // MARK: The operators
 
     private func table(_ sketch: Sketch) -> some View {
         Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 5) {

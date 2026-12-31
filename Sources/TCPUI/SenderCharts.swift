@@ -60,7 +60,7 @@ enum StageChart {
     static let lostMark = Color(hex: 0x3A1D1D)
     static let now = Color.white.opacity(0.45)
 
-    /// Um segmento perdido, igual nos dois gráficos.
+    /// A lost segment, the same in both charts.
     static func cross(_ ctx: inout GraphicsContext, at p: CGPoint, unit: CGFloat) {
         let radius = 7 * unit, arm = 3 * unit
         let circle = Path(ellipseIn: CGRect(x: p.x - radius, y: p.y - radius, width: 2 * radius, height: 2 * radius))

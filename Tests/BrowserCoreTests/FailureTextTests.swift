@@ -1,7 +1,7 @@
 import Testing
 import PieceCore
 
-/// Como uma resposta errada aparece no painel de testes.
+/// How a wrong answer shows up in the test panel.
 struct FailureTextTests {
     private func failure(_ id: String, _ code: String) async throws -> TestStep {
         let checkpoint = try #require(checkpoint(id, .pt))
@@ -17,7 +17,7 @@ struct FailureTextTests {
         #expect(difference.first == 1)
     }
 
-    /// Um token com o tipo ou os campos trocados aparece como o objeto que é, e não como `undefined`.
+    /// A token with the wrong type or swapped fields shows up as the object it is, not as `undefined`.
     @Test(arguments: [
         ("tokenizer", "function tokenize(html: string): any { return [{ type: 'tag', tagName: 'p' }]; }", #"{ type: "tag", tagName: "p" }"#),
         ("cssParser", "function tokenizeCSS(css: string): any { return [{ type: 'ident', name: 'color' }]; }\nfunction parseStylesheet(css: string): any { return []; }", #"{ type: "ident", name: "color" }"#),

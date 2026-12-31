@@ -2,7 +2,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Os primeiros pontos fracos, em Todos os cursos, com o caminho para a lista inteira.
+/// The first weak spots, in All courses, with the way to the whole list.
 struct WeakSpotsSection: View {
     @Environment(Library.self) private var library
     @Environment(\.textScale) private var scale
@@ -27,7 +27,7 @@ struct WeakSpotsSection: View {
     }
 }
 
-/// Todos os pontos fracos, agrupados por curso.
+/// All the weak spots, grouped by course.
 struct WeakSpotsPage: View {
     @Environment(Library.self) private var library
     @Environment(\.textScale) private var scale
@@ -73,7 +73,7 @@ struct WeakSpotsPage: View {
     }
 }
 
-/// Pontos fracos num cartão, um por linha. Cada linha abre o item no curso.
+/// Weak spots in a card, one per row. Each row opens the item in the course.
 private struct WeakSpotList: View {
     @Environment(Library.self) private var library
     let spots: [WeakSpot]

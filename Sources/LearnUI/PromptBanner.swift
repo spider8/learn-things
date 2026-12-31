@@ -1,8 +1,8 @@
 import LearnCore
 import SwiftUI
 
-/// O enunciado em cima do editor enquanto o painel da direita está fechado, igual em todos os
-/// cursos: nenhum exercício fica sem o que pede nem sem o caminho para as dicas.
+/// The statement above the editor while the right panel is closed, the same in every course: no
+/// exercise is left without what it asks or without the way to the hints.
 public struct PromptBanner<Prompt: View>: View {
     @Environment(\.appLanguage) private var language
     @Environment(\.textScale) private var scale
@@ -12,14 +12,14 @@ public struct PromptBanner<Prompt: View>: View {
     private let onOpenInspector: () -> Void
     private let prompt: Prompt
 
-    /// - Parameter reserved: a altura de que o cabeçalho, o editor e os testes precisam.
+    /// - Parameter reserved: the height the header, the editor and the tests need.
     public init(reserved: CGFloat, onOpenInspector: @escaping () -> Void, @ViewBuilder prompt: () -> Prompt) {
         self.reserved = reserved
         self.onOpenInspector = onOpenInspector
         self.prompt = prompt()
     }
 
-    /// O texto rola, então é ele que cede numa janela baixa: senão o cabeçalho sai cortado.
+    /// The text scrolls, so it is what gives way in a short window: otherwise the header gets cut off.
     private var room: CGFloat { pane.size.height - reserved - 28 - 18 * min(scale, 1.35) }
 
     public var body: some View {

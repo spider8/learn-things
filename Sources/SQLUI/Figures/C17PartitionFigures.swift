@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Capítulo 17: quando cada partição sai do plano, e o que custa jogar um mês fora.
+/// Chapter 17: when each partition leaves the plan, and what it costs to throw away a month.
 enum C17PartitionFigures: String, FigureGroup {
     case partitionPruning = "partition-pruning"
     case retention = "retention-drop-vs-delete"
@@ -23,7 +23,7 @@ private extension AppLanguage {
     }
 }
 
-// MARK: A poda
+// MARK: Pruning
 
 private struct PruningFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -109,14 +109,14 @@ private struct PruningStage: View {
     let step: Int
 
     private var moment: EventPartitions.Moment { EventPartitions.Moment(rawValue: min(step, 2))! }
-    /// As partições lidas até este passo, nas voltas já dadas.
+    /// The partitions read up to this step, over the loops already done.
     private var read: Set<Int> { step < 2 ? [] : Set(shown.read.prefix(step - 1).joined()) }
     private var last: Bool { step == 1 + shown.read.count }
 
     private func state(_ i: Int) -> State {
         if read.contains(i) { return .read }
         guard let known = shown.known, known.rawValue <= moment.rawValue else { return .waiting }
-        // No join, cada volta escolhe de novo: julho só deixa de esperar quando chega a vez dele.
+        // In the join, each loop chooses again: July only stops waiting when its turn comes.
         return shown.read.count > 1 && !last ? .waiting : shown.kept.contains(i) ? .waiting : .gone(known)
     }
 
@@ -143,7 +143,7 @@ private struct PruningStage: View {
         ScoreTile(step >= at ? "\(value)" : "—", label, tint: value == 12 ? AccessInk.wasted : AccessInk.kept, lit: step >= at, minimum: 66)
     }
 
-    /// Os três momentos, e em qual deles o valor aparece.
+    /// The three moments, and at which of them the value appears.
     private var timeline: some View {
         HStack(alignment: .top, spacing: 0) {
             ForEach(EventPartitions.Moment.allCases, id: \.self) { each in
@@ -211,7 +211,7 @@ private struct PruningStage: View {
     }
 }
 
-// MARK: A retenção
+// MARK: Retention
 
 private struct RetentionFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -293,7 +293,7 @@ private struct RetentionStage: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// O WAL dos dois, na mesma régua logarítmica: de 1 kB a 100 GB.
+    /// The WAL of both, on the same logarithmic ruler: from 1 kB to 100 GB.
     private var wal: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(lang.t("WAL written (each mark on the scale is 10 times the previous one)", "WAL escrito (cada marca da régua vale 10 vezes a anterior)"))
@@ -319,7 +319,7 @@ private struct RetentionStage: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// Como o `pg_size_pretty`, de 1.024 em 1.024.
+    /// Like `pg_size_pretty`, in steps of 1,024.
     private func size(_ bytes: Int) -> String {
         let value = Double(bytes)
         return switch value {

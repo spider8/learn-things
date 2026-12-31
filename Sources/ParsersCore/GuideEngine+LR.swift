@@ -2,8 +2,8 @@ import Foundation
 import LearnCore
 
 extension GuideEngine {
-    /// As tabelas SLR(1) da gramática E / T / F, com recursão à esquerda. Montadas uma vez por
-    /// motor; a cópia em Swift fica no cache de `evaluate`.
+    /// The SLR(1) tables of the E / T / F grammar, with left recursion. Built once per engine; the
+    /// Swift copy stays in `evaluate`'s cache.
     public func slrTables() -> SLRTables? {
         defineLR()
         return try? evaluate("__slrTables()")
@@ -19,9 +19,9 @@ extension GuideEngine {
         define(Self.lrBridge)
     }
 
-    /// O autômato SLR, que o diagrama LR e as derivações dividem. Fica numa ponte à parte
-    /// porque um `const` declarado em duas pontes derrubava a segunda inteira: a que viesse
-    /// depois não definia nenhuma das suas funções.
+    /// The SLR automaton, shared by the LR diagram and the derivations. It lives in a separate
+    /// bridge because a `const` declared in two bridges brought down the whole second one:
+    /// whichever came later defined none of its functions.
     static let slrBridge = "const __slr = Engine.buildSLR();"
 
     private static let lrBridge = """
@@ -43,12 +43,12 @@ extension GuideEngine {
 public struct LRAction: Decodable, Sendable, Hashable {
     public enum Kind: String, Decodable, Sendable { case shift, reduce, accept }
     public let type: Kind
-    /// Estado de destino do shift.
+    /// The shift's destination state.
     public let to: Int?
-    /// Regra do reduce.
+    /// The reduce rule.
     public let rule: Int?
 
-    /// Como a tabela escreve a ação: s5, r4, acc.
+    /// As the table writes the action: s5, r4, acc.
     public var label: String {
         switch type {
         case .shift: "s\(to ?? 0)"
@@ -59,7 +59,7 @@ public struct LRAction: Decodable, Sendable, Hashable {
 }
 
 public struct SLRTables: Decodable, Sendable {
-    /// Um item LR(0): a regra e a posição do ponto no lado direito.
+    /// An LR(0) item: the rule and the dot's position on the right-hand side.
     public struct Item: Decodable, Sendable, Hashable {
         public let rule: Int
         public let dot: Int
@@ -67,7 +67,7 @@ public struct SLRTables: Decodable, Sendable {
 
     public let terminals: [String]
     public let nonterminals: [String]
-    /// A regra 0 é a aumentada, S' → E.
+    /// Rule 0 is the augmented one, S' → E.
     public let rules: [ProductionRule]
     public let states: [[Item]]
     public let action: [[String: LRAction]]
@@ -80,20 +80,20 @@ public struct SLRTables: Decodable, Sendable {
 public struct LRStep: Decodable, Sendable {
     public struct Entry: Decodable, Sendable, Hashable {
         public let state: Int
-        /// nil no fundo da pilha, que só guarda o estado 0.
+        /// nil at the bottom of the stack, which only holds state 0.
         public let sym: String?
     }
 
     public let type: StepKind
     public let msg: String
     public let stack: [Entry]
-    /// Uma árvore por símbolo empilhado.
+    /// One tree per symbol on the stack.
     public let roots: [GuideTree]
     public let pos: Int
     public let state: Int
-    /// A célula de ACTION consultada: estado no topo e próximo token.
+    /// The ACTION cell looked up: state on top and next token.
     public let cell: ParseTableCell<Int>
-    /// A célula de GOTO usada depois de um reduce.
+    /// The GOTO cell used after a reduce.
     public let gotoCell: ParseTableCell<Int>?
     public let fresh: GuideTree?
 }

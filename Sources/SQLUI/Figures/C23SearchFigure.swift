@@ -2,7 +2,8 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Uma busca que chega à folha no meio de um split, com e sem a *high key*. A folha é a que se divide na figura do split.
+/// A search that arrives at the leaf in the middle of a split, with and without the *high key*. The
+/// leaf is the one that splits in the split figure.
 struct SplitWhileSearchingFigure: View {
     enum Way: CaseIterable { case link, none, lock }
 

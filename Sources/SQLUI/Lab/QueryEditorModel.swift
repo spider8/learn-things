@@ -4,7 +4,7 @@ import LearnUI
 import Observation
 import SQLCore
 
-/// Uma execução do editor, para o histórico do painel lateral.
+/// One editor run, for the side panel's history.
 struct QueryHistoryEntry: Identifiable, Hashable {
     let id = UUID()
     let sql: String
@@ -20,7 +20,7 @@ struct QueryHistoryEntry: Identifiable, Hashable {
     }
 }
 
-/// Uma tabela no painel do editor.
+/// A table in the editor panel.
 struct EditorTable: Identifiable, Sendable {
     struct Column: Sendable {
         let name: String
@@ -34,12 +34,12 @@ struct EditorTable: Identifiable, Sendable {
     var id: String { name }
 }
 
-/// Estado do editor de consultas, dividido entre a tela e o painel lateral. O texto fica salvo
-/// no progresso (`editor`).
+/// State of the query editor, shared by the screen and the side panel. The text is saved in
+/// progress (`editor`).
 @MainActor
 @Observable
 final class QueryEditorModel {
-    /// O SQL é o mesmo nos dois idiomas; só o comentário muda.
+    /// The SQL is the same in both languages; only the comment changes.
     static func defaultText(for language: AppLanguage) -> String {
         language.t(
             "-- This editor runs against the store database.\n-- Press ⌘↩ to run; \"Explain\" measures the query plan.\n",
@@ -61,16 +61,16 @@ final class QueryEditorModel {
     var mode: RunMode = .rollback
     var output: Output = .result
     private(set) var run: ScriptRun?
-    /// O texto que gerou `run`: a linha do erro só fica marcada enquanto ele não muda.
+    /// The text that produced `run`: the error line stays marked only while it doesn't change.
     private(set) var source: String?
-    /// Falha antes de chegar ao banco (PostgreSQL fora do ar, conexão perdida).
+    /// Failure before reaching the database (PostgreSQL down, connection lost).
     private(set) var failure: PGError?
     private(set) var running = false
     private(set) var ticket: QueryTicket?
     private(set) var history: [QueryHistoryEntry] = []
-    /// As tabelas do banco como estão agora; nil até a primeira leitura.
+    /// The database tables as they are now; nil until the first read.
     private(set) var tables: [EditorTable]?
-    /// Quantas execuções podem ter gravado no banco: o painel lê as tabelas de novo a cada uma.
+    /// How many runs may have written to the database: the panel reads the tables again on each one.
     private(set) var writes = 0
     private var runID = 0
 
@@ -78,13 +78,13 @@ final class QueryEditorModel {
         self.language = language
     }
 
-    /// Resultado e histórico ficam: vêm do mesmo banco nos dois idiomas.
+    /// Result and history stay: they come from the same database in both languages.
     func setLanguage(_ newLanguage: AppLanguage) {
         language = newLanguage
     }
 
-    /// Roda o script inteiro, desfeito ao final ou gravado com COMMIT, conforme `mode`. No desfazer,
-    /// um COMMIT no texto não grava.
+    /// Runs the whole script, rolled back at the end or saved with COMMIT, depending on `mode`.
+    /// When rolling back, a COMMIT in the text doesn't save.
     func execute(_ sql: String, db: DatabaseService) async {
         let mode = mode
         await perform(sql, db: db, explained: false) { c in
@@ -103,7 +103,7 @@ final class QueryEditorModel {
         tables = found
     }
 
-    /// Roda sem gravar nada e mede o plano da última consulta do script.
+    /// Runs without saving anything and measures the plan of the script's last query.
     func explain(_ sql: String, db: DatabaseService) async {
         let lang = language
         await perform(sql, db: db, explained: true) { c in
@@ -111,7 +111,7 @@ final class QueryEditorModel {
         }
     }
 
-    /// O banco foi restaurado: o resultado na tela era do que não existe mais.
+    /// The database was restored: the result on screen came from something that no longer exists.
     func clearOutput() {
         run = nil
         source = nil

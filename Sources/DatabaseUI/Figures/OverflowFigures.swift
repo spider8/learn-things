@@ -15,29 +15,29 @@ enum OverflowFigures: String, FigureGroup {
     }
 }
 
-// MARK: A linha que sai da folha
+// MARK: The row that spills out of the leaf
 
-/// Onde ficam os bytes de um registro de uma tabela, em páginas de 4.096 bytes.
+/// Where the bytes of a table record go, in pages of 4,096 bytes.
 nonisolated struct OverflowSplit: Sendable {
-    /// O maior registro que fica inteiro na célula, e o menor começo de um que não fica.
+    /// The largest record that stays whole in the cell, and the smallest start of one that doesn't.
     static let limit = 4_061, least = 489
-    /// Os bytes de dados de uma página da corrente: os 4 primeiros são o número da próxima.
+    /// The data bytes of a page in the chain: the first 4 are the number of the next one.
     static let perPage = 4_092
-    /// A folha da tabela; o arquivo do teste só tem esta linha, e a corrente vem logo depois.
+    /// The table's leaf; the test file only has this row, and the chain comes right after.
     static let leaf = 2
 
     let payload: Int
 
-    /// A conta da regra: o começo que deixa cheias as páginas da corrente.
+    /// The rule's math: the start that leaves the chain's pages full.
     var wanted: Int { Self.least + (payload - Self.least) % Self.perPage }
 
-    /// Os bytes que ficam na célula.
+    /// The bytes that stay in the cell.
     var local: Int {
         guard payload > Self.limit else { return payload }
         return wanted <= Self.limit ? wanted : Self.least
     }
 
-    /// Os bytes de cada página da corrente, na ordem.
+    /// The bytes of each page in the chain, in order.
     var chain: [Int] {
         stride(from: 0, to: payload - local, by: Self.perPage).map { min(Self.perPage, payload - local - $0) }
     }
@@ -98,12 +98,12 @@ private struct OverflowChainFigure: View {
         .frame(maxWidth: 560)
     }
 
-    // MARK: As páginas
+    // MARK: The pages
 
     private var height: CGFloat { 28 * scale.figureScale }
     private var nameWidth: CGFloat { 58 * scale.figureScale }
     private var pointerWidth: CGFloat { 46 * scale.figureScale }
-    /// A margem por onde passam as ligações.
+    /// The margin the links run through.
     private var rail: CGFloat { 22 * scale.figureScale }
 
     private func pages(_ split: OverflowSplit) -> some View {
@@ -132,8 +132,8 @@ private struct OverflowChainFigure: View {
         }
     }
 
-    /// Uma página inteira, em escala. O ponteiro ocupa 4 bytes, e aqui aparece maior: na célula ele vem
-    /// depois do que ficou do registro, e numa página da corrente é a primeira coisa.
+    /// A whole page, to scale. The pointer takes 4 bytes, and appears larger here: in the cell it
+    /// comes after what stayed of the record, and in a chain page it is the first thing.
     private func row(_ position: Int, filled: Int, next: Int?) -> some View {
         let shape = RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous)
         let tint = position == 0 ? Self.cell : Self.spilled
@@ -187,7 +187,7 @@ private struct OverflowChainFigure: View {
             .anchorPreference(key: ChainAnchors.self, value: .bounds) { [.pointer(position): $0] }
     }
 
-    /// Do ponteiro, pela margem, ao começo da página para onde ele aponta.
+    /// From the pointer, through the margin, to the start of the page it points to.
     private func link(from: CGRect, to: CGRect, leaf: Bool) -> some View {
         let edge = to.minX - rail * 0.7
         let end = CGPoint(x: to.minX - 2, y: to.midY - (leaf ? 0 : 5))
@@ -211,7 +211,7 @@ private struct OverflowChainFigure: View {
         .accessibilityHidden(true)
     }
 
-    // MARK: Os textos
+    // MARK: The texts
 
     private func bytes(_ count: Int) -> String { lang.many(count, "byte", "bytes", "byte", "bytes") }
 
@@ -231,26 +231,26 @@ private struct OverflowChainFigure: View {
     }
 }
 
-// MARK: O arquivo antes e depois do VACUUM
+// MARK: The file before and after VACUUM
 
-/// As páginas de uma tabela de 20.000 linhas depois que 19 em cada 20 são removidas.
+/// The pages of a table of 20,000 rows after 19 in every 20 are removed.
 nonisolated struct FileMap: Sendable {
-    /// As páginas do arquivo, as da tabela, e quantas dessas são internas.
+    /// The pages of the file, those of the table, and how many of these are interior.
     let file: Int
     let table: Set<Int>
     let interior: Set<Int>
     let rows: Int
-    /// Quanto as folhas estão cheias, em média, de 0 a 1.
+    /// How full the leaves are, on average, from 0 to 1.
     let full: Double
 
     var free: Int { file - 1 - table.count }
     var leaves: Int { table.count - interior.count }
 
-    /// Feita pelo banco de bolso, que divide a folha pela metade.
+    /// Made by the pocket database, which splits the leaf in half.
     static let filled = FileMap(file: 957, table: Set(2...957), interior: [2, 516, 517, 775], rows: 20_000, full: 0.51)
-    /// A remoção do banco de bolso: a folha só sai da árvore quando fica vazia.
+    /// The pocket database's removal: the leaf only leaves the tree when it becomes empty.
     static let pocket = FileMap(file: 957, table: Set(2...957), interior: [2, 516, 517, 775], rows: 1_000, full: 0.03)
-    /// A mesma remoção no `sqlite3`, sobre o mesmo arquivo.
+    /// The same removal in `sqlite3`, on the same file.
     static let sqlite = FileMap(file: 957, table: [
         2, 3, 4, 50, 82, 115, 147, 180, 212, 244, 277, 309, 342, 374, 406, 439, 471, 503, 538, 570, 603, 635, 667, 700, 732, 764, 799, 831, 864, 896, 928,
     ], interior: [2], rows: 1_000, full: 0.81)
@@ -295,7 +295,7 @@ private struct VacuumFigure: View {
                 if map.interior.contains(page) {
                     context.fill(shape, with: .color(Self.interior))
                 } else if map.table.contains(page) {
-                    // A folha enche de baixo para cima, como um copo.
+                    // The leaf fills from the bottom up, like a glass.
                     context.fill(shape, with: .color(Self.leaf.opacity(0.16)))
                     let level = box.height * map.full
                     context.fill(Path(CGRect(x: box.minX, y: box.maxY - max(level, 1), width: box.width, height: max(level, 1))), with: .color(Self.leaf.opacity(0.9)))

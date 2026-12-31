@@ -12,29 +12,30 @@ enum MarginFigures: String, FigureGroup {
     }
 }
 
-/// As margens que se encostam numa página de 300 px com blocos de 18 px de altura: onde cada uma começa,
-/// quanto mede o vão e onde cada bloco cai. O teste compara os `y` com o motor em toda a faixa das réguas.
+/// The margins that meet on a 300 px page with blocks 18 px tall: where each one starts, how much
+/// the gap measures, and where each block lands. The test compares the `y` values with the engine
+/// over the whole range of the sliders.
 struct MarginSketch {
     enum Scene: CaseIterable { case siblings, parent, empty }
     enum Wall: CaseIterable { case none, border, padding, text, flowRoot }
 
     var scene = Scene.siblings
-    /// Colapsadas, como o navegador faz, ou uma depois da outra, como seria sem a regra.
+    /// Collapsed, as the browser does it, or one after the other, as it would be without the rule.
     var collapsed = true
     var bottom = 20.0, top = 30.0
     var child = 30.0
     var wall = Wall.none
-    /// A margem de baixo do bloco vazio; a de cima é 10.
+    /// The bottom margin of the empty block; the top one is 10.
     var hollow = 40.0
 
-    /// Uma margem como uma barra, na coluna dela. Negativa, ela sobe.
+    /// A margin as a bar, in its own column. A negative one goes up.
     struct Bar: Identifiable, Equatable {
         let id: String
         let value: Double
         let y: Double
         let column: Int
         let wins: Bool
-        /// A margem de cima da caixa, ou a de baixo.
+        /// The box's top margin, or the bottom one.
         var top = true
         var end: Double { y + value }
     }
@@ -43,24 +44,24 @@ struct MarginSketch {
         let id: String
         let y: Double
         let height: Double
-        /// Quanto a caixa entra dos dois lados: a de dentro cabe na de fora.
+        /// How far the box is inset on both sides: the inner one fits inside the outer one.
         let depth: Int
     }
 
     struct Result {
         let bars: [Bar]
         let blocks: [Block]
-        /// As margens que se encostaram, para a conta.
+        /// The margins that met, for the arithmetic.
         let joined: [Double]
         var gap: Double { MarginSketch.collapse(joined) }
-        /// Onde a parede está, se há uma.
+        /// Where the wall is, if there is one.
         var wallY: Double?
     }
 
     static let block = 18.0
     static let body = 8.0
 
-    /// A maior positiva mais a mais negativa.
+    /// The largest positive plus the most negative.
     static func collapse(_ margins: [Double]) -> Double { (margins + [0]).max()! + (margins + [0]).min()! }
 
     var result: Result {
@@ -71,14 +72,14 @@ struct MarginSketch {
         }
     }
 
-    /// As barras a partir de `start`: lado a lado se colapsam, em escada se somam.
+    /// The bars starting at `start`: side by side if they collapse, in a staircase if they add up.
     private func stack(_ margins: [(String, Double)], from start: Double, column: Int = 0) -> (bars: [Bar], end: Double) {
         let values = margins.map(\.1)
         let gap = collapsed ? Self.collapse(values) : values.reduce(0, +)
         let high = values.max() ?? 0, low = values.min() ?? 0
         var y = start
         let bars = margins.enumerated().map { index, margin in
-            // Uma negativa puxa a partir de onde a maior positiva terminou.
+            // A negative one pulls from where the largest positive ended.
             let from = collapsed ? (margin.1 < 0 ? start + max(high, 0) : start) : y
             y += margin.1
             let wins = collapsed && margin.1 != 0 && (margin.1 == high || margin.1 == low && low < 0)
@@ -92,7 +93,7 @@ struct MarginSketch {
         let (bars, end) = stack(margins, from: Self.body + Self.block)
         var blocks = [first, Block(id: "2", y: end, height: Self.block, depth: 1)]
         if hollow {
-            // O bloco vazio fica onde termina a margem juntada antes dele.
+            // The empty block sits where the margin collapsed before it ends.
             let joined = margins.prefix(2).map(\.1)
             let y = Self.body + Self.block + (collapsed ? Self.collapse(joined) : joined.reduce(0, +))
             blocks.insert(Block(id: "0", y: y, height: 0, depth: 1), at: 1)
@@ -100,7 +101,7 @@ struct MarginSketch {
         return Result(bars: bars, blocks: blocks, joined: margins.map(\.1))
     }
 
-    /// `body` com 8 de margem, `section` sem margem e o filho dentro dela.
+    /// `body` with a margin of 8, `section` with no margin, and the child inside it.
     private var inside: Result {
         let outer = [("body", Self.body), ("section", 0.0)]
         guard wall != .none else {
@@ -127,14 +128,14 @@ struct MarginSketch {
         return Result(bars: bars + [alone], blocks: blocks, joined: outer.map(\.1), wallY: section)
     }
 
-    /// O meio do nome de cada bloco, em px da página, para um nome não cair no outro nem na linha do bloco vazio.
-    /// `room` é a altura de um nome.
+    /// The middle of each block's name, in page px, so that a name doesn't land on the other one or
+    /// on the empty block's line. `room` is the height of a name.
     func nameCenters(room: Double) -> [String: Double] {
         let blocks = result.blocks
         guard scene != .parent, let first = blocks.first(where: { $0.id == "1" }), let second = blocks.first(where: { $0.id == "2" }) else { return [:] }
         var centers = ["1": first.y + Self.block / 2, "2": second.y + Self.block / 2]
         guard let line = blocks.first(where: { $0.id == "0" })?.y else {
-            // Subindo, o segundo passa pelo primeiro: os dois nomes se afastam do meio.
+            // Going up, the second one passes the first: the two names move away from the middle.
             let middle = (centers["1"]! + centers["2"]!) / 2, half = max(abs(centers["1"]! - centers["2"]!), room) / 2
             centers["1"] = middle + (second.y > first.y ? -half : half)
             centers["2"] = middle + (second.y > first.y ? half : -half)
@@ -144,13 +145,13 @@ struct MarginSketch {
         if second.y < line, line < end {
             centers["2"] = line - second.y > end - line ? (second.y + line) / 2 : (line + end) / 2
         }
-        // O nome da linha fica logo acima dela, e sai do segundo bloco quando ele sobe até ali.
+        // The line's name sits right above it, and leaves the second block when the block rises to there.
         let above = line - 0.5 - room / 2
         centers["0"] = second.y >= line ? above : second.y >= first.y + Self.block + room ? second.y - 0.5 - room / 2 : max(line, end) + 0.5 + room / 2
         return centers
     }
 
-    /// Só a parte da página que a régua muda, para o teste.
+    /// Only the part of the page that the slider changes, for the test.
     var markup: String {
         let box = "height: 18px"
         switch scene {
@@ -284,7 +285,8 @@ extension MarginSketch {
     }
 }
 
-/// A página, com cada margem numa coluna. A escala vertical é maior que a da tela, para 1 px aparecer.
+/// The page, with each margin in a column. The vertical scale is larger than the screen's, so that
+/// 1 px shows.
 private struct MarginScene: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -293,7 +295,7 @@ private struct MarginScene: View {
     let width: CGFloat
 
     private static let zoom: CGFloat = 2
-    /// O fim da página mais alta que as réguas dão em cada situação.
+    /// The end of the tallest page the sliders give in each situation.
     private var floor: Double {
         switch sketch.scene {
         case .siblings: 26 + 80 + 18 + 4
@@ -317,7 +319,7 @@ private struct MarginScene: View {
                     .pinned(column(bar, ruler: ruler, page: page).midX, head - 3, .bottom)
                 }
             }
-            // Uma margem negativa sobe além do alto da página: os títulos das colunas saem do caminho.
+            // A negative margin goes above the top of the page: the column titles get out of the way.
             PageBoard(width, tall + 6) {
                 RoundedRectangle(cornerRadius: Theme.rowRadius).fill(Theme.fill)
                     .overlay(RoundedRectangle(cornerRadius: Theme.rowRadius).stroke(Theme.hairline))
@@ -332,7 +334,7 @@ private struct MarginScene: View {
                     let place = rect(block, ruler: ruler, page: page)
                     shape(block).pinned(place)
                     if block.height == 0, let center = names[block.id] {
-                        // O nome pode ficar longe da linha: um traço liga os dois.
+                        // The name can end up far from the line: a stroke connects the two.
                         Path { $0.move(to: CGPoint(x: place.minX + 2, y: place.midY)); $0.addLine(to: CGPoint(x: place.minX + 2, y: CGFloat(center) * Self.zoom)) }
                             .stroke(EngineInk.layout, lineWidth: 1.2)
                     }
@@ -360,7 +362,7 @@ private struct MarginScene: View {
         .accessibilityLabel(result.blocks.filter { !name($0).isEmpty }.map { "\(name($0)): y \(lang.pixels($0.y))" }.joined(separator: ", "))
     }
 
-    /// Onde o último bloco ficaria se as margens somassem, quando não cai em cima dele mesmo.
+    /// Where the last block would be if the margins added up, when that isn't on top of the block itself.
     private var ghost: MarginSketch.Block? {
         guard sketch.collapsed, let block = MarginSketch(scene: sketch.scene, collapsed: false, bottom: sketch.bottom, top: sketch.top, child: sketch.child, wall: sketch.wall, hollow: sketch.hollow)
             .result.blocks.last(where: { $0.id == "2" || $0.id == "div" }), let now = result.blocks.last(where: { $0.id == block.id }), block.y >= now.y + now.height else { return nil }
@@ -372,7 +374,8 @@ private struct MarginScene: View {
         return CGRect(x: ruler + inset, y: CGFloat(block.y) * Self.zoom, width: page - 2 * inset, height: max(CGFloat(block.height) * Self.zoom, 2))
     }
 
-    /// Cada margem na coluna dela, à direita do nome dos blocos: a que passa por cima de um bloco se vê através.
+    /// Each margin in its column, to the right of the block names: one that passes over a block
+    /// shows through.
     private func column(_ bar: MarginSketch.Bar, ruler: CGFloat, page: CGFloat) -> CGRect {
         let step = min(page * 0.63 / CGFloat(result.bars.count), 92 * scale.figureScale)
         let wide = min(step - 8, 64 * scale.figureScale)
@@ -381,7 +384,8 @@ private struct MarginScene: View {
                       width: wide, height: abs(CGFloat(bar.value)) * Self.zoom)
     }
 
-    /// O ponto mais alto a que as réguas levam nesta cena. É fixo, para o desenho não descer ao arrastar.
+    /// The highest point the sliders reach in this scene. It is fixed, so the drawing doesn't move
+    /// down while dragging.
     private var highest: Double {
         var worst = sketch
         (worst.bottom, worst.top, worst.hollow) = (-30, -30, -30)
@@ -389,7 +393,8 @@ private struct MarginScene: View {
         return (result.bars.map { min($0.y, $0.end) } + result.blocks.map(\.y)).min() ?? 0
     }
 
-    /// Onde fica cada `y` na coluna da esquerda. Dois quase juntos se afastam, e dois iguais viram um.
+    /// Where each `y` sits in the left column. Two that are nearly together move apart, and two
+    /// equal ones become one.
     private func marks(apart: CGFloat) -> [String: CGFloat] {
         let shown = result.blocks.filter(shows).sorted { $0.y < $1.y }
         var marks = Dictionary(uniqueKeysWithValues: shown.map { ($0.id, CGFloat($0.y) * Self.zoom) })
@@ -409,7 +414,7 @@ private struct MarginScene: View {
 
     private var childY: Double? { result.blocks.first { $0.id == "div" }?.y }
 
-    /// Com todas as caixas no mesmo `y`, uma etiqueta basta.
+    /// With all the boxes at the same `y`, one label is enough.
     private func shows(_ block: MarginSketch.Block) -> Bool {
         sketch.scene != .parent || block.id == "div" || block.id == "section" && block.y != childY
     }

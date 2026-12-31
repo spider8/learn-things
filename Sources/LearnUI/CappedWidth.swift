@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// Mede o conteúdo pela largura natural até `limit`. A barra de ferramentas nunca encolhe um item:
-/// sem o teto, um caminho comprido empurra os botões para o menu de sobra (»). Ela também só mede
-/// de novo um item com outra identidade, então quem usa troca o `.id` junto com o limite.
+/// Measures the content by its natural width up to `limit`. The toolbar never shrinks an item:
+/// without the ceiling, a long path pushes the buttons into the overflow menu (»). It also only
+/// measures an item again with a different identity, so the user of this changes the `.id` together
+/// with the limit.
 public struct CappedWidth: Layout {
     private let limit: CGFloat
 

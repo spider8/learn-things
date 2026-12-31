@@ -4,21 +4,21 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Um capítulo do guia: texto em serifa numa coluna de leitura, com exemplos executáveis,
-/// exercícios, perguntas e laboratórios no meio. Cada seção e cada bloco é uma linha de uma
-/// pilha preguiçosa: capítulos têm centenas de blocos e dezenas de editores.
+/// A guide chapter: serif text in a reading column, with runnable examples, exercises, questions
+/// and labs in between. Each section and each block is a row of a lazy stack: chapters have
+/// hundreds of blocks and dozens of editors.
 struct ChapterView: View {
     @Environment(CourseModel.self) private var app
     @Environment(Navigator.self) private var nav
     @Environment(\.textScale) private var scale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// A linha em que o aluno parou, até a tela rolar até ela.
+    /// The row where the learner stopped, until the screen scrolls to it.
     @State private var resume: String?
     @State private var position: ScrollPosition
     @State private var cards = ChapterCards()
     @State private var jump = SectionJump()
     @State private var place = PagePlace()
-    /// A linha do meio do capítulo em que a página abre, até ela chegar ao alto.
+    /// The row in the middle of the chapter where the page opens, until it reaches the top.
     @State private var opening: String?
     let chapter: Chapter
 
@@ -26,7 +26,8 @@ struct ChapterView: View {
         self.chapter = chapter
         let row = places[chapter.id].row
         _resume = State(initialValue: row)
-        // Já abre no alvo: num capítulo longo o topo aparecia primeiro, e a página saltava depois.
+        // Opens already at the target: in a long chapter the top showed first, and the page jumped
+        // afterwards.
         _position = State(initialValue: (anchor ?? row).map { ScrollPosition(id: $0, anchor: .top) } ?? ScrollPosition(idType: String.self))
         _opening = State(initialValue: anchor ?? row)
     }
@@ -36,8 +37,8 @@ struct ChapterView: View {
         let color = app.catalog.color(for: .chapter(chapter.id))
         ScrollViewReader { proxy in
             ScrollView {
-                // Coluna de leitura centrada; cartões, figuras, tabelas e código saem dela para os
-                // dois lados, como no app de referência.
+                // Centered reading column; cards, figures, tables and code extend past it on both
+                // sides, as in the reference app.
                 LazyVStack(spacing: 20) {
                     ChapterHeader(chapter: chapter, color: color, isRead: app.isRead(chapter.id))
                         .frame(maxWidth: Theme.measure * scale, alignment: .leading)
@@ -71,8 +72,9 @@ struct ChapterView: View {
                 .frame(maxWidth: .infinity)
             }
             .scrollPosition($position)
-            // A pilha abre pela altura estimada, e a linha só vai ao lugar uma ou duas passadas depois: nesse meio tempo
-            // aparecia outro trecho do capítulo, e a página saltava.
+            // The stack opens at the estimated height, and the row only gets into place one or two
+            // passes later: in the meantime another part of the chapter showed, and the page
+            // jumped.
             .opacity(opening == nil ? 1 : 0)
             .task {
                 for _ in 0..<50 {
@@ -89,7 +91,7 @@ struct ChapterView: View {
             }
             .onChange(of: scale) { place.resized() }
             .onChange(of: app.language) { place.resized() }
-            // A coluna, sem a barra lateral e o painel: a rolagem tem sempre a largura da janela.
+            // The column, without the sidebar and the panel: the scroll view is always as wide as the window.
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { _ in place.resized() }
             .toolbar {
                 ToolbarSpacer(.flexible, placement: .primaryAction)
@@ -113,9 +115,10 @@ struct ChapterView: View {
                 jump.start(anchor) {
                     if !place.isPinned { proxy.scrollTo(anchor, anchor: .top) }
                 } settled: {
-                    // Enquanto a posição guarda o alvo com que a tela abriu, qualquer relayout volta a ele se a
-                    // rolagem não veio do trackpad: o cursor do editor rolava, e a página voltava ao título. E o que
-                    // crescia acima do alvo era descontado duas vezes, por ela e pela pilha.
+                    // While the position holds the target the screen opened with, any relayout goes
+                    // back to it if the scroll didn't come from the trackpad: the editor cursor
+                    // scrolled, and the page went back to the title. And what grew above the target
+                    // was subtracted twice, by the position and by the stack.
                     position = ScrollPosition(idType: String.self)
                     place.pin(anchor)
                 } done: {
@@ -139,8 +142,8 @@ struct ChapterView: View {
         track(visible, in: rows)
     }
 
-    /// Guarda onde a leitura está e marca o capítulo como lido no fim (`ReadingSpot`). As linhas têm
-    /// o mesmo id nos dois idiomas.
+    /// Saves where the reading is and marks the chapter as read at the end (`ReadingSpot`). Rows
+    /// have the same id in both languages.
     private func track(_ visible: [String], in rows: [ReaderRow]) {
         let ids = Set(visible)
         guard !ids.isEmpty else { return }
@@ -156,7 +159,7 @@ struct ChapterView: View {
         if isRead { app.setChapterRead(chapter.id, true) }
     }
 
-    /// Links internos do guia: "#c03" abre um capítulo, "#c04-5" uma seção.
+    /// The guide's internal links: "#c03" opens a chapter, "#c04-5" a section.
     private func follow(_ url: URL) -> OpenURLAction.Result {
         let link = url.absoluteString
         guard link.hasPrefix("#") else { return .systemAction }
@@ -172,34 +175,37 @@ struct ChapterView: View {
     }
 }
 
-/// O salto a uma seção ou exercício. A pilha preguiçosa estima a altura do que nunca foi desenhado, e a
-/// primeira rolagem para perto; num Mac ocupado, a segunda, com hora marcada, chegava antes de as linhas
-/// terem altura, e a página parava no exercício anterior. Aqui quem decide é a medida: rola de novo até o
-/// alvo estar no topo, e ainda corrige o que crescer acima dele logo depois.
+/// The jump to a section or exercise. The lazy stack estimates the height of what was never drawn,
+/// and the first scroll stops close; on a busy Mac the second one, timed, arrived before the rows
+/// had a height, and the page stopped at the previous exercise. Here the measurement decides: it
+/// scrolls again until the target is at the top, and then still fixes whatever grows above it right
+/// after.
 @MainActor
 @Observable
 final class SectionJump {
-    /// O alvo, enquanto o salto não termina.
+    /// The target, while the jump hasn't finished.
     fileprivate(set) var target: String?
-    /// A página já parou uma vez onde o alvo pediu. O salto ainda a segura: o que crescer acima dele é corrigido.
+    /// The page has already stopped once where the target asked. The jump still holds it: whatever
+    /// grows above it is corrected.
     private(set) var hasSettled = true
-    /// A distância do alvo ao topo da vista, ou `nil` se ele ainda não foi desenhado.
+    /// The target's distance from the top of the view, or `nil` if it hasn't been drawn yet.
     @ObservationIgnored var y: CGFloat?
-    /// O que a barra da janela cobre.
+    /// What the window's toolbar covers.
     @ObservationIgnored fileprivate var inset: CGFloat = 0
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var settled: (() -> Void)?
     @ObservationIgnored private var done: (() -> Void)?
 
-    /// A linha do alvo anterior ainda pode medir depois de o alvo mudar. Ela costuma estar no topo, e o salto novo,
-    /// achando que já tinha chegado, terminava sem rolar.
+    /// The previous target's row can still measure after the target changes. It's usually at the
+    /// top, and the new jump, thinking it had already arrived, ended without scrolling.
     func measure(_ row: String, _ y: CGFloat) {
         if row == target { self.y = y }
     }
 
     private var landed: Bool { y.map { $0 > -2 && $0 < inset + 2 } ?? false }
 
-    /// `settled`, na primeira vez que a página para no alvo, ou no fim do salto se ela não parou; `done`, no fim.
+    /// `settled`, the first time the page stops at the target, or at the end of the jump if it
+    /// didn't stop; `done`, at the end.
     func start(_ anchor: String, scroll: @escaping () -> Void, settled: @escaping () -> Void = {}, done: @escaping () -> Void) {
         stop()
         y = nil
@@ -208,18 +214,20 @@ final class SectionJump {
         self.settled = settled
         self.done = done
         task = Task { @MainActor in
-            // Um quadro para o painel acender o item clicado antes do trabalho de desenhar o destino.
+            // One frame for the panel to highlight the clicked item before the work of drawing the
+            // destination.
             try? await Task.sleep(for: .milliseconds(20))
             var still = 0, previous = y
-            // `still` conta as medidas iguais em seguida. No fim do capítulo o alvo não chega ao topo, e é por
-            // elas que o salto termina.
+            // `still` counts equal measurements in a row. At the end of the chapter the target
+            // doesn't reach the top, and the jump ends by them.
             for _ in 0..<100 where still < (landed ? 14 : 20) {
                 guard !Task.isCancelled else { return }
                 if !landed { scroll() }
                 try? await Task.sleep(for: .milliseconds(50))
                 still = y != nil && abs((previous ?? .infinity) - (y ?? 0)) < 1 ? still + 1 : 0
                 previous = y
-                // Agora os exemplos de cima podem rodar, e a contagem recomeça para corrigir o que o resultado deles empurrar.
+                // Now the examples above can run, and the count starts over to fix whatever their
+                // results push.
                 if !hasSettled, still == 4 {
                     settle()
                     still = 0
@@ -237,7 +245,7 @@ final class SectionJump {
         hasSettled = true
     }
 
-    /// Termina onde estiver: o aluno começou a rolar, ou a página chegou.
+    /// Ends wherever it is: the learner started scrolling, or the page arrived.
     fileprivate func stop() {
         task?.cancel()
         task = nil
@@ -249,7 +257,7 @@ final class SectionJump {
     }
 }
 
-/// Mede a linha que é o alvo do salto, e só ela.
+/// Measures the row that is the jump's target, and only it.
 private struct LandingProbe: ViewModifier {
     let id: String
     let jump: SectionJump
@@ -264,19 +272,20 @@ private struct LandingProbe: ViewModifier {
     }
 }
 
-/// A rolagem do capítulo, para um cartão trazer à vista o que acabou de aparecer nele.
+/// The chapter's scrolling, so a card can bring into view what just appeared in it.
 struct PageScroll {
     let proxy: ScrollViewProxy
     let animation: Animation?
 
-    /// Sem âncora, anda só o que falta, e nada quando o alvo já aparece inteiro. É o `proxy`, e não o
-    /// `ScrollPosition`, porque ele não guarda o alvo: um relayout depois não traz a página de volta.
+    /// Without an anchor, it moves only what's missing, and nothing when the target already shows
+    /// in full. It's the `proxy`, not the `ScrollPosition`, because it doesn't hold on to the
+    /// target: a later relayout doesn't bring the page back.
     @MainActor func reveal(_ id: String) {
         withAnimation(animation) { proxy.scrollTo(id) }
     }
 
 
-    /// Põe o começo de um bloco no alto, também quando ele não está desenhado.
+    /// Puts the start of a block at the top, even when it isn't drawn.
     @MainActor func open(_ id: String) {
         withAnimation(animation) { proxy.scrollTo(id, anchor: .top) }
     }
@@ -286,8 +295,8 @@ extension EnvironmentValues {
     @Entry var pageScroll: PageScroll?
 }
 
-/// O texto fica na coluna de leitura; cartões, tabelas, figuras e código crescem até onde o
-/// conteúdo pede.
+/// Text stays in the reading column; cards, tables, figures and code grow as far as the content
+/// asks.
 private struct BlockWidth: ViewModifier {
     @Environment(\.textScale) private var scale
     let wide: Bool
@@ -301,8 +310,8 @@ private struct BlockWidth: ViewModifier {
     }
 }
 
-/// Uma linha do leitor: o título de uma seção ou um bloco dela. O id é o que `nav.anchor` usa
-/// para rolar: seção, âncora de título ou id do exemplo, exercício, pergunta ou laboratório.
+/// A reader row: a section title or one of its blocks. The id is what `nav.anchor` uses to scroll:
+/// section, title anchor or the id of the example, exercise, question or lab.
 struct ReaderRow: Identifiable {
     enum Content {
         case section(SQLCore.Section, number: String)
@@ -316,9 +325,9 @@ struct ReaderRow: Identifiable {
     let section: String
     let content: Content
 
-    /// Guarda o capítulo junto: na troca de idioma a tela pode redesenhar uma vez com o capítulo do
-    /// idioma anterior, e só o id deixava esse texto no cache da tela. Comparar
-    /// o mesmo valor é barato (as strings e os arrays dividem a memória).
+    /// Keeps the chapter too: on a language change the screen may redraw once with the previous
+    /// language's chapter, and the id alone left that text in the screen's cache. Comparing the
+    /// same value is cheap (strings and arrays share memory).
     @MainActor private static var cache: [String: (chapter: Chapter, rows: [ReaderRow])] = [:]
 
     @MainActor
@@ -360,7 +369,7 @@ struct ReaderRow: Identifiable {
         }
     }
 
-    /// A seção da primeira linha visível; com o cabeçalho do capítulo à vista, nenhuma.
+    /// The section of the first visible row; with the chapter header in view, none.
     static func topSection(of visible: [String], in rows: [ReaderRow]) -> String? {
         let ids = Set(visible)
         guard !ids.contains(top) else { return nil }
@@ -368,7 +377,7 @@ struct ReaderRow: Identifiable {
     }
 }
 
-/// Seção à vista no capítulo aberto, para o painel destacar no roteiro.
+/// Section in view in the open chapter, for the panel to highlight in the outline.
 @MainActor
 @Observable
 final class ReadingPosition {
@@ -377,7 +386,7 @@ final class ReadingPosition {
     private(set) var chapter: String?
     private(set) var section: String?
 
-    /// O item do painel que acabou de ser clicado, até a página chegar nele.
+    /// The panel item just clicked, until the page gets to it.
     var heading: String?
 
     func update(chapter: String, section: String?) {
@@ -455,7 +464,7 @@ private struct SectionTitle: View {
     }
 }
 
-/// Anterior e próximo na ordem de leitura (que termina nos laboratórios).
+/// Previous and next in reading order (which ends in the labs).
 private struct ChapterFooter: View {
     @Environment(CourseModel.self) private var app
     @Environment(Navigator.self) private var nav
@@ -519,7 +528,7 @@ private struct ChapterFooterCard: View {
     }
 }
 
-/// O painel da direita num capítulo: o roteiro, o progresso nos exercícios e o próximo capítulo.
+/// The right panel in a chapter: the outline, the progress on exercises and the next chapter.
 struct ChapterInspector: View {
     @Environment(CourseModel.self) private var app
     @Environment(Navigator.self) private var nav
@@ -623,7 +632,7 @@ struct ChapterInspector: View {
                     }
                     .buttonStyle(.plain)
                     .help("\(ex.num): \(ex.title)")
-                    // Dito à parte: o símbolo de ✓ faria o VoiceOver anunciar o botão como selecionado.
+                    // Said separately: the ✓ symbol would make VoiceOver announce the button as selected.
                     .accessibilityLabel("\(i + 1). \(ex.title)")
                     .accessibilityValue(done ? lang.t("solved", "resolvido") : lang.t("to do", "por fazer"))
                 }
@@ -713,7 +722,7 @@ private extension Chapter {
         sections.reduce(0) { $0 + $1.blocks.filter { if case .lab = $0 { true } else { false } }.count }
     }
 
-    /// "11 seções · 44 exemplos · 22 exercícios · 4 perguntas · 1 laboratório"
+    /// "11 sections · 44 examples · 22 exercises · 4 questions · 1 lab"
     func summary(language lang: AppLanguage) -> String {
         func count(_ n: Int, _ en: String, _ enMany: String, _ pt: String, _ ptMany: String) -> String? {
             n == 0 ? nil : lang.many(n, en, enMany, pt, ptMany)

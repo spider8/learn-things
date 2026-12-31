@@ -2,9 +2,10 @@ import Foundation
 import Testing
 @testable import SQLCore
 
-/// As figuras do capítulo 22 contra o que o texto diz e contra o servidor.
+/// The figures of chapter 22 against what the text says and against the server.
 struct StorageStoryTests {
-    /// Os LSNs de um servidor derrubado com `pg_ctl stop -m immediate`: WAL inserido, WAL em disco, página na memória e no arquivo.
+    /// The LSNs of a server taken down with `pg_ctl stop -m immediate`: WAL inserted, WAL on disk,
+    /// the page in memory and in the file.
     @Test func theCrashIsTheOneThatHappened() {
         let story = CrashStory(crash: .open, written: false)
         let expected: [(CrashStory.Phase, Int, Int, Int?, Int)] = [
@@ -19,7 +20,7 @@ struct StorageStoryTests {
         }
     }
 
-    /// O que uma consulta viu depois de cada uma das quedas, e o que o redo pulou.
+    /// What a query saw after each of the crashes, and what redo skipped.
     @Test func theRecoveryKeepsWhatWasOnDisk() {
         func end(_ crash: CrashStory.Crash, _ written: Bool) -> (seen: [Int], lost: [Int], redone: [CrashStory.Redo]) {
             let story = CrashStory(crash: crash, written: written), last = story.moments.last!
@@ -64,7 +65,7 @@ struct StorageStoryTests {
 }
 
 extension DatabaseTests {
-    /// Quanto um `UPDATE` e um `COMMIT` andam no WAL, e o `pd_lsn` que fica na página.
+    /// How far an `UPDATE` and a `COMMIT` advance in the WAL, and the `pd_lsn` left on the page.
     @Test func theCrashRecordsAreTheServers() async throws {
         let s = try await Sessions(["A"], setup: "CREATE TABLE cr (id int, v int); INSERT INTO cr VALUES (1, 100), (2, 200)")
         _ = try await s.run("A", "UPDATE cr SET v = 110 WHERE id = 1")
@@ -88,7 +89,7 @@ extension DatabaseTests {
             return (null ? "NULL" : value) + "::" + column.type
         }
         let ninth = Column.bool("i")
-        // As duas tabelas, as linhas do `c22-x10` e os nulos com oito e nove colunas.
+        // The two tables, the rows of `c22-x10` and the nulls with eight and nine columns.
         let cases: [([Column], Set<String>)] = [
             (TupleLayout.bad, []), (TupleLayout.good, []), (TupleLayout.bad, ["d"]), (TupleLayout.good + [ninth], []), (TupleLayout.good + [ninth], ["i"]), (TupleLayout.bad + [ninth], ["a", "d"]),
             ([.bool("a"), .bigint("b")], []), ([.bigint("b"), .bool("a")], []), ([.bool("a"), .bigint("b"), .bool("c"), .bigint("d")], []),
@@ -139,7 +140,7 @@ extension DatabaseTests {
         })
     }
 
-    /// Os nós do ramo da figura, lidos da página do FSM. O topo do ramo é o nó 255.
+    /// The nodes of the figure's branch, read from the FSM page. The top of the branch is node 255.
     @Test func theFreeSpaceTreeIsTheServers() async throws {
         let s = try await Sessions([], setup: """
             CREATE TABLE vis_demo (id int PRIMARY KEY, txt text NOT NULL);
@@ -155,7 +156,7 @@ extension DatabaseTests {
         try await s.close()
     }
 
-    /// Uma imagem por página na primeira passada depois do checkpoint, e nenhuma na segunda.
+    /// One image per page on the first pass after the checkpoint, and none on the second.
     @Test func theImagesAreTheServers() async throws {
         let s = try await Sessions(["A"], setup: "CREATE TABLE accounts (LIKE c22.accounts INCLUDING ALL); INSERT INTO accounts SELECT * FROM c22.accounts ORDER BY id")
         _ = try await s.watcher.exec("CHECKPOINT")

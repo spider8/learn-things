@@ -17,9 +17,9 @@ enum TurnFigures: String, FigureGroup {
     }
 }
 
-// MARK: Girar um ponto
+// MARK: Rotating a point
 
-/// O plano visto de cima: as duas setas giram, e o ponto segue a mesma receita em cima delas.
+/// The plane seen from above: the two arrows rotate, and the point follows the same recipe on top of them.
 private struct TurnPointFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -81,7 +81,7 @@ private struct TurnPointFigure: View {
         ], rows: ["x′", "y′"], lit: touched, widest: ("arrow X", "= −70,71"), write: { lang.number($0, 3) })
     }
 
-    /// Senos e cossenos de 90° chegam como 6e−17, e a tabela mostra o zero que eles são.
+    /// Sines and cosines of 90° arrive as 6e−17, and the table shows the zero that they are.
     private func clean(_ value: Double) -> Double { abs(value) < 1e-12 ? 0 : value }
 
     private func at(_ p: [Double]) -> CGPoint { CGPoint(x: middle.x + p[0] * unit, y: middle.y + p[1] * unit) }
@@ -109,10 +109,10 @@ private struct TurnPointFigure: View {
         let old = [[1.0, 0], [0, 1]], new = [FigureMath.direction(angle), FigureMath.direction(angle + 90)]
         for i in 0..<2 {
             pen.line([at([0, 0]), at(FigureMath.scale(old[i], reach))], inks[i].opacity(0.45), width: 1.2, dash: [4, 4])
-            // Uma seta girada que cai em cima da antiga fica com o nome só dela.
+            // A rotated arrow that lands on the old one gets only its own name.
             if new.allSatisfy({ FigureMath.dot($0, old[i]) < 0.96 }) { pen.text(["x", "y"][i], at(FigureMath.scale(old[i], reach + 5.5)), inks[i].opacity(0.8)) }
         }
-        // A receita antes de girar, apagada.
+        // The recipe before rotating, dimmed.
         let corner = [p[0], 0.0]
         pen.line([at([0, 0]), at(corner), at(p)], Theme.tertiary, width: 1.5, dash: [2, 4])
         for i in 0..<2 {
@@ -133,10 +133,10 @@ private struct TurnPointFigure: View {
     }
 }
 
-// MARK: A ordem dos giros
+// MARK: The order of the rotations
 
-/// O que as duas ordens dão para uma vista. Meia volta deixa o horizonte da segunda câmera reto, mas ela passa para baixo
-/// do chão: horizonte reto não quer dizer que a ordem não fez diferença.
+/// What the two orders give for a view. Half a turn leaves the second camera's horizon level, but
+/// it ends up below the floor: a level horizon doesn't mean the order made no difference.
 enum RotationOrder {
     case same, below, leaning(Double)
 
@@ -156,7 +156,8 @@ enum RotationOrder {
     }
 }
 
-/// Duas câmeras com os mesmos ângulos: a do curso, que inclina e depois dá a volta, e a da ordem trocada.
+/// Two cameras with the same angles: the course's, which tilts and then turns around, and the
+/// swapped-order one.
 private struct RotationOrderFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.figureAccent) private var accent
@@ -173,7 +174,8 @@ private struct RotationOrderFigure: View {
                 pen.text(lang.t("goes around, then tilts", "dá a volta, depois inclina"), CGPoint(x: 320, y: 9), Theme.text, strong: true)
                 pen.line([CGPoint(x: 212, y: 0), CGPoint(x: 212, y: 238)], Theme.hairline, width: 1)
                 world(pen, lens, FigureMath.horizonTilt(lens.basis))
-                // A vista sai da base, e não do estado, para a segunda câmera acompanhar a animação da primeira.
+                // The view comes from the basis, not from the state, so the second camera follows
+                // the first one's animation.
                 let azimuth = atan2(-lens.basis.right[1], lens.basis.right[0]) * 180 / .pi, elevation = asin(min(1, max(-1, -lens.basis.forward[2]))) * 180 / .pi
                 let swapped = FigureMath.swappedBasis(azimuth, elevation)
                 world(pen, OrbitLens(basis: swapped, target: [0, 0, 18], scale: 1.7, middle: CGPoint(x: 320, y: 138)), FigureMath.horizonTilt(swapped))
@@ -199,7 +201,7 @@ private struct RotationOrderFigure: View {
         pen.arrow(lens.point([0, 0, 26]), lens.point([0, 0, 50]), AxisPalette.z, width: 2.5)
     }
 
-    /// O horizonte é a reta da tela perpendicular ao Z do mundo; ele passa por trás da cena.
+    /// The horizon is the screen line perpendicular to the world's Z; it passes behind the scene.
     private func horizon(_ pen: FigurePen, _ lens: OrbitLens, _ tilt: Double) {
         let slope = FigureMath.horizonSlope(lens.basis), ink = tilt < 0.05 ? Theme.pass : Theme.fail
         let center = CGPoint(x: lens.middle.x + sin(slope) * 60, y: lens.middle.y - cos(slope) * 60)
@@ -210,9 +212,9 @@ private struct RotationOrderFigure: View {
     }
 }
 
-// MARK: Girar e mover
+// MARK: Rotate and move
 
-/// A peça em L e as duas operações, nas duas ordens.
+/// The L-shaped piece and the two operations, in both orders.
 struct TurnAndMove {
     var turnFirst = true
     var angle = 90.0
@@ -221,7 +223,8 @@ struct TurnAndMove {
     static let plan = [[0.0, 0], [10, 0], [10, 20], [20, 20], [20, 30], [0, 30]]
     static let corner = [10.0, 0, 0]
 
-    /// Onde um ponto da peça está em `progress`: 0 no começo, 1 depois da primeira operação, 2 depois da segunda.
+    /// Where a point of the piece is at `progress`: 0 at the start, 1 after the first operation, 2
+    /// after the second.
     func place(_ p: [Double], _ progress: Double) -> [Double] {
         let first = min(max(progress, 0), 1), second = min(max(progress - 1, 0), 1)
         let turn = angle * (turnFirst ? first : second), move = [shift * (turnFirst ? second : first), 0, 0]
@@ -275,7 +278,7 @@ private struct TurnOrMoveFigure: View {
         }
     }
 
-    /// O canto (10; 0; 0) da peça em cada momento.
+    /// The piece's corner (10; 0; 0) at each moment.
     private var stages: some View {
         let turn = lang.t("turned \(lang.number(act.angle))°", "girou \(lang.number(act.angle))°"), move = lang.t("moved \(lang.number(act.shift))", "moveu \(lang.number(act.shift))")
         let titles = [lang.t("start", "começo")] + (act.turnFirst ? [turn, move] : [move, turn])
@@ -311,7 +314,7 @@ private struct TurnOrMoveFigure: View {
             for stop in [0.0, 1] where now > stop { pen.line(outline(stop), Theme.secondary, width: 1.2, dash: [3, 4], closed: true) }
             solid(pen, lens, act, now)
             pen.axes(lens, [122, 122, 36], only: [2])
-            // O rastro do canto marcado, até onde ele já foi.
+            // The marked corner's trail, up to where it has gone.
             if now > 0 { pen.line((0...60).map { lens.point(act.place(TurnAndMove.corner, now * Double($0) / 60)) }, TokenPalette.number, width: 2) }
             pen.dot(lens.point(act.place(TurnAndMove.corner, now)), TokenPalette.number, radius: 5)
         }
@@ -320,7 +323,7 @@ private struct TurnOrMoveFigure: View {
     private func solid(_ pen: FigurePen, _ lens: OrbitLens, _ act: TurnAndMove, _ now: Double) {
         let low = TurnAndMove.plan.map { act.place($0 + [0], now) }, high = TurnAndMove.plan.map { act.place($0 + [12], now) }
         let walls = low.indices.map { i in let j = (i + 1) % low.count; return [low[i], low[j], high[j], high[i]] }
-        // As duas paredes de dentro do L primeiro: o resto pode cobri-las, e elas não cobrem nada.
+        // The L's two inner walls first: the rest can cover them, and they cover nothing.
         for ring in [walls[1], walls[2], walls[0], walls[3], walls[4], walls[5], high] where lens.facing(FigureMath.faceNormal(ring[0], ring[1], ring[2])) > 0 {
             pen.face(ring, lens, accent, opacity: 1)
         }

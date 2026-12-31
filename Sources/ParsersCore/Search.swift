@@ -1,9 +1,9 @@
 import Foundation
 import LearnCore
 
-/// O que a busca global procura no Parsers: cada trecho de capítulo entre dois títulos, que abre
-/// o capítulo rolado até o título; cada termo do glossário; cada exercício; e cada seção da
-/// Biblioteca do Scanner. Soluções, dicas e testes ficam fora.
+/// What global search looks for in Parsers: each chapter passage between two headings, which opens
+/// the chapter scrolled to the heading; each glossary term; each exercise; and each section of the
+/// Scanner Library. Solutions, hints and tests are left out.
 public enum ParsersSearch {
     public static func documents(_ language: AppLanguage) -> [SearchDocument] {
         let dir = ResourceLocator.directory(for: language)
@@ -49,7 +49,7 @@ public enum ParsersSearch {
                 title = RichText.plain(text)
                 anchor = id
             case .glossary(let items):
-                // Cada termo tem documento próprio, que abre no trecho em que ele está.
+                // Each term has its own document, which opens at the passage it is in.
                 terms += items.map {
                     SearchDocument(kind: .glossary, title: RichText.plain($0.term), place: chapter.title,
                                    text: RichText.plain($0.html), target: SearchTarget(route: route, anchor: anchor))

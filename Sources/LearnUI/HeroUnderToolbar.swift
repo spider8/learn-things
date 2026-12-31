@@ -1,9 +1,10 @@
 import SwiftUI
 
 public extension View {
-    /// Numa rolagem que começa com uma imagem de abertura: a imagem vai até a borda da janela, sem
-    /// faixa por cima, e a barra ganha fundo e linha quando o texto rola para baixo dela. O efeito de
-    /// borda do sistema não serve: ele também cobriria a imagem, e some com o fundo da barra.
+    /// In a scroll view that starts with a hero image: the image goes up to the window edge, with
+    /// no band over it, and the toolbar gets a background and a line when text scrolls under it.
+    /// The system's edge effect doesn't work: it would also cover the image, and it goes away with
+    /// the toolbar background.
     func heroUnderToolbar() -> some View { modifier(HeroUnderToolbar()) }
 }
 
@@ -16,7 +17,8 @@ private struct HeroUnderToolbar: ViewModifier {
             .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 12 } action: { scrolled = $1 }
             .ignoresSafeArea(edges: .top)
             .overlay(alignment: .top) {
-                // Sem altura: só o fundo dela sobe pela margem segura, que é a altura da barra.
+                // No height: only its background goes up through the safe area, which is the height
+                // of the toolbar.
                 Divider()
                     .background(.bar, ignoresSafeAreaEdges: .top)
                     .opacity(scrolled ? 1 : 0)

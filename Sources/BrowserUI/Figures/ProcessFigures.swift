@@ -2,14 +2,15 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Os processos de um navegador.
+/// A browser's processes.
 enum ProcessFigures: String, FigureGroup {
     case browserProcesses = "browser-processes"
 
     var body: some View { BrowserProcessesFigure() }
 }
 
-/// Que processo cuida de cada site numa janela com duas abas, a primeira com um `iframe` de outro site.
+/// Which process handles each site in a window with two tabs, the first one with an `iframe` from
+/// another site.
 struct BrowserProcesses {
     enum Site: CaseIterable {
         case news, ads, bank
@@ -23,12 +24,12 @@ struct BrowserProcesses {
         }
     }
 
-    /// O isolamento de sites do Chrome. O WebKit deixa um `iframe` no processo da página que o contém.
+    /// Chrome's site isolation. WebKit leaves an `iframe` in the process of the page that contains it.
     let isolated: Bool
 
     var content: [[Site]] { isolated ? [[.news], [.ads], [.bank]] : [[.news, .ads], [.bank]] }
 
-    /// O que sai do ar quando o processo do site trava.
+    /// What goes down when the site's process crashes.
     func lost(with site: Site?) -> [Site] { content.first { site.map($0.contains) ?? false } ?? [] }
 }
 
@@ -128,7 +129,7 @@ private struct BrowserProcessesFigure: View {
             .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Theme.hairline))
     }
 
-    /// Um processo de conteúdo, com a caixa de areia em volta.
+    /// A content process, with the sandbox around it.
     private func content(_ sites: [BrowserProcesses.Site], down: Bool) -> some View {
         let shape = RoundedRectangle(cornerRadius: 7, style: .continuous)
         return VStack(alignment: .leading, spacing: 5) {

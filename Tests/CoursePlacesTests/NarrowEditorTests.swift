@@ -5,7 +5,8 @@ import SwiftUI
 import Testing
 @testable import SQLUI
 
-/// Um código bem recuado numa coluna estreita ficava com uma letra por linha. Aqui o editor de verdade muda de largura.
+/// Deeply indented code in a narrow column ended up with one letter per line. Here the real editor
+/// changes width.
 @MainActor @Test func aNarrowEditorKeepsRoomForTheContinuation() async throws {
     let code = "BEGIN\n" + String(repeating: " ", count: 24) + "v_restricao = CONSTRAINT_NAME, v_detalhe = PG_EXCEPTION_DETAIL;\nEND"
     let host = NSHostingView(rootView: CodeEditor(text: .constant(code), language: .sql, palette: CodePalette.editor, fontSize: 19.5))

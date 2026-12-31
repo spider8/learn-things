@@ -2,18 +2,18 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Onde uma posição cai no texto. As posições vêm do JavaScript e contam em UTF-16.
+/// Where a position falls in the text. The positions come from JavaScript and count in UTF-16.
 enum InputPlace: Equatable {
     case character(Int)
     case end
-    /// Antes do começo ou depois do fim: só um parser com defeito aponta para lá.
+    /// Before the start or after the end: only a faulty parser points there.
     case outside
 
     init(_ offset: Int, in text: String) {
         let units = text.utf16
         guard offset >= 0, offset <= units.count else { self = .outside; return }
         guard offset < units.count else { self = .end; return }
-        // No meio de um caractere de duas unidades, vale o caractere.
+        // In the middle of a two-unit character, the character counts.
         var start = 0
         for (index, character) in text.enumerated() {
             start += character.utf16.count
@@ -23,17 +23,17 @@ enum InputPlace: Equatable {
     }
 }
 
-/// Uma entrada com o caractere onde o parser parou numa célula, e onde devia parar em outra, com a
-/// legenda embaixo. O fim da entrada também tem célula.
+/// An input with the character where the parser stopped in one cell, and where it should stop in
+/// another, with the legend below. The end of input also has a cell.
 struct MarkedInput: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     let input: String
     let stopped: Int?
     var expected: Int?
-    /// O parser devia mesmo recusar a entrada: a marca de parada deixa de ser um erro.
+    /// The parser was really supposed to reject the input: the stop mark is no longer an error.
     var passed = false
-    /// O que dizer da parada no lugar da posição.
+    /// What to say about the stop instead of the position.
     var message: String?
     var size: CGFloat = 12
 
@@ -98,7 +98,7 @@ struct MarkedInput: View {
         }
     }
 
-    /// Numa entrada comprida ficam só os trechos em volta das marcas; os cortes viram reticências.
+    /// In a long input only the passages around the marks remain; the cuts become ellipses.
     nonisolated static func excerpt(count: Int, around indices: [Int]) -> [Range<Int>] {
         guard count > 400, !indices.isEmpty else { return [0..<count] }
         let reach = 120
@@ -127,7 +127,7 @@ struct MarkedInput: View {
         var text = Text(verbatim: "")
         var plain = ""
         func flush() {
-            // A folga antes de uma célula é da letra anterior, para a borda não encostar nela.
+            // The space before a cell belongs to the previous letter, so the border doesn't touch it.
             if let last = plain.last {
                 text = Text("\(text)\(Text(verbatim: String(plain.dropLast())))\(Text(verbatim: String(last)).kerning(InputMark.gap))")
             }
@@ -147,7 +147,7 @@ struct MarkedInput: View {
                 } else if let character {
                     plain += visibleCharacter(character)
                 }
-                // A quebra que termina a entrada já aparece no sinal; outra linha ficaria vazia.
+                // The newline that ends the input already shows in the symbol; another line would be empty.
                 if breaks, index + 1 < characters.count || byIndex[characters.count] != nil { plain += "\n" }
             }
         }
@@ -172,13 +172,14 @@ private enum InputMark: TextAttribute {
     }
 }
 
-/// Desenha a célula de cada marca por trás do caractere: cheia onde parou, tracejada onde devia.
+/// Draws each mark's cell behind the character: filled where it stopped, dashed where it should have.
 private struct MarkRenderer: TextRenderer {
     var displayPadding: EdgeInsets { EdgeInsets(top: 3, leading: 3, bottom: 3, trailing: 3) }
 
     func draw(layout: Text.Layout, in context: inout GraphicsContext) {
         for line in layout {
-            // Um sinal de outra fonte (␍↵) divide o caractere em mais de um pedaço: a célula é uma só.
+            // A symbol from another font (␍↵) splits the character into more than one piece:
+            // there's only one cell.
             var cells: [InputMark: CGRect] = [:]
             for run in line {
                 guard let mark = run[InputMark.self] else { continue }
@@ -196,7 +197,7 @@ private struct MarkRenderer: TextRenderer {
     }
 }
 
-/// Um caractere que não se vê, com um sinal no lugar.
+/// An invisible character, with a symbol in its place.
 private func visibleCharacter(_ character: Character) -> String {
     switch character {
     case "\n": "↵"

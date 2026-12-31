@@ -5,7 +5,7 @@ import PieceCore
 import PieceUI
 import SwiftUI
 
-/// O curso de banco de dados dentro do Learn Things.
+/// The database course inside Learn Things.
 public enum DatabaseCourse {
     public static let entry = CourseEntry(id: .database, open: { language, route, launch, study in
         UnavailableCourseHost.open(.database, language: language) { try DatabaseHost(language: language, route: route, launch: launch, study: study) }
@@ -33,7 +33,7 @@ public enum DatabaseCourse {
         ]
     }
 
-    /// Os checkpoints não voltam na revisão: cada um leva horas.
+    /// Checkpoints do not come back in review: each one takes hours.
     static func items(_ language: AppLanguage) -> [StudyItem] {
         allItems(language).map { StudyItem(id: $0.id, title: $0.title, review: .never) }
     }
@@ -57,7 +57,7 @@ final class DatabaseHost: CourseHost {
     let app: CourseModel
 
     init(language: AppLanguage, route: String?, launch: LaunchOptions, study: CourseStudy) throws {
-        // Uma conferência (`-test`, `-scenario`) começa do banco vazio e não toca no do aluno.
+        // A check run (`-test`, `-scenario`) starts from the empty database and doesn't touch the learner's.
         let storage = launch.test == nil && launch.scenario == nil
             ? LearnResources.supportDirectory(for: .database).appendingPathComponent("pocket-database.plist") : nil
         app = try CourseModel(language: language, route: route, launch: launch, study: study, labStorage: storage)
@@ -115,7 +115,7 @@ final class DatabaseHost: CourseHost {
     }
 }
 
-/// O curso com o que as telas leem do ambiente.
+/// The course with what the screens read from the environment.
 private struct DatabaseRoot: View {
     let app: CourseModel
     let part: CoursePart
@@ -349,7 +349,7 @@ private struct CheckpointRow: View {
     }
 }
 
-/// Embaixo do seletor de curso: o arquivo do Banco de bolso e o tamanho dele.
+/// Below the course picker: the Pocket database file and its size.
 private struct FileHeader: View {
     @Environment(CourseModel.self) private var app
     @Environment(PocketLab.self) private var lab

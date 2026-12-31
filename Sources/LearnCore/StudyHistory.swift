@@ -1,25 +1,25 @@
 import Foundation
 import Observation
 
-/// O que foi estudado num dia, por chave do diário (`StudyLog.key`): "rust/variaveis1",
-/// "sql/chapter:c20". Cada conjunto guarda uma chave uma vez só.
+/// What was studied in a day, by journal key (`StudyLog.key`): "rust/variaveis1",
+/// "sql/chapter:c20". Each set keeps a key only once.
 public struct StudyDayRecord: Codable, Equatable, Sendable {
-    /// Exercícios e checkpoints resolvidos, perguntas e previsões acertadas.
+    /// Exercises and checkpoints solved, questions and predictions answered right.
     public var solved: Set<String> = []
-    /// Perguntas e previsões erradas.
+    /// Questions and predictions missed.
     public var missed: Set<String> = []
-    /// Itens respondidos ou refeitos na revisão do dia.
+    /// Items answered or redone in the day's review.
     public var reviewed: Set<String> = []
-    /// Os revisados que voltaram errados.
+    /// The reviewed ones that came back wrong.
     public var reviewMissed: Set<String> = []
-    /// Capítulos e leituras lidos até o fim, pela rota: "sql/chapter:c20".
+    /// Chapters and readings read to the end, by route: "sql/chapter:c20".
     public var read: Set<String> = []
 
     public init() {}
 
     public var isEmpty: Bool { activityCount == 0 }
 
-    /// Quantas coisas foram feitas no dia: uma pergunta errada e depois acertada conta uma vez.
+    /// How many things were done in the day: a question missed and then answered right counts once.
     public var activityCount: Int {
         solved.union(missed).count + reviewed.count + read.count
     }
@@ -33,7 +33,7 @@ public struct StudyDayRecord: Codable, Equatable, Sendable {
         read = try c.decodeIfPresent(Set<String>.self, forKey: .read) ?? []
     }
 
-    /// Em ordem e sem os conjuntos vazios, para o arquivo não mudar à toa entre gravações.
+    /// In order and without the empty sets, so the file doesn't change needlessly between saves.
     public func encode(to encoder: any Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         for (key, set) in [(CodingKeys.solved, solved), (.missed, missed), (.reviewed, reviewed), (.reviewMissed, reviewMissed), (.read, read)]
@@ -47,16 +47,16 @@ public struct StudyDayRecord: Codable, Equatable, Sendable {
     }
 }
 
-/// O que um curso ou a revisão contam ao histórico.
+/// What a course or the review report to the history.
 public enum StudyActivity: Sendable {
     case solved, missed, read
     case reviewed(ReviewOutcome)
 }
 
-/// A sequência de dias estudados. Funções puras, testadas com dias fixos.
+/// The streak of days studied. Pure functions, tested with fixed days.
 public enum StudyStreak {
-    /// Dias seguidos com estudo terminando hoje ou ontem: hoje sem estudo ainda não quebra a
-    /// sequência.
+    /// Consecutive days with study ending today or yesterday: today without study doesn't break the
+    /// streak yet.
     public static func current(_ days: Set<StudyDay>, today: StudyDay) -> Int {
         var day = days.contains(today) ? today : today.adding(days: -1)
         var count = 0
@@ -67,7 +67,7 @@ public enum StudyStreak {
         return count
     }
 
-    /// A maior sequência de dias seguidos.
+    /// The longest run of consecutive days.
     public static func longest(_ days: Set<StudyDay>) -> Int {
         var best = 0
         var run = 0
@@ -81,15 +81,15 @@ public enum StudyStreak {
     }
 }
 
-/// O histórico de estudo dos cursos, dia a dia: `Application Support/LearnThings/history.json`,
-/// ao lado do diário. O diário guarda o último estado de cada item; aqui fica o que aconteceu em
-/// cada dia, e daí sai a sequência. Zerar um curso não apaga nada daqui.
+/// The courses' study history, day by day: `Application Support/LearnThings/history.json`, next to
+/// the journal. The journal keeps each item's last state; here is what happened on each day, and
+/// the streak comes from that. Resetting a course erases nothing here.
 @MainActor
 @Observable
 public final class StudyHistory {
     struct State: Codable {
         var days: [String: StudyDayRecord] = [:]
-        /// Quando o histórico foi preenchido com as datas que o diário já tinha. Só uma vez.
+        /// When the history was filled with the dates the journal already had. Only once.
         var filledAt: Date?
 
         init() {}
@@ -102,7 +102,7 @@ public final class StudyHistory {
     }
 
     public private(set) var days: [StudyDay: StudyDayRecord]
-    /// Os capítulos lidos em qualquer dia: ler de novo não conta outra vez.
+    /// The chapters read on any day: reading again doesn't count again.
     @ObservationIgnored private var everRead: Set<String>
     @ObservationIgnored private var filledAt: Date?
     @ObservationIgnored private let file: ProgressFile<State>
@@ -129,7 +129,7 @@ public final class StudyHistory {
 
     public var today: StudyDay { StudyDay(now(), calendar: calendar) }
 
-    /// Um capítulo conta na primeira vez em que é lido até o fim; os cursos podem avisar sempre.
+    /// A chapter counts the first time it is read to the end; the courses can always report it.
     public func record(_ activity: StudyActivity, key: String) {
         if case .read = activity {
             guard everRead.insert(key).inserted else { return }
@@ -149,8 +149,8 @@ public final class StudyHistory {
         save()
     }
 
-    /// Na primeira vez, os dias que o diário já sabe: quando cada item foi resolvido e revisado
-    /// pela última vez. O progresso de antes do diário não tem datas e fica de fora.
+    /// The first time, the days the journal already knows: when each item was last solved and
+    /// reviewed. Progress from before the journal has no dates and is left out.
     public func fillIfNeeded(from entries: [String: StudyEntry]) {
         guard filledAt == nil else { return }
         for (key, entry) in entries {
@@ -165,7 +165,7 @@ public final class StudyHistory {
         save()
     }
 
-    /// Os dias com algum estudo.
+    /// The days with some study.
     public var studiedDays: Set<StudyDay> { Set(days.filter { !$0.value.isEmpty }.keys) }
 
     public var currentStreak: Int { StudyStreak.current(studiedDays, today: today) }
@@ -182,7 +182,7 @@ public final class StudyHistory {
 }
 
 extension StudyDay {
-    /// `yyyy-MM-dd`, como o diário grava.
+    /// `yyyy-MM-dd`, as the journal saves it.
     public init?(_ text: String) {
         let parts = text.split(separator: "-").compactMap { Int($0) }
         guard parts.count == 3 else { return nil }

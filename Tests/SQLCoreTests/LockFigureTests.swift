@@ -21,7 +21,7 @@ struct DeadlockStoryTests {
 }
 
 extension DatabaseTests {
-    /// Sessões que param no meio de um comando, e uma terceira que olha.
+    /// Sessions that stop in the middle of a command, and a third one that watches.
     final class Sessions: @unchecked Sendable {
         let watcher: PGConnection
         var connections: [String: PGConnection] = [:]
@@ -40,7 +40,7 @@ extension DatabaseTests {
 
         func run(_ name: String, _ sql: String) async throws -> [[String?]] { try await connections[name]!.exec(sql).rows }
 
-        /// Manda o comando e volta quando ele termina ou começa a esperar.
+        /// Sends the command and returns when it finishes or starts waiting.
         func send(_ name: String, _ sql: String) async throws {
             let c = connections[name]!
             let done = Flag()
@@ -62,7 +62,7 @@ extension DatabaseTests {
             try await watcher.exec("SELECT wait_event FROM pg_stat_activity WHERE pid = \(pids[name]!)").rows[0][0]
         }
 
-        /// Uma transação esquecida aberta seguraria o `DROP SCHEMA` para sempre.
+        /// A transaction forgotten open would hold `DROP SCHEMA` forever.
         func close() async throws {
             for c in connections.values { _ = try? await c.exec("ROLLBACK") }
             _ = try await watcher.exec("DROP SCHEMA figura CASCADE; RESET search_path")
@@ -71,7 +71,7 @@ extension DatabaseTests {
 
     final class Flag: @unchecked Sendable { var raised = false }
 
-    /// O modo que cada comando da figura pede, lido do `pg_locks` enquanto ele espera.
+    /// The mode each command in the figure asks for, read from `pg_locks` while it waits.
     @Test func commandsAskForTheirMode() async throws {
         let s = try await Sessions(["A", "B"], setup: "")
         for command in LockCommand.allCases {
@@ -95,8 +95,9 @@ extension DatabaseTests {
             case .addColumn: "ALTER TABLE target ADD COLUMN channel text"
             case .truncate: "TRUNCATE target"
             }
-            // `EXCLUSIVE` deixa passar o `ACCESS SHARE` que `VACUUM` e `ANALYZE` pegam antes, para achar a tabela pelo nome.
-            // Um `LOCK TABLE` não alcança uma visão materializada; um `ALTER` nela pega o modo mais forte.
+            // `EXCLUSIVE` lets through the `ACCESS SHARE` that `VACUUM` and `ANALYZE` take first,
+            // to find the table by name. A `LOCK TABLE` can't reach a materialized view; an `ALTER`
+            // on it takes the strongest mode.
             _ = try await s.run("A", target == "target" ? "BEGIN; LOCK TABLE target IN \(command == .select ? "ACCESS EXCLUSIVE" : "EXCLUSIVE") MODE" : "BEGIN; ALTER MATERIALIZED VIEW summary RENAME COLUMN id TO n; ALTER MATERIALIZED VIEW summary RENAME COLUMN n TO id")
             try await s.send("B", sql)
             let asked = try await s.watcher.exec("SELECT mode FROM pg_locks WHERE pid = \(s.pids["B"]!) AND NOT granted AND relation = '\(target)'::regclass").rows
@@ -107,7 +108,8 @@ extension DatabaseTests {
         try await s.close()
     }
 
-    /// Quatro sessões na mesma linha: quem espera, por quem e por qual lock, até a ordem deixar de ser garantida.
+    /// Four sessions on the same row: who waits, for whom and on which lock, until the order is no
+    /// longer guaranteed.
     @Test func theRowQueueIsTheServers() async throws {
         let story = RowWaitStory()
         let s = try await Sessions(["A", "B", "C", "D"], setup: "CREATE TABLE accounts (id int PRIMARY KEY, balance int); INSERT INTO accounts VALUES (1, 999)")
@@ -140,7 +142,7 @@ extension DatabaseTests {
         try await s.close()
     }
 
-    /// Os três jeitos de tirar um job da fila, com e sem a queda do worker A.
+    /// The three ways of taking a job off the queue, with and without worker A crashing.
     @Test(arguments: JobQueueStory.Pick.allCases, [false, true]) func theJobQueueIsTheServers(_ pick: JobQueueStory.Pick, _ falls: Bool) async throws {
         let story = JobQueueStory(pick, falls: falls)
         let s = try await Sessions(JobQueueStory.workers, setup: """
@@ -158,7 +160,8 @@ extension DatabaseTests {
                 _ = try await s.run(actor, moment.hands[actor] == .fell ? "ROLLBACK" : "COMMIT")
                 ended.insert(actor)
             }
-            // Quem volta de mãos vazias termina a transação, para o seguinte não esperar por ela.
+            // A worker that comes back empty-handed ends the transaction, so the next one doesn't
+            // wait for it.
             for worker in JobQueueStory.workers where moment.hands[worker] == .empty && !ended.contains(worker) {
                 #expect(try await s.running[worker]!.value == [])
                 _ = try await s.run(worker, "COMMIT")
@@ -176,7 +179,7 @@ extension DatabaseTests {
         try await s.close()
     }
 
-    /// As duas transferências com o detector cinco vezes mais rápido, e a pausa na mesma proporção.
+    /// The two transfers with the detector five times faster, and the pause in the same proportion.
     @Test(arguments: DeadlockStory.Order.allCases, [0.2, 2]) func theVictimIsTheServers(_ order: DeadlockStory.Order, _ pause: Double) async throws {
         let story = DeadlockStory(order, pause: pause, accounts: ("conta 1", "conta 2"))
         let s = try await Sessions(["A", "B"], setup: "CREATE TABLE accounts (id int PRIMARY KEY, balance int); INSERT INTO accounts VALUES (1, 100), (2, 100)")

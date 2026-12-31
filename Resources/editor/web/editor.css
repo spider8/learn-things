@@ -1,4 +1,4 @@
-/* O Editor de bolso. As cores seguem o modo claro ou escuro do sistema, e o contraste aumentado. */
+/* The pocket Editor. The colors follow the system's light or dark mode, and increased contrast. */
 :root {
   color-scheme: light dark;
   --bg: #fbfbfa;
@@ -61,7 +61,7 @@ body {
   white-space: pre;
   cursor: text;
 }
-/* Invisível, mas presente: display: none o tiraria do VoiceOver e do foco. */
+/* Invisible, but present: display: none would take it away from VoiceOver and from focus. */
 #reader {
   position: absolute;
   width: 1px;
@@ -93,7 +93,7 @@ body {
   border-radius: 0;
 }
 #screen .range { background: var(--range); }
-/* Uma tela antiga da fita: o texto mais apagado e o modo em destaque. */
+/* An old screen from the tape: the text more faded and the mode highlighted. */
 #editor.peeking #screen { opacity: 0.72; }
 #editor.peeking #mode { color: var(--cursor); }
 #status {

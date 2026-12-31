@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Uma semana de backups e WAL arquivado, e o instante a que se quer voltar.
+/// A week of backups and archived WAL, and the instant you want to return to.
 struct RecoveryFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -43,9 +43,9 @@ struct RecoveryFigure: View {
         }
     }
 
-    // MARK: A semana
+    // MARK: The week
 
-    /// Sobra uma beirada depois do acidente, onde cabem o raio e a linha do tempo nova.
+    /// A margin is left after the accident, where the lightning bolt and the new timeline fit.
     private func x(_ minute: Int) -> CGFloat { 12 * k + CGFloat(minute) / CGFloat(Recovery.accident) * (width - 74 * k) }
 
     private var week: some View {

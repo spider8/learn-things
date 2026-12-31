@@ -1,7 +1,7 @@
 import Foundation
 
-/// O mesmo valor inválido entregue a quatro bancos: recusar, mudar o dado ou guardar como veio.
-/// PostgreSQL e SQLite conferidos por teste; MySQL e SQL Server vêm da documentação.
+/// The same invalid value handed to four databases: reject, change the data, or store it as it
+/// came. PostgreSQL and SQLite checked by test; MySQL and SQL Server come from the documentation.
 package struct FourEngines: Hashable, Sendable {
     package enum Input: CaseIterable, Sendable {
         case longText, letterO, big, badDate, money
@@ -27,7 +27,7 @@ package struct FourEngines: Hashable, Sendable {
     package enum Engine: String, CaseIterable, Sendable { case postgres = "PostgreSQL", mysql = "MySQL", sqlite = "SQLite", sqlServer = "SQL Server" }
 
     package enum Outcome: Hashable, Sendable {
-        /// O código do erro, quando o capítulo o cita.
+        /// The error code, when the chapter quotes it.
         case refused(String?)
         case changed(String)
         case kept(String)
@@ -39,7 +39,7 @@ package struct FourEngines: Hashable, Sendable {
 
     package init(_ input: Input) { self.input = input }
 
-    /// As tabelas `STRICT` do SQLite só aceitam os tipos dele.
+    /// SQLite's `STRICT` tables only accept its own types.
     package var strictType: String {
         switch input {
         case .longText, .badDate: "TEXT"

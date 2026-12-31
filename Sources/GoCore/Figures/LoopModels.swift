@@ -1,7 +1,7 @@
-/// O laço de três partes seguido peça por peça, com um `continue` e um `break` no caminho.
+/// The three-part loop followed piece by piece, with a `continue` and a `break` on the way.
 package struct LoopWalk: Sendable {
     package enum Piece: Sendable { case start, condition, body, post, exit }
-    /// Por onde se chegou à peça.
+    /// How the piece was reached.
     package enum Path: Sendable { case begin, yes, no, end, skip, leave, again }
 
     package struct Step: Sendable, Equatable {
@@ -55,7 +55,7 @@ package struct LoopWalk: Sendable {
         """, output: "1 3 ")
 }
 
-/// Um texto visto pelas duas formas de percorrê-lo.
+/// A text seen through the two ways of going over it.
 package struct TextWalk: Sendable {
     package struct Stop: Sendable, Equatable {
         package let offset: Int
@@ -77,7 +77,7 @@ package struct TextWalk: Sendable {
         }
     }
 
-    /// O `%c` de um byte sozinho: a runa que tem aquele número, e não a letra do texto.
+    /// The `%c` of a single byte: the rune that has that number, not the text's letter.
     package var byByte: [Stop] {
         bytes.enumerated().map { Stop(offset: $0.offset, size: 1, text: String(Unicode.Scalar($0.element))) }
     }
@@ -98,11 +98,11 @@ package struct TextWalk: Sendable {
     }
 }
 
-/// A variável do laço, uma por volta ou uma para o laço inteiro.
+/// The loop variable, one per turn or one for the whole loop.
 package enum LoopVariable {
     package static let program = closures(printing: "0 2")
 
-    /// O mesmo programa com a regra de antes, que a linha `//go:build go1.21` traz de volta.
+    /// The same program with the old rule, which the `//go:build go1.21` line brings back.
     package static let old = closures(printing: "3 3")
     package static let oldSource = "//go:build go1.21\n\npackage main\n\nimport \"fmt\"\n\nfunc main() {\n\(old.code)\n}\n"
 

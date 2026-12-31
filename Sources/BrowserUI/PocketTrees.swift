@@ -2,7 +2,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// O DOM da página: um elemento, com os atributos, um texto ou um comentário por linha.
+/// The page's DOM: an element with its attributes, a text, or a comment per row.
 struct DOMTree: View {
     let rows: [PageState.DOMRow]
     let selected: Int?
@@ -11,7 +11,7 @@ struct DOMTree: View {
     var body: some View {
         TreeRows(tree: .dom, depths: rows.map(\.depth), selected: selected, pick: pick, text: { String(line(rows[$0]).characters) }) { index in
             let line = line(rows[index])
-            // O que passa do limite de linhas aparece inteiro sob o ponteiro.
+            // What goes past the line limit shows in full under the pointer.
             Text(line).help(String(line.characters))
         }
     }
@@ -28,7 +28,7 @@ struct DOMTree: View {
         case "comment":
             return colored("<!--\(row.text)-->", TokenPalette.comment)
         default:
-            // Um nó só de espaço existe na árvore, mas quase nunca é o que se procura.
+            // A whitespace-only node exists in the tree, but it is almost never what one is looking for.
             let blank = row.text.wholeMatch(of: /"(?:\s|\\[nrtf])*"/) != nil
             return colored(row.text, blank ? Theme.secondary : Theme.text)
         }
@@ -41,7 +41,7 @@ struct DOMTree: View {
     }
 }
 
-/// As caixas que o layout montou: o que cada uma é e, nas que têm lugar próprio, onde ela ficou.
+/// The boxes layout built: what each one is and, for those with a place of their own, where it ended up.
 struct BoxTree: View {
     @Environment(\.appLanguage) private var lang
     let rows: [PageState.BoxRow]
@@ -109,7 +109,7 @@ private struct BoxLine: View {
         }
     }
 
-    /// Cada medida fica inteira: uma linha estreita quebra entre elas.
+    /// Each measurement stays whole: a narrow row wraps between them.
     private func measures(_ frame: PageState.BoxRow.Frame) -> AttributedString {
         func faint(_ text: String) -> AttributedString {
             var part = AttributedString(text)
@@ -121,14 +121,15 @@ private struct BoxLine: View {
     }
 }
 
-/// O id de uma linha para o painel rolar até ela. Um `Int` solto se confundiria com os das outras listas.
+/// A row's id for the panel to scroll to it. A bare `Int` would be confused with those of the other lists.
 struct TreeRowID: Hashable {
     let tree: PocketLab.Tab
     let index: Int
 }
 
-/// Nós em profundidade, um por linha, com as hastes de cada pai aos filhos. A `OutlineTree` das figuras
-/// monta todas as linhas de uma vez; esta só monta as que aparecem, porque uma página tem centenas.
+/// Nodes in depth order, one per row, with the rails from each parent to its children. The figures'
+/// `OutlineTree` builds all the rows at once; this one only builds the ones that show, because a
+/// page has hundreds.
 private struct TreeRows<Row: View>: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -136,14 +137,14 @@ private struct TreeRows<Row: View>: View {
     let depths: [Int]
     let selected: Int?
     let pick: (Int) -> Void
-    /// O que o menu de uma linha copia.
+    /// What a row's menu copies.
     let text: (Int) -> String
     @ViewBuilder let row: (Int) -> Row
 
     var body: some View {
         let rails = TreeRail.rails(depths)
         let s = scale.figureScale
-        // O recuo encolhe numa árvore funda, para o texto nunca ficar sem lugar.
+        // The indent shrinks in a deep tree, so that the text is never left without room.
         let step = max(3, min(12 * s, 110 / CGFloat(max(rails.map(\.goesOn.count).max() ?? 0, 1))))
         LazyVStack(alignment: .leading, spacing: 0) {
             ForEach(depths.indices.map { TreeRowID(tree: tree, index: $0) }, id: \.self) { id in
@@ -185,14 +186,14 @@ private struct TreeRows<Row: View>: View {
     }
 }
 
-/// As hastes à esquerda de um nó: uma por nível, e se ela segue até um irmão mais abaixo.
+/// The rails to the left of a node: one per level, and whether it goes on to a sibling further down.
 struct TreeRail: Equatable {
-    /// Uma peça com defeito pode aninhar a página inteira; daqui para baixo o recuo não cresce.
+    /// A faulty piece can nest the whole page; from here down the indent stops growing.
     static let deepest = 36
 
     let goesOn: [Bool]
 
-    /// De baixo para cima, para cada linha não procurar o próximo irmão na árvore toda.
+    /// From bottom to top, so that each row doesn't search the whole tree for the next sibling.
     static func rails(_ depths: [Int]) -> [TreeRail] {
         var open = [Bool](repeating: false, count: deepest + 1)
         var rails: [TreeRail] = []

@@ -5,7 +5,7 @@ import Testing
 @testable import DatabaseCore
 @testable import DatabaseUI
 
-/// Os números das figuras dos checkpoints de páginas são os que as peças de referência gravam.
+/// The numbers in the figures of the page checkpoints are the ones the reference pieces write.
 
 private func evaluate<T: Decodable & Sendable>(_ script: String, as type: T.Type) async throws -> T {
     let output = await engine.pieces.perform { () -> String? in

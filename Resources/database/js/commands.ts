@@ -1,38 +1,40 @@
-/* A camada de comandos do banco de bolso: recebe um comando de texto, abre a transação da conexão,
-   chama as peças e fecha. Não é peça do aluno. Cada valor gravado passa pelo storeValue do
-   checkpoint 17: converte pela afinidade da coluna e, numa tabela STRICT, recusa o que o SQLite
-   recusaria.
+/* The command layer of the pocket database: takes a command as text, opens the connection's
+   transaction, calls the pieces and closes it. Not a learner piece. Every stored value goes through
+   checkpoint 17's storeValue: it converts by the column's affinity and, in a STRICT table, rejects
+   what SQLite would reject.
 
-   Há dois modos, como no SQLite. Sem log (journal_mode=OFF, o padrão), o flush do fim do comando
-   grava as páginas direto no arquivo. Com WAL, cada commit acrescenta quadros ao -wal e o arquivo
-   do banco só muda num checkpoint; aí as conexões A e B têm cada uma o seu snapshot. */
+   There are two modes, as in SQLite. Without a log (journal_mode=OFF, the default), the flush at
+   the end of the command writes the pages straight to the file. With WAL, each commit appends
+   frames to the -wal and the database file only changes at a checkpoint; then connections A and B
+   each have their own snapshot. */
 
 interface Result {
   columns: string[];
   rows: Value[][];
-  /* O que mudou, para os comandos que não devolvem linhas. */
+  /* What changed, for commands that return no rows. */
   message?: string;
-  /* Como a consulta foi feita, uma linha por tabela, como o EXPLAIN QUERY PLAN do sqlite3. */
+  /* How the query was run, one line per table, like sqlite3's EXPLAIN QUERY PLAN. */
   plan?: string[];
-  /* As colunas que o SQLite mostraria como real (3.0), para o console mostrar igual. */
+  /* The columns SQLite would show as real (3.0), so the console shows them the same way. */
   reals?: boolean[];
 }
 
-// "1 row inserted." e "3 rows inserted.", "1 linha inserida." e "3 linhas inseridas.".
+// "1 row inserted." and "3 rows inserted.", "1 linha inserida." and "3 linhas inseridas.".
 function rowsChanged(n: number, en: string, pt: string): string {
   return tr(`${numbered(n, 'en')} ${n === 1 ? 'row' : 'rows'} ${en}.`, `${numbered(n, 'pt')} ${n === 1 ? `linha ${pt}` : `linhas ${pt}s`}.`);
 }
 
-/* Uma contagem com o separador de milhar do idioma: "1,500" e "1.500". */
+/* A count with the language's thousands separator: "1,500" and "1.500". */
 function numbered(n: number, lang = __lang): string {
   return String(n).replace(/\B(?=(\d{3})+$)/g, lang === 'pt' ? '.' : ',');
 }
 
-/* Um erro como a tela o mostra. O do SQL já vem no idioma dela; o de uma peça que quebrou é do
-   JavaScriptCore ou de uma função pronta, em inglês, e o app o traduz por `__words`. */
+/* An error as the screen shows it. The SQL one already comes in its language; that of a piece that
+   broke comes from JavaScriptCore or a built-in function, in English, and the app translates it
+   through `__words`. */
 function errorText(e: any): string {
   if (e instanceof SQLError || e instanceof BusyError) {
-    // No SQLite dá para tirar o índice antes; aqui não, e a mensagem dele não diz isso.
+    // In SQLite you can drop the index first; here you cannot, and its message does not say that.
     const indexed = /^error in index .+ after drop column|enquanto ele existir$/.test(e.message);
     return indexed ? e.message + tr('; the Pocket Database has no DROP INDEX', '; o Banco de bolso não tem DROP INDEX') : e.message;
   }
@@ -41,9 +43,9 @@ function errorText(e: any): string {
   return words ? tr(words(text, 'en'), words(text, 'pt')) : text;
 }
 
-/* O arquivo como uma conexão o vê no modo WAL: cada página pelo snapshot dela, e o que o pager
-   grava fica guardado até o commit virar quadros. Tem a mesma cara do Disk, e o pager não sabe a
-   diferença. */
+/* The file as a connection sees it in WAL mode: each page through its snapshot, and what the pager
+   writes is held until the commit turns into frames. It looks like Disk, and the pager cannot tell
+   the difference. */
 class WalView {
   readonly pending = new Map<number, Uint8Array>();
   snapshot: Snapshot = { mark: 0 };
@@ -54,7 +56,7 @@ class WalView {
     return this.snapshot.mark > 0 ? this.wal.commitSize(this.snapshot.mark) : this.disk.pageCount();
   }
 
-  /* Do log, se um quadro até a marca do snapshot guarda a página, ou então do arquivo do banco. */
+  /* From the log, if a frame up to the snapshot's mark holds the page, or else from the database file. */
   read(n: number): Uint8Array {
     const frame = walFind(this.wal, n, this.snapshot.mark);
     return frame > 0 ? this.wal.frameData(frame) : this.disk.read(n);
@@ -69,11 +71,11 @@ class Connection {
   pager: Pager;
   view: WalView | null = null;
   snapshot: Snapshot | null = null;
-  /* Dentro de um BEGIN … COMMIT. */
+  /* Inside a BEGIN … COMMIT. */
   explicit = false;
-  /* Tem o direito de escrever nesta transação. */
+  /* Holds the right to write in this transaction. */
   writing = false;
-  /* O WAL como estava no último snapshot: se mudou, o cache do pager ficou velho. */
+  /* The WAL as it was at the last snapshot: if it changed, the pager's cache is stale. */
   stamp = '';
 
   constructor(readonly name: string, pager: Pager) {
@@ -81,8 +83,9 @@ class Connection {
   }
 }
 
-/* O pager de uma conexão. As páginas que um comando toca aparecem no laboratório pelo trace(), que o
-   enunciado não pede ao aluno: uma página que o pager dele entrega sem dizer nada já estava no cache. */
+/* A connection's pager. The pages a command touches show up in the lab through trace(), which the
+   statement does not ask of the learner: a page their pager hands over without saying anything was
+   already in the cache. */
 function openPager(disk: Disk, capacity: number): Pager {
   const pager = new Pager(disk, capacity);
   const page = pager.page;
@@ -95,7 +98,7 @@ function openPager(disk: Disk, capacity: number): Pager {
   return pager;
 }
 
-/* Quantos quadros o WAL junta antes de um checkpoint automático, como o padrão do SQLite. */
+/* How many frames the WAL gathers before an automatic checkpoint, like SQLite's default. */
 var AUTO_CHECKPOINT = 1000;
 
 class Database {
@@ -107,8 +110,8 @@ class Database {
   constructor(disk: Disk = new Disk(), capacity = 16, walFile: WalFile | null = null) {
     this.disk = disk;
     this.capacity = capacity;
-    // Os bytes 18 e 19 do cabeçalho valem 2 num banco em modo WAL: o log é lido pela peça de
-    // recuperação antes de qualquer outra coisa.
+    // Header bytes 18 and 19 are 2 in a database in WAL mode: the recovery piece reads the log
+    // before anything else.
     if (disk.pageCount() > 0 && disk.peek(1)[18] === 2) this.wal = walOpen(walFile ?? new WalFile());
     this.connection('A');
   }
@@ -130,7 +133,7 @@ class Database {
     return c;
   }
 
-  /* A conexão está no meio de um BEGIN … COMMIT. */
+  /* The connection is in the middle of a BEGIN … COMMIT. */
   inTransaction(name: string): boolean {
     return this.connections.get(name)?.explicit ?? false;
   }
@@ -170,7 +173,7 @@ class Database {
     } catch (thrown) {
       const e = refusal(thrown);
       if (e instanceof SQLError) e.message = localize(e.message);
-      // Ocupado antes de escrever: dentro de uma transação, ela continua aberta para leitura.
+      // Busy before writing: inside a transaction, it stays open for reading.
       if (e instanceof BusyError && !auto && !c.writing) throw e;
       this.rollback(c);
       if (!auto && e instanceof SQLError) {
@@ -180,8 +183,8 @@ class Database {
     }
   }
 
-  /* Esquece o estado de todas as conexões, como se o programa reabrisse o arquivo. É o que o
-     laboratório faz depois de um comando interrompido pelo prazo. */
+  /* Forgets the state of every connection, as if the program reopened the file. This is what the
+     lab does after a command interrupted by the deadline. */
   reset(): void {
     for (const c of this.connections.values()) this.rollback(c);
     if (this.wal) {
@@ -190,7 +193,7 @@ class Database {
     }
   }
 
-  /* ---------- Transações ---------- */
+  /* ---------- Transactions ---------- */
 
   protected begin(c: Connection): void {
     if (!this.wal) return;
@@ -206,7 +209,7 @@ class Database {
     c.stamp = stamp;
   }
 
-  /* Antes do primeiro comando que escreve na transação. */
+  /* Before the first command that writes in the transaction. */
   protected writeLock(c: Connection): void {
     if (this.wal && !c.writing) {
       beginWrite(this.wal, c.snapshot!);
@@ -245,21 +248,21 @@ class Database {
       c.view = null;
       c.stamp = '';
     } else {
-      // O pager só grava no flush: o que o comando mudou está no cache, e o cache vai embora.
+      // The pager only writes on flush: what the command changed is in the cache, and the cache goes away.
       c.pager = openPager(this.disk, this.capacity);
     }
     c.writing = false;
     c.snapshot = null;
   }
 
-  /* ---------- Comandos ---------- */
+  /* ---------- Commands ---------- */
 
   private run(c: Connection, s: Statement): Result {
     const catalog = new Catalog(c.pager);
     switch (s.kind) {
       case 'create-table': {
-        // O catálogo escreve o CREATE TABLE de novo a partir das colunas, sem DEFAULT: aqui ele só
-        // entra por um ALTER TABLE ADD COLUMN, que copia o texto como foi escrito.
+        // The catalog writes the CREATE TABLE again from the columns, without DEFAULT: here it only
+        // comes in through an ALTER TABLE ADD COLUMN, which copies the text as written.
         if (s.columns.some(col => col.default !== undefined)) {
           throw new SQLError(tr('DEFAULT is taken here only by ALTER TABLE … ADD COLUMN', 'aqui o DEFAULT só entra por ALTER TABLE … ADD COLUMN'));
         }
@@ -281,7 +284,7 @@ class Database {
         return { columns: r.columns, rows: r.rows, plan: r.plan, reals: r.reals };
       }
       case 'explain': {
-        // O plano sai no campo plan, que o console desenha como o sqlite3.
+        // The plan goes out in the plan field, which the console draws like sqlite3.
         return { columns: [], rows: [], plan: buildSelect(s.select, catalog, c.pager).plan };
       }
       case 'update':
@@ -350,8 +353,8 @@ class Database {
     for (const index of indexes) indexInsert(c.pager, index.root, [row[columnIndex(table, index.column)], rowid]);
   }
 
-  /* As linhas que passam no WHERE, com o rowid, pelo acesso que o planner escolher. Numa tabela sem
-     INTEGER PRIMARY KEY, uma coluna escondida leva o rowid. */
+  /* The rows that pass the WHERE, with the rowid, through the access the planner chooses. In a
+     table without INTEGER PRIMARY KEY, a hidden column carries the rowid. */
   private matching(c: Connection, catalog: Catalog, table: TableInfo, where: Expr | null) {
     const hidden = !table.columns.some(col => col.key);
     const withRowid: TableInfo = hidden ? { ...table, columns: [...table.columns, { name: 'rowid', type: 'INTEGER', key: true }] } : table;
@@ -360,8 +363,8 @@ class Database {
     const layout = columnsOf(source);
     const affinities = affinitiesOf(withRowid);
     const bound = where && foldAffinity(bind(where, layout), affinities);
-    // O comando muda a linha, e não só a lê: como no SQLite, nenhum índice basta sozinho. O -1 é uma
-    // coluna que nenhum deles tem.
+    // The command changes the row, and does not just read it: as in SQLite, no index is enough on
+    // its own. The -1 is a column that none of them has.
     const needed = [...withRowid.columns.map((_, i) => i), -1];
     const access = planAccess(source, conjuncts(bound), needed, []);
     let op = accessOperator(c.pager, source, access);
@@ -400,7 +403,7 @@ class Database {
     const changes = set.map(s => ({ column: columnIndex(table, s.column), expr: foldAffinity(bind(s.expr, layout), affinities) }));
     const key = table.columns.findIndex(col => col.key);
     const stale = new Set<string>();
-    // Primeiro calcula tudo, depois muda: uma linha que mudou não pode ser lida de novo pelo WHERE.
+    // Computes everything first, then changes: a row that changed must not be read again by the WHERE.
     const planned = rows.map(row => {
       const full = key >= 0 ? row.values : [...row.values, row.rowid];
       const next = row.values.slice();
@@ -423,9 +426,9 @@ class Database {
     return { columns: [], rows: [], plan, message: rowsChanged(rows.length, 'updated', 'alterada') };
   }
 
-  /* Tira a entrada de uma folha do índice quando ela não é a última da folha. Falso quando isso
-     não basta. Desce pelas páginas aqui mesmo, e não com o IndexCursor: como o cursor guarda a
-     posição é assunto de quem o escreveu, e no laboratório ele pode ser o do aluno. */
+  /* Removes the entry from an index leaf when it is not the leaf's last one. False when that is not
+     enough. It walks down the pages right here, not with IndexCursor: how the cursor keeps its
+     position is up to whoever wrote it, and in the lab that can be the learner's. */
   private removeFromIndexLeaf(c: Connection, index: IndexInfo, key: Value[]): boolean {
     let page = c.pager.page(index.root);
     for (;;) {
@@ -442,8 +445,8 @@ class Database {
     }
   }
 
-  /* Tirar uma entrada de uma página interna do índice, ou a última de uma folha, fica fora deste
-     curso: nesses casos o índice é refeito do zero. */
+  /* Removing an entry from an internal index page, or the last one of a leaf, is out of this
+     course's scope: in those cases the index is rebuilt from scratch. */
   private rebuildIndex(c: Connection, table: TableInfo, index: IndexInfo): void {
     const pages: number[] = [];
     const walk = (n: number) => {
@@ -465,7 +468,7 @@ class Database {
     for (const key of keys) indexInsert(c.pager, index.root, key);
   }
 
-  /* .fill <tabela> <n>: n linhas de exemplo, para ver a árvore crescer. */
+  /* .fill <tabela> <n>: n sample rows, to watch the tree grow. */
   private fill(c: Connection, catalog: Catalog, name: string, count: number): Result {
     const table = catalog.table(name);
     if (count < 1 || count > 100000) {
@@ -475,8 +478,8 @@ class Database {
     let seed = getU32(c.pager.page(1).data, Header.CHANGE_COUNTER) * 7919 + 17;
     const random = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
     const words = ['ana', 'bia', 'caio', 'davi', 'eva', 'fábio', 'gil', 'hugo', 'iara', 'joão', 'lia', 'malu'];
-    // Um valor que a coluna guarda como veio: inteiro para INTEGER e NUMERIC, real para REAL, texto
-    // para TEXT e para as sem tipo. Numa coluna BLOB de uma tabela STRICT só cabe NULL.
+    // A value the column stores as is: integer for INTEGER and NUMERIC, real for REAL, text for
+    // TEXT and for untyped ones. In a BLOB column of a STRICT table only NULL fits.
     const kinds = table.columns.map(col => (col.key ? 'KEY' : table.strict && col.type.toUpperCase() === 'BLOB' ? 'NULL' : typeAffinity(col.type, table.strict)));
     for (let k = 0; k < count; k++) {
       const row = kinds.map(kind =>
@@ -504,7 +507,7 @@ class Database {
         const log = this.wal.frames;
         const limit = checkpointLimit(this.wal);
         walCheckpoint(this.wal, this.disk, limit);
-        // busy é 0 no modo PASSIVE, o padrão: um leitor no caminho só faz o checkpoint parar antes.
+        // busy is 0 in PASSIVE mode, the default: a reader in the way only makes the checkpoint stop earlier.
         return { columns: ['busy', 'log', 'checkpointed'], rows: [[0, log, limit]] };
       }
       default:
@@ -516,7 +519,7 @@ class Database {
     return [...this.connections.values()].filter(o => o !== c);
   }
 
-  /* Liga o WAL: os bytes 18 e 19 do cabeçalho passam a 2, gravados ainda sem log. */
+  /* Turns on WAL: header bytes 18 and 19 become 2, written while still without a log. */
   private toWal(c: Connection): Result {
     const page = c.pager.page(1);
     page.data[18] = 2;
@@ -530,7 +533,7 @@ class Database {
     return { columns: ['journal_mode'], rows: [['wal']] };
   }
 
-  /* Desliga o WAL: grava os bytes 18 e 19 de volta a 1, copia tudo para o arquivo e esquece o log. */
+  /* Turns off WAL: writes bytes 18 and 19 back to 1, copies everything to the file and forgets the log. */
   private toOff(c: Connection): Result {
     const wal = this.wal!;
     if (this.others(c).some(o => o.explicit)) {
@@ -557,9 +560,9 @@ class Database {
   }
 }
 
-/* O parser guarda uma restrição como mais palavras do tipo, e assim um arquivo do SQLite que as tem
-   continua abrindo. Escrever uma é outra coisa: o banco de bolso não a faria valer, e um UNIQUE sem
-   o índice que o SQLite espera deixa o arquivo corrompido para ele. */
+/* The parser keeps a constraint as more words of the type, so a SQLite file that has them still
+   opens. Writing one is another matter: the pocket database would not enforce it, and a UNIQUE
+   without the index SQLite expects leaves the file corrupt for SQLite. */
 function refuseConstraints(columns: Column[]): void {
   for (const c of columns) {
     const found = /\b(UNIQUE|NOT NULL|COLLATE|REFERENCES|CONSTRAINT)\b/i.exec(c.type);
@@ -570,8 +573,9 @@ function refuseConstraints(columns: Column[]): void {
   }
 }
 
-/* As recusas das peças que são erro do comando, e não da peça: chave repetida e linha ou chave grande
-   demais. Os testes delas pedem Error e RangeError; aqui viram o erro de SQL que a tela mostra. */
+/* The pieces' refusals that are the command's error, not the piece's: a duplicate key and a row or
+   key that is too large. Their tests ask for Error and RangeError; here they become the SQL error
+   the screen shows. */
 function refusal(e: unknown): unknown {
   const known = e instanceof Error && /^UNIQUE constraint failed|^insertRow: row too large|^indexInsert: key too large/.test(e.message);
   return known && !(e instanceof SQLError) ? new SQLError((e as Error).message) : e;

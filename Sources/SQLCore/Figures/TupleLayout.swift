@@ -1,10 +1,10 @@
-/// Onde cada coluna de uma linha cai, pela regra de alinhamento do heap.
+/// Where each column of a row lands, by the heap's alignment rule.
 public struct TupleLayout: Sendable {
     public struct Column: Hashable, Sendable {
         public let name: String
         public let type: String
         public let size: Int
-        /// De quantos em quantos bytes o tipo pode começar (`typalign`).
+        /// At how many bytes' intervals the type can start (`typalign`).
         public let alignment: Int
 
         public init(_ name: String, _ type: String, size: Int, alignment: Int) {
@@ -24,12 +24,12 @@ public struct TupleLayout: Sendable {
 
     public struct Slot: Sendable, Equatable {
         public let column: Column
-        /// Em bytes desde o começo da tupla.
+        /// In bytes from the start of the tuple.
         public let start: Int
         public let padding: Int
     }
 
-    /// As colunas das tabelas `bad` e `good` do capítulo.
+    /// The columns of the chapter's `bad` and `good` tables.
     public static let bad: [Column] = [.bool("a"), .bigint("b"), .bool("c"), .bigint("d"), .bool("e"), .bigint("f"), .smallint("g"), .timestamptz("h")]
     public static let good: [Column] = [.bigint("b"), .bigint("d"), .bigint("f"), .timestamptz("h"), .smallint("g"), .bool("a"), .bool("c"), .bool("e")]
 
@@ -38,7 +38,7 @@ public struct TupleLayout: Sendable {
     public let bytes: Int
 
     public init(_ columns: [Column], nulls: Set<String> = []) {
-        // 23 bytes fixos, mais um bit por coluna se alguma for nula, até o próximo múltiplo de 8.
+        // 23 fixed bytes, plus one bit per column if any is null, up to the next multiple of 8.
         let bitmap = nulls.isEmpty ? 0 : (columns.count + 7) / 8
         header = Self.aligned(23 + bitmap, to: 8)
         var slots: [Slot] = [], offset = header
@@ -54,9 +54,9 @@ public struct TupleLayout: Sendable {
     public static func aligned(_ offset: Int, to alignment: Int) -> Int { (offset + alignment - 1) / alignment * alignment }
 
     public var padding: Int { slots.reduce(0) { $0 + $1.padding } }
-    /// Cada tupla começa num múltiplo de 8.
+    /// Each tuple starts at a multiple of 8.
     public var occupied: Int { Self.aligned(bytes, to: 8) }
-    /// Os 8.192 bytes menos o cabeçalho, divididos por tuplas com um ponteiro de 4 bytes cada.
+    /// The 8,192 bytes minus the header, divided by tuples with a 4-byte pointer each.
     public var perPage: Int { (8_192 - 24) / (occupied + 4) }
     public func pages(rows: Int) -> Int { (rows + perPage - 1) / perPage }
 }

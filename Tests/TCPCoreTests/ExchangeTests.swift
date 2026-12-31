@@ -3,7 +3,7 @@ import Testing
 @testable import TCPCore
 @testable import TCPUI
 
-/// O `Exchange` das figuras contra o `TCPSender` e o `TCPReceiver` de referência, no mesmo milissegundo.
+/// The figures' `Exchange` against the reference `TCPSender` and `TCPReceiver`, at the same millisecond.
 
 private struct Wire: Codable, Hashable {
     var t: Int
@@ -118,14 +118,14 @@ private let recoveries: [(lost: Set<Int>, acks: Set<Int>, timeout: Int, duplicat
                 }
                 let exchange = Exchange(setup)
                 #expect(try wire(exchange) == reference(setup, until: exchange.moments.last!.time), "\(setup)")
-                // Sem aviso e sem sonda, as duas pontas esperam para sempre.
+                // Without a notice and without a probe, both ends wait forever.
                 #expect(exchange.stuck == (!announces && !probes), "\(setup)")
             }
         }
     }
 }
 
-/// A figura da janela cheia é o cenário Janela cheia, do SYN+ACK à última leitura.
+/// The full window figure is the Janela cheia scenario, from the SYN+ACK to the last read.
 @Test func fullWindowFigureIsTheScenario() async throws {
     let runner = NetworkRunner(sources: try StackSources.load(from: StackSources.resourceDirectory))
     guard case .finished(let sim) = await runner.run(scenario: "janela", files: []) else { throw CancellationError() }
@@ -144,13 +144,14 @@ private let recoveries: [(lost: Set<Int>, acks: Set<Int>, timeout: Int, duplicat
     var announced = Exchange.Setup.fullWindow
     announced.announces = true
     let shown = Exchange(announced)
-    // O aviso sozinho quase não encurta o silêncio: o byte da sonda, que web descartou, é um buraco que só o RTO tapa.
+    // The notice alone barely shortens the silence: the probe byte, which web discarded, is a gap
+    // only the RTO fills.
     #expect(shown.silence == 1418...2252)
     let hole = try #require(shown.moments.last { $0.time == 397 })
     #expect(hole.pushed == 2500 && hole.pending == [2502...3000])
     let filled = try #require(shown.packets.first { $0.retransmit })
     #expect(filled.sent == 1168 && filled.seq == 2501 && filled.length == 1)
-    // A nota do instante não pode dizer que web descartou o que ela guardou depois do buraco.
+    // The note for that instant can't say web discarded what it kept after the gap.
     let beats = shown.beats(splitting: true), beat = try #require(beats.firstIndex { shown.moments[$0].time == 397 })
     #expect(ExchangeStory(shown, beats: beats, lang: .en).notes[beat].contains("web had dropped the probe"))
 }

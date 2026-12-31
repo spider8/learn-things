@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// As duas políticas recebendo os mesmos flushes, com o que cada uma grava e o que cada uma dá a ler.
+/// The two policies receiving the same flushes, with what each one writes and what each one gives to read.
 struct CompactionFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -40,7 +40,7 @@ struct CompactionFigure: View {
         .frame(maxWidth: .infinity)
     }
 
-    /// A prateleira inteira é o que o nível comporta; cada peça é um run ordenado.
+    /// The whole shelf is what the level holds; each piece is a sorted run.
     private func shelf(_ runs: [Int], level: Int, _ tint: Color) -> some View {
         let capacity = [ratio, ratio * ratio, ratio * ratio * ratio][level], exists = level < 2 || ratio == 4
         return VStack(alignment: .leading, spacing: 2) {

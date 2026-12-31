@@ -1,18 +1,19 @@
-/// Como o editor de código trata a linguagem.
+/// How the code editor treats the language.
 public struct EditingStyle: Sendable {
-    /// O que o Tab insere e o que um nível de recuo vale: quatro espaços (rustfmt), uma
-    /// tabulação (gofmt), dois espaços (shell, TypeScript, SQL).
+    /// What Tab inserts and what one indent level is worth: four spaces (rustfmt), one tab (gofmt),
+    /// two spaces (shell, TypeScript, SQL).
     public let indent: String
-    /// O que ⌘/ põe no começo da linha: `//`, `--` ou `#`.
+    /// What ⌘/ puts at the start of the line: `//`, `--` or `#`.
     public let lineComment: String
-    /// Palavras no fim de uma linha que fazem a seguinte entrar um nível: `{`, `then`, `do`. O
-    /// par de cada `{`, `(` e `[` daqui volta um nível quando é digitado no começo da linha.
+    /// Words at the end of a line that make the next one go in a level: `{`, `then`, `do`. The
+    /// match of each `{`, `(` and `[` here goes back a level when typed at the start of a line.
     public let openers: [String]
-    /// Palavras que, sozinhas no começo da linha, voltam um nível: `fi`, `done`, `esac`.
+    /// Words that, alone at the start of a line, go back a level: `fi`, `done`, `esac`.
     public let closers: Set<String>
-    /// Entre um `{` e o `}` que já está logo depois, o Enter abre uma linha vazia no meio.
+    /// Between a `{` and the `}` already right after it, Enter opens an empty line in the middle.
     public let splitsPairs: Bool
-    /// O recuo só diz o nível, e pode encolher numa coluna estreita. No SQL ele também alinha uma linha com a de cima.
+    /// The indent only states the level, and can shrink in a narrow column. In SQL it also aligns a
+    /// line with the one above.
     public let indentsByLevel: Bool
 
     public init(indent: String, lineComment: String, openers: [String], closers: Set<String> = [], splitsPairs: Bool, indentsByLevel: Bool = false) {

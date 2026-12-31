@@ -1,19 +1,19 @@
 import Foundation
 import LearnCore
 
-// O que o bash faz com uma linha, em miniatura: cortar em palavras e passar pelas cinco expansões. As
-// figuras desenham isto, e os testes comparam com o bash em centenas de linhas ao acaso.
+// What bash does with a line, in miniature: splitting into words and going through the five
+// expansions. The figures draw this, and the tests compare with bash on hundreds of random lines.
 
-/// Uma linha cortada em palavras como o bash corta: espaços, aspas, `\` e `;`. O teste compara com o
-/// bash em centenas de linhas ao acaso.
+/// A line split into words as bash splits it: spaces, quotes, `\` and `;`. The test compares with
+/// bash on hundreds of random lines.
 nonisolated struct LineSketch: Equatable, Sendable {
     enum Role: Sendable { case bare, protected, quote, space, end }
     struct Glyph: Equatable, Sendable {
         let char: Character
         let role: Role
-        /// A palavra de que ele faz parte; nulo no que separa.
+        /// The word it is part of; nil for what separates.
         let word: Int?
-        /// Protegido só pela metade: dentro de aspas duplas o `$` ainda vale.
+        /// Only half protected: inside double quotes `$` still counts.
         var double = false
     }
     struct Word: Equatable, Sendable {
@@ -23,7 +23,7 @@ nonisolated struct LineSketch: Equatable, Sendable {
     enum Problem: Equatable, Sendable {
         case openQuote
         case emptyCommand
-        /// Um caractere que esta figura não interpreta.
+        /// A character this figure doesn't interpret.
         case beyond(Character)
     }
 
@@ -31,7 +31,8 @@ nonisolated struct LineSketch: Equatable, Sendable {
     let words: [Word]
     let problem: Problem?
 
-    /// - expanding: a figura também entende `$`, chaves e padrões; sem isso, eles são "de outro capítulo".
+    /// - expanding: the figure also understands `$`, braces and patterns; without it, they are
+    ///   "from another chapter".
     init(_ line: String, expanding: Bool = false) {
         var glyphs: [Glyph] = [], words: [Word] = [], problem: Problem?
         var open: Character?, inside = false, command = 0, commandHasWords = false
@@ -80,7 +81,7 @@ nonisolated struct LineSketch: Equatable, Sendable {
                 commandHasWords = false
             } else {
                 if "|&<>()`~".contains(char) || !expanding && "$*?[]{}!".contains(char) || char == "#" && !inside { problem = problem ?? .beyond(char) }
-                // Na primeira palavra, o `=` é uma atribuição.
+                // In the first word, `=` is an assignment.
                 if char == "=", !commandHasWords || inside && words.count(where: { $0.command == command }) == 1 { problem = problem ?? .beyond(char) }
                 add(char, .bare)
             }
@@ -96,7 +97,7 @@ nonisolated struct LineSketch: Equatable, Sendable {
         Dictionary(grouping: words, by: \.command).sorted { $0.key < $1.key }.map { $0.value.map(\.text) }
     }
 
-    /// O que sai na tela, se todos os comandos são `echo` sem opções.
+    /// What appears on screen, if all the commands are `echo` without options.
     var output: String? {
         let commands = commands
         guard problem == nil, !commands.isEmpty else { return nil }
@@ -118,18 +119,18 @@ nonisolated struct LineSketch: Equatable, Sendable {
     func has(_ role: Role) -> Bool { glyphs.contains { $0.role == role } }
 }
 
-/// Uma linha passando pelas expansões do bash, na ordem dele. Conhece chaves, `$name`, `${name}`, divisão
-/// em palavras, padrões de nomes de arquivo e aspas.
+/// A line going through bash's expansions, in its order. Knows braces, `$name`, `${name}`, word
+/// splitting, file name patterns and quotes.
 nonisolated struct ExpansionSketch: Sendable {
     enum Origin: Sendable { case typed, value, file }
     struct Mark: Equatable, Sendable, Identifiable {
-        /// O mesmo caractere conserva o número de uma fase para a outra.
+        /// The same character keeps its number from one phase to the next.
         let id: String
         let char: Character
         var origin = Origin.typed
-        /// Uma aspa, ou a barra que protege: some na última fase.
+        /// A quote, or the backslash that protects: it disappears in the last phase.
         var isQuote = false
-        /// Dentro de aspas duplas, o `$` ainda vale.
+        /// Inside double quotes, `$` still counts.
         var double = false
         var protected = false
 
@@ -138,7 +139,7 @@ nonisolated struct ExpansionSketch: Sendable {
     struct Word: Equatable, Sendable, Identifiable {
         let id: String
         var marks: [Mark]
-        /// Mesmo sem nenhum caractere dentro, umas aspas fazem um argumento.
+        /// Even with no characters inside, a pair of quotes makes an argument.
         var hadQuotes = false
         var text: String { String(marks.map(\.char)) }
         var origin: Origin { marks.first { !$0.isQuote }?.origin ?? .typed }
@@ -149,7 +150,7 @@ nonisolated struct ExpansionSketch: Sendable {
     private(set) var problem: LineSketch.Problem?
 
     var argv: [String] { phases.last?.map(\.text) ?? [] }
-    /// Os padrões que o shell procurou na pasta, um por palavra que tem `*`, `?` ou `[` fora das aspas.
+    /// The patterns the shell looked up in the folder, one per word that has `*`, `?` or `[` outside quotes.
     var patterns: [GlobPattern] { phases[Phase.splitting.rawValue].compactMap { Self.pattern($0.marks).map { GlobPattern($0) } } }
 
     init(_ line: String, variables: [String: String], files: [String], folders: [String] = []) {
@@ -186,7 +187,7 @@ nonisolated struct ExpansionSketch: Sendable {
         phases.append(words)
         words = words.flatMap { word in
             let pattern = Self.pattern(word.marks)
-            // O que há dentro das pastas esta figura não conhece.
+            // This figure doesn't know what is inside the folders.
             if let pattern, pattern.dropLast().contains("/") { problem = problem ?? .beyond("/") }
             let names = pattern.map { pattern in
                 (word.text.hasSuffix("/") ? ([".", ".."] + folders).map { $0 + "/" } : [".", ".."] + files + folders).sorted().filter { GlobPattern(pattern).matchesFile($0) }
@@ -199,10 +200,11 @@ nonisolated struct ExpansionSketch: Sendable {
         phases.append(words.map { Word(id: $0.id, marks: $0.marks.filter { !$0.isQuote }, hadQuotes: $0.hadQuotes) })
     }
 
-    // MARK: Chaves
+    // MARK: Braces
 
-    /// O mesmo caminho do bash 3.2: a primeira chave que fecha é aberta, e o resto da palavra vem depois. Se
-    /// o que há dentro dela não é lista nem sequência, a palavra inteira fica como está.
+    /// The same path as bash 3.2: the first brace that closes is expanded, and the rest of the word
+    /// comes after. If what is inside it is neither a list nor a sequence, the whole word stays as
+    /// is.
     private static func braces(_ marks: [Mark]) -> [[Mark]] {
         var from = 0, pair: (open: Int, close: Int)?
         while pair == nil, let open = gobble(marks, from: from, until: "{") {
@@ -236,7 +238,7 @@ nonisolated struct ExpansionSketch: Sendable {
             let mark = marks[index]
             defer { index += 1 }
             guard mark.isBare else { continue }
-            // O `${` não abre chaves, e o par dele é pulado inteiro.
+            // `${` doesn't open braces, and its match is skipped whole.
             if mark.char == "$", index + 1 < marks.count, marks[index + 1].char == "{" {
                 while index < marks.count, marks[index].char != "}" { index += 1 }
                 continue
@@ -270,7 +272,7 @@ nonisolated struct ExpansionSketch: Sendable {
         return values.map { value in value.enumerated().map { Mark(id: "\(marks[0].id).\($0)", char: $1) } }
     }
 
-    // MARK: Variáveis
+    // MARK: Variables
 
     private mutating func replaced(_ marks: [Mark], _ variables: [String: String]) -> [Mark] {
         var result: [Mark] = [], index = 0
@@ -306,7 +308,7 @@ nonisolated struct ExpansionSketch: Sendable {
         return result
     }
 
-    /// Só o que veio de uma variável, e está fora de aspas, é dividido.
+    /// Only what came from a variable, and is outside quotes, is split.
     private static func split(_ word: Word) -> [Word] {
         var parts: [[Mark]] = [[]]
         for mark in word.marks {
@@ -316,7 +318,7 @@ nonisolated struct ExpansionSketch: Sendable {
         return kept.enumerated().map { index, marks in Word(id: index == 0 ? word.id : "\(word.id)-\(index)", marks: marks, hadQuotes: marks.contains(where: \.isQuote)) }
     }
 
-    /// O padrão de nomes que a palavra é, com o que está protegido escapado; nulo se ela não tem nenhum.
+    /// The name pattern the word is, with the protected parts escaped; nil if it has none.
     private static func pattern(_ marks: [Mark]) -> String? {
         let marks = marks.filter { !$0.isQuote }
         guard marks.contains(where: { "*?[".contains($0.char) && !$0.protected && !$0.double }) else { return nil }
@@ -328,8 +330,9 @@ private nonisolated extension ExpansionSketch.Mark {
     func renamed(_ id: String) -> Self { Self(id: id, char: char, origin: origin, isQuote: isQuote, double: double, protected: protected) }
 }
 
-/// Um intervalo como `a-z`. No bash 3.2 ele segue a ordem do idioma, `aAbBcC…`, e o app roda tudo em `en_US.UTF-8`. O `grep` e o
-/// `sed` só olham essa ordem para recusar um intervalo ao contrário; o que casa sai do código dos caracteres.
+/// A range like `a-z`. In bash 3.2 it follows the language's collation order, `aAbBcC…`, and the
+/// app runs everything in `en_US.UTF-8`. `grep` and `sed` only look at that order to reject a
+/// reversed range; what matches comes from the character codes.
 nonisolated struct Interval: Sendable, Equatable {
     let low: Character
     let high: Character
@@ -340,7 +343,7 @@ nonisolated struct Interval: Sendable, Equatable {
     }
 
     private static let order = Dictionary(uniqueKeysWithValues: #"_-,;:!?.'"()[]{}@*/\&#%`^+<=>|~$0123456789aAbBcCdDeEfFgGhHiIjJkKlLmMnNoOpPqQrRsStTuUvVwWxXyYzZ"#.enumerated().map { ($1, Double($0)) })
-    /// As letras com acento vêm logo depois da mesma letra sem ele, a minúscula primeiro.
+    /// Accented letters come right after the same letter without the accent, lowercase first.
     private static func place(_ char: Character) -> Double {
         order[char] ?? String(char).folding(options: .diacriticInsensitive, locale: nil).uppercased().first.flatMap { order[$0] }.map { $0 + (char.isLowercase ? 0.3 : 0.6) } ?? .infinity
     }
@@ -350,14 +353,14 @@ nonisolated struct Interval: Sendable, Equatable {
     }
 }
 
-/// Um padrão de nomes de arquivo: `*`, `?` e colchetes.
+/// A file name pattern: `*`, `?` and brackets.
 nonisolated struct GlobPattern: Sendable {
     private enum Piece: Sendable { case any, one, literal(Character), list([Interval], classes: [String], negated: Bool) }
     private var pieces: [Piece] = []
     private let source: String
     private let byCode: Bool
 
-    /// - byCode: os intervalos seguem o código dos caracteres, como no `grep` e no `zsh`, e não a ordem do idioma.
+    /// - byCode: ranges follow character codes, as in `grep` and `zsh`, not the language's collation order.
     init(_ pattern: String, byCode: Bool = false) {
         source = pattern
         self.byCode = byCode
@@ -383,7 +386,7 @@ nonisolated struct GlobPattern: Sendable {
         }
     }
 
-    /// O nome entra ou sai conforme a ordem dos intervalos: `[A-Z]*` pega o `b1` no bash, e no `zsh` não.
+    /// The name gets in or out depending on range order: `[A-Z]*` takes `b1` in bash, and not in `zsh`.
     func dependsOnOrder(_ name: String) -> Bool { !byCode && matchesFile(name) != GlobPattern(source, byCode: true).matchesFile(name) }
 
     private static func list(_ chars: [Character], from open: Int) -> (Piece, Int)? {
@@ -413,16 +416,16 @@ nonisolated struct GlobPattern: Sendable {
         return i < chars.count ? (.list(intervals, classes: classes, negated: negated), i) : nil
     }
 
-    /// Numa lista de arquivos: o ponto do começo só casa com um ponto escrito, e nada atravessa a `/`.
+    /// In a file list: a leading dot only matches a written dot, and nothing crosses `/`.
     func matchesFile(_ name: String) -> Bool {
         if name.first == ".", case .literal(".")? = pieces.first {} else if name.first == "." { return false }
         return owners(of: name, crossingSlash: false) != nil
     }
 
-    /// Num corte de texto, tudo casa com o `*`.
+    /// In a text trim, `*` matches everything.
     func matches(_ text: some StringProtocol) -> Bool { owners(of: String(text), crossingSlash: true) != nil }
 
-    /// Para cada caractere do texto, se foi uma peça curinga que o cobriu; nulo se o padrão não casa.
+    /// For each character of the text, whether a wildcard piece covered it; nil if the pattern doesn't match.
     func owners(of text: String, crossingSlash: Bool = false) -> [Bool]? {
         let chars = Array(text)
         var dead = Set<[Int]>()
@@ -450,7 +453,7 @@ nonisolated struct GlobPattern: Sendable {
     }
 }
 
-/// `${nome#padrão}` e os três irmãos: onde o corte cai.
+/// `${nome#padrão}` and its three siblings: where the trim falls.
 nonisolated struct TrimSketch: Sendable {
     enum Operator: String, CaseIterable, Sendable {
         case shortStart = "#", longStart = "##", shortEnd = "%", longEnd = "%%"
@@ -458,13 +461,13 @@ nonisolated struct TrimSketch: Sendable {
         var longest: Bool { self == .longStart || self == .longEnd }
     }
 
-    /// O que muda de papel dentro de `${ }`, e que a figura não desenha.
+    /// What changes role inside `${ }`, and the figure doesn't draw.
     static let unknown: Set<Character> = ["\\", "}", "'", "\"", "$", "`"]
 
     let value: String
-    /// Os tamanhos de corte que casam com o padrão, do menor para o maior.
+    /// The trim lengths that match the pattern, from smallest to largest.
     let candidates: [Int]
-    /// Quantos caracteres saem.
+    /// How many characters are removed.
     let cut: Int
     let result: String
 

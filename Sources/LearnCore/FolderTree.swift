@@ -1,6 +1,6 @@
 import Foundation
 
-/// Uma árvore de pastas, num bloco ```` ```pastas ````:
+/// A folder tree, in a ```` ```pastas ```` block:
 ///
 /// ```text
 /// loja/
@@ -9,10 +9,10 @@ import Foundation
 ///     preco.go       package preco
 /// ```
 ///
-/// Cada nível é um recuo de dois espaços, e o nome de uma pasta termina em `/`. Depois de dois ou
-/// mais espaços vem uma nota, opcional.
+/// Each level is a two-space indent, and a folder name ends in `/`. After two or more spaces comes
+/// an optional note.
 public struct FolderTree: Sendable, Hashable {
-    /// Em profundidade, cada pasta antes do que está nela.
+    /// Depth first, each folder before what is in it.
     public let entries: [Entry]
 
     public struct Entry: Sendable, Hashable {
@@ -35,7 +35,7 @@ public struct FolderTree: Sendable, Hashable {
                 throw failure(i + 1, "each level is two spaces", "cada nível são dois espaços")
             }
             let depth = indent / 2
-            // Só se entra numa pasta, e um nível de cada vez.
+            // You can only go into a folder, and one level at a time.
             if let last = entries.last {
                 if depth > last.depth, !last.isFolder {
                     throw failure(i + 1, "\(last.name) is a file: a folder ends in /", "\(last.name) é um arquivo: uma pasta termina em /")
@@ -53,7 +53,8 @@ public struct FolderTree: Sendable, Hashable {
         self.entries = entries
     }
 
-    /// Se, depois desta linha, ainda vem algo na mesma pasta do nível `depth`: a haste segue para baixo.
+    /// Whether, after this line, there is still something in the same folder at level `depth`: the
+    /// stem continues downward.
     public func goesOn(after index: Int, depth: Int) -> Bool {
         entries[(index + 1)...].first { $0.depth <= depth }?.depth == depth
     }

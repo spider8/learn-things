@@ -1,9 +1,9 @@
 import Foundation
 import LearnCore
 
-/// Os textos da escada de Chomsky e a máquina de cada tipo tentando reconhecê-los, passo a passo.
+/// The texts of the Chomsky hierarchy and each type's machine trying to recognize them, step by step.
 public enum LanguageLadder {
-    /// Do tipo 3, o mais simples, ao 0.
+    /// From type 3, the simplest, to 0.
     public enum Band: Int, CaseIterable, Sendable, Identifiable {
         case regular = 3, contextFree = 2, contextSensitive = 1, unrestricted = 0
         public var id: Int { rawValue }
@@ -13,7 +13,7 @@ public enum LanguageLadder {
         case runs, matched, nested, tripled, copied, halting
         public var id: String { rawValue }
 
-        /// A faixa mais simples que basta.
+        /// The simplest band that is enough.
         public var band: Band {
             switch self {
             case .runs: .regular
@@ -35,8 +35,8 @@ public enum LanguageLadder {
             }
         }
 
-        /// O estado em que o autômato finito aceita: o da última fase, ou o da conta de volta ao zero. As outras
-        /// linguagens nenhum estado reconhece.
+        /// The state where the finite automaton accepts: that of the last phase, or that of the
+        /// count back at zero. No state recognizes the other languages.
         public var accepting: Int? {
             switch self {
             case .runs: 2
@@ -46,16 +46,16 @@ public enum LanguageLadder {
         }
     }
 
-    /// Até quanto o autômato finito conta: um estado para cada número, mais o zero.
+    /// How far the finite automaton counts: one state per number, plus zero.
     public static let counters = 3
 
     public struct Step: Sendable, Hashable {
-        /// Quantos caracteres já foram lidos; numa fita, onde está a cabeça.
+        /// How many characters have been read; on a tape, where the head is.
         public var head: Int
-        /// O contador aceso do autômato finito (0 a `counters`), ou a fase da pilha.
+        /// The finite automaton's highlighted counter (0 to `counters`), or the stack's phase.
         public var state = 0
         public var stack: [Character] = []
-        /// As casas da fita já riscadas.
+        /// The tape cells already crossed off.
         public var crossed: Set<Int> = []
         public var message: Localized
         public var ending: Ending?
@@ -70,8 +70,8 @@ public enum LanguageLadder {
         public func callAsFunction(_ language: AppLanguage) -> String { language.t(en, pt) }
     }
 
-    /// A máquina da faixa lendo o texto. Numa faixa acima da necessária roda a máquina que basta: a de cima
-    /// contém a de baixo e só deixa o recurso extra parado.
+    /// The band's machine reading the text. In a band above the needed one, the machine that is
+    /// enough runs: the one above contains the one below and just leaves the extra resource idle.
     public static func run(_ sample: Sample, in band: Band, n: Int) -> [Step] {
         let text = sample.text(n)
         if band.rawValue < sample.band.rawValue { return run(sample, in: sample.band, n: n) }
@@ -88,7 +88,7 @@ public enum LanguageLadder {
         }
     }
 
-    // MARK: Autômato finito
+    // MARK: Finite automaton
 
     private static func runs(_ text: [Character]) -> [Step] {
         var steps = [Step(head: 0, message: Localized("The machine leaves state 0, and each phase has its own: 1 for the <code>a</code>s, 2 for the <code>b</code>s.", "A máquina sai do estado 0, e cada fase tem o seu: 1 para os <code>a</code>, 2 para os <code>b</code>."))]
@@ -147,7 +147,7 @@ public enum LanguageLadder {
             "Símbolo número \(seen) e nenhum estado sobrando: fica no \(counters). Daqui em diante a máquina não distingue \(counters) de \(seen), e aceita textos que devia recusar.")
     }
 
-    // MARK: Autômato com pilha
+    // MARK: Pushdown automaton
 
     private static func stack(_ text: [Character]) -> [Step] {
         var steps = [Step(head: 0, message: Localized("A finite automaton plus a stack, which grows as needed.", "Um autômato finito mais uma pilha, que cresce quanto precisar."))]
@@ -192,7 +192,7 @@ public enum LanguageLadder {
         return steps
     }
 
-    // MARK: Fita do tamanho da entrada
+    // MARK: Tape the size of the input
 
     private static func crossingTriples(_ text: [Character]) -> [Step] {
         let n = text.count / 3
@@ -224,7 +224,7 @@ public enum LanguageLadder {
         return steps
     }
 
-    // MARK: Máquina de Turing
+    // MARK: Turing machine
 
     private static func cannotRun(_ text: [Character], _ band: Band) -> [Step] {
         let why = switch band {
@@ -238,7 +238,8 @@ public enum LanguageLadder {
         ]
     }
 
-    /// `enquanto n ≠ 1: n = n − 2`: com n ímpar chega ao 1 e para; com n par passa por ele e nunca mais volta.
+    /// `enquanto n ≠ 1: n = n − 2`: with odd n it reaches 1 and stops; with even n it goes past it
+    /// and never comes back.
     private static func halting(_ n: Int) -> [Step] {
         var steps = [Step(head: 0, state: n, message: Localized("The tape has no end, so it can simulate the program step by step, starting at n = \(n).", "A fita não tem fim, então dá para simular o programa passo a passo, começando com n = \(n)."))]
         func tick(_ count: Int) {

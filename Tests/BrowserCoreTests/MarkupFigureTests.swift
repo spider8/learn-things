@@ -4,7 +4,7 @@ import Testing
 @testable import BrowserCore
 @testable import BrowserUI
 
-/// Os valores das figuras da primeira parte, contra o que o motor de referência faz com as mesmas páginas.
+/// The values in the first part's figures, against what the reference engine does with the same pages.
 
 private struct Outcome: Decodable, Sendable {
     let tokens: [String]
@@ -40,8 +40,8 @@ private func outcome(_ html: String, clicks: [(x: Int, y: Int)] = []) async thro
         """)
 }
 
-/// Se as linhas de `part` aparecem em `whole` nesta ordem e com o mesmo recuo entre elas. A figura
-/// mostra só alguns nós, e na árvore inteira há outros no meio.
+/// Whether the lines of `part` appear in `whole` in this order and with the same relative
+/// indentation. The figure shows only some nodes, and the full tree has others in between.
 private func holds(_ whole: [String], _ part: [String]) -> Bool {
     whole.indices.contains { start in
         let pad = String(whole[start].prefix { $0 == " " })
@@ -85,7 +85,7 @@ func pipelineFigureFollowsThePieceTheEngineSees(piece: HelloPiece) async throws 
         let expected = piece == .text ? ["x \(n[0])", "\(n[2]) px"] : ["x \(n[0])  y \(n[1])", "\(n[2]) × \(n[3]) px"]
         #expect(lines(.layout) == expected)
     }
-    // Só os textos se pintam nesta página: o do próprio pedaço, ou o do negrito.
+    // Only text gets painted on this page: the piece's own, or the bold one.
     #expect(page.display.allSatisfy { $0.hasPrefix("text ") })
     let painted: String? = piece == .text ? piece.name : piece == .bold ? "\"world\"" : nil
     #expect((painted != nil) == piece.exists(at: .list) && (painted != nil) == piece.exists(at: .pixels))
@@ -120,14 +120,14 @@ private func reading(_ part: String, _ name: String, _ language: AppLanguage) th
     try String(contentsOf: resources.appending(path: "\(language.rawValue)/\(part)/readings/\(name).md"), encoding: .utf8)
 }
 
-/// As duas páginas das figuras são as que as leituras escrevem.
+/// The two pages in the figures are the ones the readings write.
 @Test(arguments: AppLanguage.allCases)
 func figurePagesAreTheOnesInTheReadings(language: AppLanguage) throws {
     #expect(try reading("markup", "url-to-pixel", language).contains("```html\n\(HelloPage.html)\n```"))
     #expect(try reading("markup", "why-html-never-fails", language).contains("`\(ForgivenPage(language).html)`"))
 }
 
-/// Os números da página inicial que as leituras citam são os que o motor conta nela.
+/// The numbers about the home page that the readings cite are the ones the engine counts in it.
 @Test(arguments: AppLanguage.allCases)
 func readingsCountTheHomePageRight(language: AppLanguage) async throws {
     struct Count: Decodable, Sendable { let tokens, elements, rules, selectors, boxes, pieces, lines, items, asked, matched: Int }
@@ -159,7 +159,7 @@ func readingsCountTheHomePageRight(language: AppLanguage) async throws {
     let sheet = try reading("style", "reading-a-stylesheet", language)
     #expect(sheet.contains(product) && sheet.contains(" \(count.asked) ") && sheet.contains(" \(count.matched) "), "\(count.asked) \(count.matched)")
 
-    // A máquina da figura anda um passo por caractere, e os passos que não leem nada são os de reconsumo.
+    // The figure's machine takes one step per character, and the steps that read nothing are reconsume steps.
     let steps = TokenizerSketch(home).steps.count - 1
     #expect(try reading("markup", "a-machine-for-tags", language).contains(grouped(steps)), "\(grouped(steps)) passos")
 }

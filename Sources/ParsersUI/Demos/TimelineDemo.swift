@@ -2,7 +2,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// "Seis décadas": os marcos do parsing numa linha em escala. Cada um abre o capítulo da técnica.
+/// "Six decades": the milestones of parsing on a line drawn to scale. Each one opens the technique's chapter.
 struct TimelineDemo: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -14,8 +14,8 @@ struct TimelineDemo: View {
         let years: ClosedRange<Int>
         let name: String
         let chapter: String
-        /// A linha do rótulo: negativas ficam acima do eixo; quanto maior o módulo, mais longe.
-        /// Os vizinhos sobem em escada, para nenhum fio passar por trás do rótulo de outro.
+        /// The label's row: negative ones sit above the axis; the larger the absolute value, the
+        /// farther. Neighbors climb in a staircase, so no wire passes behind another's label.
         let level: Int
         var id: String { name }
         var when: String { years.count == 1 ? "\(years.lowerBound)" : "\(years.lowerBound)–\(years.upperBound % 100 < 10 ? "0" : "")\(years.upperBound % 100)" }
@@ -54,7 +54,7 @@ struct TimelineDemo: View {
         app.guide.chapter(id: milestone.chapter)?.title ?? milestone.chapter
     }
 
-    // MARK: - Larga: a linha em escala
+    // MARK: - Wide: the line to scale
 
     private var axis: some View {
         FillWidth(limit: 1100 * scale) { width in
@@ -63,7 +63,7 @@ struct TimelineDemo: View {
             ZStack(alignment: .topLeading) {
                 Rectangle().fill(Theme.figureLine).frame(width: width, height: 1.6).offset(y: middle)
                 ForEach(Array(stride(from: 1960, through: 2020, by: 10)), id: \.self) { year in
-                    // Em cima ou embaixo, onde nenhum fio passa.
+                    // Above or below, where no wire passes.
                     let above = year == 1970 || year == 2020
                     Rectangle().fill(Theme.figureLine).frame(width: 1.4, height: 10 * scale).position(x: x(CGFloat(year)), y: middle)
                     Text(String(year))
@@ -116,10 +116,10 @@ struct TimelineDemo: View {
         .accessibilityHint(app.t("Opens the chapter \(title(milestone))", "Abre o capítulo \(title(milestone))"))
     }
 
-    // MARK: - Estreita: a linha em pé
+    // MARK: - Narrow: the upright line
 
-    /// O espaço a mais depois de um marco cresce com os anos até o próximo: a concentração entre 1965 e
-    /// 1975 se vê também aqui.
+    /// The extra space after a milestone grows with the years until the next: the concentration
+    /// between 1965 and 1975 shows here too.
     private func gap(after i: Int) -> CGFloat {
         guard i + 1 < milestones.count else { return 0 }
         return CGFloat(max(milestones[i + 1].years.lowerBound - milestones[i].years.lowerBound - 1, 0)) * 2.4
@@ -159,7 +159,7 @@ struct TimelineDemo: View {
     }
 }
 
-/// Centra a peça num ponto sem a deixar sair das bordas.
+/// Centers the piece on a point without letting it go past the edges.
 private struct KeptInside: ViewModifier {
     @State private var own: CGFloat = 0
     let center: CGFloat

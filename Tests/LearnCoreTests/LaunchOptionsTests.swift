@@ -3,7 +3,7 @@ import Testing
 @testable import LearnCore
 
 struct LaunchOptionsTests {
-    /// Os argumentos `-chave valor` chegam ao app como strings no UserDefaults.
+    /// The `-chave valor` arguments reach the app as strings in UserDefaults.
     private func options(_ values: [String: String]) -> LaunchOptions {
         let suite = NSTemporaryDirectory() + "learn-things-tests-\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
@@ -47,7 +47,7 @@ struct LaunchOptionsTests {
         #expect(options(["lang": "fr"]).language == nil)
         #expect(options(["window": "1160"]).windowSize == nil)
         #expect(options(["window": "widex680"]).windowSize == nil)
-        // Um `-step` que não é número vale 0, como o laboratório do TCP sempre leu.
+        // A `-step` that isn't a number counts as 0, as the TCP lab has always read it.
         #expect(options(["step": "x"]).step == 0)
     }
 }

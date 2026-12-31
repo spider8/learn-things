@@ -3,18 +3,18 @@ import LearnUI
 import PieceUI
 import SwiftUI
 
-/// O que falha quando um programa guarda tudo num arquivo reescrito inteiro.
+/// What fails when a program keeps everything in a file rewritten as a whole.
 enum PromiseFigures: String, FigureGroup {
     case json = "json-file-breaks"
 
     var body: some View { JSONFileFigure() }
 }
 
-/// O arquivo de contas da figura, linha por linha, e o corte que a queda de energia deixa.
+/// The figure's accounts file, line by line, and the cut the power failure leaves.
 nonisolated enum AccountsFile {
     static func lines(ana: Int) -> [String] { ["{", "\"ana\": \(ana),", "\"bia\": 50,", "\"leo\": 70", "}"] }
     static let whole = lines(ana: 100).joined(separator: "\n")
-    /// As linhas que chegaram ao disco; a última parou no meio.
+    /// The lines that reached the disk; the last one stopped halfway.
     static let cut = ["{", "\"ana\": 90,", "\"bi"]
 }
 
@@ -44,7 +44,7 @@ private struct JSONFileFigure: View {
         }
     }
 
-    // MARK: A queda no meio
+    // MARK: The crash in the middle
 
     private var crashNotes: [String] {
         [
@@ -70,7 +70,7 @@ private struct JSONFileFigure: View {
         if step == 0 {
             for (i, text) in AccountsFile.lines(ana: 100).enumerated() { scene.chips.append(.init(id: "old\(i)", text: text, rect: line(i, in: disk), tint: PagePalette.cells)) }
         }
-        // Cada linha gravada nasce em cima da que está na memória e anda até o arquivo.
+        // Each written line starts on top of the one in memory and walks to the file.
         for i in AccountsFile.cut.indices where step > 0 {
             let arrived = step > 1
             scene.chips.append(.init(id: "new\(i)", text: arrived ? AccountsFile.cut[i] : "", rect: line(i, in: arrived ? disk : memory), tint: arrived ? PagePalette.cells : .clear, look: arrived && i == 1 ? .fresh : .plain))
@@ -82,7 +82,7 @@ private struct JSONFileFigure: View {
         return scene
     }
 
-    // MARK: Dois programas
+    // MARK: Two programs
 
     private var raceNotes: [String] {
         [
@@ -109,7 +109,7 @@ private struct JSONFileFigure: View {
         ]
         if step < 2 { scene.chips.append(.init(id: "file", text: "\"ana\": 100", rect: slot(disk), tint: PagePalette.cells)) }
         if step >= 1 {
-            // Antes de sair, a cópia que vai para o disco está escondida atrás da que o programa tem.
+            // Before it leaves, the copy going to disk is hidden behind the one the program has.
             scene.chips.append(.init(id: "writeA", text: step == 2 ? "\"ana\": 110" : "", rect: slot(step >= 2 ? disk : a), tint: step == 2 ? TokenPalette.keyword : .clear, look: step == 2 ? .fresh : .plain))
             scene.chips.append(.init(id: "writeB", text: step == 3 ? "\"ana\": 120" : "", rect: slot(step == 3 ? disk : b), tint: step == 3 ? TokenPalette.string : .clear, look: step == 3 ? .fresh : .plain))
         }
@@ -120,7 +120,7 @@ private struct JSONFileFigure: View {
         return scene
     }
 
-    // MARK: O custo de uma linha
+    // MARK: The cost of one row
 
     private var costBars: some View {
         VStack(spacing: 12) {

@@ -3,15 +3,15 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// "Parser LR, passo a passo": pilha de estados e símbolos, as árvores que crescem das folhas
-/// para a raiz, os itens do estado no topo e as tabelas ACTION e GOTO.
+/// "LR parser, step by step": a stack of states and symbols, the trees that grow from the leaves to
+/// the root, the items of the state on top and the ACTION and GOTO tables.
 struct LRDemo: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     @Environment(\.demoRoom) private var room
     @State var source = "1 + 2 * 3"
     @State var step = 0
-    /// O tamanho da maior floresta do rastro de cada entrada, medido uma vez.
+    /// The size of the largest forest in each input's trace, measured once.
     @State private var forests = BoundedCache<String, CGSize>(capacity: 8)
 
     var body: some View {
@@ -20,7 +20,7 @@ struct LRDemo: View {
         }
     }
 
-    // O rastro de cada entrada fica no cache do motor: um passo do reprodutor só redesenha.
+    // Each input's trace stays in the engine's cache: a player step only redraws.
     private func content(_ lr: SLRTables) -> some View {
         let outcome = InputLimit.stepByStep.run(source, language: app.language) { try app.engine.lrTrace($0) }
         return VStack(alignment: .leading, spacing: 14) {
@@ -62,8 +62,8 @@ struct LRDemo: View {
             let trees = treesPanel(current, forest: forest)
             let items = itemsPanel(lr, state: current.state)
             let tables = tablesPanel(lr, step: current)
-            // Com largura, a árvore, os itens e as tabelas ficam à vista ao mesmo tempo. A árvore
-            // de uma entrada longa prefere a linha inteira.
+            // With enough width, the tree, the items and the tables are visible at the same time. A
+            // long input's tree prefers the whole line.
             if room >= 880, forest.width <= room - Self.tablesWidth - Self.itemsWidth - 52 {
                 HStack(alignment: .top, spacing: 14) {
                     trees
@@ -72,7 +72,8 @@ struct LRDemo: View {
                 }
                 .fixedSize(horizontal: false, vertical: true)
             } else {
-                // As tabelas primeiro, junto do passo: a floresta começa vazia e guarda o lugar da maior.
+                // Tables first, next to the step: the forest starts empty and reserves room for the
+                // largest one.
                 if room >= Self.tablesWidth + Self.itemsWidth + 14 {
                     HStack(alignment: .top, spacing: 14) {
                         items
@@ -88,12 +89,12 @@ struct LRDemo: View {
         }
     }
 
-    /// A largura do painel das tabelas e a menor do painel dos itens, no tamanho de sempre.
+    /// The width of the tables panel and the minimum width of the items panel, at the usual size.
     private static let tablesWidth: CGFloat = 410
     private static let itemsWidth: CGFloat = 170
 
-    /// A pilha é um caminho no autômato: o shift anda uma aresta, o reduce volta tantas quantos símbolos tem a
-    /// regra e anda uma pelo não-terminal.
+    /// The stack is a path in the automaton: a shift moves one edge, a reduce goes back as many as
+    /// the rule has symbols and moves one on the nonterminal.
     private func pathPanel(_ current: LRStep, after: LRStep?) -> some View {
         let path = current.stack.map(\.state)
         let reduces = current.type == .reduce && after != nil
@@ -138,7 +139,7 @@ struct LRDemo: View {
                     Text(itemText(lr, item))
                 }
             }
-            // O lugar do maior estado, para as regras não subirem e descerem a cada passo.
+            // Room for the largest state, so the rules don't move up and down at each step.
             .frame(minHeight: CGFloat(lr.states.map(\.count).max() ?? 0) * 19 * scale, alignment: .topLeading)
             PanelLabel(app.t("Rules", "Regras"))
             VStack(alignment: .leading, spacing: 3) {
@@ -151,7 +152,7 @@ struct LRDemo: View {
         }
     }
 
-    /// "A → α • β", com o ponto destacado e o item completo na cor do reduce.
+    /// "A → α • β", with the dot highlighted and the complete item in the reduce color.
     private func itemText(_ lr: SLRTables, _ item: SLRTables.Item) -> AttributedString {
         let rule = lr.rules[item.rule]
         var rhs = rule.rhs
@@ -175,8 +176,8 @@ struct LRDemo: View {
     }
 }
 
-/// ACTION e GOTO lado a lado, uma linha por estado. A célula de ACTION consultada fica cheia; a
-/// de GOTO usada depois de um reduce, tingida.
+/// ACTION and GOTO side by side, one row per state. The looked-up ACTION cell is filled; the GOTO
+/// one used after a reduce is tinted.
 private struct LRTableGrid: View {
     @Environment(CourseModel.self) private var app
     let tables: SLRTables

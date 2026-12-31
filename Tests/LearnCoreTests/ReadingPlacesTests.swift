@@ -12,7 +12,7 @@ struct ReadingPlacesTests {
         var spot = ReadingSpot()
         let onTheWay = (0..<18).map { spot.see(Double($0) / 20...Double($0) / 20 + 0.1, atEnd: false) }
         #expect(!onTheWay.contains(true))
-        // Quem desmarcou o capítulo e continua rolando no fim não o vê marcado de novo.
+        // Whoever unmarked the chapter and keeps scrolling at the end doesn't see it marked again.
         let atTheEnd = [0.9...1, 0.88...0.98, 0.9...1].map { spot.see($0, atEnd: true) }
         #expect(atTheEnd == [true, false, false])
     }
@@ -23,7 +23,8 @@ struct ReadingPlacesTests {
         #expect(read)
     }
 
-    /// Aberta, a página ainda é baixa: as figuras não têm largura, e a tela mostra quase metade dela.
+    /// Just opened, the page is still short: the figures have no width, and the screen shows almost
+    /// half of it.
     @Test func whatWasSeenBeforeThePageGrewIsNotAFraction() {
         var spot = ReadingSpot()
         let opening = spot.see(0...700, height: 1500, atEnd: false)

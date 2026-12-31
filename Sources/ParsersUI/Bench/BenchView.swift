@@ -3,21 +3,21 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// A Bancada de parsing do protótipo: uma expressão, a receita (técnica e associatividade de ^)
-/// e a árvore montada passo a passo sobre um fundo quadriculado de prancheta. Ocupa a
-/// janela: a prancheta fica com a altura que sobra dos controles. Como nos diagramas do guia, o
-/// texto cresce com o espaço (`DemoFit`).
+/// The prototype's Parsing Bench: an expression, the recipe (technique and associativity of ^) and
+/// the tree built step by step over a graph-paper drafting board. It takes up the window: the board
+/// gets the height left over from the controls. As in the guide's diagrams, the text grows with the
+/// space (`DemoFit`).
 struct BenchView: View {
     @Environment(CourseModel.self) private var app
     @Environment(Navigator.self) private var nav
     @Environment(\.textScale) private var textScale
 
-    /// Onde ficam os controles: embaixo da prancheta, ao lado dela quando a janela é baixa, ou um
-    /// embaixo do outro quando é estreita.
+    /// Where the controls go: below the board, beside it when the window is short, or one below the
+    /// other when it is narrow.
     private enum Arrangement {
         case below, beside, stacked
 
-        /// `space` é o tamanho da tela contado no tamanho de sempre, sem a ampliação do texto.
+        /// `space` is the screen size counted at the usual size, without the text enlargement.
         init(space: CGSize) {
             if space.width >= 820, space.height < 900 || space.width > space.height * 1.7 {
                 self = .beside
@@ -31,7 +31,7 @@ struct BenchView: View {
         @Bindable var bench = app.bench
         let descentLoop = (try? app.grammarAnalysis.get())?.descentLoop ?? []
         GeometryReader { geo in
-            // Os controles ao lado da prancheta pedem 640 pt de altura, e ela também limita o texto.
+            // Controls beside the board need 640 pt of height, and it also limits the text.
             let scale = DemoFit.scale(width: min(geo.size.width, geo.size.height * 1150 / 640), design: 1150, textScale: textScale)
             let arrangement = Arrangement(space: CGSize(width: geo.size.width / scale, height: geo.size.height / scale))
             let stage = arrangement == .beside
@@ -51,8 +51,8 @@ struct BenchView: View {
                 }
                 .padding(24)
                 .frame(maxWidth: Theme.labMaxWidth)
-                // A altura da janela é a menor do conteúdo: a prancheta estica até o fim dela, e a
-                // página só rola quando nem a árvore no tamanho natural cabe.
+                // The window's height is the content's minimum: the board stretches to the end of
+                // it, and the page only scrolls when not even the tree at natural size fits.
                 .frame(maxWidth: .infinity, minHeight: geo.size.height)
             }
             .scrollBounceBehavior(.basedOnSize)
@@ -170,7 +170,8 @@ private struct Blueprint: View {
             }
 
             if let event {
-                // A fila e o erro guardam o lugar em todos os passos: a régua embaixo não anda sob o ponteiro.
+                // The queue and the error keep their place in every step: the scrubber below
+                // doesn't move under the pointer.
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                     LabelText(app.t("Stack", "Pilha"), color: Theme.stageMuted)
                     Text(event.stack.isEmpty ? app.t("empty", "vazia") : event.stack.joined(separator: run.options.technique.isTopDown ? " › " : "  "))
@@ -182,7 +183,7 @@ private struct Blueprint: View {
             }
 
             if let error = run.error {
-                // A bancada conta em caracteres; a marca, em UTF-16, como o motor em JavaScript.
+                // The bench counts in characters; the mark, in UTF-16, like the JavaScript engine.
                 SyntaxFailure(source: run.source, error: GuideParseError(message: error.message, at: run.source.prefix(error.at).utf16.count))
                     .opacity(event == run.events.last ? 1 : 0)
                     .accessibilityHidden(event != run.events.last)
@@ -207,8 +208,8 @@ private struct Blueprint: View {
         }
         .padding(20)
         .foregroundStyle(stageInk)
-        // A prancheta fica azul-noite nas duas aparências; o que está dentro resolve as cores
-        // do tema como no modo escuro.
+        // The board stays night blue in both appearances; what is inside resolves the theme colors
+        // as in dark mode.
         .environment(\.colorScheme, .dark)
         .background {
             Canvas { ctx, size in
@@ -276,12 +277,12 @@ struct BenchTree: View {
     var body: some View {
         let roots = roots(at: event)
         let layout = Self.layout(roots)
-        // A escala sai da árvore completa, para o desenho não mudar de tamanho a cada passo.
+        // The scale comes from the complete tree, so the drawing doesn't change size at each step.
         let complete = run.events.last.map { Self.layout(self.roots(at: $0)).size } ?? .zero
         let natural = CGSize(width: max(layout.size.width, complete.width) + 60, height: max(layout.size.height, complete.height) + 12)
         ZStack {
-            // A pilha mais funda do passo a passo guarda o lugar: ela cresce com o texto, e com altura fixa subia
-            // sobre a mensagem de erro.
+            // The deepest stack of the step-by-step keeps the place: it grows with the text, and
+            // with a fixed height it rose over the error message.
             if let deepest { callStack(deepest).hidden() }
             Color.clear.frame(maxWidth: .infinity, minHeight: max(200, natural.height), maxHeight: .infinity)
         }
@@ -292,7 +293,7 @@ struct BenchTree: View {
                     GeometryReader { geo in
                         let zoom = DiagramFit.zoom(natural: natural, in: geo.size, readable: Theme.minimumSize / 11, upTo: 2.2)
                         let width = natural.width * zoom
-                        // Um desenho parcial, mais estreito que o completo, fica no meio.
+                        // A partial drawing, narrower than the complete one, stays in the middle.
                         let inset = (max(width, geo.size.width) - (layout.size.width + 60) * zoom) / 2
                         let anchor = TreeLayout.scrollAnchor(
                             centering: inset + (layout.rootX ?? 0) * zoom, content: width, viewport: geo.size.width
@@ -302,7 +303,7 @@ struct BenchTree: View {
                                 .frame(width: max(width, geo.size.width), height: geo.size.height)
                         }
                         .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-                        // Numa conta comprida a raiz fica longe do meio: é ela que aparece primeiro.
+                        // In a long calculation the root is far from the middle: it is what shows first.
                         .defaultScrollAnchor(UnitPoint(x: anchor, y: 0.5))
                         .scrollPosition($position)
                         .onChange(of: anchor) { _, anchor in
@@ -331,7 +332,7 @@ struct BenchTree: View {
         CallStackView(frames: frames).frame(maxWidth: 260 * scale)
     }
 
-    /// A maior pilha entre os passos em que ela aparece no lugar da árvore.
+    /// The largest stack among the steps where it shows in place of the tree.
     private var deepest: [String]? {
         run.events.filter { !$0.stack.isEmpty && run.roots(at: $0).isEmpty }.map(\.stack).max { $0.count < $1.count }
     }
@@ -364,7 +365,7 @@ struct BenchTree: View {
                 }
             }
         }
-        // À direita, o lugar do valor do último nó.
+        // On the right, room for the last node's value.
         .frame(width: (layout.size.width + 60) * zoom, height: layout.size.height * zoom, alignment: .topLeading)
     }
 
@@ -382,7 +383,7 @@ struct BenchTree: View {
         return present.count == node.arity && present.allSatisfy(isComplete)
     }
 
-    /// O nó como GuideTree, com um fantasma "?" no lugar de cada filho que ainda não nasceu.
+    /// The node as a GuideTree, with a "?" ghost in place of each child not yet born.
     private func tree(_ id: Int, created: Int) -> GuideTree {
         let node = run.nodes[id]
         var children = node.children.filter { $0 < created }.map { tree($0, created: created) }
@@ -496,10 +497,10 @@ private struct StepPanel: View {
 
 private struct StepNumber: LayoutValueKey { static let defaultValue = 1 }
 
-/// Os números da régua, cada um no meio do ponto do seu passo.
+/// The scrubber's numbers, each in the middle of its step's point.
 private struct StepTicks: Layout {
     let total: Int
-    /// O meio do botão da régua não chega às pontas dela.
+    /// The middle of the scrubber's knob doesn't reach its ends.
     private static let inset: CGFloat = 10
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
@@ -551,7 +552,8 @@ private struct RecipePanel: View {
             Text(title).font(.system(size: 13 * scale, weight: .semibold))
             Text(detail).font(.system(size: 11 * scale)).foregroundStyle(Theme.secondary)
         }
-        // O nome não quebra para dar lugar ao controle: sem espaço ao lado, o controle vai para baixo.
+        // The name doesn't wrap to make room for the control: with no space beside it, the control
+        // goes below.
         return ViewThatFits(in: .horizontal) {
             HStack(spacing: 12) {
                 label.fixedSize()

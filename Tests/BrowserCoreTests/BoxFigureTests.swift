@@ -6,8 +6,9 @@ import Testing
 @testable import BrowserCore
 @testable import BrowserUI
 
-/// As figuras das caixas, das linhas, da pintura e dos endereços mostram o que o motor de referência calcula.
-/// O que o motor do curso não faz é comparado com o que o WebKit deste Mac respondeu, escrito aqui.
+/// The figures for boxes, lines, painting and addresses show what the reference engine computes.
+/// What the course engine doesn't do is compared with what this Mac's WebKit answered, written
+/// here.
 
 func pageEngine<T: Decodable & Sendable>(_ script: String, as type: T.Type) async throws -> T {
     let output = await engine.pieces.perform { () -> String? in
@@ -34,7 +35,8 @@ func jsJSON(_ value: some Encodable) throws -> String { String(decoding: try JSO
     let html = boxes.map { "<div style=\"width: \($0.width)px; padding: \($0.padding)px; border: \($0.border)px solid; margin: \($0.margin)px\"></div>" }
     let widths = try await pageEngine("return \(jsJSON(html)).map(h => blocks(page(h, 800).root).at(-1).width);", as: [Double].self)
     #expect(widths == boxes.map(\.outside))
-    // `box-sizing` não existe no motor: no WebKit, 200 com 10 e 5 dá uma caixa de 200 e um conteúdo de 170.
+    // `box-sizing` doesn't exist in the engine: in WebKit, 200 with 10 and 5 gives a 200 box with
+    // 170 of content.
     let inside = BoxModelSketch(borderBox: true)
     #expect(inside.outside == 200 && inside.content == 170)
 }
@@ -55,7 +57,7 @@ func jsJSON(_ value: some Encodable) throws -> String { String(decoding: try JSO
                 """, as: [String].self)
             #expect(BoxTreeSketch.shown(sketch.stages.last!.boxes) == shown, "\(example) \(lang)")
         }
-        // Fora do motor: no WebKit o `<a>` são duas linhas, com o bloco entre elas.
+        // Outside the engine: in WebKit the `<a>` is two lines, with the block between them.
         let split = BoxTreeSketch(.split, lang).stages.last!.boxes
         #expect(split.filter { $0.depth == 1 }.map(\.kind) == [.anonymous, .block, .anonymous])
         #expect(split.filter { $0.label == "a" }.map(\.kind) == [.inline, .inline])
@@ -98,15 +100,17 @@ func widthsDownFigureMatchesTheEngine(lang: AppLanguage) async throws {
     let pages = try await pageEngine("return \(jsJSON(cases.map(\.markup))).map(h => blocks(page(h, 300).root).slice(1).map(b => [b.y, b.height]));", as: [[[Double]]].self)
     for (sketch, boxes) in zip(cases, pages) {
         let drawn = sketch.result.blocks.filter { $0.id != "text" }
-        // Entre irmãos o `body` não é desenhado.
+        // The `body` isn't drawn between siblings.
         #expect(drawn.map { [$0.y, $0.height] } == Array(sketch.scene == .parent ? boxes[...] : boxes[1...]), "\(sketch.markup)")
     }
-    // `flow-root` não existe no motor. No WebKit, a `section` fica em 8, com 48 de altura, e o filho em 38.
+    // `flow-root` doesn't exist in the engine. In WebKit, the `section` sits at 8, 48 tall, and the
+    // child at 38.
     let open = MarginSketch(scene: .parent, wall: .flowRoot).result.blocks
     #expect(open.map(\.y) == [8, 8, 38] && open[1].height == 48)
 }
 
-/// Com o bloco vazio em −30, os dois nomes caíam um no outro, e a linha do vazio cortava o segundo.
+/// With the empty block at −30, the two names ran into each other, and the empty block's line
+/// crossed out the second one.
 @Test(arguments: [7.5, 10.5]) func marginFigureKeepsItsNamesApart(room: Double) throws {
     for hollow in stride(from: -30.0, through: 50, by: 1) {
         let sketch = MarginSketch(scene: .empty, hollow: hollow), centers = sketch.nameCenters(room: room)
@@ -135,8 +139,8 @@ func measuredTextIsMeasuredByTheEngine(lang: AppLanguage) async throws {
     #expect(widths == text.words.map(\.width))
 }
 
-/// O fundo da tela é o do `html` ou, sem ele, o do `body` (CSS Backgrounds 3, §2.11): quem o pinta é quem
-/// desenha a lista, e a peça `paint` não muda.
+/// The canvas background comes from `html` or, without one, from `body` (CSS Backgrounds 3, §2.11):
+/// whoever draws the list paints it, and the `paint` piece doesn't change.
 @Test func pageBackgroundGoesToTheWholeCanvas() async throws {
     let pages = ["<p>a", "<body style=\"background-color: pink\"><p>a", "<html style=\"background-color: gold\"><body style=\"background-color: pink\"><p>a"]
     let colors = try await pageEngine("return \(jsJSON(pages)).map(h => colorText(canvasColor(page(h, 300).root)));", as: [String].self)

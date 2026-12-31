@@ -3,7 +3,8 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-// Parte 2, leitura dos modos: a máquina de estados, a coluna desejada, as seis entradas da Inserção e o modem.
+// Part 2, the modes reading: the state machine, the desired column, the six entries into Insert
+// mode and the modem.
 
 enum ModeFigure: String, FigureGroup {
     case repaintBudget = "repaint-budget", modeMachine = "mode-machine", insertEntries = "insert-entries", wantedColumn = "wanted-column"
@@ -20,13 +21,13 @@ enum ModeFigure: String, FigureGroup {
 
 // MARK: - mode-machine
 
-/// Os quatro estados do editor, a tecla que leva de um a outro, e o que cada tecla quer dizer agora.
+/// The editor's four states, the key that leads from one to another, and what each key means now.
 private struct ModeMachineFigure: View {
     @Environment(\.appLanguage) private var lang
     @State private var machine = ModeSketch()
 
     private static let size = CGSize(width: 356, height: 238)
-    /// O texto cabe na telinha: depois disso a Inserção não aceita mais letras.
+    /// The text fits in the small screen: after that Insert mode doesn't accept more letters.
     private static let columns = 26
 
     private typealias State_ = ModeSketch.State
@@ -58,7 +59,7 @@ private struct ModeMachineFigure: View {
         return machine.meaning(key) != .letter || (machine.state == .insert ? machine.line.count : machine.typed.count + 1) < Self.columns - 1
     }
 
-    // A linha de baixo do Vim: o modo, o comando do ex ou as teclas que esperam.
+    // Vim's bottom line: the mode, the ex command or the pending keys.
     private var status: String {
         switch machine.state {
         case .normal: ""
@@ -72,13 +73,13 @@ private struct ModeMachineFigure: View {
         machine.state == .command ? TextPos(2, machine.typed.count + 1) : TextPos(0, machine.column)
     }
 
-    // MARK: a cena
+    // MARK: the scene
 
     private struct Road: Hashable {
         let from: State_, to: State_
         let label: String
         let start: CGPoint, end: CGPoint, tag: CGPoint
-        /// A etiqueta, medida pelas letras: todas têm a mesma largura.
+        /// The label, measured by its letters: they all have the same width.
         var box: CGRect {
             let width = CGFloat(label.count) * 6.8 + 12
             return CGRect(x: tag.x - width / 2, y: tag.y - 8.5, width: width, height: 17)
@@ -106,7 +107,7 @@ private struct ModeMachineFigure: View {
 
     private func lit(_ road: Road) -> Bool { machine.last?.from == road.from && machine.state == road.to }
 
-    /// Os caminhos, com um buraco onde cada etiqueta fica: a linha não passa por baixo do texto.
+    /// The paths, with a hole where each label sits: the line doesn't run under the text.
     private func roads(_ zoom: CGFloat) -> some View {
         let at = { (p: CGPoint) in CGPoint(x: p.x * zoom, y: p.y * zoom) }
         let boxes = Self.roads.map { $0.box.applying(CGAffineTransform(scaleX: zoom, y: zoom)) }
@@ -190,7 +191,7 @@ private struct ModeMachineFigure: View {
         guard let last = machine.last else {
             return lang.t("Press `a`, and then `a` again: the same key, with two meanings.", "Aperte `a`, e depois `a` de novo: a mesma tecla, com dois significados.")
         }
-        // O rótulo da tecla antes de ela mudar o estado.
+        // The key's label before it changes the state.
         let meaning = said(last)
         return last.from == machine.state
             ? lang.t("In **\(title(last.from))**, `\(last.key)` \(meaning). The state is the same.", "Em **\(title(last.from))**, o `\(last.key)` \(meaning). O estado é o mesmo.")
@@ -239,7 +240,7 @@ private struct Holes: Shape {
     }
 }
 
-/// O caminho entre dois estados, com a ponta de seta: em S entre andares, ou pendurado entre vizinhos.
+/// The path between two states, with the arrowhead: an S between steps, or hanging between neighbors.
 private struct RoadShape: Shape {
     let from: CGPoint, to: CGPoint
     let sag: CGFloat
@@ -259,7 +260,7 @@ private struct RoadShape: Shape {
 
 // MARK: - wanted-column
 
-/// O cursor e a coluna que ele deseja, descendo por uma linha curta e uma vazia.
+/// The cursor and the column it desires, going down past a short line and an empty one.
 private struct WantedColumnFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -307,7 +308,7 @@ private struct WantedColumnFigure: View {
                 }
             }
             ZStack(alignment: .topLeading) {
-                // A coluna desejada atravessa todas as linhas, com letra ou sem.
+                // The desired column crosses all the lines, with a letter or without.
                 shape.fill(Self.wanted.opacity(0.13))
                     .overlay(shape.strokeBorder(Self.wanted, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])))
                     .frame(width: side + 4, height: step * 4 - gap + 6)
@@ -331,7 +332,8 @@ private struct WantedColumnFigure: View {
             }
             .frame(width: step * 7 - gap, height: step * 4 - gap, alignment: .topLeading)
         }
-        // A coluna do ∞ fica à direita das letras: do outro lado, o mesmo espaço deixa a palavra no meio.
+        // The ∞ column is to the right of the letters: on the other side, the same space leaves the
+        // word in the middle.
         .padding(.leading, step)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(lang.t("Cursor on line \(editor.cursor.row), column \(editor.cursor.col)", "Cursor na linha \(editor.cursor.row), coluna \(editor.cursor.col)"))
@@ -362,7 +364,7 @@ private struct WantedColumnFigure: View {
 
 // MARK: - insert-entries
 
-/// As seis teclas que entram na Inserção: onde a digitação começa, e onde o `<Esc>` deixa o cursor.
+/// The six keys that enter Insert mode: where typing starts, and where `<Esc>` leaves the cursor.
 private struct InsertEntriesFigure: View {
     @Environment(\.appLanguage) private var lang
     @State private var key = "a"
@@ -399,7 +401,7 @@ private struct InsertEntriesFigure: View {
     private func moment(_ title: String, _ lines: [String], _ cursor: TextPos, inserting: Bool) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             FigureNote(title)
-            // Duas linhas sempre: o `o` e o `O` abrem uma, e nada pula de altura.
+            // Always two lines: `o` and `O` open one, and nothing jumps in height.
             TerminalRows(rows: (lines + ["~"]).prefix(2).map { $0.replacing(" ", with: "·") }, cursor: cursor, inserting: inserting, columns: 7)
             Tag(lang.t("column", "coluna") + " \(cursor.col)", color: FigureInk.verb, weight: .semibold)
         }
@@ -419,13 +421,13 @@ private struct InsertEntriesFigure: View {
 
 // MARK: - repaint-budget
 
-/// Uma tela de terminal enchendo na velocidade do modem, no tempo real.
+/// A terminal screen filling at modem speed, in real time.
 private struct RepaintBudgetFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     @State private var baud = 300
     @State private var job = Job.screen
-    /// Quando a pintura começou. Antes do primeiro clique, a tela aparece parada em `preview`.
+    /// When the painting started. Before the first click, the screen shows stopped at `preview`.
     @State private var began: Date?
     @State private var done = false
 
@@ -434,7 +436,7 @@ private struct RepaintBudgetFigure: View {
     private enum Job: CaseIterable {
         case screen, line, rest
         var letters: Int { [ModemSketch.rows * ModemSketch.columns, ModemSketch.columns, ModemSketch.columns / 2][Job.allCases.firstIndex(of: self)!] }
-        /// A primeira casa que precisa ser escrita; as outras já estão na tela.
+        /// The first slot that needs to be written; the others are already on screen.
         var first: Int { [0, 10 * ModemSketch.columns, 10 * ModemSketch.columns + ModemSketch.columns / 2][Job.allCases.firstIndex(of: self)!] }
     }
 
@@ -486,7 +488,7 @@ private struct RepaintBudgetFigure: View {
                "\(lang.number(baud)) bits por segundo, 10 bits por caractere: \(lang.number(baud / 10)) caracteres por segundo. \(lang.number(job.letters)) ÷ \(lang.number(baud / 10)) = **\(clock(total)) s**.")
     }
 
-    /// Cada casa é um caractere: as com letra viram um traço, e a que está sendo escrita acende.
+    /// Each slot is a character: those with a letter become a dash, and the one being written lights up.
     private func screen(painted: Int, cell: CGFloat) -> some View {
         let columns = ModemSketch.columns, rows = ModemSketch.rows, size = CGSize(width: cell, height: cell * 1.75)
         let first = job.first, last = first + job.letters
@@ -511,7 +513,7 @@ private struct RepaintBudgetFigure: View {
         .accessibilityLabel(lang.t("A screen of 24 lines of 80 columns", "Uma tela de 24 linhas de 80 colunas"))
     }
 
-    /// Um texto de mentira: recuo, palavras de tamanhos variados e linhas que acabam em lugares diferentes.
+    /// Fake text: indentation, words of varied sizes and lines that end in different places.
     private static func inked(_ i: Int) -> Bool {
         let row = i / ModemSketch.columns, column = i % ModemSketch.columns
         let indent = [0, 0, 2, 4, 4, 6, 4, 2][row % 8] * 2, length = 34 + (row * 29 + 11) % 44

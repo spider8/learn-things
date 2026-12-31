@@ -2,19 +2,19 @@ import Foundation
 import CodeCore
 import LearnCore
 
-/// Roda scripts com o `/bin/bash` do sistema. Cada rodada usa uma pasta temporária própria, com
-/// os arquivos que ela pede, apagada no fim.
+/// Runs scripts with the system's `/bin/bash`. Each run uses its own temporary folder, with the
+/// files it asks for, deleted at the end.
 public actor ShellRunner: CodeRunner {
-    /// Prazo de cada teste e de cada script. Um laço sem fim, ou um `read` esperando o teclado,
-    /// é interrompido aqui.
+    /// Time limit for each test and each script. An endless loop, or a `read` waiting for the
+    /// keyboard, is interrupted here.
     public static let testTimeLimit: Duration = .seconds(3)
     public static let runTimeLimit: Duration = .seconds(5)
     public nonisolated var testTimeLimit: Duration { Self.testTimeLimit }
     public nonisolated var runTimeLimit: Duration { Self.runTimeLimit }
 
-    /// O idioma das mensagens do próprio app; as do bash são as dele.
+    /// The language of the app's own messages; bash's are its own.
     public let language: AppLanguage
-    /// O ShellCheck, para os avisos do Rascunho.
+    /// ShellCheck, for the Playground warnings.
     public let shellcheck: URL?
 
     public init(language: AppLanguage = .en, shellcheck: URL? = nil) {
@@ -31,7 +31,7 @@ public actor ShellRunner: CodeRunner {
                   files: program.files, lint: program.lint)
     }
 
-    /// Cada exemplo roda numa pasta própria, com os arquivos de exemplo do curso dentro.
+    /// Each example runs in its own folder, with the course's example files inside.
     public func run(example: CodeExample, course: Course) async -> RunOutcome {
         let outcome = await run(example.source, fileName: ShellLanguage().exampleFile, files: course.dataFiles)
         return ShellLanguage.localize(outcome, of: example)
@@ -45,8 +45,8 @@ public actor ShellRunner: CodeRunner {
         await stages(trace, files: course.dataFiles)
     }
 
-    /// Confere a sintaxe com `bash -n` e, se passar, roda. Com `lint`, o ShellCheck (se houver)
-    /// roda junto e o que ele aponta volta como aviso.
+    /// Checks the syntax with `bash -n` and, if it passes, runs. With `lint`, ShellCheck (if
+    /// present) runs too and what it flags comes back as a warning.
     public func run(_ code: String, fileName: String = "script.sh", stdin: String? = nil, arguments: [String] = [],
                     files: [String: String] = [:], lint: Bool = false) async -> RunOutcome {
         let dir: URL
@@ -69,7 +69,7 @@ public actor ShellRunner: CodeRunner {
         }
     }
 
-    /// Roda cada prefixo do pipeline: só a primeira etapa, as duas primeiras, e assim por diante.
+    /// Runs each prefix of the pipeline: only the first stage, the first two, and so on.
     public func stages(_ trace: PipelineTrace, files: [String: String] = [:]) async -> [StageResult] {
         await withTaskGroup(of: StageResult.self) { group in
             for index in trace.stages.indices {
@@ -85,11 +85,11 @@ public actor ShellRunner: CodeRunner {
         }
     }
 
-    // MARK: Exercícios
+    // MARK: Exercises
 
-    /// Confere a sintaxe e roda o script uma vez por teste, cada uma numa pasta própria e em
-    /// paralelo. Sem `enforcing`, roda mesmo com palavra proibida: é como os testes do pacote
-    /// conferem que o script de um exercício de refatorar já funciona.
+    /// Checks the syntax and runs the script once per test, each in its own folder and in parallel.
+    /// Without `enforcing`, it runs even with a forbidden word: that's how the package tests check
+    /// that the script of a refactoring exercise already works.
     public func test(_ exercise: Exercise, code: String, course: Course) async -> SuiteOutcome {
         await test(exercise, code: code, data: course.dataFiles)
     }
@@ -107,7 +107,7 @@ public actor ShellRunner: CodeRunner {
         if !syntax.isEmpty { return .compileFailed(syntax) }
 
         let language = language
-        // Sem `enforcing`, o script inicial ainda usa os programas que o exercício manda tirar.
+        // Without `enforcing`, the starter script still uses the programs the exercise says to remove.
         let builtinsOnly = enforcing && exercise.options["builtinsOnly"]?.bool == true
         let ignoresIndent = exercise.options["ignoresIndent"]?.bool == true
         let leavesNothing = exercise.options["leavesNothing"]?.bool == true
@@ -134,7 +134,7 @@ public actor ShellRunner: CodeRunner {
             TestResult(index: index, test: test, outcome: .failed, failure: message)
         }
         let initial = files.merging(program.files) { $1 }
-        // `absent` também aceita uma pasta.
+        // `absent` also accepts a folder.
         func existed(_ name: String) -> Bool { initial.keys.contains { $0 == name || $0.hasPrefix(name + "/") } }
         let dir: URL
         do {
@@ -181,14 +181,16 @@ public actor ShellRunner: CodeRunner {
             mismatches.append(.leftover(name: name, existed: existed(name)))
         }
         if leavesNothing {
-            // O nome que o `mktemp` sorteou ninguém sabe antes: sobrou tudo o que não estava lá nem era esperado.
+            // Nobody knows in advance the name `mktemp` draws: everything that wasn't there or
+            // expected is left over.
             let known = Set((Array(initial.keys) + program.filesAfter.keys + program.absent + [fileName]).map { $0.prefix { $0 != "/" } })
             for name in ((try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []).sorted() where !known.contains(name[...]) {
                 mismatches.append(.leftover(name: name, existed: false))
             }
         }
-        // Uma conta que quebra pode cair no ramo certo por acaso: `(( 08 >= 70 ))` dá erro, e o `else` acerta.
-        // A mensagem do bash e a linha dela a tela já mostra, pelos `diagnostics`.
+        // An arithmetic test that breaks can land in the right branch by chance: `(( 08 >= 70 ))`
+        // errors, and the `else` gets it right. The screen already shows the bash message and its
+        // line, through `diagnostics`.
         if mismatches.isEmpty, program.status == 0 || program.status == .any, program.stderr == nil, !diagnostics.isEmpty {
             return TestResult(index: index, test: test, outcome: .failed,
                               message: language.t("What came out is right, but bash reported an error while the script ran.",
@@ -199,9 +201,9 @@ public actor ShellRunner: CodeRunner {
                           process: process, diagnostics: diagnostics)
     }
 
-    /// Iguais, a menos de uma quebra de linha no fim: `printf 'x'` e `echo x` dão o mesmo resultado.
-    /// Com `ignoringIndent`, os espaços no começo das linhas não contam: cada `uniq -c` alinha a
-    /// contagem de um jeito, e quem conta com o `awk` não alinha.
+    /// Equal, except for one trailing line break: `printf 'x'` and `echo x` give the same result.
+    /// With `ignoringIndent`, leading spaces on lines don't count: each `uniq -c` aligns the count
+    /// its own way, and whoever counts with `awk` doesn't align.
     public static func sameOutput(_ a: String, _ b: String, ignoringIndent: Bool = false) -> Bool {
         func trimmed(_ s: String) -> Substring {
             let s = ignoringIndent ? s.replacing(/(?m)^ +/, with: "") : s
@@ -210,20 +212,20 @@ public actor ShellRunner: CodeRunner {
         return trimmed(a) == trimmed(b)
     }
 
-    // MARK: Apoio
+    // MARK: Support
 
-    /// O que um teste guarda da saída de um script.
+    /// What a test keeps of a script's output.
     private static let outputLimit = 64 * 1024
 
-    /// O que o bash reclamou enquanto o script rodava. O teto de saída corta a última linha no
-    /// meio, e meia mensagem pareceria outra reclamação.
+    /// What bash complained about while the script ran. The output cap cuts the last line in the
+    /// middle, and half a message would look like another complaint.
     private static func complaints(_ process: ProcessResult, fileName: String, code: String) -> [Diagnostic] {
         var stderr = process.stderr
         if process.truncated, let end = stderr.lastIndex(of: "\n") { stderr = String(stderr[...end]) }
         return Diagnostic.parseBash(stderr, file: fileName, source: code, origin: .runtime)
     }
 
-    /// O conteúdo de um arquivo que o script deixou, só até o que basta para ver que é outro.
+    /// The content of a file the script left, only as much as needed to see that it's different.
     private static func contents(of file: URL, limit: Int) -> String? {
         guard let handle = try? FileHandle(forReadingFrom: file) else { return nil }
         defer { try? handle.close() }
@@ -234,7 +236,7 @@ public actor ShellRunner: CodeRunner {
         }
     }
 
-    /// `bash -n`: lê o script inteiro sem rodar nada. Volta vazio quando a sintaxe está certa.
+    /// `bash -n`: reads the whole script without running anything. Returns empty when the syntax is right.
     private func checkSyntax(fileName: String, code: String, in dir: URL) async -> [Diagnostic] {
         guard let result = try? await ProcessRunner.run(ShellToolchain.bash, arguments: ["-n", fileName], in: dir,
                                                         environment: ShellToolchain.environment(home: dir), timeout: .seconds(5)) else {
@@ -257,8 +259,8 @@ public actor ShellRunner: CodeRunner {
         try Self.makeWorkDirectory(code: code, fileName: fileName, files: files)
     }
 
-    /// Uma pasta nova com o script e os arquivos pedidos (nomes com `/` criam subpastas). Um nome
-    /// que termina em `/` é uma pasta vazia, e o conteúdo é só o que a tela mostra dela.
+    /// A new folder with the script and the requested files (names with `/` create subfolders). A
+    /// name ending in `/` is an empty folder, and the content is just what the screen shows of it.
     static func makeWorkDirectory(code: String, fileName: String, files: [String: String]) throws -> URL {
         let dir = LearnResources.temporary("shell/\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -272,8 +274,8 @@ public actor ShellRunner: CodeRunner {
             try content.write(to: url, atomically: false, encoding: .utf8)
         }
         try code.write(to: dir.appendingPathComponent(fileName), atomically: false, encoding: .utf8)
-        // `realpath`: no macOS a pasta temporária passa por um link (/var → /private/var), e o
-        // `pwd` do script mostraria o outro nome.
+        // `realpath`: on macOS the temporary folder goes through a link (/var → /private/var), and
+        // the script's `pwd` would show the other name.
         return dir.resolvingSymlinksInPath()
     }
 

@@ -1,7 +1,8 @@
 import Testing
 @testable import SQLUI
 
-/// Um clique no painel enquanto a tela ainda volta ao ponto de leitura: a linha de lá mede mais uma vez, no topo.
+/// A click in the panel while the screen is still returning to the reading position: the line over
+/// there measures once more, at the top.
 @MainActor @Test func theRowOfTheLastJumpDoesNotEndTheNext() async throws {
     let jump = SectionJump()
     jump.start("c13-3") { jump.measure("c13-3", 0) } done: {}
@@ -16,8 +17,8 @@ import Testing
     #expect(ended && scrolls == 3 && jump.y == 0)
 }
 
-/// A pilha preguiçosa só estima a altura do que nunca foi desenhado: o salto a uma seção rola de novo até o
-/// título estar no topo, e outra vez se algo crescer acima dele.
+/// The lazy stack only estimates the height of what was never drawn: a jump to a section scrolls
+/// again until the heading is at the top, and once more if something grows above it.
 @MainActor @Test func theJumpEndsWithTheTitleAtTheTop() async throws {
     let jump = SectionJump()
     var scrolls = 0, ended = false

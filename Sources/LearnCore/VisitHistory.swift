@@ -1,5 +1,5 @@
-/// Por onde o aluno passou no app, com voltar e avançar: as telas dos cursos e as páginas do app
-/// na mesma fila, para voltar de um curso à lista que o abriu.
+/// Where the learner has been in the app, with back and forward: course screens and app pages in
+/// the same queue, to go from a course back to the list that opened it.
 public struct VisitHistory<Place: Hashable & Sendable>: Sendable {
     public private(set) var current: Place
     private var back: [Place] = []
@@ -12,7 +12,7 @@ public struct VisitHistory<Place: Hashable & Sendable>: Sendable {
     public var previous: Place? { back.last }
     public var next: Place? { forward.last }
 
-    /// A tela mudou. Chegar aonde `goBack` ou `goForward` já apontaram não é uma visita nova.
+    /// The screen changed. Arriving where `goBack` or `goForward` already pointed isn't a new visit.
     public mutating func visit(_ place: Place) {
         guard place != current else { return }
         back.append(current)
@@ -20,7 +20,7 @@ public struct VisitHistory<Place: Hashable & Sendable>: Sendable {
         current = place
     }
 
-    /// O lugar anterior, que passa a ser o atual; quem chama abre a tela.
+    /// The previous place, which becomes the current one; the caller opens the screen.
     public mutating func goBack() -> Place? {
         guard let previous = back.popLast() else { return nil }
         forward.append(current)

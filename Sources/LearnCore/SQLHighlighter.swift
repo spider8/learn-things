@@ -1,6 +1,6 @@
 import Foundation
 
-/// Realce léxico de SQL (dialeto do PostgreSQL), lendo o texto inteiro uma vez.
+/// Lexical highlighting of SQL (PostgreSQL dialect), reading the whole text once.
 public enum SQLHighlighter {
     static let keywords: Set<String> = Set("""
         select from where and or not in is null as on join inner left right full outer cross natural using group by
@@ -34,7 +34,7 @@ public enum SQLHighlighter {
         func at(_ k: Int) -> UInt16 { k < n ? u[k] : 0 }
         func isAlpha(_ c: UInt16) -> Bool { (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95 || c >= 0xC0 }
         func isDigit(_ c: UInt16) -> Bool { c >= 48 && c <= 57 }
-        /// `DO $$`, `AS $$` e `LANGUAGE plpgsql $$` abrem um corpo de código; o resto é texto.
+        /// `DO $$`, `AS $$` and `LANGUAGE plpgsql $$` open a code body; the rest is text.
         func opensBody() -> Bool {
             guard let last = spans.last(where: { $0.kind != .comment }) else { return false }
             return ["do", "as", "plpgsql"].contains((text as NSString).substring(with: last.range).lowercased())
@@ -57,7 +57,7 @@ public enum SQLHighlighter {
                 while i < n { if u[i] == 39 { if at(i + 1) == 39 { i += 2; continue }; i += 1; break }; i += 1 }
                 add(s, i, .string); continue
             }
-            if c == 36 { // $tag$ … $tag$ e $1
+            if c == 36 { // $tag$ … $tag$ and $1
                 if isDigit(at(i + 1)) {
                     i += 1
                     while i < n, isDigit(u[i]) { i += 1 }
@@ -73,7 +73,7 @@ public enum SQLHighlighter {
                     if opensBody() {
                         add(s, j + 1, .punctuation)
                         i = j + 1
-                        // O corpo sem fechamento (ainda sendo digitado) vai até o fim do texto.
+                        // The unclosed body (still being typed) goes to the end of the text.
                         let bodyEnd = k + tag.count <= n ? k : n
                         let body = String(utf16CodeUnits: Array(u[i..<bodyEnd]), count: bodyEnd - i)
                         for span in highlight(body) { add(i + span.range.location, i + NSMaxRange(span.range), span.kind) }
@@ -85,7 +85,7 @@ public enum SQLHighlighter {
                     continue
                 }
             }
-            if c == 34 { // "identificador"
+            if c == 34 { // "identifier"
                 i += 1
                 while i < n, u[i] != 34 { i += 1 }
                 i = min(n, i + 1)

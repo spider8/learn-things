@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// A chave de líder que vence e quem aceita escrita em cada segundo.
+/// The leader key that expires and who accepts writes at each second.
 struct LeaseFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -44,7 +44,7 @@ struct LeaseFigure: View {
         return range.upperBound == LeaderLease.horizon ? lang.t("\(range.count) s and counting", "\(range.count) s e contando") : "\(range.count) s"
     }
 
-    // MARK: O gráfico
+    // MARK: The chart
 
     private func x(_ second: Int) -> CGFloat { CGFloat(second) / CGFloat(LeaderLease.horizon) * width }
 
@@ -66,7 +66,7 @@ struct LeaseFigure: View {
                     .framed(CGRect(x: x(lease.oldConfirms), y: pitch + title, width: x(lease.oldStops) - x(lease.oldConfirms), height: bar))
             }
             row(2, lang.t("node B accepts writes", "nó B aceita escrita"), TokenPalette.type, lease.newStarts.map { $0..<LeaderLease.horizon }, lang.t("promoted", "promovido"), pitch, title, bar)
-            // Só dentro das faixas: entre elas passaria por cima dos nomes.
+            // Only inside the bands: between them it would cross the names.
             Path { path in
                 for i in 0..<3 {
                     path.move(to: CGPoint(x: x(lease.cut), y: CGFloat(i) * pitch + title))

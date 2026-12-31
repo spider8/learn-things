@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Os menores hashes numa régua, e a conta que sai do último deles.
+/// The smallest hashes on a ruler, and the estimate that comes from the last of them.
 struct SketchFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -62,7 +62,8 @@ struct SketchFigure: View {
             Text(name).font(.system(size: max(11.5 * k, Theme.minimumSize), weight: .semibold)).foregroundStyle(tint)
             Canvas { context, size in
                 context.fill(Path(CGRect(x: 0, y: size.height - 1, width: size.width, height: 1)), with: .color(Theme.secondary.opacity(0.5)))
-                // Com milhares de traços a régua viraria um borrão; a opacidade deixa ver onde eles se acumulam.
+                // With thousands of ticks the ruler would become a smear; the opacity shows where
+                // they pile up.
                 let ink = kept.count > 300 ? 0.18 : kept.count > 100 ? 0.6 : 0.9
                 for u in kept {
                     context.fill(Path(CGRect(x: u / end * size.width - 0.75, y: 2, width: 1.5, height: size.height - 3)), with: .color(tint.opacity(ink)))

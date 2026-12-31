@@ -4,7 +4,8 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// O número que passa do limite e a conta em que a ordem da conversão muda o resultado.
+/// The number that goes past the limit and the calculation where the order of the conversion
+/// changes the result.
 enum NumberFigures: String, FigureGroup {
     case convert = "where-to-convert"
     case wrap = "integer-wrap"
@@ -17,7 +18,7 @@ enum NumberFigures: String, FigureGroup {
     }
 }
 
-// MARK: - A volta
+// MARK: - Wraparound
 
 private struct IntegerWrapFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -91,7 +92,7 @@ private struct IntegerWrapFigure: View {
     private func sketch(_ number: WrappingByte) -> Sketch {
         var sketch = Sketch()
         let pitch: CGFloat = 38, left: CGFloat = 48
-        // O nono bit, que só aparece quando a soma o acende.
+        // The ninth bit, which only appears when the sum sets it.
         let lost = number.carry && number.event != .none
         sketch.cells.append(.init(id: "ninth", text: lost ? "1" : "", rect: CGRect(x: 2, y: 22, width: 34, height: 38), tint: Theme.fail, look: lost ? .wrong : .hollow, size: 17))
         if lost { sketch.labels.append(.init(id: "ninth", text: "256", at: CGPoint(x: 19, y: 10), anchor: .center, tint: Theme.fail, size: 11, mono: true)) }
@@ -100,7 +101,7 @@ private struct IntegerWrapFigure: View {
             sketch.cells.append(.init(id: "bit-\(i)", text: on ? "1" : "0", rect: CGRect(x: x, y: 22, width: 34, height: 38), tint: negative ? GoInk.type : GoInk.value, look: on ? .plain : .dim, size: 17))
             sketch.labels.append(.init(id: "weight-\(i)", text: "\(number.weights[i])", at: CGPoint(x: x + 17, y: 10), anchor: .center, tint: negative ? GoInk.type : on ? Theme.text : Theme.tertiary, size: 11, strong: negative, mono: true))
         }
-        // A reta dos números, com a parte que o tipo alcança.
+        // The number line, with the part the type reaches.
         func x(_ value: Int) -> CGFloat { 14 + CGFloat(value + 128) / 383 * 322 }
         let y: CGFloat = 112
         sketch.boxes.append(.init(id: "line", rect: CGRect(x: x(-128), y: y, width: x(255) - x(-128), height: 12), look: .dim))
@@ -114,7 +115,7 @@ private struct IntegerWrapFigure: View {
     }
 }
 
-// MARK: - Antes ou depois de dividir
+// MARK: - Before or after dividing
 
 private struct WhereToConvertFigure: View {
     @Environment(\.appLanguage) private var lang

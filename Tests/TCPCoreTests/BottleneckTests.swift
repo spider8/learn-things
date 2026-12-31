@@ -3,7 +3,7 @@ import PieceCore
 import Testing
 @testable import TCPCore
 
-/// Os números do cenário Gargalo que o capítulo e a peça `CongestionControl` citam.
+/// The numbers of the Gargalo scenario that the chapter and the `CongestionControl` piece cite.
 private let sources = try! StackSources.load(from: StackSources.resourceDirectory)
 private let runner = NetworkRunner(sources: sources)
 
@@ -22,7 +22,7 @@ private func congestionControl() throws -> SourceFile {
 }
 
 private extension Simulation {
-    /// Quando cada segmento com dados entra no fio, saindo de um nó.
+    /// When each segment with data goes onto the wire, leaving a node.
     func dataSent(by node: String, on link: String) -> [Int] {
         events.filter { $0.kind == .send && $0.node == node && $0.link == link && ($0.frame.flatMap { frames[$0].tcp?.len } ?? 0) > 0 }.map(\.t)
     }
@@ -35,7 +35,7 @@ private extension Simulation {
     #expect(sim.status == .ok && sim.endedAt == 22_073)
     #expect(sim.dataSent(by: "ana", on: "lan").filter { $0 < 100 }.count == 32)
     #expect(sim.drops.count == 21 && sim.drops.allSatisfy { $0.t == 86 && $0.link == "wan" && $0.reason == "queue full" })
-    // Quem perdeu o lugar sai de novo depois, um por RTO: 40 segmentos e as 21 cópias.
+    // What lost its place goes out again later, one per RTO: 40 segments and the 21 copies.
     #expect(sim.dataSent(by: "ana", on: "lan").count == 61)
 }
 
@@ -46,7 +46,7 @@ private extension Simulation {
     #expect(sim.drops.count == 5)
 }
 
-/// O enlace leva um quadro a cada 4 ms: 40 segmentos o ocupam por 160 ms.
+/// The link carries one frame every 4 ms: 40 segments keep it busy for 160 ms.
 @Test func theBottleneckTakesOneFrameEveryFourMilliseconds() async throws {
     for files in [[], [try congestionControl()]] {
         let sim = try await bottleneck(files)
@@ -56,7 +56,8 @@ private extension Simulation {
     }
 }
 
-/// Fora do Gargalo nada muda para quem escreveu a peça: a janela inicial já cobre os cenários curtos.
+/// Outside Gargalo nothing changes for whoever wrote the piece: the initial window already covers
+/// the short scenarios.
 @Test(arguments: ["handshake", "perda", "janela", "roteamento"])
 func theOtherScenariosKeepTheirClock(scenario: String) async throws {
     guard case .finished(let plain) = await runner.run(scenario: scenario),

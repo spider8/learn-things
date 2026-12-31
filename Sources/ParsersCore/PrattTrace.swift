@@ -1,10 +1,10 @@
 import Foundation
 import LearnCore
 
-/// A implementação completa do capítulo de Pratt rodando um passo por vez, para o diagrama
-/// "Siga o laço". Cada passo guarda as chamadas vivas de `parseExpr`, cada uma com o seu
-/// `minBp`, o `left` que já montou e o que está esperando, e a comparação `lbp ≥ minBp` quando
-/// o laço olhou um token.
+/// The full implementation of the Pratt chapter running one step at a time, for the "Follow the
+/// loop" diagram. Each step keeps the live `parseExpr` calls, each with its `minBp`, the `left` it
+/// has built and what it is waiting for, and the `lbp ≥ minBp` comparison when the loop looked at a
+/// token.
 public enum PrattTrace {
     public static let prefix: [String: Int] = ["-": 25, "!": 25]
     public static let infix: [String: (left: Int, right: Int)] = [
@@ -14,10 +14,10 @@ public enum PrattTrace {
     ]
     public static let postfix: [String: Int] = ["!": 35, "(": 40, "[": 40, ".": 40]
     static let comparisons: Set<String> = ["==", "!=", "<", "<=", ">", ">="]
-    /// Os de dois caracteres primeiro, como no lexer do capítulo.
+    /// The two-character ones first, as in the chapter's lexer.
     static let symbols = ["<=", ">=", "==", "!=", "+", "-", "*", "/", "^", "!", "<", ">", "=", "?", ":", "(", ")", "[", "]", ",", "."]
 
-    /// O lbp de um token quando ele aparece depois de uma expressão pronta.
+    /// The lbp of a token when it appears after a complete expression.
     public static func leftPower(_ op: String) -> Int? { postfix[op] ?? infix[op]?.left }
 
     public struct Token: Sendable, Hashable {
@@ -27,25 +27,25 @@ public enum PrattTrace {
         public let start: Int
     }
 
-    /// O que o parser fez com um token: abriu uma expressão (nud), continuou uma (led), ou só
-    /// fechou ou separou algo que um nud ou um led abriu.
+    /// What the parser did with a token: opened an expression (nud), continued one (led), or just
+    /// closed or separated something a nud or a led opened.
     public enum Role: Sendable, Hashable { case nud, led, punctuation }
 
     public struct Frame: Sendable, Hashable {
         public let minBp: Int
-        /// Quem chamou, sem artigo: "começo", "nud de (", "led de +".
+        /// The caller, without an article: "start", "nud of (", "led of +".
         public let caller: String
-        /// A árvore que esta chamada já montou, em S-expressão.
+        /// The tree this call has built so far, as an S-expression.
         public var left: String?
-        /// O que a chamada está fazendo agora, numa frase curta.
+        /// What the call is doing now, in a short sentence.
         public var status: String
-        /// O nó que espera a chamada de dentro, com □ no lugar do que ela vai devolver.
+        /// The node waiting for the inner call, with □ in place of what it will return.
         var hole: String?
     }
 
     public struct Comparison: Sendable, Hashable {
         public let token: String
-        /// nil quando o token não tem led: um número, `)`, `:`, `,` ou o fim.
+        /// nil when the token has no led: a number, `)`, `:`, `,` or the end.
         public let leftPower: Int?
         public let minBp: Int
 
@@ -65,21 +65,21 @@ public enum PrattTrace {
     public struct Step: Sendable, Hashable {
         public enum Kind: Sendable { case call, nud, compare, led, close, done, error }
         public let kind: Kind
-        /// HTML curto, com <code>.
+        /// Short HTML, with <code>.
         public let message: String
-        /// Tokens consumidos até aqui.
+        /// Tokens consumed so far.
         public let consumed: Int
-        /// A chamada de fora primeiro; a última é a que está rodando.
+        /// The outer call first; the last one is the one running.
         public let frames: [Frame]
         public let comparison: Comparison?
-        /// A árvore até aqui, com ? onde ainda falta um pedaço.
+        /// The tree so far, with ? where a piece is still missing.
         public let tree: String
     }
 
     public struct Run: Sendable {
         public let tokens: [Token]
         public let steps: [Step]
-        /// O papel de cada token já consumido, pelo índice.
+        /// The role of each consumed token, by index.
         public let roles: [Int: Role]
         public let result: String?
         public let error: (message: String, at: Int)?
@@ -123,7 +123,7 @@ public enum PrattTrace {
     }
 }
 
-/// Um nó já montado, em S-expressão, e se ele pode receber uma atribuição.
+/// A built node, as an S-expression, and whether it can receive an assignment.
 private struct Node: CustomStringConvertible {
     let text: String
     var assignable = false
@@ -201,14 +201,14 @@ private final class Tracer {
         record(.error, l("error: ", "erro: ") + error.message)
     }
 
-    // MARK: Registro
+    // MARK: Recording
 
     var top: Frame {
         get { frames[frames.count - 1] }
         set { frames[frames.count - 1] = newValue }
     }
 
-    /// A árvore até aqui: o left da chamada que roda, encaixado no buraco de cada chamada de fora.
+    /// The tree so far: the left of the running call, fitted into the hole of each outer call.
     var tree: String {
         guard let last = frames.last else { return result ?? "—" }
         var tree = last.hole ?? last.left ?? "?"
@@ -224,7 +224,7 @@ private final class Tracer {
         ))
     }
 
-    /// Chama parseExpr de dentro de um nud ou de um led, com o buraco que o resultado vai ocupar.
+    /// Calls parseExpr from inside a nud or a led, with the hole the result will fill.
     func nested(_ minBp: Int, caller: String, hole: String, waiting: String) throws -> Node {
         let saved = top.status
         top.hole = hole
@@ -242,7 +242,7 @@ private final class Tracer {
         _ = next(as: .punctuation)
     }
 
-    // MARK: O parser do capítulo
+    // MARK: The chapter's parser
 
     func parseExpr(_ minBp: Int, caller: String) throws -> Node {
         frames.append(Frame(minBp: minBp, caller: caller, left: nil, status: l("reads an operand: nud", "lê um operando: nud")))

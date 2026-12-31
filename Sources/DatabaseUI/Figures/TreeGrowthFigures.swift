@@ -3,7 +3,7 @@ import LearnUI
 import PieceUI
 import SwiftUI
 
-/// A árvore que cresce, encolhe e divide, passo a passo.
+/// The tree that grows, shrinks and splits, step by step.
 enum TreeGrowthFigures: String, FigureGroup {
     case grows = "tree-grows"
     case shrinks = "tree-shrinks"
@@ -19,7 +19,7 @@ enum TreeGrowthFigures: String, FigureGroup {
 }
 
 extension AppLanguage {
-    /// "1, 2 e 3" ou "1, 2 and 3".
+    /// "1, 2 e 3" or "1, 2 and 3".
     func list(_ items: [Int], _ text: (Int) -> String = { "\($0)" }) -> String {
         let words = items.map(text)
         guard words.count > 1 else { return words.first ?? "" }
@@ -27,7 +27,7 @@ extension AppLanguage {
     }
 }
 
-/// O que se conta de uma árvore em cada passo.
+/// What is counted of a tree at each step.
 private struct TreeTally: View {
     @Environment(\.appLanguage) private var lang
     let tree: ToyTree
@@ -54,7 +54,8 @@ private struct TreeGrowsFigure: View {
                 (.shuffled, lang.t("Shuffled", "Embaralhadas")),
             ])
             let frames = story.frames, stage = TreeStaging(words: .init(lang))
-            // O mesmo tamanho nas três histórias: trocar de uma para outra não mexe no resto da página.
+            // The same size in the three stories: switching from one to another doesn't move the
+            // rest of the page.
             let size = stage.size(TreeStory.allCases.flatMap(\.frames))
             FigureSteps(notes: frames.map(note), pace: .milliseconds(2200)) { step in
                 VStack(spacing: 12) {
@@ -138,7 +139,7 @@ private struct TreeShrinksFigure: View {
     }
 }
 
-/// O que cada passo de uma remoção faz; nulo no último quadro, que é da figura.
+/// What each step of a removal does; nil in the last frame, which belongs to the figure.
 func removalNote(_ frame: TreeFrame, _ lang: AppLanguage) -> String? {
     switch frame.event {
     case .removed(let rows):
@@ -215,7 +216,7 @@ private struct CopyOrPromoteFigure: View {
     }
 }
 
-/// A quinta entrada de uma raiz cheia, numa tabela e num índice, os dois com quatro quadros.
+/// The fifth entry of a full root, in a table and in an index, both with four frames.
 nonisolated enum EntrySplit {
     static let table: [TreeFrame] = {
         var tree = ToyTree()

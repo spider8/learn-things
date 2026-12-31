@@ -3,17 +3,17 @@ import Testing
 @testable import SQLCore
 import LearnCore
 
-/// Sobe um PostgreSQL só dos testes e roda as soluções de referência de todos os exercícios, nos
-/// dois idiomas: cada uma precisa passar no próprio corretor. Lento na primeira vez, quando o
-/// banco modelo é criado. O servidor fica em Caches, longe da pasta do curso: os testes não
-/// mexem no banco de quem estuda nem criam a pasta do SQL antes da primeira abertura do app.
+/// Starts a PostgreSQL just for the tests and runs the reference solutions of every exercise, in
+/// both languages: each one must pass its own grader. Slow the first time, when the template
+/// database is created. The server lives in Caches, away from the course folder: the tests don't
+/// touch the learner's database or create the SQL folder before the app is first opened.
 @Suite(.serialized) struct DatabaseTests {
     static let root = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("LearnThings/sql-tests")
 
-    /// Um processo de teste por vez: os dois dividiriam o servidor, e o que terminasse primeiro o
-    /// pararia no meio do outro ("server closed the connection unexpectedly"). O segundo espera
-    /// aqui; a trava sai com o processo.
+    /// One test process at a time: two would share the server, and the one that finished first
+    /// would stop it in the middle of the other ("server closed the connection unexpectedly"). The
+    /// second waits here; the lock goes away with the process.
     private static func waitForOtherRuns() {
         try! FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         let file = open(root.appendingPathComponent("tests.lock").path, O_CREAT | O_RDWR | O_CLOEXEC, 0o600)
@@ -27,8 +27,8 @@ import LearnCore
         let db = StoreDatabase(server: try! PostgresServer(root: root, port: 54319), info: info)
         let failures = try! db.prepare().failures
         precondition(failures.isEmpty, "setups que falharam: \(failures)")
-        // O servidor dos testes não fica ligado depois deles. Os dados ficam, para a próxima
-        // rodada não recriar o banco modelo.
+        // The test server doesn't stay running after the tests. The data stays, so the next run
+        // doesn't recreate the template database.
         atexit { try? PostgresServer(root: DatabaseTests.root, port: 54319).stop() }
         return db
     }()
@@ -37,7 +37,7 @@ import LearnCore
         shared.info.setups[id] != nil ? "\(id), public" : "public"
     }
 
-    /// Como no app: os corretores usam `store_grading`, e correções de plano pegam uma cópia nova.
+    /// As in the app: graders use `store_grading`, and plan gradings take a fresh copy.
     static func grader(fresh: Bool) throws -> PGConnection {
         if fresh { try shared.renewGradingCopy() }
         return try shared.connect("teste", database: StoreDatabase.gradingName)
@@ -68,8 +68,8 @@ import LearnCore
         #expect(plan?.executionTime != nil)
     }
 
-    /// O editor em "Desfazer ao final": um COMMIT no texto não grava, e o que não pode ser desfeito
-    /// não roda.
+    /// The editor in "Roll back": a COMMIT in the text doesn't persist, and what can't be rolled
+    /// back doesn't run.
     @Test func undoHoldsEvenWithCommitInTheScript() async throws {
         let c = try Self.grader(fresh: false)
         func pagamentos() async throws -> String? {
@@ -88,7 +88,7 @@ import LearnCore
     private static let undoneUpdate = "BEGIN; UPDATE products SET stock = 7 WHERE id = 1; ROLLBACK; "
     static let stockIsSeven = "SELECT stock = 7 FROM products WHERE id = 1"
 
-    /// O ROLLBACK do aluno desfaz o que ele mandou desfazer, dentro da transação do app ou fora dela.
+    /// The learner's ROLLBACK undoes what they asked to undo, inside the app's transaction or outside it.
     @Test(arguments: [
         ("\(undoneUpdate)\(stockIsSeven)", "f"),
         ("UPDATE products SET stock = 7 WHERE id = 1; BEGIN; UPDATE products SET stock = 9 WHERE id = 1; ROLLBACK; \(stockIsSeven)", "t"),
@@ -110,7 +110,7 @@ import LearnCore
         }
     }
 
-    /// Sem uma transação aberta o PostgreSQL só avisa, e uma constraint adiada é conferida no COMMIT.
+    /// Without an open transaction PostgreSQL only warns, and a deferred constraint is checked at COMMIT.
     @Test func nestedTransactionsAnswerLikeTheServer() async throws {
         let c = try Self.grader(fresh: false)
         let loose = try await c.perform { c in try ScriptRunner.run(c, "COMMIT; BEGIN; BEGIN; ROLLBACK;", nestsTx: true) }
@@ -125,7 +125,7 @@ import LearnCore
         #expect(late.error?.code == "23503" && late.errorStatement?.words == "COMMIT" && late.statements.count { $0.command == "COMMIT" } == 1)
     }
 
-    /// Papéis e ALTER SYSTEM são do servidor inteiro: apagar a cópia não basta para eles sumirem.
+    /// Roles and ALTER SYSTEM belong to the whole server: dropping the copy isn't enough to get rid of them.
     @Test func aDiscardedCopyLeavesNothingInTheServer() async throws {
         let c = try Self.grader(fresh: true)
         let (before, run) = try await c.perform { c in
@@ -139,7 +139,7 @@ import LearnCore
         #expect(try await after.perform { c in try ServerState(c) } == before)
     }
 
-    /// A mensagem da libpq vinha com os acentos soltos ("conex~ao").
+    /// The libpq message came out with loose accents ("conex~ao").
     @Test func aDroppedConnectionIsExplained() async throws {
         let c = try Self.grader(fresh: false)
         await #expect(throws: PGError.self) { try await c.perform { c in _ = try c.execNow("SELECT pg_terminate_backend(pg_backend_pid())") } }
@@ -147,8 +147,8 @@ import LearnCore
         do { try await c.exec("SELECT 1") } catch let e as PGError { #expect(e.code == "08006" && !e.message.contains("~")) }
     }
 
-    /// O ROLLBACK não remove comandos preparados nem solta travas de sessão: sem limpar, a segunda
-    /// execução do mesmo exemplo falhava com 42P05.
+    /// ROLLBACK doesn't remove prepared statements or release session locks: without cleanup, the
+    /// second run of the same example failed with 42P05.
     @Test func undoAlsoCoversWhatRollbackDoesNot() async throws {
         let c = try Self.shared.connect("teste")
         for _ in 1...2 {
@@ -163,7 +163,7 @@ import LearnCore
         #expect(left == "0")
     }
 
-    /// O plano de uma escrita é medido sobre as linhas que ela achou, não sobre as que sobraram.
+    /// A write's plan is measured over the rows it found, not over the ones left.
     @Test(arguments: [
         ("DELETE FROM order_items WHERE order_id = 1", "Delete"),
         ("DELETE FROM order_items RETURNING *", "Delete"),
@@ -183,7 +183,8 @@ import LearnCore
         #expect(left != "0")
     }
 
-    /// A libpq traduzia "DICA" pelo idioma do sistema e deixava "WARNING" em inglês, no mesmo aviso.
+    /// libpq translated "DICA" according to the system language and left "WARNING" in English, in
+    /// the same notice.
     @Test func noticeLabelsAreInOneLanguage() async throws {
         let c = try Self.grader(fresh: false)
         let run = try await c.perform { c in
@@ -198,14 +199,14 @@ import LearnCore
         #expect(run.statements.isEmpty && run.error == nil && run.internalError == nil)
     }
 
-    /// Um comando sem linhas depois da consulta continua sem plano.
+    /// A command with no rows after the query still has no plan.
     @Test func aScriptThatEndsInDDLHasNoPlan() async throws {
         let c = try Self.grader(fresh: false)
         let run = try await c.perform { c in try ScriptRunner.tryRun(c, "SELECT 1; CREATE TABLE without_plan (id int)") }
         #expect(run.error == nil && run.plan == nil && run.planError == nil)
     }
 
-    /// Os experimentos abertos que medem o efeito de um COMMIT rodam com a transação do script.
+    /// The open experiments that measure the effect of a COMMIT run with the script's transaction.
     @Test func openExperimentsRunAsWritten() async throws {
         let guide = try Guide.load(from: ResourceLocator.content(.pt))
         let chapter = try #require(guide.chapters.first { $0.id == "c22" })
@@ -274,8 +275,8 @@ import LearnCore
             let v = try await c.perform { c in try GuideGrader.check(c, item.ex, code: item.ex.solution, searchPath: item.searchPath, language: lang) }
             return v.ok ? nil : "\(item.ex.id) [\(item.ex.check.rawValue)]: \(v.reason)"
         }
-        // Uma conexão só, como no app. Em paralelo na mesma cópia, dois exercícios que escrevem nas
-        // mesmas linhas em ordens diferentes (c03-e14 e c03-e19) dão deadlock de vez em quando.
+        // A single connection, as in the app. In parallel on the same copy, two exercises that
+        // write to the same rows in different orders (c03-e14 and c03-e19) deadlock now and then.
         let c = try Self.grader(fresh: true)
         var failures: [String] = []
         for item in checks where item.ex.check != .plan {

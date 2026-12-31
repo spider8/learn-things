@@ -1,8 +1,8 @@
 import Foundation
 
-/// O realce de TypeScript do TCP e do Parsers: léxico e simples, lê o texto inteiro uma vez.
-/// Com `keysBeforeColon`, um nome ou texto seguido de `:` é chave de objeto, para os valores
-/// que os testes esperam e obtêm.
+/// The TypeScript highlighting of TCP and Parsers: lexical and simple, reads the whole text once.
+/// With `keysBeforeColon`, a name or string followed by `:` is an object key, for the values the
+/// tests expect and get.
 public enum TypeScriptHighlighter {
     private static let keywords: Set<String> = [
         "let", "const", "var", "function", "return", "if", "else", "while", "for", "do", "break",

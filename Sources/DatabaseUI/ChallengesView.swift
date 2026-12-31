@@ -5,7 +5,7 @@ import Observation
 import PieceUI
 import SwiftUI
 
-/// Os Desafios: o banco inteiro, com as peças em uso, contra um limite de páginas lidas do disco.
+/// The Challenges: the whole database, with the pieces in use, against a limit of pages read from disk.
 @MainActor
 @Observable
 final class ChallengesLab {
@@ -13,7 +13,7 @@ final class ChallengesLab {
     private(set) var results: [ChallengeID: ChallengeResult] = [:]
     private(set) var running: Set<ChallengeID> = []
     var selected: ChallengeID = .row
-    /// Os resultados valem para uma abertura do motor: outras peças, outros resultados.
+    /// The results hold for one opening of the engine: other pieces, other results.
     private var generation = -1
     private var language: AppLanguage?
     private var runAtLaunch: Bool
@@ -32,7 +32,7 @@ final class ChallengesLab {
             generation = pocket.generation
             results = [:]
         } else if language != pocket.language {
-            // Só o texto de um erro muda com o idioma.
+            // Only an error's text changes with the language.
             for id in results.keys where results[id]?.error != nil { await run(id) }
         }
         language = pocket.language
@@ -96,7 +96,7 @@ extension ChallengeID {
         }
     }
 
-    /// O que a mesma pergunta custa por outro caminho, para mostrar depois da rodada.
+    /// What the same question costs by another path, to show after the run.
     func comparison(_ other: ChallengeResult.Other, _ lang: AppLanguage) -> String? {
         let pages = lang.many(other.reads, "page", "pages", "página", "páginas")
         return switch self {
@@ -244,7 +244,7 @@ private struct ChallengeCard: View {
         .onTapGesture { challenges.selected = id }
     }
 
-    /// As consultas antes da primeira rodada, como o laboratório as roda.
+    /// The queries before the first run, as the lab runs them.
     static let sql: [ChallengeID: String] = [
         .row: "SELECT * FROM customer WHERE id = 77777",
         .name: "SELECT id, city FROM customer WHERE name = 'client 31337'",
@@ -276,7 +276,7 @@ private struct ChallengeCard: View {
     }
 }
 
-/// As páginas lidas contra o limite, ou os cortes que sobreviveram.
+/// The pages read against the limit, or the cuts that survived.
 private struct Meter: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -369,7 +369,7 @@ struct ChallengesInspector: View {
         .scrollEdgeEffectStyle(.hard, for: .top)
     }
 
-    /// O que o desafio do intervalo põe à mão do planner, e só ele.
+    /// What the range challenge puts within the planner's reach, and only that one.
     private var statistics: some View {
         VStack(alignment: .leading, spacing: 8) {
             LabelText(lang.t("Ready for your planner", "Pronto para o seu planner"))

@@ -13,7 +13,7 @@ enum ConvexFigures: String, FigureGroup {
     }
 }
 
-/// Uma peça em pé sobre uma planta: a caixa, ou o L com um canto para dentro.
+/// A piece standing on a floor plan: the box, or the L with an inward corner.
 enum StudyPlan: CaseIterable, Hashable {
     case box, ell
 
@@ -26,7 +26,7 @@ enum StudyPlan: CaseIterable, Hashable {
         }
     }
 
-    /// O tampo primeiro, depois as paredes na ordem da planta. A base nunca aparece com a câmera acima do chão.
+    /// The lid first, then the walls in plan order. The base never shows with the camera above the floor.
     var faces: [[[Double]]] {
         let low = plan.map { $0 + [0] }, high = plan.map { $0 + [Self.height] }
         return [high] + plan.indices.map { i in
@@ -35,7 +35,7 @@ enum StudyPlan: CaseIterable, Hashable {
         }
     }
 
-    /// As duas paredes de dentro do L, cada uma com o braço que pode ficar na frente dela.
+    /// The L's two inner walls, each with the arm that can be in front of it.
     func hider(of face: Int) -> Block? {
         guard self == .ell else { return nil }
         return switch face {
@@ -47,10 +47,11 @@ enum StudyPlan: CaseIterable, Hashable {
 
     func isFacing(_ face: Int, _ lens: OrbitLens) -> Bool { lens.facing(FigureMath.faceNormal(faces[face][0], faces[face][1], faces[face][2])) > 0 }
 
-    /// O pedaço da face que o outro braço cobre na tela.
+    /// The part of the face that the other arm covers on screen.
     func covered(_ face: Int, _ lens: OrbitLens) -> [[Double]] {
         guard let arm = hider(of: face), isFacing(face, lens) else { return [] }
-        // A parede y = 15 é coberta quando o olho está do lado de x negativo, e a x = 15, do lado de y negativo.
+        // The y = 15 wall is covered when the eye is on the negative x side, and the x = 15 one, on
+        // the negative y side.
         guard lens.toEye[face == 3 ? 0 : 1] < -1e-9 else { return [] }
         return FigureMath.overlap(outline(face, lens), arm.outline(lens))
     }
@@ -99,7 +100,7 @@ private struct ConvexOrNotFigure: View {
         ])
     }
 
-    /// Quanto da parede mais escondida some.
+    /// How much of the most hidden wall disappears.
     private var worst: Double { shape.faces.indices.map { shape.hiddenShare($0, lens) }.max() ?? 0 }
 
     private var scene: some View {
@@ -108,7 +109,8 @@ private struct ConvexOrNotFigure: View {
             "\(shape == .box ? "Uma caixa" : "Uma peça em L") vista do azimute \(Int(view.azimuth)), elevação \(Int(view.elevation)). Parte escondida da parede mais coberta: \(percent(worst)).")) { pen, lens, _ in
             let facing = shape.faces.indices.filter { shape.isFacing($0, lens) }
             let inner = facing.filter { shape.hider(of: $0) != nil }, outer = facing.filter { shape.hider(of: $0) == nil && $0 > 0 }
-            // As de dentro por baixo, as de fora, e o tampo, que nada cobre: assim a peça sai certa. Só com o descarte, as de dentro caem por cima.
+            // The inner ones underneath, then the outer ones, and the lid, which nothing covers:
+            // that way the piece comes out right. With culling alone, the inner ones land on top.
             for face in (listed ? [0] + outer + inner : inner + outer + [0]) where facing.contains(face) {
                 pen.face(shape.faces[face], lens, inner.contains(face) ? innerInk : accent, opacity: 1)
             }
@@ -125,7 +127,7 @@ private struct ConvexOrNotFigure: View {
     private var table: some View {
         let order = shape == .ell ? [4, 3, 2, 5, 1, 6, 0] : [2, 3, 1, 4, 0]
         return ZStack(alignment: .top) {
-            // O L tem mais linhas: a caixa guarda a altura dele.
+            // The L has more rows: the box keeps its height.
             if shape == .box { rows([4, 3, 2, 5, 1, 6, 0], .ell).hidden().accessibilityHidden(true) }
             rows(order, shape)
         }

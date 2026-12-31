@@ -4,9 +4,9 @@ import LearnUI
 import PieceUI
 import SwiftUI
 
-// Parte 4: as pilhas do desfazer, a árvore do Vim e o ponto.
+// Part 4: the undo stacks, Vim's tree and the dot.
 
-/// Uma mudança empilhada: o número e as teclas dela.
+/// A stacked change: its number and its keys.
 private struct ChangeCard: View {
     @Environment(\.textScale) private var scale
     let number: Int
@@ -36,7 +36,7 @@ private struct ChangeCard: View {
     }
 }
 
-/// As duas pilhas de um passo, com a mudança mais recente em cima.
+/// The two stacks of a step, with the most recent change on top.
 private struct TwoStacks: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -71,7 +71,7 @@ private struct TwoStacks: View {
     }
 }
 
-/// `done` e `undone` a cada comando, até o instante em que o refazer some.
+/// `done` and `undone` at each command, up to the instant when redo disappears.
 struct UndoStacksFigure: View {
     @Environment(\.appLanguage) private var lang
 
@@ -118,7 +118,7 @@ private struct StacksStep: View {
     }
 }
 
-/// As mesmas teclas na pilha do curso e na árvore do Vim.
+/// The same keys in the course's stack and in Vim's tree.
 struct UndoTreeFigure: View {
     @Environment(\.appLanguage) private var lang
 
@@ -220,14 +220,15 @@ private struct TreeStep: View {
     }
 }
 
-/// `verde` três vezes: a primeira muda digitando, as outras com o ponto, da letra que o aluno escolher.
+/// `verde` three times: the first changes by typing, the others with the dot, from whichever letter
+/// the learner picks.
 struct DotRepeatsFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     @Environment(\.figureStep) private var photographed
     @State private var inner = false
     @State private var letters = [2, 0, 3]
-    /// Quantas palavras já mudaram.
+    /// How many words have changed so far.
     @State private var changed = 0
 
     private var done: Int { min(photographed ?? changed, 3) }
@@ -253,7 +254,8 @@ struct DotRepeatsFigure: View {
 
     private var command: String { (inner ? "ciw" : "cw") + DotSketch.typed + "<Esc>" }
 
-    /// O ponto fica no meio do lugar do comando inteiro: o clique seguinte cai nele sem mexer o mouse.
+    /// The dot sits in the middle of the whole command's place: the next click lands on it without
+    /// moving the mouse.
     private var press: some View {
         Button { changed += 1 } label: {
             Keycaps(keys: command, size: 15)
@@ -285,7 +287,7 @@ struct DotRepeatsFigure: View {
         .accessibilityLabel(kept + typed)
     }
 
-    /// Uma palavra que ainda não mudou: a letra clicada é onde o cursor vai estar.
+    /// A word that hasn't changed yet: the clicked letter is where the cursor will be.
     private func fresh(_ index: Int) -> some View {
         HStack(spacing: 1) {
             ForEach(Array(DotSketch.word.enumerated()), id: \.offset) { letter, char in

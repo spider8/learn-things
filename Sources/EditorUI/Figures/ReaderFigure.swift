@@ -3,7 +3,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// O leitor de comandos: cada tecla cai numa casa da gramática, e o `parseCommand` responde.
+/// The command reader: each key falls into a slot of the grammar, and `parseCommand` answers.
 struct CommandReaderFigure: View {
     @Environment(\.appLanguage) private var lang
     @State private var picked = 0
@@ -71,13 +71,13 @@ private struct ReaderSlots: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            // As teclas que ainda não foram apertadas esperam em cima, e cada uma desce para a casa dela.
+            // The keys not yet pressed wait on top, and each one goes down to its slot.
             HStack(spacing: 5) {
                 ForEach(sketch.keys.indices.filter { $0 >= typed || sketch.slots[$0] == nil }, id: \.self) { key($0, tint: $0 < typed ? Theme.fail : nil) }
             }
             .frame(minHeight: 32 * scale.figureScale)
-            // Com o texto grande numa coluna estreita, as casas quebram em duas linhas: o nome da casa inteiro vale
-            // mais que as cinco lado a lado.
+            // With large text in a narrow column, the slots wrap into two rows: the slot's whole
+            // name is worth more than all five side by side.
             let s = scale.figureScale
             ViewThatFits(in: .horizontal) {
                 ForEach([116, 96, 82, 66], id: \.self) { row(ReaderSketch.Slot.allCases, width: ($0 * s).rounded()) }

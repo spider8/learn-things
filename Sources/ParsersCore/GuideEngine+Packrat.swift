@@ -1,21 +1,21 @@
 import LearnCore
-/// Quantas vezes as regras são chamadas para analisar `((…(1)…))`, com e sem o cache do
-/// packrat, para cada profundidade de 1 até a pedida.
+/// How many times the rules are called to parse `((…(1)…))`, with and without packrat's cache, for
+/// each depth from 1 to the requested one.
 public struct PackratPoint: Decodable, Sendable, Hashable, Identifiable {
     public let depth: Int
     public let naive: Int
     public let memo: Int
-    /// A entrada analisada, com `depth` pares de parênteses.
+    /// The parsed input, with `depth` pairs of parentheses.
     public let src: String
 
     public var id: Int { depth }
-    /// Arredondada como o original, com `Math.round`.
+    /// Rounded like the original, with `Math.round`.
     public var ratio: Int { Int((Double(naive) / Double(memo)).rounded()) }
 }
 
 extension GuideEngine {
-    /// Sem cache, a profundidade 12 faz mais de 3 milhões de chamadas (meio segundo): o prazo
-    /// desta conta é maior que o das outras.
+    /// Without a cache, depth 12 makes more than 3 million calls (half a second): the deadline for
+    /// this computation is longer than for the others.
     public func packratCalls(upTo depth: Int = 12) -> [PackratPoint] {
         define(Self.packratBridge)
         return (try? evaluate("__packrat(\(depth))", timeLimit: max(timeLimit, 10))) ?? []

@@ -4,15 +4,15 @@ import LearnUI
 import Observation
 import CodeCore
 
-/// As telas de um curso de programação.
+/// The screens of a programming course.
 package enum Route: Hashable {
-    /// A Visão geral. A chave continua "welcome": é a gravada no progresso e a do `-route`.
+    /// The Overview. The key is still "welcome": it is the one stored in progress and the one for `-route`.
     case overview
     case playground
     case chapter(String)
     case exercise(String)
 
-    /// Como a tela fica salva no progresso e como se pede por `-route`.
+    /// How the screen is saved in progress and how it is requested with `-route`.
     var key: String {
         switch self {
         case .overview: "welcome"
@@ -38,21 +38,21 @@ package enum Route: Hashable {
     }
 }
 
-/// Se a ferramenta da linguagem (o `rustc`, o `go`, o `bash`) já foi encontrada.
+/// Whether the language's tool (`rustc`, `go`, `bash`) has been found yet.
 package enum ToolchainState {
     case searching
     case found(any CodeToolchain)
-    /// Nenhuma, ou só uma mais velha do que o curso aceita (`outdated`).
+    /// None, or only one older than the course accepts (`outdated`).
     case missing(outdated: (any CodeToolchain)?)
-    /// Achou a ferramenta, mas sem `prerequisite` ela não roda nada.
+    /// Found the tool, but without `prerequisite` it runs nothing.
     case blocked(any CodeToolchain, Prerequisite)
 
-    /// A ferramenta pronta para rodar código; nunca a de `.blocked`.
+    /// The tool ready to run code; never the `.blocked` one.
     package var toolchain: (any CodeToolchain)? {
         if case .found(let toolchain) = self { toolchain } else { nil }
     }
 
-    /// Não há com o que rodar código: falta a ferramenta ou o que ela precisa.
+    /// There is nothing to run code with: the tool or what it needs is missing.
     package var isMissing: Bool {
         switch self {
         case .missing, .blocked: true
@@ -61,7 +61,7 @@ package enum ToolchainState {
     }
 }
 
-/// O que o curso inteiro compartilha: o conteúdo, a ferramenta, o progresso e a tela aberta.
+/// What the whole course shares: the content, the tool, the progress, and the open screen.
 @MainActor
 @Observable
 package final class CourseModel {
@@ -69,7 +69,7 @@ package final class CourseModel {
     package private(set) var language: AppLanguage
     package private(set) var course: Course
     package let progress: ProgressStore
-    /// O diário de estudo: cada curso conta as dicas, as soluções abertas, os acertos e os erros.
+    /// The study journal: each course counts hints, opened solutions, hits, and misses.
     let study: CourseStudy
     package let playground: any CoursePlayground
     @ObservationIgnored private let resources: URL?
@@ -77,10 +77,10 @@ package final class CourseModel {
 
     package private(set) var toolchainState = ToolchainState.searching
     private(set) var lookingAgain = false
-    /// Quando o último Procurar de novo terminou sem achar.
+    /// When the last Look again finished without finding it.
     private(set) var stillMissingAt: Date?
 
-    /// O que falta para rodar código, numa frase; nil com a ferramenta pronta ou ainda na procura.
+    /// What is missing to run code, in one sentence; nil with the tool ready or still being searched for.
     package var missingTool: String? {
         switch toolchainState {
         case .searching, .found: nil
@@ -89,10 +89,10 @@ package final class CourseModel {
         case .blocked(_, let prerequisite): prerequisite.title(language)
         }
     }
-    /// Existe enquanto há uma ferramenta que serve; sem ela, nada roda.
+    /// Exists while there is a tool that works; without it, nothing runs.
     package private(set) var runner: (any CodeRunner)?
 
-    /// O código de um bloco de algum capítulo, como veio no curso.
+    /// The code of some chapter's block, as it came in the course.
     package func isChapterExample(_ code: String) -> Bool {
         course.chapters.contains { spec.language.examples(in: $0.text).contains { $0.editable == code } }
     }
@@ -101,20 +101,20 @@ package final class CourseModel {
         didSet { progress.lastRoute = route.key }
     }
 
-    /// O título escolhido no painel de um capítulo; a leitura rola até ele.
+    /// The heading chosen in a chapter's panel; the reading scrolls to it.
     var readingJump: String?
 
-    /// O bloco que abre já em Etapas (`-view stages`), assim que houver com o que rodar.
+    /// The block that opens already in Stages (`-view stages`), as soon as there is something to run it with.
     var stagesAtLaunch: CodeExample?
     @ObservationIgnored private var pendingStages: CodeExample?
-    /// O bloco cujas etapas acabaram de aparecer na abertura; a leitura rola até ele, porque o
-    /// título da seção pode estar bem acima e deixar as etapas fora da janela.
+    /// The block whose stages just appeared at opening; the reading scrolls to it, because the
+    /// section heading may be far above and leave the stages out of the window.
     var stagesJump: CodeExample?
 
-    /// Pedido de confirmação para zerar o progresso, vindo do menu do app.
+    /// A request to confirm resetting progress, coming from the app's menu.
     var confirmingReset = false
 
-    /// Uma sessão por exercício, para o resultado dos testes sobreviver à troca de tela.
+    /// One session per exercise, so that the test results survive switching screens.
     @ObservationIgnored private var sessions: [String: ExerciseSession] = [:]
     @ObservationIgnored private let launch: LaunchOptions
 
@@ -133,7 +133,8 @@ package final class CourseModel {
         self.resources = resources
         self.launch = launch
         self.study = study
-        // Com `-test`, os mesmos dois arquivos noutra pasta: um só esconderia o que se perde na troca de idioma.
+        // With `-test`, the same two files in another folder: a single one would hide what is lost
+        // when switching languages.
         let folder = launch.test.map { _ in LearnResources.testProgressURL(for: spec.id).deletingPathExtension() }
         progressURL = { language in
             let url = ProgressStore.defaultURL(for: spec.id, language: language)
@@ -141,29 +142,32 @@ package final class CourseModel {
         }
         progress = ProgressStore(url: progressURL(language), course: spec.id)
         playground = spec.makePlayground(progress, language)
-        // `-route rust/playground` na linha de comando abre direto numa tela; senão, a última aberta.
+        // `-route rust/playground` on the command line opens straight at a screen; otherwise, the
+        // last one open.
         let saved = (requested ?? progress.lastRoute).flatMap(Route.init(key:))
         switch saved {
         case .chapter(let id) where course.chapter(id: id) == nil: route = .overview
         case .exercise(let id) where course.exercise(id: id) == nil: route = .overview
         default: route = saved ?? .overview
         }
-        // `-anchor <título>` abre o capítulo já rolado até essa seção.
+        // `-anchor <título>` opens the chapter already scrolled to that section.
         readingJump = launch.anchor
         playground.app = self
         if launch.view == "stages" { findLongestPipeline() }
         Task { await findToolchain() }
     }
 
-    /// `-view stages`: o pipeline mais longo do capítulo aberto, e a seção dele para a leitura rolar.
+    /// `-view stages`: the longest pipeline of the open chapter, and its section for the reading to
+    /// scroll to.
     private func findLongestPipeline() {
         guard let chapter = currentChapter, let found = Self.longestPipeline(in: chapter.text, engine: engine) else { return }
         pendingStages = found.example
         readingJump = found.heading
     }
 
-    /// O bloco que roda e termina no pipeline de mais etapas, com o título da seção em que está. Os
-    /// capítulos constroem um pipeline etapa por etapa, e o primeiro bloco costuma ter só duas.
+    /// The block that runs and ends in the pipeline with the most stages, with the heading of the
+    /// section it is in. The chapters build a pipeline stage by stage, and the first block usually
+    /// has only two.
     static func longestPipeline(in text: String, engine: any CodeLanguage) -> (example: CodeExample, heading: String?)? {
         var heading: String?
         var longest: (example: CodeExample, heading: String?)?
@@ -177,8 +181,9 @@ package final class CourseModel {
         return longest
     }
 
-    /// Procura a ferramenta. `-toolchain missing` finge que ela não existe, para ver as telas de
-    /// instalação sem desinstalar nada; cada curso pode fingir outros estados (`spec.pretend`).
+    /// Looks for the tool. `-toolchain missing` pretends it doesn't exist, to see the installation
+    /// screens without uninstalling anything; each course can pretend other states
+    /// (`spec.pretend`).
     package func findToolchain() async {
         var search = launch.toolchain == "missing"
             ? ToolchainSearch.missing(outdated: nil) : await engine.findToolchain()
@@ -207,8 +212,8 @@ package final class CourseModel {
         }
     }
 
-    /// O botão Procurar de novo. O estado de antes vale até a resposta, para o cartão que tem o botão
-    /// não sumir, e a procura dura o bastante para se ver que ela aconteceu.
+    /// The Look again button. The previous state holds until the answer, so that the card with the
+    /// button doesn't disappear, and the search lasts long enough to see that it happened.
     func lookAgain() async {
         guard !lookingAgain else { return }
         lookingAgain = true
@@ -218,15 +223,15 @@ package final class CourseModel {
         stillMissingAt = toolchainState.isMissing ? Date() : nil
     }
 
-    /// `-test starter`, `-test solution` ou `-test <arquivo>`: num exercício, roda os testes com
-    /// aquele código (numa previsão, responde); no Rascunho, executa o que estiver no editor.
-    /// Serve para conferir as telas de resultado sem clicar.
+    /// `-test starter`, `-test solution`, or `-test <arquivo>`: in an exercise, runs the tests with
+    /// that code (in a prediction, answers it); in the Playground, runs whatever is in the editor.
+    /// Used to check the result screens without clicking.
     private func runAtLaunch(_ what: String) {
         switch route {
         case .exercise:
             guard let exercise = currentExercise else { return }
             let session = session(exercise)
-            // Numa previsão, `solution` responde a opção certa e `starter`, a primeira errada.
+            // In a prediction, `solution` answers the right option and `starter` the first wrong one.
             if let prediction = exercise.prediction {
                 session.choice = what == "solution" ? prediction.answer : prediction.options.first { $0.id != prediction.answer }?.id
                 session.answer()
@@ -247,15 +252,15 @@ package final class CourseModel {
 
     package func t(_ en: String, _ pt: String) -> String { language.t(en, pt) }
 
-    /// Troca o idioma na hora, sem reabrir: outro curso, outro arquivo de progresso (o código do
-    /// aluno é escrito sobre o arquivo inicial de um idioma), as mensagens do runner e o Rascunho.
-    /// A tela aberta continua a mesma, porque os ids são os mesmos nos dois idiomas.
+    /// Switches language on the spot, without reopening: another course, another progress file (the
+    /// learner's code is written over one language's starter file), the runner's messages, and the
+    /// Playground. The open screen stays the same, because the ids are the same in both languages.
     func setLanguage(_ next: AppLanguage) {
         guard next != language, let nextCourse = try? engine.loadCourse(next, from: resources) else { return }
         let left = sessions
         left.values.forEach { $0.cancelPending() }
         sessions.removeAll()
-        // Se é um exemplo de capítulo só se sabe com o curso do idioma dele.
+        // Whether it is a chapter example can only be known with the course in its language.
         let carriesWork = !playground.holdsOnlyAnExample
         language = next
         course = nextCourse
@@ -269,8 +274,8 @@ package final class CourseModel {
         }
     }
 
-    /// Volta o curso ao estado de primeira abertura. As sessões abertas saem junto, senão o código
-    /// que elas guardam em memória seria salvo de novo.
+    /// Puts the course back to its first-launch state. The open sessions go with it, otherwise the
+    /// code they keep in memory would be saved again.
     func resetProgress() {
         sessions.values.forEach { $0.cancelPending() }
         sessions.removeAll()
@@ -281,7 +286,7 @@ package final class CourseModel {
         study.progressWasReset()
     }
 
-    /// Refaz um exercício com corretor na revisão do dia.
+    /// Redoes a graded exercise in the day's review.
     func review(_ id: String, run: ReviewRun) {
         guard let exercise = course.exercise(id: id), exercise.kind != .predict else { return }
         session(exercise).beginReview(run)
@@ -308,20 +313,20 @@ package final class CourseModel {
         return course.exercise(id: id)
     }
 
-    /// O próximo exercício a fazer: o primeiro que ainda não passou em tudo.
+    /// The next exercise to do: the first one that hasn't passed everything yet.
     var nextExercise: Exercise? {
         course.exercises.first { !progress.progress($0.id).solved }
     }
 
-    /// O capítulo a ler antes do próximo exercício: um anterior que ficou sem leitura ou o dele. Quem
-    /// já mexeu no exercício continua nele.
+    /// The chapter to read before the next exercise: an earlier one left unread, or its own.
+    /// Whoever has already worked on the exercise stays on it.
     var nextReading: Chapter? {
         guard let next = nextExercise, progress.progress(next.id).code == nil,
               let end = course.chapters.firstIndex(where: { $0.id == next.chapter }) else { return nil }
         return course.chapters[...end].first { !progress.isRead($0.id) }
     }
 
-    /// "Capítulo 3 de 11" ou "Guia a fundo 2 de 8", no alto da página e nos cartões.
+    /// "Chapter 3 of 11" or "In-depth guide 2 of 8", at the top of the page and on the cards.
     func eyebrow(_ chapter: Chapter) -> String {
         switch chapter.part {
         case .course: t("Chapter \(chapter.number) of \(course.lessons.count)", "Capítulo \(chapter.number) de \(course.lessons.count)")
@@ -329,7 +334,7 @@ package final class CourseModel {
         }
     }
 
-    /// "Capítulo 3" ou "Guia 2", no caminho da barra e na barra lateral.
+    /// "Chapter 3" or "Guide 2", in the toolbar path and in the sidebar.
     func shortName(_ chapter: Chapter) -> String {
         switch chapter.part {
         case .course: t("Chapter \(chapter.number)", "Capítulo \(chapter.number)")
@@ -337,7 +342,7 @@ package final class CourseModel {
         }
     }
 
-    /// "3 de 11" ou "2 de 8", para o contador discreto na barra de leitura.
+    /// "3 of 11" or "2 of 8", for the discreet counter in the reading toolbar.
     func chapterPosition(_ chapter: Chapter) -> String {
         switch chapter.part {
         case .course: t("\(chapter.number) of \(course.lessons.count)", "\(chapter.number) de \(course.lessons.count)")
@@ -345,7 +350,7 @@ package final class CourseModel {
         }
     }
 
-    /// Leituras e exercícios na ordem da barra lateral.
+    /// Readings and exercises in sidebar order.
     var path: [CourseStep] {
         course.chapters.flatMap { chapter in
             [CourseStep(key: Route.chapter(chapter.id).key, title: chapter.title)]

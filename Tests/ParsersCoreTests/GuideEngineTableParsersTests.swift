@@ -36,7 +36,7 @@ import LearnCore
     #expect(first.stack == ["$", "E"])
     #expect(first.cell == ParseTableCell(row: "E", column: "num"))
     #expect(trace.steps[2].out == [0, 3])
-    // Casar um terminal não consulta a tabela.
+    // Matching a terminal doesn't consult the table.
     let match = try #require(trace.steps.first { $0.type == .match })
     #expect(match.cell == nil)
     #expect(trace.steps.last?.type == .accept)
@@ -86,7 +86,7 @@ func ll1TraceStopsAtAnEmptyCell(_ language: AppLanguage) throws {
     #expect(second.cell == ParseTableCell(row: 5, column: "+"))
     #expect(second.gotoCell == ParseTableCell(row: 0, column: "F"))
     #expect(second.stack == [LRStep.Entry(state: 0, sym: nil), LRStep.Entry(state: 5, sym: "num")])
-    // A folha que acabou de ser empilhada é a mesma que o reduce seguinte pendura em F.
+    // The leaf that was just pushed is the same one the next reduce hangs under F.
     let leaf = try #require(second.fresh)
     #expect(leaf.label == "1")
     #expect(trace.steps[2].fresh?.label == "F")
@@ -111,7 +111,7 @@ func lrTraceReportsWhatFitsInTheState(_ language: AppLanguage) throws {
     #expect(error.msg.contains(language.t("Only <code>(</code>, <code>num</code> are valid here", "Aqui só cabem <code>(</code>, <code>num</code>")))
 }
 
-/// A tabela não tem coluna para um token de fora da gramática: não há célula vazia a apontar.
+/// The table has no column for a token from outside the grammar: there is no empty cell to point at.
 @MainActor
 @Test(arguments: AppLanguage.allCases)
 func ll1TraceSaysWhenTheTokenIsNotInTheGrammar(_ language: AppLanguage) throws {

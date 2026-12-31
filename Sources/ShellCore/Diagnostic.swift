@@ -2,19 +2,19 @@ import CodeCore
 import Foundation
 import LearnCore
 
-/// As mensagens sobre um script: um erro de sintaxe do `bash -n`, uma reclamação do bash durante
-/// a execução (`conta.sh: line 4: x: command not found`) ou um aviso do ShellCheck (`.checker`).
+/// The messages about a script: a syntax error from `bash -n`, a bash complaint at run time
+/// (`conta.sh: line 4: x: command not found`) or a ShellCheck warning (`.checker`).
 extension Diagnostic {
-    /// As reclamações do bash que citam uma linha do script: `conta.sh: line 4: …`. O bash repete
-    /// a linha de um erro de sintaxe numa segunda mensagem (`` conta.sh: line 4: `fi' ``), que sai
-    /// daqui: o trecho desenhado já mostra a linha.
+    /// The bash complaints that cite a line of the script: `conta.sh: line 4: …`. Bash repeats the
+    /// line of a syntax error in a second message (`` conta.sh: line 4: `fi' ``), which is dropped
+    /// here: the drawn snippet already shows the line.
     public static func parseBash(_ stderr: String, file: String, source: String?, origin: Source) -> [Diagnostic] {
         var out: [Diagnostic] = []
         var seen: Set<String> = []
         let stderr = showingCarriageReturns(stderr)
         let source = source.map(showingCarriageReturns)
-        // O fim de linha do Windows quebra a sintaxe longe de onde está: o trecho é a primeira linha
-        // com ele, e não a que o bash cita.
+        // The Windows line ending breaks the syntax far from where it is: the snippet is the first
+        // line with it, not the one bash cites.
         let windowsLine = origin == .syntax ? source?.components(separatedBy: "\n").firstIndex { $0.hasSuffix("^M") }.map { $0 + 1 } : nil
         let escaped = NSRegularExpression.escapedPattern(for: file)
         let pattern = try! NSRegularExpression(pattern: "^(?:\\S*/)?\(escaped): line (\\d+): (.*)$")
@@ -32,8 +32,8 @@ extension Diagnostic {
         return out
     }
 
-    /// Um `\r` aparece como `^M`, como no `cat -v`: escrito como veio, ele não se vê. Caractere a
-    /// caractere não serve, porque no Swift `\r\n` é um só.
+    /// A `\r` shows as `^M`, as in `cat -v`: written as it came, it can't be seen. Going character
+    /// by character doesn't work, because in Swift `\r\n` is a single one.
     static func showingCarriageReturns(_ text: String) -> String {
         var out = String.UnicodeScalarView()
         for scalar in text.unicodeScalars {
@@ -42,11 +42,11 @@ extension Diagnostic {
         return String(out)
     }
 
-    /// Um comando que falha dentro de um laço reclama a cada volta: a mesma reclamação conta uma
-    /// vez, e as que mudam a cada volta param aqui.
+    /// A command that fails inside a loop complains on every iteration: the same complaint counts
+    /// once, and those that change on every iteration stop here.
     private static let runtimeLimit = 50
 
-    /// A saída do `shellcheck -f gcc`: `script.sh:3:6: note: Double quote to prevent globbing… [SC2086]`.
+    /// The output of `shellcheck -f gcc`: `script.sh:3:6: note: Double quote to prevent globbing… [SC2086]`.
     public static func parseShellCheck(_ output: String, file: String, source: String?) -> [Diagnostic] {
         var out: [Diagnostic] = []
         for raw in output.components(separatedBy: "\n") {

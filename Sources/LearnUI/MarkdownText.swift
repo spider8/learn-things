@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// O Markdown dos enunciados e dicas (TCP e cursos de programação): parágrafos separados por
-/// linha em branco, `## título`, listas com `- `, notas com `> `, `código` e **negrito**. O
-/// bloco de código é de cada curso: o TCP mostra o texto numa caixa, os de programação montam
-/// o exemplo com a linguagem do curso. Cada curso tem um `init` sem `code:` que o passa.
+/// The Markdown of statements and hints (TCP and the programming courses): paragraphs separated by
+/// a blank line, `## título`, lists with `- `, notes with `> `, `código` and **negrito**. The code
+/// block belongs to each course: TCP shows the text in a box, the programming ones build the
+/// example with the course's language. Each course has an `init` without `code:` that passes it.
 public struct MarkdownText: View {
     @Environment(\.textScale) private var scale
     @Environment(\.searchHighlight) private var highlight
@@ -14,7 +14,7 @@ public struct MarkdownText: View {
     private let baseSize: CGFloat
     private let color: Color
     private let design: Font.Design
-    /// Entrelinha, em fração do corpo.
+    /// Line spacing, as a fraction of the font size.
     private let leading: CGFloat
     private let code: (_ info: String, _ body: String, _ size: CGFloat) -> AnyView
 
@@ -36,9 +36,9 @@ public struct MarkdownText: View {
         case list([String])
         case orderedList([String])
         case table(headers: [String], rows: [[String]])
-        /// Um bloco de código, como veio, com o que segue as crases de abertura.
+        /// A code block, as it came, with what follows the opening backticks.
         case code(info: String, body: String)
-        /// Uma nota destacada, escrita com `> ` no começo das linhas.
+        /// A highlighted note, written with `> ` at the start of the lines.
         case note(String)
     }
 
@@ -53,9 +53,9 @@ public struct MarkdownText: View {
         .textSelection(.enabled)
     }
 
-    /// O espaço acima de cada bloco. O título fica mais perto do texto que ele abre do que do
-    /// que veio antes, e o vão entre parágrafos é a entrelinha mais meia linha: com menos que
-    /// isso, um parágrafo novo se confunde com uma linha nova.
+    /// The space above each block. A heading sits closer to the text it opens than to what came
+    /// before, and the gap between paragraphs is the line spacing plus half a line: with less than
+    /// that, a new paragraph looks like a new line.
     private func gap(before index: Int) -> CGFloat {
         guard index > 0 else { return 0 }
         if case .heading = blocks[index] { return size * 1.9 }
@@ -118,8 +118,8 @@ public struct MarkdownText: View {
         }
     }
 
-    /// A maior palavra da célula na fonte mais larga em que ela pode sair: a monoespaçada do código,
-    /// ou o negrito do texto, em que uma sigla em maiúsculas ("RECOVER") passa da monoespaçada.
+    /// The cell's longest word in the widest font it may come out in: the code's monospace, or the
+    /// text's bold, in which an all-caps acronym ("RECOVER") is wider than monospace.
     nonisolated static func cellMinimum(_ text: String, size: CGFloat, design: Font.Design, header: Bool) -> CGFloat {
         let code = NSFont.monospacedSystemFont(ofSize: size * 0.9, weight: header ? .semibold : .regular)
         let bold = NSFont.systemFont(ofSize: size, weight: .bold)
@@ -164,8 +164,8 @@ public struct MarkdownText: View {
         return trimmed.components(separatedBy: "|").map { $0.trimmingCharacters(in: .whitespaces) }
     }
 
-    /// Divide o texto em blocos: linhas em branco separam parágrafos, e dentro de um bloco de
-    /// código nada é interpretado.
+    /// Splits the text into blocks: blank lines separate paragraphs, and nothing is interpreted
+    /// inside a code block.
     public nonisolated static func blocks(_ text: String) -> [Block] {
         var blocks: [Block] = []
         var paragraph: [String] = []
@@ -262,9 +262,9 @@ public struct MarkdownText: View {
         return out
     }
 
-    /// `código` com espaços que não quebram, quando ele é curto e a quebra cairia junto de um operador
-    /// ou de uma vírgula: `a / 24` partido em duas linhas não se lê. Entre palavras (`go run main.go`) a
-    /// quebra não atrapalha.
+    /// `código` with non-breaking spaces, when it is short and the break would fall next to an
+    /// operator or a comma: `a / 24` split over two lines can't be read. Between words (`go run
+    /// main.go`) a break does no harm.
     nonisolated static func joined(_ code: String) -> String {
         let parts = code.split(separator: " ")
         guard code.count <= 18, parts.count > 1,
@@ -272,27 +272,29 @@ public struct MarkdownText: View {
         return code.replacingOccurrences(of: " ", with: "\u{00A0}")
     }
 
-    /// O `código` do texto, com o que é curto inteiro na linha. Vale em todo curso, também no Shell, que desliga `joinsCode`.
+    /// The text's `código`, with what is short kept whole on one line. It applies to every course,
+    /// including Shell, which turns `joinsCode` off.
     public nonisolated static func glueCode(_ text: inout AttributedString, joinsCode: Bool = true) {
-        // De trás para a frente: trocar o texto desloca o que vem depois.
+        // Back to front: replacing the text shifts what comes after.
         for run in text.runs.reversed() where run.inlinePresentationIntent?.contains(.code) == true {
             let code = String(text[run.range].characters), glued = LineGlue.code(joinsCode ? joined(code) : code)
             if glued != code { text.replaceSubrange(run.range, with: AttributedString(glued, attributes: run.attributes)) }
         }
     }
 
-    /// Um texto que o aluno digitou, como código: a crase dele pede uma cerca de duas.
+    /// Text the learner typed, as code: a backtick in it calls for a two-backtick fence.
     public nonisolated static func code(_ text: String) -> String {
         text.contains("`") ? "`` \(text) ``" : "`\(text)`"
     }
 
-    /// O texto como ele se lê na tela, sem crases nem asteriscos: para o leitor de tela e as dicas.
+    /// The text as it reads on screen, without backticks or asterisks: for the screen reader and tooltips.
     public nonisolated static func plain(_ markdown: String) -> String {
         (try? AttributedString(markdown: markdown, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)))
             .map { String($0.characters) } ?? markdown
     }
 
-    /// Um prefixo como /24 não se parte depois da barra. Dentro de `código` nada muda: ele se copia como está.
+    /// A prefix such as /24 doesn't split after the slash. Inside `código` nothing changes: it is
+    /// copied as is.
     nonisolated static func glueSlashes(_ text: inout AttributedString) {
         for run in text.runs.reversed() where run.inlinePresentationIntent?.contains(.code) != true {
             let words = String(text[run.range].characters)
@@ -311,7 +313,7 @@ public struct MarkdownText: View {
         for run in out.runs {
             guard let intent = run.inlinePresentationIntent else { continue }
             if intent.contains(.code) {
-                // O monoespaçado parece maior que a serifada no mesmo corpo.
+                // Monospace looks bigger than the serif at the same size.
                 out[run.range].mergeAttributes(.codeSpan(size: size * (design == .serif ? 0.84 : 0.9)))
             } else if intent.contains(.stronglyEmphasized) {
                 out[run.range].font = .system(size: size, weight: .semibold, design: design)

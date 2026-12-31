@@ -1,7 +1,8 @@
 import LearnCore
 
-/// O autômato LR de uma gramática: os estados são conjuntos de itens, e cada aresta leva o ponto uma casa
-/// adiante sobre um símbolo. Sai na mesma numeração do motor do guia (`buildSLR`), que os testes comparam.
+/// A grammar's LR automaton: the states are sets of items, and each edge moves the dot one place
+/// forward over a symbol. It comes out with the same numbering as the guide's engine (`buildSLR`),
+/// which the tests compare.
 public struct LRAutomaton: Sendable {
     public struct Item: Hashable, Sendable {
         public let rule: Int
@@ -9,10 +10,10 @@ public struct LRAutomaton: Sendable {
     }
 
     public struct State: Hashable, Sendable {
-        /// Os itens que chegaram pela aresta; o resto é fecho.
+        /// The items that arrived through the edge; the rest is closure.
         public let kernel: [Item]
         public let items: [Item]
-        /// Só nos autômatos com lookahead: os tokens que podem vir depois de cada item, aqui.
+        /// Only in automata with lookahead: the tokens that can come after each item, here.
         public let lookaheads: [Item: Set<String>]
     }
 
@@ -20,18 +21,18 @@ public struct LRAutomaton: Sendable {
         public let from: Int
         public let symbol: String
         public let to: Int
-        /// A aresta que criou o estado de destino; as outras voltam a um que já existia.
+        /// The edge that created the destination state; the others go back to one that already existed.
         public let creates: Bool
     }
 
-    /// Com a regra 0 `S' → S`.
+    /// With rule 0 `S' → S`.
     public let grammar: ContextFreeGrammar
     public let states: [State]
-    /// Na ordem em que a construção as encontra.
+    /// In the order the construction finds them.
     public let edges: [Edge]
     private let targets: [[String: Int]]
 
-    /// LR(0), a base de SLR e LALR; com `lookahead`, o LR(1) canônico.
+    /// LR(0), the basis of SLR and LALR; with `lookahead`, canonical LR(1).
     public init(_ grammar: ContextFreeGrammar, lookahead: Bool = false) {
         let builder = Builder(grammar.augmented, lookahead: lookahead)
         self.init(grammar: builder.grammar, built: builder.run())
@@ -50,7 +51,7 @@ public struct LRAutomaton: Sendable {
 
     public func isComplete(_ item: Item) -> Bool { item.dot == grammar.rules[item.rule].rhs.count }
 
-    /// O símbolo que o item espera, logo depois do ponto.
+    /// The symbol the item expects, right after the dot.
     public func expected(by item: Item) -> String? {
         let rhs = grammar.rules[item.rule].rhs
         return item.dot < rhs.count ? rhs[item.dot] : nil
@@ -63,7 +64,7 @@ public struct LRAutomaton: Sendable {
         return "\(rule.lhs) → \(rhs.joined(separator: " "))"
     }
 
-    /// Os itens de um estado numa só passada do fecho cada vez: o núcleo, o que ele puxa, o que esse puxa.
+    /// A state's items one closure pass at a time: the kernel, what it pulls in, what that pulls in.
     public func closureRounds(of state: Int) -> [[Item]] {
         let all = states[state].items
         var rounds = [states[state].kernel]
@@ -76,7 +77,7 @@ public struct LRAutomaton: Sendable {
         }
     }
 
-    /// Anda no autômato com uma pilha de símbolos. Para no primeiro que não continua nenhum prefixo viável.
+    /// Walks the automaton with a stack of symbols. Stops at the first one that continues no viable prefix.
     public func walk(_ symbols: [String]) -> (states: [Int], stuckAt: Int?) {
         var path = [0]
         for (i, symbol) in symbols.enumerated() {
@@ -86,7 +87,7 @@ public struct LRAutomaton: Sendable {
         return (path, nil)
     }
 
-    /// Os estados LR(1) de mesmo núcleo viram um só, com os lookaheads somados: é o LALR(1).
+    /// LR(1) states with the same core become one, with the lookaheads added up: that is LALR(1).
     public func merged() -> (automaton: LRAutomaton, groups: [[Int]]) {
         var groups: [[Int]] = [], groupOf: [Int] = []
         for (s, state) in states.enumerated() {
@@ -155,8 +156,9 @@ public struct LRAutomaton: Sendable {
             state.items.compactMap(expected).reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
         }
 
-        /// O fecho: quem espera um não-terminal espera também o começo de cada produção dele. Com lookahead, o
-        /// que pode vir depois é o FIRST do que falta na regra, e o do próprio item quando o resto some.
+        /// The closure: whoever expects a nonterminal also expects the start of each of its
+        /// productions. With lookahead, what can come after is the FIRST of what remains in the
+        /// rule, plus the item's own when the rest vanishes.
         private func close(_ kernel: [Item], _ start: [Item: Set<String>]) -> State {
             var items = kernel, ahead = start
             var changed = true
@@ -181,7 +183,7 @@ public struct LRAutomaton: Sendable {
     }
 }
 
-/// Em que coluna cada família põe os reduces. O laço do parser é o mesmo em todas.
+/// Which columns each family puts the reduces in. The parser loop is the same for all.
 public enum LRMethod: String, CaseIterable, Sendable {
     case lr0, slr, lalr, lr1
 
@@ -199,7 +201,7 @@ public struct LRTable: Sendable {
     public enum Action: Hashable, Sendable {
         case shift(Int), reduce(Int), accept
 
-        /// Como a tabela escreve: s5, r4, acc.
+        /// As the table writes it: s5, r4, acc.
         public var label: String {
             switch self {
             case .shift(let state): "s\(state)"
@@ -221,7 +223,7 @@ public struct LRTable: Sendable {
     public let method: LRMethod
     public let automaton: LRAutomaton
     public let terminals: [String]
-    /// Uma linha por estado; mais de uma ação na célula é um conflito.
+    /// One row per state; more than one action in a cell is a conflict.
     public let actions: [[String: [Action]]]
     public let conflicts: [Conflict]
 
@@ -257,7 +259,7 @@ public struct LRTable: Sendable {
         }
     }
 
-    /// Os tokens em que um item completo reduz.
+    /// The tokens on which a complete item reduces.
     public func columns(of item: LRAutomaton.Item, in state: Int) -> [String] {
         terminals.filter { actions[state][$0]?.contains(.reduce(item.rule)) == true }
     }
@@ -273,7 +275,7 @@ public struct LRTable: Sendable {
     }
 }
 
-/// As declarações `%left`, `%right` e `%nonassoc` do yacc, da menor para a maior precedência.
+/// yacc's `%left`, `%right` and `%nonassoc` declarations, from lowest to highest precedence.
 public struct Precedence: Sendable, Hashable {
     public enum Associativity: String, CaseIterable, Sendable { case left, right, nonassoc }
 
@@ -292,7 +294,7 @@ public struct Precedence: Sendable, Hashable {
 
     public enum Verdict: Hashable, Sendable {
         case shift, reduce, error
-        /// Um dos dois não tem precedência: o conflito fica, e o yacc empilha.
+        /// One of the two has no precedence: the conflict stays, and yacc shifts.
         case undecided
     }
 
@@ -300,10 +302,10 @@ public struct Precedence: Sendable, Hashable {
 
     public init(_ levels: [Level]) { self.levels = levels }
 
-    /// 1 é a menor.
+    /// 1 is the lowest.
     public func level(of token: String) -> Int? { levels.firstIndex { $0.tokens.contains(token) }.map { $0 + 1 } }
 
-    /// A regra tem a precedência do último terminal dela.
+    /// A rule has the precedence of its last terminal.
     public func level(of rule: ProductionRule, in grammar: ContextFreeGrammar) -> Int? {
         Self.lastTerminal(of: rule, in: grammar).flatMap(level(of:))
     }
@@ -312,7 +314,7 @@ public struct Precedence: Sendable, Hashable {
         rule.rhs.last { !grammar.isNonterminal($0) }
     }
 
-    /// A comparação que o yacc faz em cada conflito shift/reduce.
+    /// The comparison yacc makes on each shift/reduce conflict.
     public func decide(reduce rule: ProductionRule, orShift token: String, in grammar: ContextFreeGrammar) -> Verdict {
         guard let ruleLevel = level(of: rule, in: grammar), let tokenLevel = level(of: token) else { return .undecided }
         if tokenLevel != ruleLevel { return tokenLevel > ruleLevel ? .shift : .reduce }
@@ -324,7 +326,8 @@ public struct Precedence: Sendable, Hashable {
     }
 }
 
-/// O laço LR andando com uma tabela que pode ter conflitos: em cada um, segue a escolha dada ou para e pergunta.
+/// The LR loop running with a table that may have conflicts: at each one, it follows the given
+/// choice or stops and asks.
 public struct ConflictRun: Sendable {
     public enum Choice: Hashable, Sendable { case shift, reduce }
 
@@ -343,10 +346,10 @@ public struct ConflictRun: Sendable {
 
     public let stack: [Entry]
     public let position: Int
-    /// O conflito em que o laço parou; `nil` quando chegou ao fim ou errou.
+    /// The conflict where the loop stopped; `nil` when it reached the end or failed.
     public let question: Question?
     public let tree: GuideTree?
-    /// Os conflitos já respondidos, na ordem.
+    /// The conflicts already answered, in order.
     public let answered: [Question]
     public let failed: Bool
 
@@ -395,14 +398,14 @@ public struct ConflictRun: Sendable {
         self.failed = failed
     }
 
-    /// A árvore abstrata de `a op b`; um operando sozinho sobe como está.
+    /// The abstract tree of `a op b`; a lone operand moves up as is.
     private static func expression(_ children: [GuideTree], _ node: (String, String, [GuideTree]) -> GuideTree) -> GuideTree {
         children.count == 3 ? node(children[1].label, "op", [children[0], children[2]]) : children[0]
     }
 }
 
 extension GuideTree {
-    /// O valor de uma árvore de contas com inteiros.
+    /// The value of an integer arithmetic tree.
     public var arithmeticValue: Int? {
         guard children.count == 2, let a = children[0].arithmeticValue, let b = children[1].arithmeticValue else { return Int(label) }
         return switch label {
@@ -414,7 +417,7 @@ extension GuideTree {
         }
     }
 
-    /// A conta com os parênteses que a árvore põe.
+    /// The expression with the parentheses the tree implies.
     public func arithmeticText(outer: Bool = true) -> String {
         guard children.count == 2 else { return label }
         let text = "\(children[0].arithmeticText(outer: false)) \(label) \(children[1].arithmeticText(outer: false))"

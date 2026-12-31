@@ -97,12 +97,12 @@ import LearnCore
         #expect(book.exercises.count == 34)
         let labs = try LabRecording.loadAll(from: dir)
         #expect(labs.count == 31)
-        // Gravadas com o node-postgres, que guarda só a primeira palavra da resposta do servidor.
+        // Recorded with node-postgres, which keeps only the first word of the server's response.
         let halves = labs.values.flatMap(\.steps).compactMap(\.command).filter { ["ALTER", "CREATE", "DROP", "REFRESH", "LOCK"].contains($0) }
         #expect(halves.isEmpty)
         let db = try DatabaseInfo.load(from: ResourceLocator.directory)
         #expect(db.storeTables.count == 8)
-        // Todo trecho de manual citado por um exercício existe no guia.
+        // Every manual passage cited by an exercise exists in the guide.
         let g = try Guide.load(from: dir)
         for ex in book.exercises { for m in ex.manual { #expect(g.section(id: m) != nil, "\(ex.id): \(m)") } }
     }
@@ -124,16 +124,17 @@ import LearnCore
         #expect(s[1] == "ANALYZE t")
         #expect(s[2].contains("'c21'::regnamespace") && s[2].contains("EXECUTE 'ANALYZE '"))
         #expect(s[3] == "VACUUM ANALYZE t")
-        // O bloco DO tem ponto e vírgula dentro: continua um comando só ao ser dividido de novo.
+        // The DO block has semicolons inside: it remains a single command when split again.
         #expect(SQLText.split(s.joined(separator: ";\n")).count == 4)
-        // Onde dois planos empatam, cada ANALYZE vem entre o comando que aumenta a amostra e o que a devolve.
+        // Where two plans tie, each ANALYZE comes between the command that raises the sample and
+        // the one that puts it back.
         let exact = StoreDatabase.statements(ofSetup: setup, schema: "c05")
         #expect(exact.count == 10 && exact[2] == s[1] && exact[8] == s[3])
         #expect(SQLText.split(exact.joined(separator: ";\n")).count == 10)
     }
 }
 
-/// Uma palavra que o enunciado proíbe conta no código, e não num comentário ou num texto.
+/// A word the statement forbids counts in the code, and not in a comment or a text.
 @Test func bannedPhrasesAreFoundOnlyInTheCode() {
     #expect(SQLText.used(["DISTINCT", "GROUP BY"], in: "select distinct a from t group\n  by a") == ["DISTINCT", "GROUP BY"])
     #expect(SQLText.used(["DISTINCT", "GROUP BY"], in: "SELECT 'distinct' -- group by\nFROM t") == [])
@@ -175,7 +176,7 @@ import LearnCore
         #expect(CodeWrap.rows(of: "       pg_column_size(jsonb_build_object('key_bem_comprida', 1, 'outra', 2)) AS size_in_disk,", width: 48) == 3)
         #expect(CodeWrap.rows(of: "       count(*)   AS customers_x_orders_with_name_big -- um comentário longo que não cabe", width: 48) == 3)
         #expect(CodeWrap.rows(of: Substring(String(repeating: "x", count: 100)), width: 40) == 3)
-        // Numa coluna estreita, a continuação de um código bem recuado fica com dois terços da largura.
+        // In a narrow column, the continuation of deeply indented code takes two thirds of the width.
         #expect(CodeWrap.continuation(indent: 4, width: 60) == 6)
         #expect(CodeWrap.continuation(indent: 24, width: 27) == 9)
         #expect(CodeWrap.rows(of: "                        v_restricao = CONSTRAINT_NAME,", width: 27) == 3)

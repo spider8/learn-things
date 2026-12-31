@@ -3,7 +3,7 @@ import SQLite3
 import Testing
 @testable import DatabaseUI
 
-/// Uma queda do programa é o arquivo e o journal como estão, abertos por outra conexão.
+/// A program crash is the file and the journal as they are, opened by another connection.
 @Test(arguments: [false, true]) func transferStepsMatchSQLite(guarded: Bool) throws {
     try withDatabaseFolder { folder in
         let file = folder.appending(path: "a.db")
@@ -27,7 +27,7 @@ import Testing
     }
 }
 
-/// Roda um roteiro de duas conexões e confere, turno a turno, o que ele diz.
+/// Runs a script with two connections and checks, turn by turn, what it says.
 private func play(_ rivalry: Rivalry, setup: String, read: String, stored: String, write: (_ side: Int, _ held: Int) -> String) throws {
     try withDatabaseFolder { folder in
         let file = folder.appending(path: "a.db")
@@ -50,7 +50,7 @@ private func play(_ rivalry: Rivalry, setup: String, read: String, stored: Strin
                 }
             }
             #expect((last & 0xFF == SQLITE_BUSY) == turn.refused)
-            // Só um snapshot velho é recusado depois de ler; no BEGIN IMMEDIATE é a vez que está ocupada.
+            // Only a stale snapshot is refused after reading; in BEGIN IMMEDIATE it's the turn that is taken.
             if turn.refused { #expect(last == (turn.moves == [.write] ? SQLITE_BUSY | (2 << 8) : SQLITE_BUSY)) }
             #expect(other.ints(stored) == [turn.stored])
             #expect(held == turn.holds)

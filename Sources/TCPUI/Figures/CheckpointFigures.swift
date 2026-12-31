@@ -3,7 +3,8 @@ import LearnUI
 import SwiftUI
 import TCPCore
 
-/// As figuras das leituras dos checkpoints: cabem no painel da direita, e mostram a regra que a peça precisa seguir.
+/// The figures of the checkpoint readings: they fit in the right-hand panel, and show the rule the
+/// piece has to follow.
 enum CheckpointFigures: String, FigureGroup {
     case reassembler = "reassembler-tape"
     case prefix = "prefix-match"
@@ -18,7 +19,7 @@ enum CheckpointFigures: String, FigureGroup {
     }
 }
 
-/// Uma fita de casas iguais, com uma moldura que anda por cima dela.
+/// A tape of equal cells, with a frame that moves over it.
 private struct FramedTape<Cell: View>: View {
     @Environment(\.textScale) private var scale
     let count: Int
@@ -113,7 +114,7 @@ private struct ReassemblerFigure: View {
         }
     }
 
-    /// O destino de cada byte do último `insert`: é a legenda das cores e o resultado ao mesmo tempo.
+    /// The fate of each byte of the last `insert`: it's the color legend and the result at once.
     private var fates: some View {
         VStack(alignment: .leading, spacing: 4) {
             code(tape.inserted.map { "insert(\($0.bytes.lowerBound), '\(letters($0.bytes))', \($0.last))" } ?? "insert(…)", Theme.text)
@@ -176,7 +177,8 @@ private struct ReassemblerFigure: View {
         lang.t("\(lang.many(tape.bytesPushed, "byte", "bytes", "byte", "bytes")) in order, \(tape.popped) already read, \(tape.bytesPending) held after a hole", "\(lang.many(tape.bytesPushed, "byte", "bytes", "byte", "bytes")) em ordem, \(tape.popped) já \(tape.popped == 1 ? "lido" : "lidos"), \(tape.bytesPending) \(tape.bytesPending == 1 ? "guardado" : "guardados") depois de um buraco")
     }
 
-    /// Para a foto: o começo, o fim fora de hora, um pedaço que repete dois bytes, o que tapa o buraco.
+    /// For the screenshot: the start, the early end, a chunk that repeats two bytes, the one that
+    /// fills the gap.
     private func rehearse(_ step: Int) {
         switch step {
         case 0: tape.insert(ReassemblyTape.pieces[0])
@@ -204,7 +206,7 @@ private struct SenderFigure: View {
     @Environment(\.figureStep) private var photographed
     @State private var tape = SendingTape()
     @State private var event = Event.start
-    /// A janela que o próximo ack vai trazer.
+    /// The window the next ack will bring.
     @State private var window = 4
 
     private static let cells = ["SYN"] + SendingTape.text.map { $0 == " " ? "␣" : String($0) } + ["FIN"]
@@ -331,7 +333,8 @@ private struct PrefixFigure: View {
     private var reserved: [String] { [0, 24].map { note(PrefixCheck(Self.prefix, against: Self.prefix, length: $0)) } }
 }
 
-/// 32 bits em quadradinhos, um vão entre os octetos. Os livres são mais apagados; com `shift`, a fileira anda para a direita.
+/// 32 bits in little squares, a gap between octets. The free ones are more faded; with `shift`, the
+/// row moves to the right.
 private struct BitStrip: View {
     @Environment(\.textScale) private var scale
     let bits: UInt32

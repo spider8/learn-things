@@ -3,22 +3,22 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// A figura de "Variáveis e mutabilidade".
+/// The figure of "Variables and mutability".
 enum VariableFigures: String, FigureGroup {
     case shadowing = "shadow-vs-mut"
 
     var body: some View { ShadowFigure() }
 }
 
-/// Os lugares da memória em cada linha dos dois programas.
+/// The memory places at each line of the two programs.
 nonisolated enum ShadowSteps {
     struct Slot: Equatable {
-        /// O lugar é o mesmo de um passo para outro quando o `id` é o mesmo.
+        /// The place is the same from one step to the next when the `id` is the same.
         let id: Int
         let value: String
-        /// O nome ainda leva a este lugar.
+        /// The name still leads to this place.
         let visible: Bool
-        /// Só existe dentro do bloco de chaves.
+        /// Only exists inside the brace block.
         var inner = false
     }
 

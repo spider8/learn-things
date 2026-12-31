@@ -9,9 +9,9 @@ extension CodeSegment {
 }
 
 extension CodeSnippet {
-    /// Realça uma gramática escrita à mão como `hlGram` do guia: strings entre aspas são
-    /// terminais, `→ | ε` são metassímbolos, `num` e `id` são tokens e o resto é não-terminal.
-    /// As classes seguem o mesmo mapa que tools/extract-guide.mjs usa nos blocos de gramática.
+    /// Highlights a handwritten grammar like the guide's `hlGram`: quoted strings are terminals, `→
+    /// | ε` are metasymbols, `num` and `id` are tokens and the rest is nonterminal. The classes
+    /// follow the same map that tools/extract-guide.mjs uses in grammar blocks.
     public init(guideGrammar source: String) {
         let pattern = /("[^"&<>]*")|(→|\||ε)|\b(num|id)\b|([A-Za-z_]\w*'?)/
         var segments: [CodeSegment] = []

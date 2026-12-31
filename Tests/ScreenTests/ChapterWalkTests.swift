@@ -6,9 +6,10 @@ import TestWindows
 import Testing
 @testable import SQLUI
 
-/// O capítulo 17 de SQL inteiro, de cima a baixo, com os botões, as escolhas e os passos de cada figura apertados no
-/// lugar, dentro da página. O app parou duas vezes por mais de um minuto com ele aberto. O tempo de cada toque vai para
-/// o registro antes e depois: se um deles travar, a falha diz qual. `CHAPTER=c14` escolhe outro.
+/// The whole of SQL chapter 17, top to bottom, with the buttons, choices and steps of each figure
+/// pressed in place, inside the page. The app froze twice for more than a minute with it open. The
+/// time of each tap goes to the log before and after: if one of them hangs, the failure says which.
+/// `CHAPTER=c14` picks another one.
 @Suite(.serialized) struct ChapterWalkTests {
     @Test(.timeLimit(.minutes(20)), .enabled(if: ScreenTests.ids.contains("sql")), arguments: AppLanguage.allCases)
     func nothingInTheChapterStalls(_ language: AppLanguage) async throws {
@@ -17,7 +18,7 @@ import Testing
         let code = language.rawValue
         let result = await #expect(processExitsWith: .exitCode(ScreenTests.finished)) { [code = code as String, log = log as String] in
             freopen(log, "w", stderr)
-            // Fora de uma tarefa do ator principal, para o laço de dentro atender as `.task` das telas.
+            // Outside a main actor task, so the inner loop can serve the screens' `.task` blocks.
             CFRunLoopPerformBlock(CFRunLoopGetMain(), CFRunLoopMode.defaultMode.rawValue) {
                 MainActor.assumeIsolated { ChapterWalk.run(AppLanguage(rawValue: code)!) }
                 exit(ScreenTests.finished)
@@ -85,7 +86,8 @@ import Testing
                 page.contentView.scroll(to: NSPoint(x: 0, y: y))
                 page.reflectScrolledClipView(page.contentView)
             }
-            // Cada controle à vista, algumas vezes: escolhas, passos, deslizantes. O que abre outra tela fica de fora.
+            // Each control in view, a few times: choices, steps, sliders. What opens another screen
+            // is left out.
             for _ in 0..<60 {
                 let controls = read(page).filter { seen($0, in: page) }
                 guard let pick = controls.map({ ($0, name($0)) }).filter({ used[$0.1, default: 0] < limit($0.1) }).first else { break }
@@ -100,14 +102,15 @@ import Testing
                 }
                 if host.location?.contains(chapter) != true { say("saiu para \(host.location ?? "nada") com \(pick.1)"); return }
             }
-            // Uma medida que troca o arranjo, que troca a medida, só gira em certas larguras.
+            // A size that changes the arrangement, which changes the size, only spins at certain widths.
             for width in stride(from: 1060, through: 1460, by: 100) {
                 timed("\(Int(y)): janela a \(width) pt") { window.setContentSize(NSSize(width: CGFloat(width), height: 860)) }
             }
             timed("\(Int(y)): janela a 1240 pt") { window.setContentSize(NSSize(width: 1240, height: 860)) }
             y += page.contentView.bounds.height * 0.6
         }
-        // De volta, que foi quando o app parou: a coluna é preguiçosa e refaz a conta das alturas de baixo para cima.
+        // On the way back, which was when the app froze: the column is lazy and redoes the height
+        // math from the bottom up.
         let length = Int(y)
         while y > 0 {
             y = max(0, y - page.contentView.bounds.height * 0.6)
@@ -119,7 +122,7 @@ import Testing
         say("FIM \(chapter) \(language.rawValue): \(touches) toques, \(used.count) controles, \(length) pt, em \(ContinuousClock.now - start); o pior, \(worst.0) em \(worst.1)")
     }
 
-    /// Os passos vão até o fim; o resto, três vezes.
+    /// Steps go to the end; the rest, three times.
     static func limit(_ name: String) -> Int { name.contains("Next step") || name.contains("Próximo passo") ? 14 : 3 }
 
     static func scrolls(_ view: NSView) -> [NSScrollView] { ((view as? NSScrollView).map { [$0] } ?? []) + view.subviews.flatMap(scrolls) }

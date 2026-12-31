@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// As vinte linhas da tabela diante de dois filtros: o da view e a função do leitor.
+/// The table's twenty rows facing two filters: the view's and the reader's function.
 struct LeakFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale

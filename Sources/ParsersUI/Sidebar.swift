@@ -31,7 +31,8 @@ struct Sidebar: View {
                                     .id(Route.exercise(ex.id))
                                 }
                             } label: {
-                                // O DisclosureGroup só responde na setinha; o título inteiro também abre e fecha.
+                                // DisclosureGroup only responds on the little arrow; the whole
+                                // title also opens and closes it.
                                 ModuleLabel(index: m, title: app.book.modules[m], exercises: app.book.exercises(inModule: m))
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .contentShape(Rectangle())
@@ -149,7 +150,7 @@ private struct ExerciseRow: View {
     }
 }
 
-/// O arquivo da bancada no topo da barra lateral, como o projeto no app de referência.
+/// The bench file at the top of the sidebar, like the project in the reference app.
 private struct GrammarHeader: View {
     @Environment(CourseModel.self) private var app
     @Environment(Navigator.self) private var nav
@@ -157,7 +158,7 @@ private struct GrammarHeader: View {
     var body: some View {
         Button { nav.go(.grammar) } label: {
             HStack(spacing: 10) {
-                // Um arquivo, e não o selo do curso logo acima.
+                // A file, not the course badge just above.
                 Image(systemName: "doc.plaintext")
                     .font(.body)
                     .foregroundStyle(Catalog.build(for: app.language).color)

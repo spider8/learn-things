@@ -4,7 +4,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Pacotes e módulos: quem fica pronto primeiro, e que versão entra.
+/// Packages and modules: which is ready first, and which version goes in.
 enum PackageFigures: String, FigureGroup {
     case initOrder = "init-order"
     case versionSelection = "version-selection"
@@ -17,7 +17,7 @@ enum PackageFigures: String, FigureGroup {
     }
 }
 
-// MARK: A ordem de preparo
+// MARK: Initialization order
 
 private struct InitOrderFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -37,9 +37,9 @@ private struct InitOrderSteps: View {
     typealias Place = InitSketch.Place
 
     private struct Step {
-        /// Quantas linhas já rodaram.
+        /// How many lines have run.
         var done = 0
-        /// Pacotes que esperam pelo que importam, e a linha que espera por outras.
+        /// Packages waiting for what they import, and the line waiting for others.
         var waiting: Set<Int> = []
         var stuck: Place?
         var fails = false
@@ -138,7 +138,7 @@ private struct InitOrderSteps: View {
         .accessibilityValue(ran ? lang.t("ran in position \(turn)", "rodou na posição \(turn)") : lang.t("hasn't run", "ainda não rodou"))
     }
 
-    // MARK: O que já vale, e a saída
+    // MARK: What already holds, and the output
 
     private func side(_ sketch: InitSketch, _ order: [Place], _ step: Step) -> some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -152,7 +152,8 @@ private struct InitOrderSteps: View {
         }
     }
 
-    /// Uma linha por variável, na ordem em que ficam prontas: o nome do pacote só entra onde há mais de um.
+    /// One row per variable, in the order they become ready: the package name only appears where
+    /// there is more than one.
     private func variables(_ sketch: InitSketch, _ order: [Place]) -> [Place] {
         var seen: Set<String> = []
         return order.filter { place in sketch.packages[place.package].rows[place.row].variable.map { seen.insert("\(place.package) \($0)").inserted } ?? false }
@@ -175,7 +176,7 @@ private struct InitOrderSteps: View {
         .accessibilityElement(children: .combine)
     }
 
-    // MARK: Os passos
+    // MARK: The steps
 
     private func steps(_ sketch: InitSketch, _ order: [Place]) -> [Step] {
         let names = sketch.packages.map { "`\($0.name)`" }
@@ -213,7 +214,7 @@ private struct InitOrderSteps: View {
     }
 }
 
-// MARK: A versão escolhida
+// MARK: The selected version
 
 private struct VersionSelectionFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -251,7 +252,7 @@ private struct VersionSelectionFigure: View {
         let s = scale.figureScale
         return GeometryReader { box in
             let width = box.size.width, module = CGSize(width: min(126 * s, width * 0.3), height: 48 * s), cell = CGSize(width: min(104 * s, width / 4 - 8), height: 58 * s)
-            // Fora do centro, para a seta até a v1.9.0 não passar por trás de ninguém.
+            // Off center, so the arrow to v1.9.0 doesn't pass behind anyone.
             let mine = CGPoint(x: width * 0.56, y: module.height / 2)
             let left = CGPoint(x: width * 0.15, y: 112 * s), right = CGPoint(x: width * 0.47, y: 112 * s)
             let row = 224 * s
@@ -278,7 +279,7 @@ private struct VersionSelectionFigure: View {
     private func tint(_ minor: Int) -> Color { minor == chosen ? Theme.pass : Theme.warn }
 
     private func arrow(_ from: CGPoint, _ fromSize: CGSize, _ to: CGPoint, _ toSize: CGSize, tint: Color) -> some View {
-        // Chega pela borda de cima, onde a caixa tem o número da versão.
+        // Arrives at the top edge, where the box has the version number.
         let end = CGPoint(x: to.x, y: to.y - toSize.height / 2 - 4)
         return StraightArrow(from: boxEdge(from, fromSize, toward: end, gap: 1), to: end)
             .stroke(tint, style: StrokeStyle(lineWidth: 1.8, lineCap: .round))

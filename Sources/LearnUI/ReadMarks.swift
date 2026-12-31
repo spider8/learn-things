@@ -1,7 +1,7 @@
 import LearnCore
 import SwiftUI
 
-/// A marca de capítulo lido na barra lateral.
+/// The read chapter mark in the sidebar.
 public struct ReadMark: View {
     @Environment(\.appLanguage) private var language
 
@@ -14,7 +14,7 @@ public struct ReadMark: View {
     }
 }
 
-/// O selo "Lido" ao lado do sobrescrito de um capítulo.
+/// The "Lido" badge next to a chapter's overline.
 public struct ReadPill: View {
     @Environment(\.appLanguage) private var language
 
@@ -25,7 +25,7 @@ public struct ReadPill: View {
     }
 }
 
-/// O ✓ da barra que marca e desmarca o capítulo aberto.
+/// The toolbar ✓ that marks and unmarks the open chapter.
 public struct ReadToggle: View {
     private let isRead: Bool
     private let language: AppLanguage

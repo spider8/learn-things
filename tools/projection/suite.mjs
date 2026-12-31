@@ -1,6 +1,6 @@
-// O que tests.mjs, check.mjs e wrong.mjs dividem: as peças de referência carregadas no Node como o
-// app as carrega no JavaScriptCore, a solução de cada checkpoint (o trecho dela em pieces.ts, como
-// o app corta) e a rodada dos testes de um checkpoint com um arquivo no lugar do aluno.
+// What tests.mjs, check.mjs and wrong.mjs share: the reference pieces loaded in Node as the app
+// loads them in JavaScriptCore, each checkpoint's solution (its snippet in pieces.ts, as the app
+// cuts it) and the run of a checkpoint's tests with a file in place of the learner's.
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -10,7 +10,7 @@ import vm from 'node:vm';
 export const repo = join(dirname(fileURLToPath(import.meta.url)), '../..');
 export const root = join(repo, 'Resources/projection');
 export const PARTS = ['plane', 'tilt', 'volume', 'camera', 'board'];
-/* A ordem em que o app carrega os scripts antes do harness. */
+/* The order in which the app loads the scripts before the harness. */
 export const SCRIPTS = ['kernel.ts', 'pieces.ts', 'reference.ts', 'testkit.ts'];
 
 const read = (...path) => readFileSync(join(root, ...path), 'utf8');
@@ -24,7 +24,7 @@ const pieces = read('js', 'pieces.ts');
 const compiled = SCRIPTS.map(name => [name, strip(read('js', name))]);
 const harness = strip(read('..', 'shared', 'js', 'harness.ts'));
 
-/* O trecho do checkpoint em pieces.ts, com os comentários `// en:` e `// pt:` só do idioma. */
+/* The checkpoint's snippet in pieces.ts, with only the language's `// en:` and `// pt:` comments. */
 export function solution(number, lang) {
   const marks = [...pieces.matchAll(/\/\* -+ Checkpoint (\d+) -+ \*\/\n/g)];
   const i = marks.findIndex(mark => Number(mark[1]) === number);
@@ -70,8 +70,8 @@ export function suite(dir, lang, meta, code) {
   return { runs };
 }
 
-/* Os checkpoints, na ordem do curso: { part, id, meta, dir(lang) }. O meta é o checkpoint.json em
-   inglês. */
+/* The checkpoints, in course order: { part, id, meta, dir(lang) }. The meta is the English
+   checkpoint.json. */
 export function checkpoints() {
   const out = [];
   for (const part of PARTS) {

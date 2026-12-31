@@ -2,8 +2,9 @@ import LearnUI
 import SwiftUI
 
 extension View {
-    /// O grifo da busca que abriu o exercício some quando o aluno começa a trabalhar nele: daí em diante
-    /// o texto novo é resposta ao código, e não o que a busca achou.
+    /// The highlight from the search that opened the exercise goes away when the learner starts
+    /// working on it: from then on the new text is a response to the code, not what the search
+    /// found.
     func dropsSearchMarks(_ session: ExerciseSession) -> some View { modifier(SearchMarks(session: session)) }
 }
 
@@ -18,7 +19,7 @@ private struct SearchMarks: ViewModifier {
             .onChange(of: session.code) { dropped = true }
             .onChange(of: session.running) { dropped = true }
             .onChange(of: session.answered) { dropped = true }
-            // Outra busca que chega ao mesmo exercício grifa de novo.
+            // Another search arriving at the same exercise highlights again.
             .onChange(of: highlight) { dropped = false }
     }
 }

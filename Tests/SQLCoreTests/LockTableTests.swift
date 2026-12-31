@@ -3,7 +3,7 @@ import LearnCore
 import Testing
 @testable import SQLCore
 
-/// O modelo de travas das figuras do capítulo 20, contra as gravações dos laboratórios. Não usa o servidor.
+/// The lock model of the chapter 20 figures, against the lab recordings. Doesn't use the server.
 struct LockTableTests {
     private struct Lab: Decodable {
         struct Step: Decodable {
@@ -31,7 +31,8 @@ struct LockTableTests {
             .init("B", "ALTER", .request([("orders", alter)], alone: true)), .init("C", "SELECT", .request([("orders", read)], alone: true)),
             .init("A", "COMMIT", .end), .init("C", "SELECT", .run),
         ])
-        // Depois do COMMIT de A, a gravação já mostra B e C prontos; aqui C ainda espera B, que tem a trava.
+        // After A's COMMIT, the recording already shows B and C ready; here C still waits for B,
+        // which holds the lock.
         #expect(Array(waits(classic).prefix(4)) == Array(try recorded("c20-lab6").prefix(4)))
         #expect(classic.moments[4].woken == ["B"])
         #expect(classic.moments[5].waiting.isEmpty)
@@ -75,7 +76,7 @@ struct LockTableTests {
         #expect(waits(ordered) == Array(try recorded("c20-lab5")[8...14]))
     }
 
-    /// Quem já tem uma trava que barra o primeiro da fila passa à frente dele.
+    /// A holder of a lock that blocks the first in line goes ahead of it.
     @Test func anOwnerIsNotStuckBehindItsOwnWaiter() {
         var table = LockTable()
         let read = table.request("A", "t", .table(.accessShare)), alter = table.request("B", "t", .table(.accessExclusive))
@@ -104,7 +105,7 @@ struct LockTableTests {
 }
 
 extension DatabaseTests {
-    /// As duas matrizes de conflito, cada par com duas conexões e `NOWAIT`.
+    /// The two conflict matrices, each pair with two connections and `NOWAIT`.
     @Test func lockMatricesAreTheServers() async throws {
         let one = try Self.shared.connect("teste", database: StoreDatabase.gradingName)
         let two = try Self.shared.connect("teste", database: StoreDatabase.gradingName)

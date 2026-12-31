@@ -31,7 +31,7 @@ import Testing
         CompletionItem(name: "pos", kind: .property, signature: "pos: number"),
     ]
 
-    /// Depois do ponto, filtra pelo começo da palavra. A pedido, também sem ponto.
+    /// After the dot, filters by the start of the word. On request, without a dot too.
     private static let completer: Completer = { text, caret, requested in
         let before = (text as NSString).substring(to: caret)
         let word = String(before.reversed().prefix { $0.isLetter }.reversed())
@@ -46,12 +46,12 @@ import Testing
         var completion: CompletionController { editor.completion }
         var names: [String] { completion.list?.items.map(\.name) ?? [] }
 
-        /// Uma tecla de verdade, pelo caminho do AppKit: primeiro os atalhos, depois o `keyDown`.
+        /// A real key, through the AppKit path: shortcuts first, then `keyDown`.
         func press(_ characters: String, _ code: UInt16 = 0, _ flags: NSEvent.ModifierFlags = []) throws {
             let event = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: base.window.windowNumber,
                                                       context: nil, characters: characters, charactersIgnoringModifiers: characters, isARepeat: false, keyCode: code))
             if !editor.performKeyEquivalent(with: event), !flags.contains(.command) { editor.keyDown(with: event) }
-            // Cada tecla é um evento: é na volta do laço que o desfazer fecha o passo.
+            // Each key is an event: undo closes the step on the run loop turn.
             settle()
         }
 
@@ -77,7 +77,7 @@ import Testing
     private func bench(_ text: String = "", complete: Completer? = completer, editable: Bool = true, vim: Bool = false, onRun: (() -> Void)? = nil) throws -> Bench {
         let model = Model(text)
         model.editable = editable
-        // Os ajustes à parte: o editor confere o modo vim a cada atualização, e os do Mac não mudam.
+        // Separate settings: the editor checks vim mode on every update, and the Mac's don't change.
         let defaults = try #require(UserDefaults(suiteName: NSTemporaryDirectory() + "learn-things-completion-tests-\(vim ? "vim" : "plain")"))
         defaults.set(vim, forKey: SettingsKey.vimMode)
         let base = EditorBench(Card(model: model, complete: complete, defaults: defaults, onRun: onRun))
@@ -93,7 +93,7 @@ import Testing
         return Bench(base: base, model: model, editor: editor)
     }
 
-    // MARK: abrir e filtrar
+    // MARK: opening and filtering
 
     @Test func theDotOpensAndTypingFilters() throws {
         let b = try bench()
@@ -117,7 +117,7 @@ import Testing
         let b = try bench("ma")
         try b.type("␣")
         #expect(b.names == ["match", "mark"])
-        // O pedido vale enquanto a lista está aberta.
+        // The request holds while the list is open.
         try b.type("t")
         #expect(b.names == ["match"])
         try b.type("⎋")
@@ -127,7 +127,7 @@ import Testing
         #expect(b.editor.string == "mat")
     }
 
-    /// O ⌃Espaço pode ser do sistema, que troca de teclado: ⌥Esc e F5 fazem o mesmo.
+    /// ⌃Space may belong to the system, which uses it to switch keyboards: ⌥Esc and F5 do the same.
     @Test(arguments: [("\u{1b}", UInt16(53), NSEvent.ModifierFlags.option), ("\u{F708}", 96, .function)])
     func theSystemShortcutOpens(_ characters: String, _ code: UInt16, _ flags: NSEvent.ModifierFlags) throws {
         let b = try bench("ma")
@@ -161,7 +161,7 @@ import Testing
         #expect(!still.completion.isOpen && still.editor.string == "s.")
     }
 
-    // MARK: escolher
+    // MARK: choosing
 
     @Test func arrowsWrapAround() throws {
         let b = try bench()
@@ -175,7 +175,7 @@ import Testing
         #expect(b.editor.selectedRange() == NSRange(location: 2, length: 0))
     }
 
-    /// A barra de rolagem fica escondida: meia linha à mostra diz que a lista continua.
+    /// The scroll bar stays hidden: half a row in view says the list goes on.
     @Test func aLongListShowsThatItGoesOn() {
         func rows(_ count: Int) -> CGFloat {
             let view = CompletionView { _ in }
@@ -190,7 +190,7 @@ import Testing
         #expect(rows(9) == 8.5)
     }
 
-    /// A linha era lida com a assinatura, o nome do símbolo do ícone e a assinatura outra vez.
+    /// The row was read with the signature, the icon's symbol name and the signature again.
     @Test func aSuggestionIsReadOnce() throws {
         let view = CompletionView { _ in }
         view.show([CompletionItem(name: "eof", kind: .method, signature: "eof(): boolean")], pointSize: 13, keepingWidth: false, language: .pt)
@@ -213,7 +213,7 @@ import Testing
         #expect(b.editor.string == "s.match(x)")
     }
 
-    /// A caixa da letra vem da sugestão, e não do que foi digitado.
+    /// The letter case comes from the suggestion, not from what was typed.
     @Test func acceptingReplacesTheWholeWord() throws {
         let b = try bench()
         try b.type("s.MA↓⇥")
@@ -246,14 +246,14 @@ import Testing
         #expect(!b.completion.panel.canBecomeKey)
     }
 
-    // MARK: fechar
+    // MARK: closing
 
     @Test func escClosesWithoutReachingAnyoneElse() throws {
         let b = try bench()
         try b.type("s.")
         let esc = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: b.base.window.windowNumber,
                                                 context: nil, characters: "\u{1b}", charactersIgnoringModifiers: "\u{1b}", isARepeat: false, keyCode: 53))
-        // É por aqui que o botão Cancelar de uma folha pegaria o Esc.
+        // This is where a sheet's Cancel button would catch Esc.
         #expect(b.editor.performKeyEquivalent(with: esc))
         #expect(!b.completion.isOpen && b.editor.string == "s.")
     }
@@ -348,7 +348,7 @@ import Testing
         #expect(runs == 1 && !b.completion.isOpen && b.editor.string == "s.")
     }
 
-    /// Um acento à espera da letra é do método de entrada, com todas as teclas dele.
+    /// An accent waiting for its letter belongs to the input method, with all its keys.
     @Test func markedTextKeepsItsKeys() throws {
         let b = try bench()
         try b.type("s.")
@@ -358,7 +358,7 @@ import Testing
         #expect(b.editor.string == "s.é" && !b.completion.isOpen)
     }
 
-    // MARK: modo vim
+    // MARK: vim mode
 
     @Test func inVimTheFirstEscClosesAndTheSecondLeavesInsert() throws {
         let b = try bench(vim: true)
@@ -375,7 +375,7 @@ import Testing
         #expect(!b.completion.isOpen)
     }
 
-    /// Sair do Inserir por ⌃C também fecha.
+    /// Leaving Insert with ⌃C also closes it.
     @Test func leavingInsertAnyWayCloses() throws {
         let b = try bench(vim: true)
         try b.type("is.")
@@ -394,7 +394,7 @@ import Testing
         #expect(b.editor.string == "s.eof(s.eof())" && !b.completion.isOpen)
     }
 
-    // MARK: a janelinha
+    // MARK: the little window
 
     @Test func thePanelStaysOnScreenAndAlignsTheNames() {
         let screen = NSRect(x: 0, y: 0, width: 1000, height: 800), size = NSSize(width: 400, height: 200)

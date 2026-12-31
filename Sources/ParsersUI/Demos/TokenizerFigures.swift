@@ -3,7 +3,7 @@ import LearnUI
 import ParsersCore
 import SwiftUI
 
-/// A cor de cada classe de token nas figuras do tokenizador.
+/// The color of each token class in the tokenizer figures.
 func tokenColor(_ type: String) -> Color {
     switch type {
     case "num": TokenPalette.number
@@ -14,7 +14,7 @@ func tokenColor(_ type: String) -> Color {
     }
 }
 
-/// Como um caractere aparece numa casa: a quebra e a tabulação ganham um desenho.
+/// How a character appears in a slot: the newline and the tab get a symbol.
 func visible(_ char: Character) -> String {
     switch char {
     case "\n", "\r\n": "↵"
@@ -23,12 +23,12 @@ func visible(_ char: Character) -> String {
     }
 }
 
-/// Um trecho de código dentro de uma mensagem.
+/// A code snippet inside a message.
 func quoted(_ text: String) -> String {
     text == " " ? "<code>␣</code>" : "<code>\(text.replacing("&", with: "&amp;").replacing("<", with: "&lt;"))</code>"
 }
 
-/// O texto em casas numeradas, com a leitura marcada em cima.
+/// The text in numbered slots, with the reading position marked above.
 struct CharTape: View {
     enum Look: Equatable { case plain, dim, filled(Color), open(Color) }
 
@@ -36,7 +36,7 @@ struct CharTape: View {
     @Environment(\.textScale) private var scale
     @Environment(\.demoRoom) private var room
     let cells: TextCells
-    /// Onde a leitura está, em casas.
+    /// Where the reading is, in slots.
     var head: Int?
     var spoken: String
     let look: (Int) -> Look
@@ -44,7 +44,7 @@ struct CharTape: View {
     static let side: CGFloat = 32, margin: CGFloat = 26
 
     var body: some View {
-        // O texto que não cabe continua na linha de baixo, para a leitura nunca sair da vista.
+        // Text that doesn't fit continues on the line below, so the reading position never goes out of view.
         let perRow = max(6, Int((room / 0.85 - Self.margin * 2) / Self.side))
         let top: CGFloat = head == nil ? 2 : 30, row = top + Self.side + 20
         let across = min(max(cells.chars.count, 1), perRow), rows = (max(cells.chars.count, 1) - 1) / perRow + 1
@@ -58,7 +58,7 @@ struct CharTape: View {
                     )
                 }
                 if let head {
-                    // No fim do texto a leitura fica depois da última casa, na mesma linha.
+                    // At the end of the text the reading position sits after the last slot, on the same line.
                     let line = min(head / perRow, rows - 1)
                     VStack(spacing: 1 * zoom) {
                         Text(app.t("reading", "leitura"))
@@ -95,7 +95,7 @@ struct CharTape: View {
     }
 }
 
-/// As fichas que já saíram.
+/// The tokens that have already come out.
 struct TokenRow: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -118,9 +118,9 @@ struct TokenRow: View {
     }
 }
 
-// MARK: - O laço
+// MARK: - The loop
 
-/// O laço de um tokenizador: o primeiro caractere acende um dos cinco caminhos.
+/// A tokenizer's loop: the first character lights one of the five paths.
 struct TokenLoopFigure: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -167,7 +167,7 @@ struct TokenLoopFigure: View {
         }
     }
 
-    /// O caractere à esquerda e um caminho para cada tipo de começo.
+    /// The character on the left and one path for each kind of start.
     private func paths(_ step: TokenLoop.Step, _ cells: TextCells) -> some View {
         let row: CGFloat = 38, size = CGSize(width: 384, height: row * 5), middle = size.height / 2
         let chosen = step.path, tint = step.kind == .error ? Theme.fail : Theme.link
@@ -229,9 +229,9 @@ struct TokenLoopFigure: View {
     }
 }
 
-// MARK: - Linha e coluna
+// MARK: - Line and column
 
-/// Um texto de várias linhas em que se clica, a tabela de começos e a busca binária que acha a linha.
+/// A multi-line text that can be clicked, the table of line starts and the binary search that finds the line.
 struct LineTableFigure: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale

@@ -1,13 +1,13 @@
 import LearnUI
 import SwiftUI
 
-/// A chamada que a figura está desenhando, colorida como no editor e com o resultado num comentário.
-/// Muda junto com o desenho.
+/// The call the figure is drawing, colored as in the editor and with the result in a comment. It
+/// changes along with the drawing.
 package struct LiveCode: View {
     @Environment(\.textScale) private var scale
     let lines: [String]
-    /// Os textos mais longos que podem aparecer: o bloco já nasce do tamanho deles e não balança
-    /// enquanto o aluno arrasta um controle.
+    /// The longest texts that can appear: the block starts at their size and doesn't wobble while
+    /// the learner drags a control.
     let reserving: [[String]]
 
     package init(_ lines: [String], reserving: [[String]] = []) {
@@ -17,7 +17,7 @@ package struct LiveCode: View {
 
     package var body: some View {
         let full = 12.5 * min(scale, 1.4)
-        // Numa coluna estreita a letra encolhe antes de a linha quebrar.
+        // In a narrow column the font shrinks before the line wraps.
         ViewThatFits(in: .horizontal) {
             block(full).fixedSize()
             block(max(full * 0.9, Theme.minimumSize)).fixedSize()

@@ -3,18 +3,18 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// A figura de "Quando algo dá errado".
+/// The figure of "When something goes wrong".
 enum ErrorFigures: String, FigureGroup {
     case climb = "question-mark-climbs"
 
     var body: some View { ClimbFigure() }
 }
 
-/// O caminho de um erro pelas chamadas: com `?`, um quadro por vez; com `unwrap`, todos.
+/// The path of an error through the calls: with `?`, one frame at a time; with `unwrap`, all of them.
 nonisolated struct ErrorClimb {
     enum Mode: CaseIterable { case good, bad, unwrap }
 
-    /// O que está na porta que o `?` abre ou fecha.
+    /// What is at the gate that `?` opens or closes.
     enum Gate: Equatable {
         case idle
         case arrived(String)
@@ -148,7 +148,7 @@ private struct ClimbFigure: View {
         .frame(width: 300 * scale.figureScale, alignment: .leading)
     }
 
-    /// O `?` como uma porta: o valor segue em frente, ou sai por baixo.
+    /// The `?` as a door: the value goes on ahead, or leaves through the bottom.
     private func door(_ gate: ErrorClimb.Gate) -> some View {
         let s = scale.figureScale
         let (result, passed, left): (String?, String?, Bool) = switch gate {
@@ -192,7 +192,7 @@ private struct ClimbFigure: View {
     }
 }
 
-/// Uma saída longa, quebrada na largura da coluna.
+/// A long output, wrapped to the width of the column.
 private struct WrappedOutput: View {
     @Environment(\.textScale) private var scale
     let text: String

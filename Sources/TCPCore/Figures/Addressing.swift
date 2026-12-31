@@ -1,6 +1,6 @@
 import Foundation
 
-/// Endereços IPv4 como números de 32 bits, para as figuras do roteador e do NAT.
+/// IPv4 addresses as 32-bit numbers, for the router and NAT figures.
 package enum IPv4 {
     package static func number(_ text: String) -> UInt32 {
         text.split(separator: ".").reduce(0) { $0 << 8 | UInt32($1)! }
@@ -10,14 +10,14 @@ package enum IPv4 {
         [24, 16, 8, 0].map { String(number >> $0 & 0xFF) }.joined(separator: ".")
     }
 
-    /// O primeiro bit em que os dois diferem, a contar de 1; `nil` se os `length` primeiros são iguais.
+    /// The first bit where the two differ, counting from 1; `nil` if the first `length` are equal.
     package static func mismatch(_ a: UInt32, _ b: UInt32, length: Int) -> Int? {
         let bit = (a ^ b).leadingZeroBitCount
         return bit < length ? bit + 1 : nil
     }
 }
 
-/// Um roteador que troca o endereço de dentro pelo seu, e a porta por uma livre.
+/// A router that swaps the inside address for its own, and the port for a free one.
 package struct AddressTranslator: Hashable, Sendable {
     package struct Endpoint: Hashable, Sendable {
         package let ip: String
@@ -41,7 +41,7 @@ package struct AddressTranslator: Hashable, Sendable {
         nextPort = firstPort
     }
 
-    /// O remetente com que o datagrama sai; a primeira vez cria a linha.
+    /// The sender the datagram leaves with; the first time creates the row.
     package mutating func leave(from inside: Endpoint, to remote: Endpoint) -> Endpoint {
         if let row = rows.first(where: { $0.inside == inside && $0.remote == remote }) { return row.outside }
         let row = Row(inside: inside, outside: Endpoint(address, nextPort), remote: remote)
@@ -50,7 +50,7 @@ package struct AddressTranslator: Hashable, Sendable {
         return row.outside
     }
 
-    /// Para quem de dentro vai o que chegou de fora; sem linha, ninguém.
+    /// Who on the inside gets what arrived from outside; with no row, nobody.
     package func enter(from remote: Endpoint, to outside: Endpoint) -> Endpoint? {
         rows.first { $0.outside == outside && $0.remote == remote }?.inside
     }

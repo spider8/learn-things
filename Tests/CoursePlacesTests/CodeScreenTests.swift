@@ -6,7 +6,7 @@ import Testing
 @testable import GoUI
 @testable import ShellUI
 
-/// O que a tela de um exercício diz depois de testar, sem abrir a janela.
+/// What an exercise screen says after testing, without opening the window.
 @MainActor @Suite(.serialized) struct CodeScreenTests {
     private func session(_ code: String, language: AppLanguage) async throws -> (app: CodeUI.CourseModel, session: ExerciseSession) {
         let file = LearnResources.temporary("screen-\(UUID().uuidString).sh")
@@ -48,7 +48,7 @@ import Testing
         }
     }
 
-    /// Falta uma palavra obrigatória: os testes que passaram contam e aparecem, e o exercício não fecha.
+    /// A required word is missing: the tests that passed count and show up, and the exercise doesn't close.
     @Test func aMissingWordKeepsTheTestsThatPassed() async throws {
         var launch = LaunchOptions(defaults: UserDefaults())
         launch.test = "nenhum"

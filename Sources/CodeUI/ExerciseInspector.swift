@@ -3,8 +3,8 @@ import LearnUI
 import SwiftUI
 import CodeCore
 
-/// O painel da direita num exercício: o enunciado, as dicas abertas uma de cada vez e o
-/// capítulo de onde ele vem.
+/// The right panel in an exercise: the statement, the hints opened one at a time, and the chapter
+/// it comes from.
 struct ExerciseInspector: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -82,11 +82,11 @@ struct ExerciseInspector: View {
     private func rules(_ rules: [Exercise.WordRule], title: String, symbol: String, color: Color) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             LabelText(title)
-            // As palavras proibidas pelo mesmo motivo ficam juntas, e ele aparece uma vez.
+            // The words forbidden for the same reason stay together, and the reason shows once.
             ForEach(Self.grouped(rules), id: \.reason) { rule in
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Image(systemName: symbol).foregroundStyle(color).accessibilityHidden(true)
-                    // O motivo é uma frase inteira, que também aparece sozinha no resultado dos testes.
+                    // The reason is a whole sentence, which also shows on its own in the test results.
                     VStack(alignment: .leading, spacing: 2) {
                         ForEach([rule.words.map(\.ruleMarkdown).joined(separator: ", "), rule.reason], id: \.self) { text in
                             Text(MarkdownText.attributed(text, size: max(13 * min(scale, 1.5), Theme.minimumSize)))
@@ -146,7 +146,7 @@ struct ExerciseInspector: View {
     private func hintID(_ index: Int) -> String { "hint-\(index)" }
 }
 
-/// Um arquivo de exemplo no painel: nome e tamanho, e as primeiras linhas ao abrir.
+/// An example file in the panel: name and size, and the first lines when opened.
 struct DataFileRow: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -183,7 +183,7 @@ struct DataFileRow: View {
             .motionSafeAnimation(.easeOut(duration: 0.15), value: hovering)
             .accessibilityValue(open ? lang.t("open", "aberto") : lang.t("closed", "fechado"))
             if open {
-                // Quebra a linha: rolando de lado, o fim dela (o shell, no `passwd`) ficava escondido.
+                // Wraps the line: scrolling sideways, its end (the shell, in `passwd`) stayed hidden.
                 Text(preview)
                     .font(.system(size: max(11 * scale, Theme.minimumSize), design: .monospaced))
                     .foregroundStyle(Theme.text)

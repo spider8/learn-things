@@ -3,7 +3,7 @@ import LearnUI
 import PieceUI
 import SwiftUI
 
-/// O recorte e o caminho de um canto até a janela.
+/// Clipping and a corner's path to the window.
 enum ClipFigures: String, FigureGroup {
     case clipEdge = "clip-edge"
     case clipFace = "clip-face"
@@ -20,9 +20,9 @@ enum ClipFigures: String, FigureGroup {
     }
 }
 
-// MARK: Uma aresta
+// MARK: One edge
 
-/// A aresta do texto, com A atrás do olho, e onde ela cai numa tela com f = 40.
+/// The text's edge, with A behind the eye, and where it lands on a screen with f = 40.
 enum CutEdge {
     static let a = [0.0, 0, -1], b = [6.0, 3, 2]
     static let focal = 40.0
@@ -68,7 +68,7 @@ private struct ClipEdgeFigure: View {
         FigureScene(344, 206, label: lang.t(
             "The edge from A, behind the eye, to B. It crosses the near plane after \(lang.number((near + 1) / 3, 2)) of the way.",
             "A aresta de A, atrás do olho, até B. Ela fura o plano próximo depois de \(lang.number((near + 1) / 3, 2)) do caminho.")) { pen in
-            // A profundidade cresce para a direita, e o x da câmera, para cima.
+            // Depth grows to the right, and the camera's x, upward.
             func at(_ p: [Double]) -> CGPoint { CGPoint(x: 116 + p[2] * 92, y: 166 - p[0] * 22) }
             let cut = at(CutEdge.cut(near)), plane = at([0, 0, near]).x, a = at(CutEdge.a), b = at(CutEdge.b)
             pen.fill([CGPoint(x: 4, y: 22), CGPoint(x: plane, y: 22), CGPoint(x: plane, y: 184), CGPoint(x: 4, y: 184)], Theme.fail.opacity(0.09))
@@ -117,12 +117,12 @@ private struct ClipEdgeFigure: View {
     }
 }
 
-// MARK: Uma face
+// MARK: One face
 
 enum ClipCase: Int, CaseIterable {
     case none, one, two, all
 
-    /// O triângulo com esse número de cantos atrás do plano, que fica em 1.
+    /// The triangle with that number of corners behind the plane, which is at 1.
     var triangle: [[Double]] {
         switch self {
         case .none: [[0, 0, 3], [4, 0, 3], [2, 0, 1.5]]
@@ -133,7 +133,7 @@ enum ClipCase: Int, CaseIterable {
     }
 }
 
-/// A volta de `clipPolygon`, aresta por aresta: o que cada uma põe na lista de saída.
+/// The walk of `clipPolygon`, edge by edge: what each one puts in the output list.
 struct ClipWalk {
     let triangle: [[Double]]
     let near = 1.0
@@ -145,7 +145,7 @@ struct ClipWalk {
         return corner + [FigureMath.lerp(a, b, (near - a[2]) / (b[2] - a[2]))]
     }
 
-    /// A lista de saída depois de `count` arestas.
+    /// The output list after `count` edges.
     func output(_ count: Int) -> [[Double]] { (0..<count).flatMap(added) }
 }
 
@@ -174,7 +174,7 @@ private struct ClipFaceFigure: View {
         }
     }
 
-    /// Dois cantos por linha, e sempre duas linhas.
+    /// Two corners per line, and always two lines.
     private func lines(_ points: [[Double]]) -> [String] {
         let texts = points.map { codeList($0, 2) }
         return ["[" + texts.prefix(2).joined(separator: ", ") + (texts.count > 2 ? "," : "]"), texts.count > 2 ? " " + texts.dropFirst(2).joined(separator: ", ") + "]" : " "]

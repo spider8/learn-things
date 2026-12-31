@@ -3,14 +3,14 @@ import LearnCore
 import SwiftUI
 
 public extension EnvironmentValues {
-    /// A explicação de erros do app, posta uma vez na raiz da janela. Sem ela (nos testes das
-    /// telas), o botão Explicar não aparece.
+    /// The app's error explainer, set once at the window root. Without it (in screen tests), the
+    /// Explain button doesn't appear.
     @Entry var errorExplainer: ErrorExplainer?
 }
 
 public extension View {
-    /// As explicações abertas aqui têm chaves que começam com `scope` (o exercício e a rodada). Ao
-    /// trocar de rodada ou sair da tela, a explicação que ainda estiver gerando para.
+    /// Explanations opened here have keys that start with `scope` (the exercise and the run). On a
+    /// new run or on leaving the screen, an explanation still being generated stops.
     func explainScope(_ scope: String) -> some View {
         modifier(ExplainScope(scope: scope))
     }
@@ -27,15 +27,15 @@ private struct ExplainScope: ViewModifier {
     }
 }
 
-/// O botão ✨ Explicar, ao lado do erro. O estilo vem de onde ele está (link ou bordado), como o
-/// "Ir para a linha" vizinho. Num Mac que nunca vai ter o modelo, não aparece.
+/// The ✨ Explain button, next to the error. The style comes from where it is (link or bordered),
+/// like the neighboring "Go to line". On a Mac that will never have the model, it doesn't appear.
 public struct ExplainButton: View {
     @Environment(\.errorExplainer) private var explainer
     @Environment(\.appLanguage) private var lang
     private let key: String
     private let report: () -> ErrorReport
 
-    /// `report` só é montado no clique.
+    /// `report` is only built on click.
     public init(key: String, report: @escaping () -> ErrorReport) {
         self.key = key
         self.report = report
@@ -55,8 +55,8 @@ public struct ExplainButton: View {
     }
 }
 
-/// A explicação do erro com a chave `key`, logo abaixo dele: chega aos poucos, com Parar; depois,
-/// Explicar de novo. Quando o modelo não está disponível, diz por quê e o que fazer.
+/// The explanation of the error with key `key`, right below it: it arrives bit by bit, with Stop;
+/// afterward, Explain again. When the model isn't available, it says why and what to do.
 public struct ExplanationCard: View {
     @Environment(\.errorExplainer) private var explainer
     @Environment(\.appLanguage) private var lang
@@ -170,7 +170,7 @@ private struct ProblemView: View {
         }
     }
 
-    /// O painel Apple Intelligence e Siri dos Ajustes do Sistema.
+    /// The Apple Intelligence & Siri pane in System Settings.
     static func openAppleIntelligenceSettings() {
         if let url = URL(string: "x-apple.systempreferences:com.apple.Siri-Settings.extension") {
             NSWorkspace.shared.open(url)

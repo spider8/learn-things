@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Capítulo 12: a mesma árvore guardada de quatro jeitos.
+/// Chapter 12: the same tree stored four ways.
 enum C12TreeFigures: String, FigureGroup {
     case treeRepresentations = "tree-representations"
 
@@ -139,7 +139,7 @@ private struct TreeStoreFigure: View {
     }
 }
 
-/// A árvore, uma categoria por linha, com o que a representação guarda dela do lado.
+/// The tree, one category per row, with what the representation stores about it beside it.
 private struct StoredTree: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -164,7 +164,7 @@ private struct StoredTree: View {
             .padding(.horizontal, 8)
             VStack(spacing: 0) {
                 ForEach(stage.rows) { row($0) }
-                // O lugar da linha que ainda vai entrar.
+                // The place of the row still to be added.
                 if stage.rows.count == TreeStore.stored.count { Color.clear.frame(height: line) }
             }
             legend
@@ -234,7 +234,7 @@ private struct StoredTree: View {
         }
     }
 
-    /// O trecho da categoria numa régua de 1 a 32. O trecho pedido atravessa todas as linhas.
+    /// The category's span on a ruler from 1 to 32. The requested span crosses all rows.
     private func span(_ row: TreeStore.Row, _ tint: Color) -> some View {
         GeometryReader { proxy in
             let unit = proxy.size.width / CGFloat(Self.ruler)

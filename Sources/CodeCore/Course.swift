@@ -1,30 +1,31 @@
 import Foundation
 import LearnCore
 
-/// Um capítulo: texto para ler, com exemplos que rodam, e os exercícios que praticam o que ele
-/// ensina. Num curso com guias (o de shell), os do curso vêm primeiro e os guias a fundo depois.
+/// A chapter: text to read, with examples that run, and the exercises that practice what it
+/// teaches. In a course with guides (the shell one), the course chapters come first and the
+/// in-depth guides after.
 public struct Chapter: Identifiable, Hashable, Sendable {
     public enum Part: String, Sendable, Hashable, Decodable {
-        /// O curso, para ler em ordem.
+        /// The course, to be read in order.
         case course
-        /// Um guia a fundo de uma ferramenta, para consultar.
+        /// An in-depth guide to one tool, for reference.
         case guide
     }
 
     public let id: String
     public let part: Part
-    /// A posição dentro da parte: capítulo 3 do curso, guia 2.
+    /// The position inside the part: chapter 3 of the course, guide 2.
     public let number: Int
     public let title: String
-    /// A abertura, em itálico abaixo do título.
+    /// The opening, in italics below the title.
     public let summary: String
-    /// Markdown: `##`, listas com `- `, `> ` para notas e blocos de código.
+    /// Markdown: `##`, lists with `- `, `> ` for notes, and code blocks.
     public let text: String
-    /// Exemplo do capítulo disponível também na lista do Rascunho.
+    /// The chapter's example that is also available in the Playground's list.
     public let sample: String?
     public let exercises: [Exercise]
 
-    /// Como as listas chamam um capítulo: "3. Structs", e um guia "Guia 2 · Goroutines".
+    /// What the lists call a chapter: "3. Structs", and a guide "Guia 2 · Goroutines".
     public static func listName(_ part: Part, number: Int, title: String, language: AppLanguage) -> String {
         switch part {
         case .course: "\(number). \(title)"
@@ -33,39 +34,39 @@ public struct Chapter: Identifiable, Hashable, Sendable {
     }
 }
 
-/// Um exercício: um arquivo para o aluno completar ou consertar até os testes passarem, ou, nos
-/// de previsão, um programa pronto sobre o qual ele aposta antes de rodar.
+/// An exercise: a file for the learner to complete or fix until the tests pass, or, in prediction
+/// ones, a finished program they bet on before running.
 public struct Exercise: Identifiable, Hashable, Sendable {
-    /// O nome da pasta; o mesmo nos dois idiomas, porque o progresso e as rotas usam ele.
+    /// The folder name; the same in both languages, because progress and routes use it.
     public let id: String
     public let chapter: String
-    /// O idioma do curso de onde o exercício veio: escolhe nomes e mensagens dos testes.
+    /// The language of the course the exercise came from: it picks the names and messages of the tests.
     public let language: AppLanguage
-    /// O nome do arquivo do aluno, que aparece em cada erro: `oven_time.rs`, `dobro.go`, `conta.sh`.
+    /// The name of the learner's file, which shows in every error: `oven_time.rs`, `dobro.go`, `conta.sh`.
     public let fileName: String
     public let title: String
     public let concept: String
     public let kind: Kind
-    /// O enunciado em Markdown.
+    /// The statement in Markdown.
     public let summary: String
     public let hints: [String]
     public let starter: String
     public let solution: String
-    /// O arquivo de testes como o autor escreveu (o módulo do Rust, o `_test.go` do Go). Vazio
-    /// quando os testes são dados (os de script) e nos de previsão.
+    /// The test file as the author wrote it (the Rust module, the Go `_test.go`). Empty when the
+    /// tests are data (the script ones) and in prediction ones.
     public let testSource: String
     public let tests: [TestCase]
-    /// Palavras que o código do aluno não pode usar, como `clone` num exercício de refatorar.
+    /// Words the learner's code can't use, such as `clone` in a refactoring exercise.
     public let forbidden: [WordRule]
-    /// O que o código do aluno precisa ter, quando os testes não percebem a falta: o
-    /// `set -euo pipefail` que o enunciado manda manter.
+    /// What the learner's code needs to have, when the tests don't notice its absence: the `set
+    /// -euo pipefail` that the statement says to keep.
     public let required: [WordRule]
-    /// Só nos de previsão.
+    /// Only in prediction ones.
     public let prediction: Prediction?
-    /// Os arquivos de exemplo do curso que vão para a pasta de cada teste.
+    /// The course's example files that go into each test's folder.
     public let data: [String]
-    /// O que o `exercise.json` traz além do comum, para o motor da linguagem: `race` no Go,
-    /// `builtinsOnly` no shell.
+    /// What `exercise.json` carries beyond the common fields, for the language's engine: `race` in
+    /// Go, `builtinsOnly` in shell.
     public let options: [String: JSONValue]
 
     public init(id: String, chapter: String, language: AppLanguage, fileName: String, title: String, concept: String,
@@ -93,27 +94,26 @@ public struct Exercise: Identifiable, Hashable, Sendable {
     }
 
     public enum Kind: String, Sendable, Decodable {
-        /// O código não compila, ou tem um defeito; o aluno conserta.
+        /// The code doesn't compile, or has a bug; the learner fixes it.
         case fix
-        /// O aluno escreve o corpo das funções, ou o script.
+        /// The learner writes the body of the functions, or the script.
         case write
-        /// O aluno lê um programa e diz o que acontece quando ele roda.
+        /// The learner reads a program and says what happens when it runs.
         case predict
-        /// O código funciona de um jeito que o exercício proíbe (uma cópia, um laço); o aluno
-        /// reescreve sem isso, e os testes continuam passando.
+        /// The code works in a way the exercise forbids (a copy, a loop); the learner rewrites it
+        /// without that, and the tests still pass.
         case refactor
     }
 
-    /// Uma palavra que o código do aluno não pode ter, ou que precisa ter. Comentários e textos entre
-    /// aspas não contam.
+    /// A word the learner's code can't have, or needs to have. Comments and quoted text don't count.
     public struct WordRule: Hashable, Sendable, Decodable {
-        /// Uma palavra inteira: `clone` pega `.clone()`, mas não `clonar`.
+        /// A whole word: `clone` catches `.clone()`, but not `clonar`.
         public let word: String
-        /// Por que não pode, ou por que precisa, numa frase.
+        /// Why it isn't allowed, or why it is needed, in one sentence.
         public let reason: String
-        /// Uma expressão regular procurada no lugar de `word`, que passa a ser só o nome mostrado ao
-        /// aluno: "um laço, qualquer um", "a constante usada, e não só declarada". Uma palavra
-        /// obrigatória a procura no código inteiro; uma proibida, em cada linha.
+        /// A regular expression searched for instead of `word`, which then is only the name shown
+        /// to the learner: "a loop, any loop", "the constant used, and not just declared". A
+        /// required word searches the whole code for it; a forbidden one, each line.
         public let pattern: String?
 
         public init(word: String, reason: String, pattern: String? = nil) {
@@ -128,22 +128,22 @@ public struct Exercise: Identifiable, Hashable, Sendable {
         }
     }
 
-    /// Uma palavra proibida que o código do aluno usa, ou uma obrigatória que ele não tem.
+    /// A forbidden word the learner's code uses, or a required one it doesn't have.
     public struct Violation: Hashable, Sendable {
         public let word: String
         public let reason: String
-        /// Onde está a palavra proibida; `nil` quando a violação é a falta de uma obrigatória.
+        /// Where the forbidden word is; `nil` when the violation is a missing required one.
         public let line: Int?
     }
 
-    /// Um programa, as respostas possíveis e o que ele faz de verdade.
+    /// A program, the possible answers, and what it really does.
     public struct Prediction: Hashable, Sendable, Decodable {
         public let options: [Option]
-        /// O `id` da opção certa.
+        /// The `id` of the right option.
         public let answer: String
-        /// Conferido nos testes do pacote contra a ferramenta de verdade, para a resposta nunca mentir.
+        /// Checked in the package tests against the real tool, so that the answer never lies.
         public let expect: Expectation
-        /// Markdown, mostrado depois da resposta.
+        /// Markdown, shown after the answer.
         public let explanation: String
 
         public struct Option: Hashable, Sendable, Decodable, Identifiable {
@@ -151,9 +151,9 @@ public struct Exercise: Identifiable, Hashable, Sendable {
             public let label: String
         }
 
-        /// O que o programa faz: não compila com um erro que contém `error`, ou roda e imprime
-        /// `output` (com o código `status`, e `stderr` na saída de erro), ou entra em pânico (com
-        /// uma mensagem que contém `panic`, se dada).
+        /// What the program does: fails to compile with an error that contains `error`, or runs and
+        /// prints `output` (with status `status`, and `stderr` on standard error), or panics (with
+        /// a message that contains `panic`, if given).
         public struct Expectation: Hashable, Sendable, Decodable {
             public let error: String?
             public let output: String?
@@ -167,7 +167,7 @@ public struct Exercise: Identifiable, Hashable, Sendable {
             public init(from decoder: any Decoder) throws {
                 let c = try decoder.container(keyedBy: CodingKeys.self)
                 error = try c.decodeIfPresent(String.self, forKey: .error)
-                // O curso de shell chama a saída de `stdout`.
+                // The shell course calls the output `stdout`.
                 output = try c.decodeIfPresent(String.self, forKey: .output) ?? c.decodeIfPresent(String.self, forKey: .stdout)
                 panics = try c.decodeIfPresent(Bool.self, forKey: .panics)
                 panic = try c.decodeIfPresent(String.self, forKey: .panic)
@@ -179,22 +179,22 @@ public struct Exercise: Identifiable, Hashable, Sendable {
         public var correctOption: Option? { options.first { $0.id == answer } }
     }
 
-    /// O código da função de um teste, para a tela mostrar o que ele chama.
+    /// The code of a test's function, for the screen to show what it calls.
     public func testCode(of test: TestCase) -> TestCode? {
         guard let function = test.function else { return nil }
         let lines = testSource.components(separatedBy: "\n")
         let opening = try! Regex("^\\s*(?:fn|func)\\s+\(NSRegularExpression.escapedPattern(for: function))\\s*\\(")
         guard var first = lines.firstIndex(where: { $0.firstMatch(of: opening) != nil }) else { return nil }
-        // Os testes são formatados: a chave que fecha a função fica no recuo dela.
+        // The tests are formatted: the brace that closes the function is at the function's indent.
         let closing = lines[first].prefix(while: \.isWhitespace) + "}"
         guard let last = lines[first...].firstIndex(where: { $0 == closing }) else { return nil }
-        // Um `#[should_panic]` muda o que o teste espera.
+        // A `#[should_panic]` changes what the test expects.
         while first > 0, lines[first - 1].contains("#[should_panic") { first -= 1 }
         return TestCode(firstLine: first + 1, lines: Array(lines[first...last]))
     }
 
-    /// As palavras proibidas que aparecem no código. `clean` é o código com comentários e
-    /// textos trocados por espaços, como o realce da linguagem os vê.
+    /// The forbidden words that show up in the code. `clean` is the code with comments and strings
+    /// replaced by spaces, as the language's highlighter sees them.
     public func violations(inCleaned clean: String) -> [Violation] {
         guard !forbidden.isEmpty else { return [] }
         var out: [Violation] = []
@@ -206,7 +206,7 @@ public struct Exercise: Identifiable, Hashable, Sendable {
         return out
     }
 
-    /// As palavras obrigatórias que não aparecem no código.
+    /// The required words that don't show up in the code.
     public func missing(inCleaned clean: String) -> [Violation] {
         required
             .filter { !$0.appears(in: clean[...]) }
@@ -226,14 +226,14 @@ public struct Exercise: Identifiable, Hashable, Sendable {
     }
 }
 
-/// Um teste do exercício. Os de Rust e Go chamam uma função do arquivo de testes; os de shell
-/// rodam o script inteiro com argumentos, entrada e arquivos, e comparam o que sai.
+/// A test of the exercise. The Rust and Go ones call a function of the test file; the shell ones
+/// run the whole script with arguments, input, and files, and compare what comes out.
 public struct TestCase: Hashable, Sendable {
-    /// "Dobra um número positivo".
+    /// "Doubles a positive number".
     public let title: String
-    /// A função de teste: `dobra_positivo`, `TestDobro`.
+    /// The test function: `dobra_positivo`, `TestDobro`.
     public let function: String?
-    /// Como rodar o programa inteiro e o que esperar dele.
+    /// How to run the whole program and what to expect from it.
     public let program: ProgramTest?
 
     public init(title: String, function: String? = nil, program: ProgramTest? = nil) {
@@ -243,12 +243,12 @@ public struct TestCase: Hashable, Sendable {
     }
 }
 
-/// Uma função do arquivo de testes, com o número da linha em que ela começa lá.
+/// A function of the test file, with the line number where it starts there.
 public struct TestCode: Hashable, Sendable {
     public let firstLine: Int
     public let lines: [String]
 
-    /// As linhas numeradas como as dos erros, com uma marca na que falhou.
+    /// The lines numbered like those in errors, with a mark on the one that failed.
     public func numbered(marking failed: Int?) -> String {
         let width = String(firstLine + lines.count - 1).count
         return lines.enumerated().map { i, text in
@@ -259,13 +259,13 @@ public struct TestCode: Hashable, Sendable {
     }
 }
 
-/// O código de saída que um teste aceita. No `tests.json`: um número, `"nonzero"` ou `"any"`.
-/// O número só entra quando o enunciado o diz.
+/// The exit status a test accepts. In `tests.json`: a number, `"nonzero"`, or `"any"`. The number
+/// is only used when the statement says it.
 public enum ExitRule: Hashable, Sendable, Decodable, ExpressibleByIntegerLiteral {
     case code(Int32)
-    /// Qualquer um, menos o 0: o enunciado só pede que o programa avise a falha.
+    /// Any one except 0: the statement only asks the program to report the failure.
     case nonzero
-    /// O enunciado não fala do código: não achar nada é 0 no `awk` e 1 no `grep`.
+    /// The statement says nothing about the status: finding nothing is 0 in `awk` and 1 in `grep`.
     case any
 
     public init(integerLiteral value: Int32) { self = .code(value) }
@@ -288,7 +288,7 @@ public enum ExitRule: Hashable, Sendable, Decodable, ExpressibleByIntegerLiteral
         }
     }
 
-    /// Como a tela o escreve depois de "esperado".
+    /// How the screen writes it after "esperado".
     public func text(in lang: AppLanguage) -> String {
         switch self {
         case .code(let code): String(code)
@@ -298,24 +298,23 @@ public enum ExitRule: Hashable, Sendable, Decodable, ExpressibleByIntegerLiteral
     }
 }
 
-/// Uma execução do programa do aluno, com argumentos, entrada e arquivos, e o que ela precisa
-/// produzir.
+/// One run of the learner's program, with arguments, input, and files, and what it must produce.
 public struct ProgramTest: Hashable, Sendable, Decodable {
     public let args: [String]
-    /// O que chega pela entrada padrão; sem ela, a entrada é `/dev/null`.
+    /// What arrives on standard input; without it, the input is `/dev/null`.
     public let stdin: String?
-    /// Arquivos criados na pasta do teste antes de rodar: nome → conteúdo. No shell, um nome que
-    /// termina em `/` é uma pasta vazia, aqui e no `filesAfter`.
+    /// Files created in the test's folder before running: name → content. In shell, a name ending
+    /// in `/` is an empty folder, here and in `filesAfter`.
     public let files: [String: String]
-    /// A saída exata. Uma quebra de linha a mais ou a menos no fim não conta.
+    /// The exact output. One line break more or less at the end doesn't count.
     public let stdout: String?
-    /// O código de saída esperado; sem ele, 0.
+    /// The expected exit status; without it, 0.
     public let status: ExitRule
-    /// Um trecho que precisa aparecer na saída de erro.
+    /// A snippet that must show up on standard error.
     public let stderr: String?
-    /// Arquivos que precisam existir depois, com este conteúdo exato.
+    /// Files that must exist afterwards, with this exact content.
     public let filesAfter: [String: String]
-    /// Arquivos que não podem existir depois (um temporário que o script devia apagar).
+    /// Files that must not exist afterwards (a temporary one the script should delete).
     public let absent: [String]
 
     public init(args: [String] = [], stdin: String? = nil, files: [String: String] = [:], stdout: String? = nil,
@@ -344,7 +343,7 @@ public struct ProgramTest: Hashable, Sendable, Decodable {
         absent = try c.decodeIfPresent([String].self, forKey: .absent) ?? []
     }
 
-    /// A linha de comando do teste como se digitaria no terminal: `bash conta.sh "a b" < entrada`.
+    /// The test's command line as one would type it in the terminal: `bash conta.sh "a b" < entrada`.
     public func commandLine(runner: String, file: String) -> String {
         var parts = [runner, file] + args.map(Self.quoted)
         if stdin != nil { parts.append("< stdin") }
@@ -357,7 +356,7 @@ public struct ProgramTest: Hashable, Sendable, Decodable {
     }
 }
 
-/// Um arquivo de exemplo do curso: está na pasta de todo exemplo e do Rascunho.
+/// An example file of the course: it is in the folder of every example and of the Playground.
 public struct DataFile: Hashable, Sendable, Identifiable {
     public let name: String
     public let content: String
@@ -379,7 +378,7 @@ public struct Course: Sendable {
     public func chapter(id: String) -> Chapter? { chapters.first { $0.id == id } }
     public func exercise(id: String) -> Exercise? { exercises.first { $0.id == id } }
 
-    /// Os arquivos de exemplo pelo nome, para a pasta de uma rodada.
+    /// The example files by name, for a run's folder.
     public var dataFiles: [String: String] {
         Dictionary(uniqueKeysWithValues: data.map { ($0.name, $0.content) })
     }
@@ -396,14 +395,14 @@ public struct Course: Sendable {
         return all[i - 1]
     }
 
-    /// O aluno pode resolver os exercícios em qualquer ordem.
+    /// The learner can solve the exercises in any order.
     public func successMessage(after exercise: Exercise, solvedCount: Int) -> String {
         let remaining = exercises.count - solvedCount
         if remaining == 0 {
             return language.t("You have finished every exercise.", "Você terminou todos os exercícios.")
         }
         if let next = next(after: exercise) {
-            // Um título que já termina em pontuação ("Quem sobrou?") não ganha outro ponto.
+            // A title that already ends in punctuation ("Quem sobrou?") doesn't get another period.
             let title = next.title.last.map { ".?!".contains($0) } == true ? next.title : next.title + "."
             return language.t("Next: ", "Próximo: ") + title
         }
@@ -412,10 +411,10 @@ public struct Course: Sendable {
             : language.t("\(remaining) exercises left.", "Faltam \(remaining) exercícios.")
     }
 
-    /// Lê `<idioma>/chapters/index.json`, um `<id>.md` por capítulo, a pasta
-    /// `<idioma>/exercises/<id>` de cada exercício que o índice cita e os arquivos de
-    /// `<idioma>/data`, se houver. Os ids são os mesmos nos dois idiomas: o progresso e as rotas
-    /// usam eles.
+    /// Reads `<idioma>/chapters/index.json`, one `<id>.md` per chapter, the
+    /// `<idioma>/exercises/<id>` folder of each exercise the index cites, and the files in
+    /// `<idioma>/data`, if any. The ids are the same in both languages: progress and routes use
+    /// them.
     public static func load(_ format: CourseFormat, from resources: URL, language: AppLanguage) throws -> Course {
         let base = resources.appendingPathComponent(language.rawValue)
         let chapters = base.appendingPathComponent("chapters")
@@ -444,22 +443,22 @@ public struct Course: Sendable {
         return Course(id: format.course, language: language, chapters: loaded, data: data)
     }
 
-    /// Os ids dos exercícios na ordem do curso, lidos só do índice dos capítulos: as Boas-vindas
-    /// contam o progresso com eles sem carregar o curso.
+    /// The exercise ids in course order, read only from the chapter index: the Welcome screen
+    /// counts progress with them without loading the course.
     public static func exerciseIDs(from resources: URL, language: AppLanguage) throws -> [String] {
         try chapterIndex(in: resources.appendingPathComponent(language.rawValue)).flatMap(\.exercises)
     }
 
-    /// O título de um exercício, lido só do `exercise.json` dele.
+    /// An exercise's title, read only from its `exercise.json`.
     public static func exerciseTitle(_ id: String, from resources: URL, language: AppLanguage) throws -> String {
         let meta = resources.appendingPathComponent(language.rawValue).appendingPathComponent("exercises")
             .appendingPathComponent(id).appendingPathComponent("exercise.json")
         return try JSONDecoder().decode(Title.self, from: Data(contentsOf: meta)).title
     }
 
-    /// Os exercícios na ordem do curso, com o título, o capítulo e como voltam na revisão (uma
-    /// previsão se responde na tela de revisão; o resto se refaz). Lê o índice e o
-    /// `exercise.json` de cada um, sem os testes nem os arquivos.
+    /// The exercises in course order, with the title, the chapter, and how they come back in review
+    /// (a prediction is answered on the review screen; the rest are redone). Reads the index and
+    /// each one's `exercise.json`, without the tests or the files.
     public static func studyItems(from resources: URL, language: AppLanguage) throws -> [StudyItem] {
         let base = resources.appendingPathComponent(language.rawValue)
         let folder = base.appendingPathComponent("exercises")
@@ -472,8 +471,8 @@ public struct Course: Sendable {
         }
     }
 
-    /// Os capítulos, com as seções, e os exercícios na ordem do curso, como telas que se abrem por
-    /// rota. Lê o índice, o Markdown dos capítulos e o `exercise.json` de cada exercício.
+    /// The chapters, with their sections, and the exercises in course order, as screens that open
+    /// by route. Reads the index, the chapters' Markdown, and each exercise's `exercise.json`.
     public static func places(from resources: URL, language: AppLanguage) throws -> [CoursePlace] {
         let base = resources.appendingPathComponent(language.rawValue)
         let folder = base.appendingPathComponent("chapters")
@@ -487,9 +486,9 @@ public struct Course: Sendable {
         return chapters + exercises
     }
 
-    /// O que a busca global procura no curso: cada seção `## ` dos capítulos, que abre o
-    /// capítulo rolado até ela, e o enunciado de cada exercício. Lê o índice, o Markdown e o
-    /// `exercise.json` de cada exercício; soluções, dicas e testes ficam fora.
+    /// What the global search looks for in the course: each `## ` section of the chapters, which
+    /// opens the chapter scrolled to it, and each exercise's statement. Reads the index, the
+    /// Markdown, and each exercise's `exercise.json`; solutions, hints, and tests are left out.
     public static func searchDocuments(from resources: URL, language: AppLanguage) throws -> [SearchDocument] {
         let base = resources.appendingPathComponent(language.rawValue)
         let chapters = base.appendingPathComponent("chapters")
@@ -519,7 +518,7 @@ public struct Course: Sendable {
         return try JSONDecoder().decode([ChapterEntry].self, from: Data(contentsOf: url))
     }
 
-    /// Os capítulos com o nome que a barra lateral mostra (`Chapter.listName`).
+    /// The chapters with the name the sidebar shows (`Chapter.listName`).
     private static func numberedChapters(in base: URL, language: AppLanguage) throws -> [(ChapterEntry, String)] {
         var counters: [Chapter.Part: Int] = [:]
         return try chapterIndex(in: base).map { entry in
@@ -537,7 +536,7 @@ public struct Course: Sendable {
         let metaData = try Data(contentsOf: dir.appendingPathComponent("exercise.json"))
         let meta = try JSONDecoder().decode(ExerciseMeta.self, from: metaData)
         let extension_ = "." + format.fileExtension
-        // Um exercício de previsão é só o programa: sem testes nem solução.
+        // A prediction exercise is just the program: no tests or solution.
         let predicts = meta.kind == .predict
         if predicts {
             guard let prediction = meta.prediction, prediction.correctOption != nil else { throw LoadError.badPrediction(id) }
@@ -572,7 +571,7 @@ public struct Course: Sendable {
 
     public enum LoadError: Error {
         case noTests(String)
-        /// Previsão sem opções, ou com a resposta fora delas.
+        /// A prediction with no options, or with the answer not among them.
         case badPrediction(String)
     }
 
@@ -611,8 +610,8 @@ public struct Course: Sendable {
         }
     }
 
-    /// Os blocos cercados por crases de um texto em Markdown, na ordem: o que vem depois das
-    /// crases e o corpo.
+    /// The backtick-fenced blocks of a Markdown text, in order: what comes after the backticks and
+    /// the body.
     public static func fencedBlocks(in markdown: String) -> [(info: String, body: String)] {
         var out: [(info: String, body: String)] = []
         var open: (info: String, lines: [String])?
@@ -634,18 +633,18 @@ public struct Course: Sendable {
     }
 }
 
-/// Como um curso de programação guarda os seus arquivos: a extensão do código, o arquivo de
-/// testes de cada exercício e como lê-lo.
+/// How a programming course stores its files: the code's extension, each exercise's test file, and
+/// how to read it.
 public struct CourseFormat: Sendable {
     public let course: CourseID
-    /// `rs`, `go`, `sh`: o código inicial é `starter.<ext>`, a solução `solution.<ext>`.
+    /// `rs`, `go`, `sh`: the starter code is `starter.<ext>`, the solution `solution.<ext>`.
     public let fileExtension: String
     /// `tests.rs`, `main_test.go`, `tests.json`.
     public let testsFile: String
-    /// O arquivo de testes é código que o motor compila (e não dados que ele lê).
+    /// The test file is code the engine compiles (not data it reads).
     public let testsAreCode: Bool
     public let parseTests: @Sendable (String) throws -> [TestCase]
-    /// O exemplo de um capítulo que também vai para a lista do Rascunho, já pronto para rodar.
+    /// A chapter's example that also goes to the Playground's list, ready to run.
     public let sample: @Sendable (_ chapterText: String) -> String?
 
     public init(course: CourseID, fileExtension: String, testsFile: String, testsAreCode: Bool,
@@ -659,6 +658,6 @@ public struct CourseFormat: Sendable {
         self.sample = sample
     }
 
-    /// `Resources/<curso>`: dentro dela, uma pasta por idioma.
+    /// `Resources/<curso>`: inside it, one folder per language.
     public var resources: URL { LearnResources.directory(for: course) }
 }

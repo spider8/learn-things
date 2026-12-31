@@ -4,8 +4,8 @@ import LearnUI
 import PieceUI
 import SwiftUI
 
-/// Os 4.096 bytes de uma página numa barra: o cabeçalho do arquivo (só na página 1), o cabeçalho
-/// da página, os ponteiros, o espaço livre e as células, na proporção de bytes.
+/// The 4,096 bytes of a page in a bar: the file header (only on page 1), the page header, the
+/// pointers, the free space and the cells, in proportion to bytes.
 struct PageLayoutBar: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -49,7 +49,7 @@ struct PageLayoutBar: View {
     }
 }
 
-/// As áreas de uma página, em bytes: o que a figura de um passo de teste e o inspector mostram.
+/// The areas of a page, in bytes: what the figure of a test step and the inspector show.
 struct PageLayout: Hashable {
     static let size = 4096
     var start: Int
@@ -57,10 +57,10 @@ struct PageLayout: Hashable {
     var pointers: Int
     var free: Int
     var cells: Int
-    /// O cabeçalho do arquivo, na página 1, não começa mais com o texto do SQLite.
+    /// The file header, on page 1, no longer starts with SQLite's text.
     var damaged = false
 
-    /// A foto que os testes do checkpoint `page` tiram: `{ start, header, pointers, free, cells }`.
+    /// The snapshot the `page` checkpoint tests take: `{ start, header, pointers, free, cells }`.
     init?(_ json: JSONValue) {
         guard let start = json["start"]?.int, let header = json["header"]?.int, let pointers = json["pointers"]?.int,
               let free = json["free"]?.int, let cells = json["cells"]?.int else { return nil }
@@ -89,7 +89,8 @@ struct PageLayout: Hashable {
         var free = false
     }
 
-    /// As áreas lidas do cabeçalho somam a página. Com lixo nele, os ponteiros ou as células passam dela.
+    /// The areas read from the header add up to the page. With garbage in it, the pointers or the
+    /// cells exceed it.
     var fits: Bool { pointers >= 0 && free >= 0 && cells >= 0 && start + header + pointers + free + cells == PageLayout.size }
 
     func warning(_ lang: AppLanguage) -> String? {
@@ -144,9 +145,9 @@ private struct FlowLegend: View {
     }
 }
 
-/// Uma árvore: a raiz em cima, as folhas embaixo, cada nó com a página e as chaves, e uma linha de
-/// cada pai a cada filho. Quando não cabe na largura, vira linhas por nível, com os filhos de cada
-/// página juntos. Serve à árvore do laboratório e à figura dos testes da parte 2.
+/// A tree: the root on top, the leaves at the bottom, each node with the page and the keys, and a
+/// line from each parent to each child. When it doesn't fit the width, it becomes rows by level,
+/// with each page's children together. It serves the lab's tree and the test figure of part 2.
 struct TreeLevels: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -155,7 +156,7 @@ struct TreeLevels: View {
     var highlighted: Set<Int> = []
     var select: ((Int) -> Void)?
 
-    /// Só há linhas para desenhar quando todo nó abaixo da raiz sabe de quem é filho.
+    /// There are only lines to draw when every node below the root knows whose child it is.
     private var linked: Bool {
         levels.count > 1 && levels.first?.count == 1 && levels.dropFirst().joined().allSatisfy { $0.parent != nil }
     }
@@ -253,7 +254,7 @@ struct TreeLevels: View {
 }
 
 private extension Array {
-    /// Os trechos seguidos em que cada elemento combina com o anterior.
+    /// The consecutive runs in which each element matches the previous one.
     func chunked(by belongs: (Element, Element) -> Bool) -> [[Element]] {
         reduce(into: []) { out, element in
             if let last = out.last?.last, belongs(last, element) {
@@ -272,7 +273,7 @@ private struct BoxAnchors: PreferenceKey {
     }
 }
 
-/// Da base do pai ao topo do filho, saindo e chegando na vertical.
+/// From the parent's base to the child's top, leaving and arriving vertically.
 private struct TreeEdge: Shape {
     let from: CGRect
     let to: CGRect
@@ -287,7 +288,7 @@ private struct TreeEdge: Shape {
     }
 }
 
-/// Cada pai centrado sobre os filhos. Os nós vêm da raiz às folhas, com o índice do pai de cada um.
+/// Each parent centered over its children. The nodes come from root to leaves, with each one's parent index.
 private struct TreeLayout: Layout {
     let parents: [Int?]
     private static let gap: CGFloat = 10
@@ -333,10 +334,10 @@ private struct TreeLayout: Layout {
     }
 }
 
-/// Um nó da árvore como a figura o desenha.
+/// A tree node as the figure draws it.
 struct TreeBox: Identifiable, Hashable {
     let page: Int
-    /// A página que aponta para esta, quando se sabe.
+    /// The page that points to this one, when known.
     var parent: Int?
     let kind: PageKind
     let label: String
@@ -347,7 +348,8 @@ struct TreeBox: Identifiable, Hashable {
         self.page = page
         self.kind = kind
         if elided, keys.count == 6 {
-            // De uma folha basta de onde até onde ela vai; num nó de dentro, as chaves separam os filhos.
+            // For a leaf, from where to where it goes is enough; in an interior node, the keys
+            // separate the children.
             let ends = kind.isLeaf ? 1 : 2
             label = keys.prefix(ends).joined(separator: " ") + " … " + keys.suffix(ends).joined(separator: " ")
         } else {
@@ -360,7 +362,7 @@ struct TreeBox: Identifiable, Hashable {
         self.parent = parent
     }
 
-    /// Os níveis de uma árvore, cada nó com a página do pai.
+    /// The levels of a tree, each node with its parent's page.
     static func levels(_ root: TreeNode) -> [[TreeBox]] {
         var out: [[TreeBox]] = []
         var level: [(node: TreeNode, parent: Int?)] = [(root, nil)]
@@ -371,7 +373,7 @@ struct TreeBox: Identifiable, Hashable {
         return out
     }
 
-    /// Os níveis da foto dos testes da parte 2: `{ levels: [[{ page, leaf, keys }]] }`.
+    /// The levels in the snapshot of the part 2 tests: `{ levels: [[{ page, leaf, keys }]] }`.
     static func levels(_ json: JSONValue) -> [[TreeBox]]? {
         guard let levels = json["levels"]?.array else { return nil }
         var counts: [[Int]] = []
@@ -387,8 +389,8 @@ struct TreeBox: Identifiable, Hashable {
                 return TreeBox(page: page, kind: kind, keys: keys, elided: false)
             }
         }
-        // A foto não diz quem é filho de quem: um nó com n chaves tem n + 1 filhos, em ordem. Se a
-        // conta não fecha, a árvore do aluno está quebrada e fica sem linhas.
+        // The snapshot doesn't say who is whose child: a node with n keys has n + 1 children, in
+        // order. If the count doesn't add up, the learner's tree is broken and gets no lines.
         for depth in out.indices.dropFirst() {
             let owners = zip(out[depth - 1], counts[depth - 1]).flatMap { box, count in Array(repeating: box.page, count: count) }
             guard owners.count == out[depth].count else { break }

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Um campo de bytes: as células, o nome embaixo e, se houver, o que ele vale.
+/// A byte field: the cells, the name below and, if any, what it is worth.
 package struct ByteField: Identifiable {
     package let id: String
     let cells: [String]
@@ -8,7 +8,7 @@ package struct ByteField: Identifiable {
     let note: String?
     let tint: Color?
 
-    /// - cells: o texto de cada célula, em geral um byte em hexadecimal; `…` serve para o que foi omitido.
+    /// - cells: the text of each cell, usually one byte in hexadecimal; `…` stands for what was left out.
     package init(_ cells: [String], name: String, note: String? = nil, tint: Color? = nil, id: String? = nil) {
         self.cells = cells
         self.name = name
@@ -18,15 +18,15 @@ package struct ByteField: Identifiable {
     }
 }
 
-/// Bytes em ordem, agrupados por campo. Os campos quebram linha quando acaba a largura, e um campo
-/// comprido quebra dentro dele.
+/// Bytes in order, grouped by field. Fields wrap when the width runs out, and a long field wraps
+/// inside itself.
 package struct ByteStrip: View {
     @Environment(\.textScale) private var scale
     let fields: [ByteField]
     let selected: String?
     let side: CGFloat
 
-    /// - selected: o `id` do campo aceso; os outros ficam só com o contorno.
+    /// - selected: the `id` of the highlighted field; the others show only the outline.
     package init(_ fields: [ByteField], selected: String? = nil, side: CGFloat = 26) {
         self.fields = fields
         self.selected = selected

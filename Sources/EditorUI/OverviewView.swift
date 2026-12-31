@@ -5,7 +5,7 @@ import PieceCore
 import PieceUI
 import SwiftUI
 
-/// Visão geral: as dezesseis peças em quatro partes, quais já são suas, e por onde seguir.
+/// Overview: the sixteen pieces in four parts, which ones are already yours, and where to go next.
 struct OverviewView: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -83,7 +83,7 @@ struct OverviewView: View {
     }
 }
 
-/// O inspector da Visão geral: a peça escolhida no mapa.
+/// The Overview's inspector: the piece chosen on the map.
 struct OverviewInspector: View {
     @Environment(CourseModel.self) private var app
 

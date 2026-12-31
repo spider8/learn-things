@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Capítulo 9: operações de conjunto.
+/// Chapter 9: set operations.
 enum C09SetFigures: String, FigureGroup {
     case copies = "multiset-copies"
     case exclude = "five-ways-to-exclude"
@@ -18,7 +18,7 @@ enum C09SetFigures: String, FigureGroup {
     }
 }
 
-/// As cópias de cada valor em A e em B, uma embaixo da outra. A operação decide quais ficam.
+/// The copies of each value in A and in B, one below the other. The operation decides which ones stay.
 private struct CopiesFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -98,7 +98,7 @@ private struct CopiesFigure: View {
             .disabled(off)
     }
 
-    /// A cópia sai de cena quando perdeu para uma repetição ou para o par do outro lado.
+    /// The copy leaves the scene when it lost to a repeat or to its pair on the other side.
     private func look(_ copy: Int, _ v: Int, first: Bool, _ step: Int) -> RowLook {
         let m = top[v], n = bottom[v]
         if step == 0 { return .idle }
@@ -143,7 +143,7 @@ private struct CopiesFigure: View {
         case (_, true): lang.t("With `ALL`, equal copies pair up **one by one**, and `NULL` pairs with `NULL`.", "Com `ALL`, as cópias iguais formam pares **uma a uma**, e `NULL` faz par com `NULL`.")
         case (_, false): lang.t("Without `ALL`, only one copy of each value counts on each side.", "Sem `ALL`, só conta uma cópia de cada valor em cada lado.")
         }
-        // O valor em que tirar as repetições do EXCEPT ALL daria outra resposta.
+        // The value for which removing duplicates from EXCEPT ALL would give a different answer.
         let trap = top.indices.first { bottom[$0] > 0 && top[$0] > bottom[$0] }.map { BagSketch.values[$0].map(String.init) ?? "NULL" }
         let end: String = switch (operation, all) {
         case (.union, true): lang.t("Every copy stays: **m + n**.", "Todas as cópias ficam: **m + n**.")
@@ -159,7 +159,7 @@ private struct CopiesFigure: View {
     }
 }
 
-/// As mesmas duas listas nas cinco formas: cada linha mostra quais itens de A saíram.
+/// The same two lists in the five forms: each row shows which items of A came out.
 private struct ExcludeFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -220,7 +220,7 @@ private struct ExcludeFigure: View {
     }
 }
 
-/// As dez linhas que mudam entre os dois catálogos, vistas por cada método.
+/// The ten rows that change between the two catalogs, as seen by each method.
 private struct DiffFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -246,7 +246,7 @@ private struct DiffFigure: View {
 
     private var rows: some View {
         let s = scale.figureScale, middle = 70 * s, wide = (width - middle) / 2
-        // Estreito, o nome ou os valores de alguns produtos ocupam duas linhas.
+        // When narrow, the name or the values of some products take two lines.
         let tall = (wide < 205 * s ? 56 : 40) * s, pairs = DiffSketch.pairs(byName: method == .byName)
         let old: [Placed] = pairs.enumerated().compactMap { i, pair in pair.old.map { ($0, i) } }
         let new: [Placed] = pairs.enumerated().compactMap { i, pair in pair.new.map { ($0, i) } }

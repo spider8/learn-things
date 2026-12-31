@@ -3,7 +3,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// As figuras de "Enums e match".
+/// The figures of "Enums and match".
 enum EnumFigures: String, FigureGroup {
     case funnel = "match-funnel"
     case layout = "enum-layout"
@@ -16,14 +16,14 @@ enum EnumFigures: String, FigureGroup {
     }
 }
 
-// MARK: - O enum na memória
+// MARK: - The enum in memory
 
-/// O que um trecho de um enum guarda.
+/// What a stretch of an enum holds.
 nonisolated enum EnumPart: Equatable {
-    /// Só diz qual variante é.
+    /// Only says which variant it is.
     case tag
     case data
-    /// Um dado que, por não poder ter certos valores, também diz qual variante é.
+    /// A piece of data that, because it can't have certain values, also says which variant it is.
     case both
     case unused
 }
@@ -32,12 +32,12 @@ nonisolated struct EnumChunk {
     let at: Int, count: Int
     let part: EnumPart
     let name: String
-    /// Os bytes, quando são sempre os mesmos. Um endereço não é.
+    /// The bytes, when they are always the same. An address isn't.
     var bytes: [String] = []
 }
 
-/// Os tipos e valores da figura, com os bytes que este rustc grava. O teste despeja a memória de cada valor
-/// e compara.
+/// The types and values of the figure, with the bytes this rustc writes. The test dumps the memory
+/// of each value and compares.
 nonisolated enum EnumLayouts {
     struct Value {
         let code: String
@@ -170,10 +170,10 @@ private struct EnumLayoutFigure: View {
     }
 }
 
-// MARK: - O valor desce pelos braços
+// MARK: - The value goes down the arms
 
-/// O `match` do texto, com os braços fora de ordem ou faltando. O teste compila as quatro versões e roda a
-/// que o texto mostra.
+/// The `match` from the text, with arms out of order or missing. The test compiles all four
+/// versions and runs the one the text shows.
 nonisolated struct Funnel: Equatable {
     enum Arm: Hashable { case cash, transfer, full, installments }
 
@@ -202,7 +202,7 @@ nonisolated struct Funnel: Equatable {
 
     var arms: [Arm] { (withoutCash ? [] : [.cash]) + [.transfer] + (generalFirst ? [.installments, .full] : [.full, .installments]) }
 
-    /// Os braços que o valor testa, até o primeiro que serve.
+    /// The arms the value tries, up to the first one that fits.
     func tried(_ value: Value) -> Int { (arms.firstIndex(where: value.fits) ?? arms.count - 1) + 1 }
 
     static func pattern(_ arm: Arm) -> String {
@@ -232,7 +232,7 @@ private struct FunnelFigure: View {
                 FigureSwitch(lang.t("remove the `Cash` arm", "tirar o braço `Cash`"), isOn: $funnel.withoutCash)
             }
             RustcSays(outcome, reserving: [.fails(Funnel.error), .warns(Funnel.warning)])
-            // Sem um dos braços o valor não importa: nada desce.
+            // Without one of the arms the value doesn't matter: nothing goes down.
             SameHeight(funnel.withoutCash ? nil : value, among: Funnel.Value.allCases + [nil]) { value in
                 if let value {
                     FigureSteps(notes: notes(value), pace: .milliseconds(1000)) { arms(at: $0) }.id(funnel.generalFirst)
@@ -273,7 +273,7 @@ private struct FunnelFigure: View {
         }
     }
 
-    // MARK: Os braços
+    // MARK: The arms
 
     private func arms(at step: Int?) -> some View {
         let s = scale.figureScale

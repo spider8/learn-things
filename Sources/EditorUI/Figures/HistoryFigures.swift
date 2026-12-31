@@ -4,18 +4,18 @@ import LearnUI
 import PieceUI
 import SwiftUI
 
-// Parte 4: a mudança como unidade do desfazer e do repetir.
+// Part 4: the change as the unit of undo and repeat.
 
-/// `cwazul<Esc>` tecla a tecla: o texto muda várias vezes, e a pilha ganha uma mudança só, no fim.
+/// `cwazul<Esc>` key by key: the text changes several times, and the stack gains a single change, at the end.
 struct ChangeRecorderFigure: View {
     @Environment(\.appLanguage) private var lang
-    /// Quantas teclas já foram apertadas.
+    /// How many keys have been pressed.
     @State private var pressed = 0
 
     private static let keys = Keycaps.split("cwazul<Esc>")
     private static let start = EditExample.recorded[0]
 
-    /// O exemplo depois de `pressed` teclas; as duas primeiras juntas fazem o `cw`.
+    /// The example after `pressed` keys; the first two together make the `cw`.
     private var current: EditExample? { pressed < 2 ? nil : EditExample.recorded[pressed - 2] }
 
     var body: some View {
@@ -76,7 +76,7 @@ struct ChangeRecorderFigure: View {
     }
 }
 
-/// O que o editor guarda de uma mudança: textos para o `u`, teclas para o ponto.
+/// What the editor keeps of a change: texts for `u`, keys for the dot.
 struct UndoDotFigure: View {
     @Environment(\.appLanguage) private var lang
 

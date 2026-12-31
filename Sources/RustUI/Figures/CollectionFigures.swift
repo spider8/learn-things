@@ -3,7 +3,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// As figuras de "Coleções".
+/// The figures of "Collections".
 enum CollectionFigures: String, FigureGroup {
     case growth = "vec-growth"
     case buckets = "hashmap-buckets"
@@ -16,15 +16,15 @@ enum CollectionFigures: String, FigureGroup {
     }
 }
 
-// MARK: - O Vec que cresce
+// MARK: - The Vec that grows
 
-/// Um `Vec<i32>` que recebe um item por vez. O teste compara as capacidades com as do rustc.
+/// A `Vec<i32>` that receives one item at a time. The test compares the capacities with rustc's.
 nonisolated struct VecGrowth: Equatable {
-    /// Os lugares pedidos no começo, com `with_capacity`; zero é `Vec::new()`.
+    /// The slots requested at the start, with `with_capacity`; zero is `Vec::new()`.
     var reserved = 0
-    /// Quantos itens cada `push` copiou de um bloco para outro.
+    /// How many items each `push` copied from one block to another.
     private(set) var copies: [Int] = []
-    /// As capacidades de cada bloco pedido até aqui.
+    /// The capacities of each block requested so far.
     private(set) var blocks: [Int]
 
     init(reserved: Int = 0) {
@@ -51,12 +51,12 @@ nonisolated struct VecGrowth: Equatable {
         return next
     }
 
-    /// O último `push` trocou de bloco.
+    /// The last `push` switched blocks.
     var justMoved: Bool { (copies.last ?? 0) > 0 }
 }
 
 private struct GrowthFigure: View {
-    /// Até onde cabe desenhar.
+    /// How far it fits in the drawing.
     private static let limit = 16
 
     @Environment(\.appLanguage) private var lang
@@ -91,13 +91,13 @@ private struct GrowthFigure: View {
         return (Double(vec.copied + vec.count) / Double(vec.count)).formatted(.number.precision(.fractionLength(1)).locale(lang.locale))
     }
 
-    // MARK: Os blocos
+    // MARK: The blocks
 
     private func board(_ width: CGFloat) -> some View {
         let s = scale.figureScale
         let cell = min(width / CGFloat(Self.limit), 30 * s), high = 28 * s
         let current = vec.blocks.count - 1
-        // Os blocos se alternam em duas linhas: os itens andam de uma para a outra quando são copiados.
+        // The blocks alternate between two rows: items move from one to the other when they are copied.
         func top(_ block: Int) -> CGFloat { 74 * s + (block % 2 == 0 ? 0 : 1) * (high + 14 * s) }
         return PinBoard(cell * CGFloat(Self.limit), 74 * s + high * 2 + 16 * s) {
             HStack(spacing: 0) {
@@ -150,7 +150,7 @@ private struct GrowthFigure: View {
         .accessibilityLabel(lang.t("Vec with \(lang.many(vec.count, "item", "items", "item", "itens")) and room for \(vec.capacity)", "Vec com \(lang.many(vec.count, "item", "items", "item", "itens")) e lugar para \(vec.capacity)"))
     }
 
-    // MARK: O custo de cada push
+    // MARK: The cost of each push
 
     private func bars(_ width: CGFloat) -> some View {
         let s = scale.figureScale
@@ -193,12 +193,13 @@ private struct GrowthFigure: View {
     }
 }
 
-// MARK: - Os lugares do HashMap
+// MARK: - The slots of the HashMap
 
-/// Um mapa de brinquedo com oito lugares, em que o hash é a soma dos bytes da chave.
+/// A toy map with eight slots, where the hash is the sum of the key's bytes.
 nonisolated struct ToyMap: Equatable {
     static let size = 8
-    /// Quantas chaves cabem na figura. O `HashMap` de verdade já teria dobrado os lugares na oitava.
+    /// How many keys fit in the figure. The real `HashMap` would already have doubled its slots at
+    /// the eighth.
     static let limit = 9
 
     private(set) var keys: [String]
@@ -211,10 +212,10 @@ nonisolated struct ToyMap: Equatable {
     static func sum(_ key: String) -> Int { key.utf8.reduce(0) { $0 + Int($1) } }
     static func bucket(_ key: String) -> Int { sum(key) % size }
 
-    /// A chave como a figura a escreve: os espaços à vista, numa linha só, e com reticências se for longa.
+    /// The key as the figure writes it: spaces visible, on a single line, and with an ellipsis if it is long.
     static func shown(_ key: String, limit: Int = 12) -> String {
         let marks = key.map { $0.isWhitespace ? "·" : $0 == "`" ? "ˋ" : String($0) }
-        // Um emoji ocupa o lugar de duas letras.
+        // An emoji takes the place of two letters.
         let widths = marks.map { $0.utf8.count > 3 ? 2 : 1 }
         guard widths.reduce(0, +) > limit else { return marks.joined() }
         var room = limit - 1
@@ -229,7 +230,7 @@ nonisolated struct ToyMap: Equatable {
         if !key.isEmpty, !keys.contains(key) { keys.append(key) }
     }
 
-    /// Com quantas chaves a busca compara, e se achou.
+    /// How many keys the search compares against, and whether it found it.
     func search(_ key: String) -> (compared: Int, found: Bool) {
         let place = keys(in: Self.bucket(key))
         guard let index = place.firstIndex(of: key) else { return (place.count, false) }
@@ -339,7 +340,7 @@ private struct BucketsFigure: View {
             + (stored.isEmpty ? lang.t("nothing", "nada") : stored.joined(separator: ", "))
     }
 
-    /// As chaves de um lugar. As que não cabem na linha viram uma conta no fim dela.
+    /// The keys of one slot. The ones that don't fit on the line become a count at the end of it.
     private func entries(_ stored: [String], compared: Bool) -> some View {
         ViewThatFits(in: .horizontal) {
             ForEach(Array((0...stored.count).reversed()), id: \.self) { count in
@@ -396,7 +397,7 @@ private struct BucketsFigure: View {
                "A figura para em \(ToyMap.limit) chaves. O `HashMap` de verdade já teria crescido: com 8 lugares, ele guarda até 7.")
     }
 
-    /// As notas mais altas, com a chave mais larga que a figura escreve.
+    /// The highest scores, with the widest key the figure writes.
     private var longest: [String] {
         let wide = "WWWWWWWWWWWW"
         return [empty, full,

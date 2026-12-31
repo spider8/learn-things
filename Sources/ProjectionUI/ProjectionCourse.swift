@@ -5,7 +5,7 @@ import PieceCore
 import PieceUI
 import SwiftUI
 
-/// O curso de projeção dentro do Learn Things.
+/// The projection course inside Learn Things.
 public enum ProjectionCourse {
     public static let entry = CourseEntry(id: .projection, open: { language, route, launch, study in
         UnavailableCourseHost.open(.projection, language: language) { try ProjectionHost(language: language, route: route, launch: launch, study: study) }
@@ -31,7 +31,7 @@ public enum ProjectionCourse {
             + [CoursePlace(route: Route.pocket.key, title: language.t("Pocket Projector", "Projetor de bolso"))]
     }
 
-    /// Os checkpoints não voltam na revisão: cada um leva horas.
+    /// Checkpoints do not come back in review: each one takes hours.
     static func items(_ language: AppLanguage) -> [StudyItem] {
         allItems(language).map { StudyItem(id: $0.id, title: $0.title, review: .never) }
     }
@@ -305,7 +305,7 @@ private struct CheckpointRow: View {
     }
 }
 
-/// O curso com o que as telas leem do ambiente.
+/// The course with what the screens read from the environment.
 private struct ProjectionRoot: View {
     let app: CourseModel
     let part: CoursePart

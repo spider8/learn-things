@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import SQLCore
 
-/// O snapshot nunca encontra duas versões da mesma linha, em nenhuma posição da figura.
+/// The snapshot never finds two versions of the same row, at any position of the figure.
 @Test func aSnapshotFindsOneVersion() {
     for next in 11...13 {
         for eleven in RowHistory.Fate.allCases {
@@ -15,7 +15,8 @@ import Testing
 }
 
 extension DatabaseTests {
-    /// Cada posição da figura encenada com três sessões: o snapshot que o servidor tira e a versão que ele devolve.
+    /// Each position of the figure staged with three sessions: the snapshot the server takes and
+    /// the version it returns.
     @Test func theSnapshotSeesWhatTheServersSees() async throws {
         let reader = try Self.grader(fresh: false)
         let writers = try (11...12).map { _ in try Self.shared.connect("teste", database: StoreDatabase.gradingName) }
@@ -31,7 +32,7 @@ extension DatabaseTests {
                     var seen: [[String?]] = []
                     for (i, xid) in RowHistory.xids.dropFirst().enumerated() {
                         if next == xid { seen = try await snapshot(reader) }
-                        // A 12 esperaria pela 11, e aqui não chega a começar.
+                        // 12 would wait for 11, and here it doesn't even start.
                         guard xid == 11 || eleven != .running else { continue }
                         _ = try await writers[i].exec("BEGIN; UPDATE hist SET v = '\(xid == 11 ? "b2" : "b3")' WHERE id = 2")
                         switch history.fate(xid) {
@@ -61,7 +62,7 @@ extension DatabaseTests {
             """).rows
     }
 
-    /// O que sobra depois do `VACUUM` com a sessão esquecida aberta, e depois do `COMMIT` dela.
+    /// What is left after the `VACUUM` with the forgotten session open, and after its `COMMIT`.
     @Test(arguments: HorizonStory.Session.allCases) func theHorizonHoldsWhatTheServerHolds(_ session: HorizonStory.Session) async throws {
         let c = try Self.grader(fresh: false), forgotten = try Self.shared.connect("teste", database: StoreDatabase.gradingName)
         _ = try await c.exec("""

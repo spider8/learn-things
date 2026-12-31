@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// As versões de um cliente numa régua do ano, e cada pedido ligado à que valia no dia.
+/// A customer's versions on a ruler of the year, and each order linked to the one in effect that day.
 struct VersionsFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale

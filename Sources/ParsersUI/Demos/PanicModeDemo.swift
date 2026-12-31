@@ -3,8 +3,8 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// "Até onde jogar fora": o modo pânico token por token. O aluno escolhe os símbolos em que o
-/// parser pode recomeçar, e a fila mostra o que foi lido, o que deu erro e o que se perdeu.
+/// "How much to throw away": panic mode token by token. The learner chooses the symbols at which
+/// the parser can resume, and the queue shows what was read, what errored and what was lost.
 struct PanicModeDemo: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -62,7 +62,7 @@ struct PanicModeDemo: View {
         }
     }
 
-    // MARK: - O conjunto de sincronização
+    // MARK: - The synchronization set
 
     private var syncSet: some View {
         FlowLayout(spacing: 8, centered: true) {
@@ -84,7 +84,7 @@ struct PanicModeDemo: View {
         }
     }
 
-    // MARK: - A fila
+    // MARK: - The queue
 
     private func strip(_ trace: PanicModeTrace, _ step: Int) -> some View {
         let now = trace.steps[step]
@@ -149,7 +149,7 @@ struct PanicModeDemo: View {
         }
     }
 
-    // MARK: - O saldo
+    // MARK: - The tally
 
     private func totals(_ trace: PanicModeTrace, _ step: Int) -> some View {
         let now = trace.steps[step]

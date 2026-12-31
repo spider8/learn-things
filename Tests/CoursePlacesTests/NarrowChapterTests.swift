@@ -10,8 +10,9 @@ import Testing
 @testable import RustUI
 @testable import ShellUI
 
-/// A janela mínima com a barra lateral e o painel abertos deixa 460 pt para o capítulo. Um bloco que pede mais do que a
-/// coluna não é cortado sozinho: ele alarga a página inteira, e o texto perde letras nas duas pontas.
+/// The minimum window with the sidebar and panel open leaves 460 pt for the chapter. A block that
+/// asks for more than the column isn't clipped by itself: it widens the whole page, and the text
+/// loses letters at both ends.
 @MainActor @Suite(.serialized) struct NarrowChapterTests {
     static let width: CGFloat = 460
     static let specs: [CourseID: CourseSpec] = [.shell: .shell, .rust: .rust, .go: .go]

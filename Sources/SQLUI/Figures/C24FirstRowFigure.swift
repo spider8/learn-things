@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// O plano na vertical e quanto da tabela cada um lê até soltar a primeira linha.
+/// The plan laid out vertically and how much of the table each one reads before releasing the first row.
 struct FirstRowFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -50,7 +50,7 @@ struct FirstRowFigure: View {
 
     private func node(_ name: String, holds: Bool) -> some View {
         let shape = RoundedRectangle(cornerRadius: 7, style: .continuous), tint = holds ? Theme.warn : Theme.secondary
-        // O tanque enche até o que precisou juntar: tudo, ou um punhado de linhas.
+        // The tank fills up to what it had to gather: everything, or a handful of rows.
         let full: CGFloat = holds ? (plan == .incremental ? 0.12 : 1) : 0
         return HStack {
             Text(verbatim: name).fontWeight(.semibold)

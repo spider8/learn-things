@@ -2,20 +2,20 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// O painel do Navegador de bolso: o que o motor fez com a página aberta, etapa por etapa. Os
-/// tokens, a árvore, o estilo do elemento escolhido, as caixas e as linhas; em cima, o que difere
-/// do WebKit.
+/// The pocket browser's panel: what the engine did with the open page, stage by stage. The tokens,
+/// the tree, the style of the chosen element, the boxes, and the lines; at the top, what differs
+/// from WebKit.
 struct PocketInspector: View {
     @Environment(PocketLab.self) private var lab
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
-    /// A escolha veio de um clique na árvore: a linha já está à vista.
+    /// The choice came from a click in the tree: the row is already in view.
     @State private var pickedHere = false
 
     var body: some View {
         @Bindable var lab = lab
         VStack(alignment: .leading, spacing: 0) {
-            // As cinco abas não cabem no painel estreito no tamanho normal, e alargavam o painel todo.
+            // The five tabs don't fit in the narrow panel at normal size, and they widened the whole panel.
             ViewThatFits(in: .horizontal) {
                 stages($lab.tab).pickerStyle(.segmented).figureControls(from: .regular, rebuilt: true)
                 stages($lab.tab).pickerStyle(.segmented).figureControls(rebuilt: true)
@@ -46,7 +46,8 @@ struct PocketInspector: View {
                     .id(Self.top)
                 }
                 .scrollEdgeEffectStyle(.hard, for: .top)
-                // Outra página ou outra aba é outra lista: ela começa do alto, ou da linha escolhida.
+                // Another page or another tab is another list: it starts from the top, or from the
+                // chosen row.
                 .onChange(of: [lab.state?.url ?? "", lab.tab.rawValue]) {
                     guard selectedRow == nil || lab.state?.focus != nil else { return }
                     Task { proxy.scrollTo(Self.top, anchor: .top) }
@@ -54,9 +55,10 @@ struct PocketInspector: View {
                 .onChange(of: selectedRow, initial: true) { _, row in
                     defer { pickedHere = false }
                     guard !pickedHere else { return }
-                    // Uma diferença escolhida se lê na lista do alto: rolar até a árvore a esconderia.
+                    // A difference chosen is read in the list at the top: scrolling to the tree
+                    // would hide it.
                     guard let row, lab.state?.focus == nil else { return }
-                    // A aba que acabou de abrir só tem as linhas depois desta atualização.
+                    // The tab that just opened only has its rows after this update.
                     Task { proxy.scrollTo(row, anchor: .center) }
                 }
             }
@@ -71,7 +73,7 @@ struct PocketInspector: View {
         lab.choose(path)
     }
 
-    /// A linha do elemento escolhido na página, na árvore que está aberta.
+    /// The row of the element chosen on the page, in the tree that is open.
     private var selectedRow: TreeRowID? {
         switch lab.tab {
         case .dom: lab.state?.domRow.map { TreeRowID(tree: .dom, index: $0) }
@@ -112,7 +114,7 @@ struct PocketInspector: View {
                 hint(lang.t("No block holds text.", "Nenhum bloco tem texto."))
             }
             ForEach(Array(state.lines.enumerated()), id: \.offset) { _, block in
-                // O nome do elemento como ele é: em maiúsculas, `p.lead` seria outra classe.
+                // The element's name as it is: in uppercase, `p.lead` would be a different class.
                 VStack(alignment: .leading, spacing: 8) {
                     Text(block.block == "(anonymous)" ? lang.t("anonymous block", "bloco anônimo") : block.block)
                         .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.4, weight: .semibold, design: .monospaced))
@@ -157,8 +159,8 @@ extension PocketLab.Tab {
     }
 }
 
-/// Linhas de código. A que não cabe na largura do painel quebra, e a que passa do limite de linhas
-/// aparece inteira sob o ponteiro.
+/// Lines of code. One that doesn't fit the panel's width wraps, and one that goes past the line
+/// limit shows in full under the pointer.
 private struct CodeLines: View {
     @Environment(\.textScale) private var scale
     let lines: [String]
@@ -181,8 +183,8 @@ private struct CodeLines: View {
     }
 }
 
-/// O que o juiz achou de diferente entre o motor e o WebKit nesta página: o que difere e o valor de
-/// cada lado. Cada linha escolhe a diferença na página.
+/// What the judge found different between the engine and WebKit on this page: what differs and the
+/// value on each side. Each row picks the difference on the page.
 private struct Differences: View {
     @Environment(PocketLab.self) private var lab
     @Environment(\.appLanguage) private var lang
@@ -190,14 +192,14 @@ private struct Differences: View {
     let diffs: [PageState.Difference]
     let focus: Int?
 
-    /// As primeiras 40, e a escolhida na página se estiver depois delas.
+    /// The first 40, and the one chosen on the page if it comes after them.
     private var shown: [Int] {
         let first = Array(diffs.indices.prefix(40))
         guard let focus, diffs.indices.contains(focus), !first.contains(focus) else { return first }
         return first + [focus]
     }
 
-    /// Como no título do lado esquerdo da página: as peças do aluno só valem quando carregaram.
+    /// As in the title on the left side of the page: the learner's pieces only count when they loaded.
     private var usesMine: Bool { !lab.minePieces.isEmpty && lab.refused == nil }
 
     var body: some View {
@@ -263,8 +265,8 @@ private struct Differences: View {
     }
 }
 
-/// O elemento escolhido: as regras que casam com ele, na ordem da cascata, o valor declarado de
-/// cada propriedade e o estilo computado.
+/// The chosen element: the rules that match it, in cascade order, the declared value of each
+/// property, and the computed style.
 private struct StyleSection: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale

@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Os 30 documentos de três tenants, e quais deles uma consulta vê com cada conjunto de policies.
+/// The 30 documents of three tenants, and which of them a query sees with each set of policies.
 struct RowSecurityFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -25,7 +25,7 @@ struct RowSecurityFigure: View {
         .animation(.snappy(duration: 0.3), value: command)
     }
 
-    // MARK: O que o aluno liga
+    // MARK: What the learner turns on
 
     private var controls: some View {
         VStack(spacing: 8) {
@@ -79,7 +79,7 @@ struct RowSecurityFigure: View {
         let shape = RoundedRectangle(cornerRadius: 4, style: .continuous)
         return HStack(spacing: 2) {
             Text(verbatim: "\(document.id)")
-            // O cadeado marca a coluna `confidential`, esteja a linha à vista ou não.
+            // The padlock marks the `confidential` column, whether the row is visible or not.
             if document.confidential { Image(systemName: "lock.fill").font(.system(size: 10 * scale.figureScale)).accessibilityLabel(lang.t("confidential", "confidencial")) }
         }
         .font(.system(size: max(11.5 * scale.figureScale, Theme.minimumSize), weight: sight.visible ? .semibold : .regular, design: .monospaced))
@@ -103,7 +103,7 @@ struct RowSecurityFigure: View {
         }
     }
 
-    /// Onde a linha gravada pousaria.
+    /// Where the written row would land.
     private func landing(_ tenant: Int) -> some View {
         let here = command.map { $0.landing == tenant } ?? false, outcome = command.map(rules.outcome) ?? .done
         let (text, color): (String, Color) = switch outcome {
@@ -122,11 +122,11 @@ struct RowSecurityFigure: View {
             .accessibilityHidden(!here)
     }
 
-    // MARK: A condição
+    // MARK: The condition
 
     private struct Piece { let text: String, source: String, tint: Color }
 
-    /// O que o PostgreSQL junta ao comando, com a policy de onde veio cada pedaço.
+    /// What PostgreSQL adds to the command, with the policy each piece came from.
     private var pieces: [Piece] {
         if rules.bypassed { return [Piece(text: lang.t("(nothing added)", "(nada a mais)"), source: "", tint: Theme.secondary)] }
         let tenant = "tenant_id = \(rules.tenant.map(String.init) ?? "NULL")"
@@ -181,7 +181,7 @@ struct RowSecurityFigure: View {
         .lineLimit(1)
     }
 
-    // MARK: A nota
+    // MARK: The note
 
     private var note: String {
         guard let command else { return reading }

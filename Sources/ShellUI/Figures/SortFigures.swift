@@ -16,9 +16,10 @@ enum SortFigures: String, FigureGroup {
     }
 }
 
-// MARK: A chave do sort
+// MARK: The sort key
 
-/// O `sort -t,` com até duas chaves, e quem decidiu a ordem entre cada linha e a seguinte. O teste roda o `sort`.
+/// `sort -t,` with up to two keys, and who decided the order between each line and the next. The
+/// test runs `sort`.
 nonisolated struct KeySort: Sendable, Equatable {
     enum First: Int, CaseIterable, Sendable { case field, toEnd }
     enum Second: Int, CaseIterable, Sendable { case none, text, number, numberDown }
@@ -27,7 +28,7 @@ nonisolated struct KeySort: Sendable, Equatable {
     let lines: [String]
     let first: First
     let second: Second
-    /// Os índices de `lines` na ordem em que saem.
+    /// The indexes of `lines` in the order they come out.
     let order: [Int]
     let judges: [Judge]
 
@@ -68,7 +69,7 @@ nonisolated struct KeySort: Sendable, Equatable {
     static func field(_ number: Int, in line: String) -> Range<Int> { RecordSketch.split(line, comma: true)[number - 1] }
     private static func text(_ line: String, _ range: Range<Int>) -> String { String(Array(line)[range]) }
 
-    /// As vendas de duas regiões, na ordem do arquivo.
+    /// Two regions' sales, in file order.
     static func sample(_ lang: AppLanguage) -> [String] {
         let north = lang.t("North", "Norte"), west = lang.t("Midwest", "Centro-Oeste")
         let pencil = lang.t("pencil", "lapis"), pen = lang.t("pen", "caneta"), notebook = lang.t("notebook", "caderno"), pouch = lang.t("pencil-case", "estojo")
@@ -102,7 +103,7 @@ private struct SortKeysFigure: View {
         let unit = scale.figureScale, count = sketch.lines.count
         let longest = CGFloat(sketch.lines.map(\.count).max() ?? 1)
         let judge = 112 * unit, wide = width > 480 * unit
-        // Estreita, quem decidiu fica entre as linhas; larga, ao lado.
+        // When narrow, who decided sits between the lines; when wide, beside them.
         let room = wide ? width - judge - 24 : width, size = min(13, (room - 4) / longest / 0.62 / unit)
         let line = max(size * unit, Theme.minimumSize) * 1.5, step = wide ? line + 12 * unit : line + 21 * unit
         let text = TextRail.advance(max(size * unit, Theme.minimumSize)) * longest
@@ -168,19 +169,19 @@ private struct JudgeBracket: Shape {
 
 // MARK: uniq
 
-/// O `uniq` linha a linha: só a anterior fica na memória. O teste compara com o `uniq` do Mac.
+/// `uniq` line by line: only the previous one stays in memory. The test compares with the Mac's `uniq`.
 nonisolated struct NeighborCount: Sendable, Equatable {
     enum Mode: Int, CaseIterable, Sendable { case plain, count, repeated, single }
     struct Step: Sendable, Equatable {
-        /// A linha guardada e quantas vezes seguidas ela apareceu.
+        /// The stored line and how many times in a row it has appeared.
         var kept: String?
         var times: Int
         var printed: Int
-        /// Se a linha lida é igual à que estava guardada; nula no primeiro passo e no último.
+        /// Whether the line read equals the stored one; nil on the first step and on the last.
         var same: Bool?
     }
 
-    /// Os índices das linhas, na ordem em que chegam.
+    /// The line indexes, in the order they arrive.
     let order: [Int]
     let output: [String]
     let steps: [Step]
@@ -237,7 +238,7 @@ private struct GroupCountFigure: View {
 
     private func board(_ step: Int, _ sketch: NeighborCount, _ lines: [String], _ width: CGFloat) -> some View {
         let unit = scale.figureScale, row = 25 * unit, head = 20 * unit, now = sketch.steps[step]
-        // Estreita, a memória fica embaixo das duas colunas.
+        // When narrow, the memory sits below both columns.
         let wide = width > 440 * unit, tall = head + row * CGFloat(lines.count)
         let chip = min(118 * unit, width * 0.42), outX = wide ? width - chip - 14 * unit : width - chip, center = wide ? (chip + outX) / 2 : width * 0.3
         let memory = CGRect(x: center - 62 * unit, y: wide ? head + row * 2.6 : tall + 30 * unit, width: 124 * unit, height: 58 * unit)
@@ -300,13 +301,13 @@ private struct GroupCountFigure: View {
 
 // MARK: comm
 
-/// O `comm` de duas listas em ordem: a coluna de cada nome e o texto que sai. O teste roda o `comm`.
+/// `comm` of two sorted lists: each name's column and the text that comes out. The test runs `comm`.
 nonisolated struct CommSketch: Sendable, Equatable {
     static let names = ["ana", "bruno", "carla", "davi", "eva"]
 
     let first: Set<Int>
     let second: Set<Int>
-    /// As colunas escondidas, de 1 a 3.
+    /// The hidden columns, from 1 to 3.
     let hidden: Set<Int>
 
     func column(_ name: Int) -> Int? {
@@ -318,7 +319,7 @@ nonisolated struct CommSketch: Sendable, Equatable {
         }
     }
 
-    /// Quantos tabs vêm antes da coluna: um por coluna à esquerda que não está escondida.
+    /// How many tabs come before the column: one per column to the left that isn't hidden.
     func tabs(_ column: Int) -> Int { (1..<column).count { !hidden.contains($0) } }
 
     var output: [String] {
@@ -384,7 +385,7 @@ private struct CommFigure: View {
     private func board(_ sketch: CommSketch, _ width: CGFloat) -> some View {
         let unit = scale.figureScale, head = 40 * unit, row = 24 * unit, column = width / 3, names = CommSketch.names
         let titles = [lang.t("only in a.txt", "só em a.txt"), lang.t("only in b.txt", "só em b.txt"), lang.t("in both", "nos dois")]
-        // Uma linha por nome que está em alguma lista, com as escondidas fora da conta.
+        // One row per name that is in some list, with the hidden ones left out of the count.
         let shown = names.indices.filter { name in sketch.column(name).map { !sketch.hidden.contains($0) } ?? false }
         let x = { (number: Int) in column * CGFloat(sketch.tabs(number)) }
         return SpotBoard(width, head + row * CGFloat(names.count) + 6) {

@@ -3,8 +3,8 @@ import LearnCore
 import Testing
 @testable import ParsersCore
 
-// As figuras do tokenizador contra as soluções dos exercícios: são dois programas, em duas linguagens, que leem os
-// mesmos textos sorteados.
+// The tokenizer figures against the exercise solutions: two programs, in two languages, reading the
+// same random texts.
 
 private let runner = ExerciseRunner(sources: try! RuntimeSources.load(for: .en), language: .en)
 private let book = try! ExerciseBook.load(from: ResourceLocator.directory(for: .en))
@@ -19,7 +19,7 @@ private func samples(_ alphabet: String, _ odd: [String], count: Int = 90) -> [S
     return ["", " "] + odd + (0..<count).map { _ in String((0..<next(14)).map { _ in letters[next(letters.count)] }) }
 }
 
-/// O que a solução devolve, sem os espaços da formatação, ou a posição do erro.
+/// What the solution returns, without the formatting spaces, or the error's position.
 private func solution(_ id: String, _ input: String) async -> String {
     let exercise = book.exercise(id: id)!
     let result = await runner.trace(code: exercise.solution, exercise: exercise, input: input)
@@ -36,7 +36,7 @@ private func json(_ text: String) -> String {
 
 private func list(_ items: [String]) -> String { squeezed("[" + items.map(json).joined(separator: ",") + "]") }
 
-/// Um token escrito como a função `show` dos exercícios escreve.
+/// A token written the way the exercises' `show` function writes it.
 private func shown(_ token: CellToken, _ cells: TextCells) -> String {
     let units = cells.units(token.range), text = cells.text(token.range)
     let value = switch token.type {
@@ -52,7 +52,7 @@ private func shown(_ token: CellToken, _ cells: TextCells) -> String {
         let cells = TextCells(input), steps = TokenLoop.trace(input), last = steps.last!
         let figure = last.kind == .error ? "error at \(cells.offsets[last.from])" : list(last.tokens.map { shown($0, cells) })
         #expect(await solution("tok-operadores", input) == figure, "\(input)")
-        // Cada volta anda, e o caminho aceso é o do primeiro caractere.
+        // Each turn advances, and the highlighted path is that of the first character.
         for (look, next) in zip(steps, steps.dropFirst()) where look.kind == .look && next.kind != .error {
             #expect(next.head > look.head && next.path == look.path, "\(input)")
         }
@@ -66,7 +66,7 @@ private func shown(_ token: CellToken, _ cells: TextCells) -> String {
             let before = units[..<position], line = before.count { $0 == 10 } + 1
             let column = position - ((before.lastIndex(of: 10) ?? -1) + 1) + 1
             #expect(table.place(of: position) == (line, column), "\(text) \(position)")
-            // A busca termina na mesma linha, e cada pergunta corta as candidatas.
+            // The search ends on the same row, and each question cuts down the candidates.
             var left = 0...table.starts.count - 1
             for probe in table.probes(for: position) {
                 #expect(probe.candidates == left && left.contains(probe.middle))
@@ -80,7 +80,7 @@ private func shown(_ token: CellToken, _ cells: TextCells) -> String {
 @Test(.timeLimit(.minutes(1))) func theEscapesAreTheOnesOfTheExercise() async {
     let odd = [#""a\n\"b\"""#, #""\u0041\\""#, #""a\qb""#, #""abc"#, #""\ud83d\ude00""#, #""\u12""#, #""\"#, #""\\"#, "\"😀\"", #""\u00g0""#, #""\"""#]
     for body in samples(#"ab\\\nu01""#, odd) {
-        // A figura lê só o primeiro texto da linha: o exercício recebe até onde ela foi.
+        // The figure reads only the first string on the line: the exercise gets as far as it went.
         let input = body.hasPrefix("\"") ? body : "\"" + body
         let cells = TextCells(input), reading = StringReading(input)
         let until: String, figure: String
@@ -105,7 +105,7 @@ private func shown(_ token: CellToken, _ cells: TextCells) -> String {
         let tokens = grouped.tokens.map { json(shown($0, cells)) }.joined(separator: ",")
         #expect(await solution("tok-erros", input) == squeezed("{tokens:[\(tokens)],errors:[\(grouped.errors.map(String.init).joined(separator: ","))]}"), "\(input)")
 
-        // Agrupar não muda os tokens, só as mensagens; parar dá o começo da mesma lista.
+        // Grouping doesn't change the tokens, only the messages; stopping gives the start of the same list.
         let each = LexerRecovery(input, policy: .each), stop = LexerRecovery(input, policy: .stop)
         #expect(each.tokens == grouped.tokens && Set(grouped.errors).isSubset(of: each.errors), "\(input)")
         #expect(grouped.tokens.starts(with: stop.tokens) && stop.errors == Array(grouped.errors.prefix(1)), "\(input)")
@@ -128,7 +128,7 @@ private func shown(_ token: CellToken, _ cells: TextCells) -> String {
         default: "error at \(cells.offsets[last.range.lowerBound])"
         }
         #expect(await solution("tok-interpolacao", input) == figure, "\(input)")
-        // A pilha só muda um andar por passo.
+        // The stack changes by only one level per step.
         for (a, b) in zip(steps, steps.dropFirst()) { #expect(abs(a.stack.count - b.stack.count) == (b.kind == .push || b.kind == .pop ? 1 : 0), "\(input)") }
     }
 }

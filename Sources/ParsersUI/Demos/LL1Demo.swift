@@ -3,8 +3,8 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// "Parser LL(1), passo a passo": a pilha, a entrada, as produções aplicadas e a tabela de
-/// análise com a célula consultada em cada passo.
+/// "LL(1) parser, step by step": the stack, the input, the applied productions and the parse table
+/// with the cell looked up at each step.
 struct LL1Demo: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -18,7 +18,7 @@ struct LL1Demo: View {
         }
     }
 
-    // O rastro de cada entrada fica no cache do motor: um passo do reprodutor só redesenha.
+    // Each input's trace stays in the engine's cache: a player step only redraws.
     private func content(_ ll: LL1Grammar) -> some View {
         let outcome = InputLimit.stepByStep.run(source, language: app.language) { try app.engine.ll1Trace($0) }
         return VStack(alignment: .leading, spacing: 14) {
@@ -57,8 +57,8 @@ struct LL1Demo: View {
                     AppliedRules(rules: current.out.map { ll.rules[$0].text })
                 }
             }
-            // Antes de empilhar ou rolar, as células deixam o lado esquerdo da regra por conta do
-            // cabeçalho da linha, que já o mostra.
+            // Before stacking or scrolling, the cells leave the rule's left-hand side to the row
+            // header, which already shows it.
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .top, spacing: 14) {
                     tablePanel(ll, cell: current.cell).fixedSize(horizontal: true, vertical: false)
@@ -106,12 +106,12 @@ struct LL1Demo: View {
     }
 }
 
-/// A tabela LL(1): linha do não-terminal no topo da pilha, coluna do próximo token. A célula
-/// consultada fica cheia e os seus cabeçalhos, tingidos.
+/// The LL(1) table: the row of the nonterminal on top of the stack, the column of the next token.
+/// The looked-up cell is filled and its headers tinted.
 private struct LL1TableGrid: View {
     let grammar: LL1Grammar
     let cell: ParseTableCell<String>?
-    /// Só o lado direito da regra em cada célula.
+    /// Only the rule's right-hand side in each cell.
     let compact: Bool
 
     var body: some View {
@@ -141,7 +141,7 @@ private struct LL1TableGrid: View {
     }
 }
 
-/// As regras já aplicadas, em linha; a mais recente em destaque.
+/// The rules applied so far, inline; the most recent one highlighted.
 private struct AppliedRules: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale

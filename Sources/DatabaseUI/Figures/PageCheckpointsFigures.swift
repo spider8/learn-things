@@ -19,7 +19,7 @@ enum PageCheckpointsFigures: String, FigureGroup {
         }
     }
 
-    /// Os grupos de 7 bits de um número, o que vale mais primeiro.
+    /// The 7-bit groups of a number, most significant first.
     static func varintGroups(_ value: Int) -> [Int] {
         var groups = [value % 128], rest = value / 128
         while rest > 0 {
@@ -36,15 +36,15 @@ enum PageCheckpointsFigures: String, FigureGroup {
 
     nonisolated static let varintExamples = [127, 128, 300, 16_383, 16_384, (1 << 53) - 1]
 
-    /// O registro de `[7, 'ana', null, 2.5]`: o tipo serial de cada valor e os bytes dele no corpo.
+    /// The record of `[7, 'ana', null, 2.5]`: each value's serial type and its bytes in the body.
     static let recordTypes = [0x01, 0x13, 0x00, 0x07]
     static let recordBodies = [[0x07], [0x61, 0x6E, 0x61], [], [0x40, 0x04, 0, 0, 0, 0, 0, 0]]
 
-    /// O cabeçalho de uma página interna de tabela com 3 células de 5 bytes e a página 9 à direita.
+    /// The header of a table interior page with 3 cells of 5 bytes and page 9 on the right.
     static let interiorHeader = [[0x05], [0, 0], [0, 3], [0x0F, 0xF1], [0], [0, 0, 0, 9]]
 }
 
-/// Uma casa de memória com um texto: um bit, um byte em hexadecimal ou um número.
+/// A memory slot with a text: a bit, a byte in hexadecimal or a number.
 struct ByteSlot: View {
     @Environment(\.textScale) private var scale
     let text: String
@@ -64,8 +64,8 @@ struct ByteSlot: View {
     }
 }
 
-/// O que se escreveu no campo da varint, lido como o TypeScript leria: `1e3` é 1000, e `1.5` é um número
-/// que o `putVarint` recusa.
+/// What was typed in the varint field, read as TypeScript would read it: `1e3` is 1000, and `1.5`
+/// is a number that `putVarint` rejects.
 nonisolated enum VarintInput: Equatable {
     case number(Int)
     case refused(String)
@@ -75,7 +75,7 @@ nonisolated enum VarintInput: Equatable {
         let typed = text.trimmingCharacters(in: .whitespaces)
         let largest = PageCheckpointsFigures.varintExamples.last!
         guard let value = lang.typedNumber(typed) else { self = .notANumber; return }
-        // Acima de 2^53 o Double arredonda, mas ali qualquer número já é recusado.
+        // Above 2^53 the Double rounds, but any number there is already rejected.
         guard value >= 0, value <= Double(largest), value == value.rounded() else { self = .refused(typed); return }
         self = .number(Int(value))
     }
@@ -83,13 +83,13 @@ nonisolated enum VarintInput: Equatable {
     var number: Int? { if case .number(let number) = self { number } else { nil } }
 }
 
-/// Um número cortado em grupos de 7 bits, um byte por linha, com o bit alto à parte.
+/// A number cut into groups of 7 bits, one byte per row, with the high bit set apart.
 private struct VarintFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     @Environment(\.figureStep) private var photographed
     @State private var typed = "300"
-    /// O último número aceito: a tabela dele guarda o lugar enquanto o campo tem um que não serve.
+    /// The last accepted number: its table holds the place while the field has one that won't do.
     @State private var value = 300
 
     private static let largest = PageCheckpointsFigures.varintExamples.last!
@@ -172,7 +172,7 @@ private struct VarintFigure: View {
     }
 }
 
-/// Os 17 bytes de um registro na ordem do arquivo; embaixo, o que cada valor tem no cabeçalho e no corpo.
+/// The 17 bytes of a record in file order; below, what each value has in the header and in the body.
 private struct RecordFigure: View {
     @Environment(\.appLanguage) private var lang
     private let types = PageCheckpointsFigures.recordTypes
@@ -237,14 +237,14 @@ private struct RecordFigure: View {
     }
 }
 
-/// Os seis campos do cabeçalho de uma página, um por linha, com uma casa por byte.
+/// The six fields of a page header, one per row, with one slot per byte.
 private struct PageHeaderFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     private let bytes = PageCheckpointsFigures.interiorHeader
 
     var body: some View {
-        // As seis linhas saem do mesmo jeito: o nome só vai ao lado das casas se couber em todas.
+        // All six rows come out the same way: the name only goes beside the slots if it fits in all of them.
         let word = FlexColumns.longestWord(names.map(\.0).joined(separator: " "), font: .boldSystemFont(ofSize: 13 * min(scale, 1.6)))
         VStack(alignment: .leading, spacing: 12) {
             FigureNote(lang.t("Example: an interior page of a table, with 3 cells", "Exemplo: uma página interna de tabela, com 3 células"))
@@ -303,7 +303,7 @@ private struct PageHeaderFigure: View {
     }
 }
 
-/// Os campos de uma célula em cada tipo de página, na ordem em que são gravados.
+/// The fields of a cell in each page type, in the order they are written.
 private struct CellKindsFigure: View {
     @Environment(\.appLanguage) private var lang
 

@@ -5,9 +5,9 @@ import PieceCore
 import PieceUI
 import SwiftUI
 
-/// O painel do Editor de bolso: o estado do editor depois da última tecla. O modo e as teclas
-/// pendentes, o cursor, o registrador, a estrutura do buffer por dentro, o desfazer e a fita das
-/// últimas teclas.
+/// The pocket editor panel: the editor state after the last key. The mode and pending keys, the
+/// cursor, the register, the buffer structure from the inside, the undo and the tape of the latest
+/// keys.
 struct PocketInspector: View {
     @Environment(PocketLab.self) private var lab
     @Environment(\.appLanguage) private var lang
@@ -75,8 +75,8 @@ struct PocketInspector: View {
         }
     }
 
-    /// O trecho que o último operador levou, como o operatorRange o devolveu: linhas inteiras ou
-    /// caracteres do começo até antes do fim.
+    /// The range the last operator took, as operatorRange returned it: whole lines or characters
+    /// from the start up to before the end.
     private func rangeSection(_ range: PageState.LastRange, keys: [PageState.Key]) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             LabelText(lang.t("Last range", "Último trecho"))
@@ -141,7 +141,7 @@ struct PocketInspector: View {
     }
 }
 
-/// Mostra o que não se vê no texto: quebra de linha, tabulação e os espaços nas pontas de cada linha.
+/// Shows what can't be seen in the text: line break, tab and the spaces at the ends of each line.
 func visible(_ text: String) -> String {
     text.split(separator: "\n", omittingEmptySubsequences: false).map { line in
         let head = line.prefix { $0 == " " }, tail = line.dropFirst(head.count).reversed().prefix { $0 == " " }
@@ -150,7 +150,7 @@ func visible(_ text: String) -> String {
     .joined(separator: "↵").replacingOccurrences(of: "\t", with: "→")
 }
 
-/// O mesmo para o leitor de tela, que não lê um espaço: "cor =, com um espaço no fim".
+/// The same for the screen reader, which doesn't read a space: "cor =, with a space at the end".
 func spokenLine(_ line: String, _ lang: AppLanguage) -> String {
     let spaces = line.reversed().prefix { $0 == " " }.count
     guard spaces > 0 else { return line }
@@ -158,7 +158,7 @@ func spokenLine(_ line: String, _ lang: AppLanguage) -> String {
         + lang.many(spaces, "space", "spaces", "espaço", "espaços") + lang.t(" at the end", " no fim")
 }
 
-/// A estrutura do buffer em uso, com o que ela guarda agora.
+/// The structure of the buffer in use, with what it holds now.
 private struct BufferSection: View {
     @Environment(PocketLab.self) private var lab
     @Environment(\.appLanguage) private var lang
@@ -214,14 +214,14 @@ private struct BufferSection: View {
     }
 }
 
-/// O que cabe do array do gap buffer numa fileira: o texto encostado no buraco, de cada lado. O lado
-/// que tem pouco texto cede as casas ao outro.
+/// What fits of the gap buffer's array in one row: the text next to the gap, on each side. The side
+/// with little text gives up slots to the other.
 struct GapWindow {
     let before: [Character]
     let after: [Character]
-    /// Quantas casas o buraco ocupa no desenho; maior que isso, ele é uma caixa com o número dentro.
+    /// How many slots the gap takes in the drawing; bigger than that, it is a box with the number inside.
     let gapColumns: Int
-    /// Quantas células do array ficaram fora do desenho, de cada lado.
+    /// How many array cells were left out of the drawing, on each side.
     let hiddenBefore: Int
     let hiddenAfter: Int
 
@@ -231,25 +231,25 @@ struct GapWindow {
         let start = buffer.gapStart ?? 0, end = buffer.gapEnd ?? 0
         let left = Array(buffer.before ?? ""), right = Array(buffer.after ?? "")
         gapColumns = min(max(end - start, 0), Self.widestGap)
-        // Sem texto depois do buraco, o `gapEnd` aponta para uma casa vazia no fim.
+        // With no text after the gap, `gapEnd` points to an empty slot at the end.
         let room = max(columns - gapColumns - (right.isEmpty ? 1 : 0), 0)
         before = left.suffix(max(room / 2, room - right.count))
         after = Array(right.prefix(room - before.count))
-        // O array guarda unidades UTF-16: um emoji é um desenho só, mas ocupa duas células.
+        // The array holds UTF-16 units: an emoji is a single drawing, but takes two cells.
         hiddenBefore = max(start - String(before).utf16.count, 0)
         hiddenAfter = max((buffer.size ?? 0) - end - String(after).utf16.count, 0)
     }
 }
 
-/// As células em volta do buraco, com o `gapStart` em cima e o `gapEnd` embaixo, como na figura do
-/// capítulo. A altura não depende do texto, e a largura é lida numa passada só.
+/// The cells around the gap, with `gapStart` on top and `gapEnd` below, as in the chapter figure.
+/// The height doesn't depend on the text, and the width is read in a single pass.
 private struct GapDrawing: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     let buffer: PageState.Buffer
 
     private static let spacing: CGFloat = 2
-    /// As células crescem menos que o texto: em 150% ainda sobram letras dos dois lados do buraco.
+    /// The cells grow less than the text: at 150% there are still letters on both sides of the gap.
     private var side: CGFloat { 22 * min(scale, 1.15) }
 
     var body: some View {
@@ -300,7 +300,7 @@ private struct GapDrawing: View {
     @ViewBuilder private func hole(_ free: Int, columns: Int, step: CGFloat) -> some View {
         if free > columns {
             let shape = RoundedRectangle(cornerRadius: Theme.chipRadius, style: .continuous)
-            // Quando a palavra não cabe, fica só o número: a frase em cima diz que são livres.
+            // When the word doesn't fit, only the number stays: the sentence above says they are free.
             ViewThatFits(in: .horizontal) {
                 Text(lang.t("\(free) free", "\(free) livres"))
                 Text(verbatim: "\(free)")
@@ -317,7 +317,8 @@ private struct GapDrawing: View {
         }
     }
 
-    /// O nome e a posição, com a seta no meio da casa. Na metade direita o texto cresce para a esquerda.
+    /// The name and the position, with the arrow in the middle of the slot. In the right half the
+    /// text grows leftward.
     private func pointer(_ name: String, column: Int, of used: Int, step: CGFloat, above: Bool) -> some View {
         let left = column * 2 < used
         let text = Text(name)
@@ -336,8 +337,8 @@ private struct GapDrawing: View {
     }
 }
 
-/// Os pedaços em ordem, como na figura do capítulo: o começo do texto de cada um, quantos caracteres
-/// ficaram de fora, e de que trecho de qual dos dois textos ele vem.
+/// The pieces in order, as in the chapter figure: the start of each one's text, how many characters
+/// were left out, and which span of which of the two texts it comes from.
 private struct PieceBlocks: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -387,8 +388,8 @@ private struct PieceBlocks: View {
     }
 }
 
-/// As últimas teclas, da mais recente para trás, com o modo em que o editor ficou e os apitos.
-/// Clicar numa mostra no editor a tela logo depois dela.
+/// The latest keys, from the most recent backward, with the mode the editor was left in and the
+/// beeps. Clicking one shows in the editor the screen right after it.
 private struct KeyTape: View {
     @Environment(PocketLab.self) private var lab
     @Environment(\.appLanguage) private var lang

@@ -3,8 +3,8 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// O catálogo e o feed lado a lado. As linhas se ligam pelo sku, caem em três grupos, e cada
-/// cláusula do MERGE cuida das suas.
+/// The catalog and the feed side by side. Rows are linked by sku, fall into three groups, and each
+/// MERGE clause takes care of its own.
 struct MergeMatchFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -46,9 +46,9 @@ struct MergeMatchFigure: View {
         }
     }
 
-    // MARK: - O quadro
+    // MARK: - The board
 
-    /// O lugar de cada linha e de cada título, de cima para baixo, com as linhas em grupos.
+    /// The place of each row and each title, from top to bottom, with the rows in groups.
     private static let order: [(group: MergeSketch.Group?, sku: Int?)] = MergeSketch.Group.allCases.flatMap { group in
         [(group, nil)] + MergeSketch.skus.filter { MergeSketch.group($0) == group }.map { (nil, $0) }
     }
@@ -108,7 +108,7 @@ struct MergeMatchFigure: View {
             .opacity(look == .faded ? 0.5 : 1)
     }
 
-    /// O que a linha virou, a partir do passo da sua cláusula. No último, o que o RETURNING diz.
+    /// What the row became, from its clause's step on. On the last one, what RETURNING says.
     @ViewBuilder private func after(_ sketch: MergeSketch, _ sku: Int, _ step: Int, _ width: CGFloat) -> some View {
         let clause = sketch.clause(sku), part = clause?.rawValue ?? 5
         if step == 6 {

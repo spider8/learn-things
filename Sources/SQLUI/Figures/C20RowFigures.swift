@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Quatro sessões na mesma linha: quem espera pela transação da dona e quem espera pelo lugar na fila.
+/// Four sessions on the same row: who waits for the owner's transaction and who waits for the place in line.
 struct RowLockWaitFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -18,7 +18,7 @@ struct RowLockWaitFigure: View {
         }
     }
 
-    /// A versão da linha que vale agora, com o dono no `xmax`.
+    /// The row version that counts now, with its owner in `xmax`.
     private func tuple(_ step: Int) -> some View {
         let version = story.versions[step], tint = version.xmax.map { LabTimeline.color(of: $0) } ?? Theme.secondary
         let shape = RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous)
@@ -70,7 +70,7 @@ struct RowLockWaitFigure: View {
     }
 }
 
-/// Uma fila de jobs e três workers. O aluno troca o jeito de escolher o próximo e derruba o worker A.
+/// A job queue and three workers. The learner changes how the next one is picked and takes down worker A.
 struct SkipLockedFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale

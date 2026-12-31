@@ -11,7 +11,7 @@ import SQLUI
 import ShellUI
 import TCPUI
 
-/// Os módulos dos cursos, na ordem das Boas-vindas.
+/// The course modules, in the order of the Welcome screen.
 enum Courses {
     static let all: [CourseEntry] = [
         TCPCourse.entry,

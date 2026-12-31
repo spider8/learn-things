@@ -1,6 +1,6 @@
-# Gera as camadas do ícone: os seis cursos como seis ladrilhos, cada um na cor do ícone do app
-# avulso, em duas fileiras de vidro.
-# Uso: python3 Icon/make-layers.py  (grava em Icon/AppIcon.icon/Assets)
+# Generates the icon layers: the six courses as six tiles, each in the color of the standalone app's
+# icon, in two rows of glass.
+# Usage: python3 Icon/make-layers.py  (writes to Icon/AppIcon.icon/Assets)
 import json
 from pathlib import Path
 

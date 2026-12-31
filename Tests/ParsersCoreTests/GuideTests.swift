@@ -101,7 +101,7 @@ func guidePickChipsCarryTheTableTheyFilter(_ language: AppLanguage) throws {
     #expect(!comparativo.blocks.contains { if case .table(let other) = $0 { other.id == "cmp" } else { false } })
 }
 
-/// O código que vem logo depois de um título do capítulo de Pratt.
+/// The code that comes right after a heading in the Pratt chapter.
 private func prattCode(_ language: AppLanguage, after anchor: String) throws -> String {
     let blocks = try #require(loadGuide(language).chapter(id: "pratt")).blocks
     let start = try #require(blocks.firstIndex { if case .heading(_, _, anchor) = $0 { true } else { false } }, "\(anchor)")
@@ -109,8 +109,8 @@ private func prattCode(_ language: AppLanguage, after anchor: String) throws -> 
     return try #require(code, "\(anchor)")
 }
 
-/// Roda um script no JavaScriptCore com `code` e `inputs` como globais e devolve o array que ele
-/// produz.
+/// Runs a script in JavaScriptCore with `code` and `inputs` as globals and returns the array it
+/// produces.
 private func runGuideJS(code: String, inputs: [String], _ script: String) throws -> [String] {
     let context = try #require(JSContext())
     var failure: String?
@@ -122,7 +122,7 @@ private func runGuideJS(code: String, inputs: [String], _ script: String) throws
     return value?.toArray() as? [String] ?? []
 }
 
-/// O capítulo diz que as sete formas passam pelos mesmos testes: aqui elas passam de fato.
+/// The chapter says the seven forms pass the same tests: here they actually do.
 @Test(arguments: AppLanguage.allCases)
 func prattSevenFormsAgree(_ language: AppLanguage) throws {
     let forms: [(anchor: String, entry: String)] = [
@@ -194,7 +194,7 @@ func prattFullImplementationParsesWhatTheChapterShows(_ language: AppLanguage) t
     """)
     #expect(results == cases.map(\.value), "\(language)")
 
-    // O núcleo do começo do capítulo, com um lexer mínimo em volta.
+    // The core from the start of the chapter, with a minimal lexer around it.
     let core: KeyValuePairs = [
         "1 + 2 * 3 - 4": "(- (+ 1 (* 2 3)) 4)", "2 ^ 3 ^ 2": "(^ 2 (^ 3 2))", "-2 * 3": "(* (- 2) 3)",
         "(1 + 2) * 3": "(* (+ 1 2) 3)",
@@ -217,8 +217,8 @@ func prattFullImplementationParsesWhatTheChapterShows(_ language: AppLanguage) t
     #expect(coreResults == core.map(\.value), "\(language)")
 }
 
-/// O diagrama "Siga o laço" roda em Swift o parser da seção "Uma implementação completa": as
-/// mesmas árvores e os mesmos erros, na mesma posição.
+/// The "Follow the loop" diagram runs in Swift the parser from the "A full implementation" section:
+/// the same trees and the same errors, at the same position.
 @Test(arguments: AppLanguage.allCases)
 func prattLoopDemoParsesLikeTheChapter(_ language: AppLanguage) throws {
     let inputs = [
@@ -263,12 +263,12 @@ func prattLoopDemoShowsEveryLiveCall(_ language: AppLanguage) throws {
     #expect(run.steps.last?.kind == .done)
     #expect(run.steps.last?.frames.isEmpty == true)
 
-    // Com 3 lido, a pilha é parseExpr(0) › parseExpr(11) › parseExpr(21), cada uma com o seu left.
+    // With 3 read, the stack is parseExpr(0) › parseExpr(11) › parseExpr(21), each with its own left.
     let deepest = try #require(run.steps.first { $0.frames.map(\.minBp) == [0, 11, 21] && $0.frames.last?.left == "3" })
     #expect(deepest.frames.map(\.left) == ["1", "2", "3"])
     #expect(deepest.tree == "(+ 1 (* 2 3))")
 
-    // O - chega com lbp 10: perde para o minBp 21 e para o 11, ganha do 0.
+    // The - arrives with lbp 10: it loses to minBp 21 and to 11, and beats 0.
     let compares = run.steps.compactMap(\.comparison).filter { $0.token == "-" }
     #expect(compares.map(\.minBp) == [21, 11, 0])
     #expect(compares.map(\.continues) == [false, false, true])
@@ -283,7 +283,7 @@ func prattLoopDemoShowsEveryLiveCall(_ language: AppLanguage) throws {
     #expect(error.error?.at == 2)
 }
 
-/// O capítulo avisa que o esboço de Earley tropeça em regras vazias: tropeça mesmo, e só nelas.
+/// The chapter warns that the Earley sketch trips on empty rules: it really does, and only on them.
 @Test(arguments: AppLanguage.allCases)
 func earleySketchFailsOnEmptyRulesAsTheChapterSays(_ language: AppLanguage) throws {
     let blocks = try #require(loadGuide(language).chapter(id: "generalizados")).blocks
@@ -298,7 +298,7 @@ func earleySketchFailsOnEmptyRulesAsTheChapterSays(_ language: AppLanguage) thro
     #expect(results == ["true", "false", "false"], "\(language)")
 }
 
-/// "`1 2 +` devolve 1 e ignora o resto, `1 )` prende o laço": as duas falhas citadas em shunting-yard.
+/// "`1 2 +` returns 1 and ignores the rest, `1 )` traps the loop": the two failures cited in shunting-yard.
 @Test(arguments: AppLanguage.allCases)
 func shuntingYardFormMishandlesBadInputAsTheChapterSays(_ language: AppLanguage) throws {
     let results = try runGuideJS(code: prattCode(language, after: "g-shunting-yard-sem-recursao"), inputs: ["1 2 +", "1 )"], """

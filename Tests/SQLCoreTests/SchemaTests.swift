@@ -3,8 +3,8 @@ import Testing
 @testable import SQLCore
 import LearnCore
 
-/// O Esquema lido do catálogo, o glossário do leitor em inglês e as ressalvas do corretor, contra o
-/// banco de verdade.
+/// The Schema read from the catalog, the glossary of the English reader and the grader's caveats,
+/// against the real database.
 extension DatabaseTests {
     @Test func chapterTablesAreReadFromTheCatalog() async throws {
         let c = try Self.shared.connect("teste")
@@ -29,7 +29,7 @@ extension DatabaseTests {
         #expect(store.allSatisfy { $0.rows > 0 && $0.bytes > 0 })
     }
 
-    /// Todo texto explicado existe nos dados.
+    /// Every explained text exists in the data.
     @Test func theGlossaryCoversTheStore() async throws {
         let c = try Self.shared.connect("teste")
         try await c.perform { c in
@@ -42,7 +42,7 @@ extension DatabaseTests {
                     }
                     let found = Set(try c.execNow(texts).result.rows.compactMap { $0[0] })
                     #expect(Set(values.map(\.text)).subtracting(found).isEmpty, "\(table.name).\(column)")
-                    // O nome de um produto pode já estar em inglês; estes são todos explicados.
+                    // A product name may already be in English; these are all explained.
                     if ["status", "method", "department", "coupon", "comment"].contains(column) || table.name == "categories" {
                         #expect(found.subtracting(values.map(\.text)).isEmpty, "\(table.name).\(column)")
                     }

@@ -5,7 +5,7 @@ import PieceCore
 @testable import LearnUI
 @testable import TCPCore
 
-/// O que o autocomplete diz das peças prontas da pilha.
+/// What autocomplete says about the stack's ready-made pieces.
 @MainActor
 struct CompletionDocsTests {
     private func items(_ code: String, _ language: AppLanguage) throws -> [CompletionItem] {
@@ -20,7 +20,7 @@ struct CompletionDocsTests {
             #expect(found.first { $0.name == "availableCapacity" }?.doc == doc)
             #expect(found.allSatisfy { !$0.doc.contains("en:") && !$0.doc.contains("pt:") })
         }
-        // O comentário sem etiqueta existe só em português e fala do curso.
+        // The unlabeled comment talks about the course.
         #expect(try items(code, .en).first { $0.name == "hasError" }?.doc == "")
     }
 

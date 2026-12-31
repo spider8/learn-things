@@ -3,13 +3,14 @@ import LearnUI
 import ParsersCore
 import SwiftUI
 
-/// `if (a) if (b) x; else y;`: o aluno liga o `else` a um dos dois `if` e vê a árvore e o que roda em cada caso.
+/// `if (a) if (b) x; else y;`: the learner attaches the `else` to one of the two `if`s and sees the
+/// tree and what runs in each case.
 struct DanglingElseFigure: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     @Environment(\.demoRoom) private var room
     @State var owner = DanglingElse.Owner.inner
-    /// O ponteiro, enquanto o `else` é arrastado.
+    /// The pointer, while the `else` is being dragged.
     @State private var pull: CGPoint?
 
     var body: some View {
@@ -38,7 +39,7 @@ struct DanglingElseFigure: View {
             : app.t("The <code>else</code> belongs to the outer <code>if</code>: <code>y</code> runs whenever <code>a</code> is false. The grammar accepts this reading too.", "O <code>else</code> é do <code>if</code> de fora: <code>y</code> roda sempre que <code>a</code> não vale. A gramática aceita esta leitura também.")
     }
 
-    // MARK: A frase, com o fio do else
+    // MARK: The sentence, with the else wire
 
     private static let words: [(text: String, kind: String)] = [
         ("if", "kw"), ("(a)", "id"), ("if", "kw"), ("(b)", "id"), ("x;", "id"), ("else", "kw"), ("y;", "id"),

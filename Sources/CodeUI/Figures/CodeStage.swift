@@ -3,16 +3,16 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Um programa com a linha da vez acesa e, ao lado, o que ela faz: a memória, a pilha de chamadas,
-/// o que a figura quiser. Na coluna estreita o lado desce para baixo do código.
+/// A program with the current line highlighted and, beside it, what it does: memory, the call
+/// stack, whatever the figure wants. In a narrow column the side goes below the code.
 package struct CodeStage<Side: View>: View {
     let program: String
     let line: Int?
     let fails: Bool
     let side: Side
 
-    /// - line: a linha da vez, a contar de 1.
-    /// - fails: a linha não compila, ou para o programa: ela acende em vermelho.
+    /// - line: the current line, counting from 1.
+    /// - fails: the line doesn't compile, or stops the program: it is highlighted in red.
     package init(_ program: String, line: Int?, fails: Bool = false, @ViewBuilder side: () -> Side) {
         self.program = program
         self.line = line
@@ -32,8 +32,9 @@ package struct CodeStage<Side: View>: View {
     }
 }
 
-/// Dois blocos lado a lado, ou um embaixo do outro quando a largura não dá. Um `ViewThatFits` montaria o lado do
-/// código uma vez por opção, e ele guarda o desenho de todos os passos: aumentar a letra parava o app.
+/// Two blocks side by side, or one below the other when the width isn't enough. A `ViewThatFits`
+/// would build the code's side once per option, and it keeps the drawing of all the steps:
+/// increasing the type size froze the app.
 private struct BesideOrBelow: Layout {
     struct Cache {
         var natural: [CGFloat]?
@@ -50,7 +51,8 @@ private struct BesideOrBelow: Layout {
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) {
-        // A largura oferecida, e não a que coube nela: um arredondamento mudaria de disposição entre medir e pôr.
+        // The offered width, not the one that fit in it: a rounding would change the arrangement
+        // between measuring and placing.
         for (view, frame) in zip(subviews, frames(proposal.width, subviews, &cache)) {
             view.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: .init(frame.size))
         }
@@ -74,13 +76,13 @@ private struct BesideOrBelow: Layout {
                 CGRect(origin: CGPoint(x: (widest - sizes[1].width) / 2, y: sizes[0].height + 16), size: sizes[1])]
     }
 
-    // Sem isto, o SwiftUI posiciona tudo outra vez para procurar um alinhamento que ninguém usa.
+    // Without this, SwiftUI lays everything out again to look for an alignment nobody uses.
     func explicitAlignment(of guide: HorizontalAlignment, in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) -> CGFloat? { nil }
     func explicitAlignment(of guide: VerticalAlignment, in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) -> CGFloat? { nil }
 }
 
-/// O código de uma figura, colorido e numerado, com a linha da vez acesa. A faixa anda de uma linha
-/// para a outra.
+/// A figure's code, colored and numbered, with the current line highlighted. The band moves from
+/// one line to another.
 package struct CodeLines: View {
     @Environment(\.codeLanguage) private var language
     @Environment(\.textScale) private var scale
@@ -135,7 +137,7 @@ package struct CodeLines: View {
         return lang.t("Line \(line): ", "Linha \(line): ") + lines[line - 1].trimmingCharacters(in: .whitespaces)
     }
 
-    /// Colorido inteiro e depois partido: um texto ou comentário de várias linhas não perde a cor.
+    /// Colored whole and then split: a multi-line string or comment doesn't lose its color.
     static func lines(of program: String, size: CGFloat, language: (any CodeLanguage)?) -> [AttributedString] {
         let colored = CodePalette.attributed(program, size: size, language: language)
         var lines: [AttributedString] = []
@@ -148,7 +150,8 @@ package struct CodeLines: View {
     }
 }
 
-/// Um passo de um programa: a linha da vez, a memória depois dela, o que já saiu na tela e a nota.
+/// A step of a program: the current line, the memory after it, what has already come out on screen,
+/// and the note.
 package struct ProgramStep: Sendable {
     package let line: Int?
     package let memory: String
@@ -156,7 +159,7 @@ package struct ProgramStep: Sendable {
     package let fails: Bool
     package let note: String
 
-    /// - memory: na sintaxe da cerca `memoria`, com um passo só e sem título.
+    /// - memory: in the syntax of the `memoria` fence, with a single step and no title.
     package init(line: Int?, memory: String = "", output: String? = nil, fails: Bool = false, note: String) {
         self.line = line
         self.memory = memory
@@ -166,8 +169,9 @@ package struct ProgramStep: Sendable {
     }
 }
 
-/// Um programa que anda linha a linha, com a pilha, o heap e a saída ao lado. O que mudou de um passo
-/// para o outro acende sozinho. Trocar de programa pede `.id(programa)`.
+/// A program that advances line by line, with the stack, the heap, and the output beside it. What
+/// changed from one step to the other is highlighted by itself. Switching programs requires
+/// `.id(programa)`.
 package struct ProgramPlayer: View {
     @Environment(\.textScale) private var scale
     @Environment(\.appLanguage) private var lang
@@ -204,7 +208,7 @@ package struct ProgramPlayer: View {
         }
     }
 
-    /// O lugar do maior dos passos: nada embaixo sobe ou desce quando se anda.
+    /// The room of the largest of the steps: nothing below goes up or down when stepping.
     private func reserved(_ all: Range<Int>, @ViewBuilder _ each: @escaping (Int) -> some View, @ViewBuilder current: () -> some View) -> some View {
         ZStack(alignment: .topLeading) {
             ForEach(all, id: \.self) { each($0).hidden().accessibilityHidden(true) }
@@ -220,7 +224,7 @@ package struct ProgramPlayer: View {
         }
     }
 
-    /// As variáveis e os blocos que são novos ou mudaram.
+    /// The variables and blocks that are new or changed.
     static func changes(from old: MemoryDiagram.Step?, to new: MemoryDiagram.Step) -> Set<String> {
         func entries(_ step: MemoryDiagram.Step?) -> [String: AnyHashable] {
             var all: [String: AnyHashable] = [:]
@@ -235,7 +239,7 @@ package struct ProgramPlayer: View {
     }
 }
 
-/// O que o programa já escreveu, como num terminal.
+/// What the program has written so far, as in a terminal.
 package struct FigureOutput: View {
     @Environment(\.textScale) private var scale
     @Environment(\.appLanguage) private var lang

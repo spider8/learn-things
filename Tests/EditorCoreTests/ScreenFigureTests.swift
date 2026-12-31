@@ -3,7 +3,7 @@ import PieceCore
 import Testing
 @testable import EditorCore
 
-/// As figuras da tela e dos modos, contra o editor de referência.
+/// The screen and mode figures, against the reference editor.
 
 private struct Random: RandomNumberGenerator {
     var state: UInt64
@@ -68,7 +68,7 @@ func miniEditorPressesKeysLikeTheEngine(lines: [String]) async throws {
     #expect(press("G").changed.count == 5 && press("G").written == [3, 4])
 }
 
-/// Empurrar a faixa e escrever só o que falta dá mesmo a tela nova.
+/// Pushing the band and writing only what's missing does give the new screen.
 @Test func repaintFigureRebuildsTheScreen() {
     var random = Random(state: 5)
     var mini = MiniEditor((1...20).map { "linha \($0)" }, height: 5)
@@ -104,7 +104,7 @@ func miniEditorPressesKeysLikeTheEngine(lines: [String]) async throws {
         var sketch = ModeSketch(), run: [String] = []
         for _ in 0..<14 {
             let key = ModeSketch.keys.randomElement(using: &random)!
-            // A figura só deixa apertar o <CR> na linha de comando.
+            // The figure only lets you press <CR> on the command line.
             guard key != "<CR>" || sketch.state == .command else { continue }
             sketch.press(key)
             run.append(key)
@@ -180,7 +180,7 @@ func miniEditorPressesKeysLikeTheEngine(lines: [String]) async throws {
 @Test func controlFigureClearsTheTwoTopBits() {
     #expect(ControlSketch.all.map { ControlSketch($0.letter).code } == [0x5b, 0x4d, 0x49, 0x48, 0x52])
     #expect(ControlSketch.all.map { ControlSketch($0.letter).sent } == [0x1b, 0x0d, 0x09, 0x08, 0x12])
-    // A minúscula só difere num dos bits apagados.
+    // The lowercase letter only differs in one of the cleared bits.
     #expect(ControlSketch("m").sent == ControlSketch("M").sent)
     #expect(ControlSketch.bits(0x5b) == [true, false, true, true, false, true, true])
 }

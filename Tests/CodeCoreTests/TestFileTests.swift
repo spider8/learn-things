@@ -1,7 +1,7 @@
 import Testing
 @testable import CodeCore
 
-/// O arquivo de testes, que o aluno não escreveu nem abre.
+/// The test file, which the learner didn't write and doesn't open.
 struct TestFileTests {
     private func diagnostic(_ id: Int, _ level: Diagnostic.Level, _ file: String?) -> Diagnostic {
         Diagnostic(id: id, level: level, message: "m\(id)", file: file, line: 1)
@@ -17,7 +17,7 @@ struct TestFileTests {
     @Test func errorsInTheStudentsFileComeAlone() {
         let out = Diagnostic.ofExercise([diagnostic(0, .error, "testes.rs"), diagnostic(1, .error, "a.rs")], testFiles: ["testes.rs"])
         #expect(out == [diagnostic(1, .error, "a.rs")])
-        // Um erro sem arquivo (o ligador que falhou) também é o que o aluno precisa ver.
+        // An error with no file (the linker failed) is also something the learner needs to see.
         #expect(Diagnostic.ofExercise([diagnostic(0, .error, "testes.rs"), diagnostic(1, .error, nil)], testFiles: ["testes.rs"]).map(\.id) == [1])
     }
 

@@ -1,7 +1,7 @@
 import Foundation
 
-/// Um valor JSON qualquer, para os campos cujo formato varia de exercício para exercício
-/// (os planos do EXPLAIN em JSON, as saídas esperadas dos testes do Parsers).
+/// Any JSON value, for fields whose format varies from exercise to exercise (EXPLAIN plans in JSON,
+/// the expected outputs of the Parsers tests).
 public enum JSONValue: Hashable, Sendable, Codable {
     case null
     case bool(Bool)

@@ -4,7 +4,7 @@ import LearnUI
 import Observation
 import SQLCore
 
-/// O que fica salvo de cada exercício do playground e do guia.
+/// What is saved for each playground and guide exercise.
 struct ExerciseProgress: Codable, Equatable {
     var code: String?
     var solved = false
@@ -12,7 +12,7 @@ struct ExerciseProgress: Codable, Equatable {
     var total = 0
     var hintsShown = 0
     var sawSolution = false
-    /// O rascunho da revisão pendente.
+    /// The draft of the pending review.
     var review: ReviewDraft?
 
     init() {}
@@ -30,17 +30,17 @@ struct ExerciseProgress: Codable, Equatable {
 }
 
 struct SavedState: Codable {
-    /// Exercícios do playground e do guia; os ids não colidem (cNN-eN são do guia).
+    /// Playground and guide exercises; the ids don't collide (cNN-eN belong to the guide).
     var exercises: [String: ExerciseProgress] = [:]
-    /// Código editado de exemplos do guia; sem entrada, vale o original.
+    /// Edited code of guide examples; with no entry, the original applies.
     var examples: [String: String] = [:]
-    /// Alternativa escolhida em cada quiz.
+    /// The option chosen in each quiz.
     var quizzes: [String: String] = [:]
     var visitedChapters: Set<String> = []
     var lastRoute: String?
-    /// Telas abertas por último, a mais recente primeiro.
+    /// Last opened screens, the most recent first.
     var recent: [Visit] = []
-    /// Texto do editor de consultas e da tela de plano.
+    /// Text of the query editor and of the plan screen.
     var editor: String?
     var planQuery: String?
     var hasEnglishNames = true
@@ -52,8 +52,8 @@ struct SavedState: Codable {
 
     init() {}
 
-    /// Campo que falta no arquivo fica com o valor padrão: um progresso salvo por uma versão
-    /// anterior do app continua valendo quando o estado ganha campos novos.
+    /// A field missing from the file keeps its default value: progress saved by an earlier version
+    /// of the app is still valid when the state gains new fields.
     init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         exercises = try c.decodeIfPresent([String: ExerciseProgress].self, forKey: .exercises) ?? [:]
@@ -80,8 +80,8 @@ extension SavedState: RenamableProgress {
     }
 }
 
-/// Progresso em ~/Library/Application Support/LearnThings/sql/progresso.json, ao lado do banco.
-/// Um arquivo só, para os dois idiomas.
+/// Progress in ~/Library/Application Support/LearnThings/sql/progresso.json, beside the database. A
+/// single file, for both languages.
 @MainActor
 @Observable
 final class ProgressStore {
@@ -109,7 +109,7 @@ final class ProgressStore {
 
     func exampleCode(_ id: String) -> String? { state.examples[id] }
 
-    /// Guarda o código de um exemplo; o original passado volta a valer quando o texto é igual a ele.
+    /// Stores an example's code; the original passed in applies again when the text equals it.
     func setExampleCode(_ id: String, _ code: String, original: String) {
         let value: String? = code == original ? nil : code
         guard state.examples[id] != value else { return }
@@ -134,7 +134,7 @@ final class ProgressStore {
         set { state.planQuery = newValue; scheduleSave() }
     }
 
-    /// Guarda a tela aberta para reabrir o curso nela e para a lista de recentes da Visão geral.
+    /// Stores the open screen to reopen the course on it and for the Overview's recents list.
     func visit(_ route: Route, at date: Date = .now) {
         state.lastRoute = route.key
         if route != .overview {
@@ -145,7 +145,7 @@ final class ProgressStore {
         scheduleSave()
     }
 
-    /// O ✓ da barra: marcar ou desmarcar um capítulo como lido à mão.
+    /// The sidebar ✓: mark or unmark a chapter as read by hand.
     func setRead(_ chapter: String, _ read: Bool) {
         guard state.visitedChapters.contains(chapter) != read else { return }
         if read { state.visitedChapters.insert(chapter) } else { state.visitedChapters.remove(chapter) }

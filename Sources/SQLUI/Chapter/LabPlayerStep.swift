@@ -3,18 +3,18 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Uma linha da gravação: o passo tN, o SQL na coluna da sessão que o rodou, o que aconteceu
-/// (resultado, erro ou espera por lock) e a nota. Depois do primeiro passo, os que ainda não
-/// rodaram ficam apagados; antes dele, o roteiro inteiro se lê.
+/// A row of the recording: step tN, the SQL in the column of the session that ran it, what happened
+/// (result, error or lock wait) and the note. After the first step, those that haven't run yet are
+/// dimmed; before it, the whole script can be read.
 struct LabStepRow: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     let index: Int
     let step: LabRecording.Step
     let recording: LabRecording
-    /// Índice do passo atual; -1 antes de começar.
+    /// Index of the current step; -1 before starting.
     let current: Int
-    /// Uma coluna só: cada passo diz de que sessão é.
+    /// A single column: each step says which session it belongs to.
     let stacked: Bool
 
     private var revealed: Bool { index <= current }
@@ -72,7 +72,7 @@ struct LabStepRow: View {
         )
     }
 
-    /// Bloqueado até o passo `completedAfter` (sem ele, até o fim da gravação).
+    /// Blocked until step `completedAfter` (without it, until the end of the recording).
     private var blockedNow: Bool {
         guard step.wasBlocked == true else { return false }
         return step.completedAfter.map { current < $0 } ?? true
@@ -104,7 +104,7 @@ struct LabStepRow: View {
         }
     }
 
-    /// O que uma conexão fora das sessões vê depois deste passo, e quem espera quem.
+    /// What a connection outside the sessions sees after this step, and who waits for whom.
     @ViewBuilder private var observed: some View {
         let waits = step.waiting
         if step.observe?.fields.isEmpty == false || !waits.isEmpty {
@@ -130,7 +130,7 @@ struct LabStepRow: View {
         }
     }
 
-    /// Só as tabelas mostram o estado confirmado: locks, sessões e páginas aparecem antes do COMMIT.
+    /// Only tables show the committed state: locks, sessions and pages show up before COMMIT.
     private var observedTitle: String {
         let columns = Set(step.observe?.fields.map(\.name) ?? [])
         if !columns.isDisjoint(with: ["granted", "concedido"]) {
@@ -144,7 +144,7 @@ struct LabStepRow: View {
 }
 
 extension LabRecording.Step {
-    /// Sessões esperando por lock logo depois deste passo ("B espera A").
+    /// Sessions waiting for a lock right after this step ("B espera A").
     fileprivate var waiting: [(who: String, on: [String])] {
         (waits ?? []).compactMap { w in
             guard let who = w["who"]?.string else { return nil }

@@ -4,8 +4,8 @@ import LearnUI
 import PieceUI
 import SwiftUI
 
-/// Queda de energia: o roteiro e cada operação de disco que ele fez à esquerda; à direita, o que
-/// sobra quando a energia acaba no ponto escolhido.
+/// Power failure: the script and each disk operation it did on the left; on the right, what is left
+/// when the power goes out at the chosen point.
 struct CrashView: View {
     @Environment(CrashLab.self) private var crash
     @Environment(PocketLab.self) private var lab
@@ -59,7 +59,8 @@ private struct CrashControls: View {
 
     var body: some View {
         @Bindable var crash = crash
-        // Numa linha só; senão as peças numa linha e o roteiro com o modo na outra; senão um em cada.
+        // On a single line; otherwise the pieces on one line and the script with the mode on
+        // another; otherwise one on each.
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 8) {
                 PiecesPicker()
@@ -121,7 +122,7 @@ extension CrashScenario {
     }
 }
 
-// MARK: O roteiro
+// MARK: The script
 
 private struct ScriptPanel: View {
     @Environment(CrashLab.self) private var crash
@@ -184,7 +185,7 @@ private struct StatementRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
-            // As linhas largas do roteiro levam centenas de x: três bastam para ver que estão ali.
+            // The script's wide rows carry hundreds of x: three are enough to see they are there.
             Text(sql.replacing(/x{8,}/, with: "xxx…"))
                 .font(Theme.scaled(12, scale: scale, maxFactor: 1.35, weight: .semibold).monospaced())
                 .foregroundStyle(Theme.text)
@@ -208,7 +209,7 @@ private struct StatementRow: View {
     }
 }
 
-/// Uma operação de disco. Clicar nela corta a energia logo depois dela.
+/// A disk operation. Clicking it cuts the power right after it.
 private struct OpChip: View {
     @Environment(CrashLab.self) private var crash
     @Environment(\.appLanguage) private var lang
@@ -275,7 +276,7 @@ enum CrashOps {
     }
 }
 
-/// Onde a energia acaba: o ponto em número, com passos de uma operação.
+/// Where the power goes out: the point as a number, with steps of one operation.
 private struct CutBar: View {
     @Environment(CrashLab.self) private var crash
     @Environment(\.appLanguage) private var lang
@@ -316,7 +317,7 @@ private struct CutBar: View {
     }
 }
 
-// MARK: O que sobrou
+// MARK: What was left
 
 private struct ResultPanel: View {
     @Environment(CrashLab.self) private var crash
@@ -416,7 +417,8 @@ private struct VerdictCard: View {
     }
 }
 
-/// As linhas que não batem com a última transação confirmada, e a soma dos saldos quando há saldos.
+/// The rows that don't match the last committed transaction, and the sum of the balances when there
+/// are balances.
 private struct DamageList: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -511,7 +513,7 @@ private struct CrashCheckNote: View {
     }
 }
 
-/// Todo ponto de corte, com as três escolhas do cache: quantos sobrevivem, e o primeiro que não.
+/// Every cut point, with the cache's three choices: how many survive, and the first that doesn't.
 private struct AllPoints: View {
     @Environment(CrashLab.self) private var crash
     @Environment(\.appLanguage) private var lang
@@ -581,7 +583,7 @@ private struct AllPoints: View {
     }
 }
 
-// MARK: Painel
+// MARK: Panel
 
 struct CrashInspector: View {
     @Environment(CrashLab.self) private var crash

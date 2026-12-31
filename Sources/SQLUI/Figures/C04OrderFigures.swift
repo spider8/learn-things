@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Capítulo 4: a ordem lógica de uma consulta.
+/// Chapter 4: the logical order of a query.
 enum C04OrderFigures: String, FigureGroup {
     case logicalOrder = "logical-order"
     case onVersusWhere = "left-join-on-vs-where"
@@ -18,7 +18,7 @@ enum C04OrderFigures: String, FigureGroup {
     }
 }
 
-/// A tabela que cada cláusula entrega à próxima, e os nomes que já existem nela.
+/// The table each clause hands to the next, and the names that already exist in it.
 private struct LogicalOrderFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -41,7 +41,7 @@ private struct LogicalOrderFigure: View {
                 VStack(spacing: 14) {
                     SideBySide(spacing: 18) {
                         QueryLines(sketch.query().map { ($0.stage.rawValue, $0.text) }, lit: [stage.rawValue], tint: failed ? RowInk.dropped : RowInk.work)
-                        // A primeira tabela é a mais alta: a cópia escondida guarda o lugar dela.
+                        // The first table is the tallest: the hidden copy holds its place.
                         ZStack(alignment: .top) {
                             orders(sketch, filtered: false, stand: true).hidden().accessibilityHidden(true)
                             table(sketch, stage)
@@ -55,7 +55,7 @@ private struct LogicalOrderFigure: View {
         }
     }
 
-    // MARK: A tabela da vez
+    // MARK: The current table
 
     @ViewBuilder private func table(_ sketch: OrderSketch, _ stage: OrderSketch.Stage) -> some View {
         switch stage {
@@ -137,7 +137,7 @@ private struct LogicalOrderFigure: View {
 
     private var box: RoundedRectangle { RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous) }
 
-    // MARK: Os nomes
+    // MARK: The names
 
     private enum Name: String, CaseIterable {
         case id = "p.id", status = "p.status", customer = "c.name", uf = "c.state", count = "count(*)", orders = "orders", customers = "customers"
@@ -213,7 +213,8 @@ private struct LogicalOrderFigure: View {
     }
 }
 
-/// O mesmo filtro no `ON` e no `WHERE` de um `LEFT JOIN`, com a volta das linhas sem par no meio.
+/// The same filter in the `ON` and in the `WHERE` of a `LEFT JOIN`, with the return of the
+/// unmatched rows in between.
 private struct OnVersusWhereFigure: View {
     @Environment(\.appLanguage) private var lang
     @State private var place = OuterFilterSketch.Place.on
@@ -253,7 +254,7 @@ private struct OnVersusWhereFigure: View {
 
     private func table(_ sketch: OuterFilterSketch, _ moment: OuterFilterSketch.Moment) -> some View {
         let late = moment == .filter || moment == .count
-        // Os dois lugares das linhas devolvidas existem desde o começo: a tabela não muda de altura.
+        // The two places for the returned rows exist from the start: the table doesn't change height.
         let returned = sketch.returned.map(Optional.some) + Array(repeating: nil, count: 2 - sketch.returned.count)
         return Grid(alignment: .leading, horizontalSpacing: 6, verticalSpacing: 5) {
             GridRow {
@@ -317,7 +318,7 @@ private struct OnVersusWhereFigure: View {
     }
 }
 
-/// O mesmo resultado por dois caminhos: o que a definição manda e o que o executor faz.
+/// The same result by two paths: what the definition dictates and what the executor does.
 private struct LogicalVersusPhysicalFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale

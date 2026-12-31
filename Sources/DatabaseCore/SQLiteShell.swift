@@ -3,10 +3,11 @@ import Foundation
 import LearnCore
 import SQLite3
 
-/// O `/usr/bin/sqlite3` aberto num arquivo, como outro processo: recebe um comando por vez pela
-/// entrada e devolve o que ele imprimiu. Depois de cada comando vai um `.print` com uma marca, e
-/// a leitura para nela: o comando seguinte só sai quando o anterior terminou, e nada depende do
-/// relógio. O prazo existe só para um sqlite3 que trave não travar o app junto.
+/// `/usr/bin/sqlite3` open on a file, as another process: it receives one command at a time on its
+/// input and returns what it printed. After each command goes a `.print` with a mark, and reading
+/// stops at it: the next command is only sent when the previous one has finished, and nothing
+/// depends on the clock. The time limit exists only so that a sqlite3 that hangs doesn't hang the
+/// app with it.
 final class SQLiteShell: @unchecked Sendable {
     let pid: pid_t
     private let input: Int32
@@ -14,14 +15,14 @@ final class SQLiteShell: @unchecked Sendable {
     private var buffer = Data()
     private var count = 0
     private var closed = false
-    /// O processo saiu ou foi encerrado: só outra rodada traz um sqlite3 de volta.
+    /// The process exited or was terminated: only another run brings a sqlite3 back.
     private(set) var ended = false
 
     enum Failure: Error, Equatable {
         case missingTool
         case spawn(Int32)
-        /// O comando tem uma aspa ou um comentário sem fechar. O sqlite3 nem o recebe: ele esperaria o
-        /// resto, e o `.print` da marca entraria no texto.
+        /// The command has an unclosed quote or comment. sqlite3 doesn't even receive it: it would
+        /// wait for the rest, and the mark's `.print` would end up in the text.
         case unfinished
         case tooLong
         case ended
@@ -40,8 +41,9 @@ final class SQLiteShell: @unchecked Sendable {
         }
     }
 
-    /// O processo nasce com `posix_spawn`, e não com `Process`: o `waitpid` do fim é deste código, e
-    /// o filho não herda nenhum outro descritor do app (nem os do banco, que carregam as travas).
+    /// The process is created with `posix_spawn`, not with `Process`: the final `waitpid` belongs
+    /// to this code, and the child inherits no other descriptor of the app (not even those of the
+    /// database, which carry the locks).
     init(database: URL) throws {
         let tool = SQLiteCheck.tool.path
         guard FileManager.default.isExecutableFile(atPath: tool) else { throw Failure.missingTool }
@@ -75,10 +77,10 @@ final class SQLiteShell: @unchecked Sendable {
         pid = child
         input = toChild[1]
         output = fromChild[0]
-        // Um sqlite3 que já saiu não derruba o app com SIGPIPE: a escrita devolve EPIPE.
+        // A sqlite3 that has already exited doesn't bring the app down with SIGPIPE: the write returns EPIPE.
         _ = fcntl(input, F_SETNOSIGPIPE, 1)
-        // Sem espera por trava: uma trava que outro processo segura vira "database is locked" na
-        // hora, como o laboratório quer mostrar.
+        // No waiting for a lock: a lock another process holds becomes "database is locked" right
+        // away, as the lab wants to show.
         do {
             _ = try run(".timeout 0")
         } catch {
@@ -89,7 +91,7 @@ final class SQLiteShell: @unchecked Sendable {
 
     deinit { close() }
 
-    /// As linhas que o comando imprimiu, a saída de erro junto, na ordem em que saíram.
+    /// The lines the command printed, standard error included, in the order they came out.
     func run(_ command: String, deadline: TimeInterval = 15) throws -> [String] {
         guard !ended else { throw Failure.ended }
         let text = try Self.whole(command)
@@ -118,8 +120,9 @@ final class SQLiteShell: @unchecked Sendable {
         }
     }
 
-    /// O comando com o `;` que falta: sem ele o sqlite3 esperaria o resto, e o `.print` entraria no
-    /// comando. Depois de um comentário de linha o `;` só vale na linha seguinte.
+    /// The command with the missing `;`: without it sqlite3 would wait for the rest, and the
+    /// `.print` would become part of the command. After a line comment the `;` only counts on the
+    /// next line.
     static func whole(_ command: String) throws -> String {
         let text = command.trimmingCharacters(in: .whitespacesAndNewlines)
         if text.hasPrefix(".") { return text }
@@ -127,16 +130,16 @@ final class SQLiteShell: @unchecked Sendable {
         return closed
     }
 
-    /// Encerra um sqlite3 que ainda rode: sem resposta, ele seguiria com as travas dele e o `close`
-    /// esperaria por ele para sempre.
+    /// Terminates a sqlite3 that is still running: with no answer, it would go on holding its locks
+    /// and `close` would wait for it forever.
     private func stop(_ failure: Failure) -> Failure {
         ended = true
         kill(pid, SIGKILL)
         return failure
     }
 
-    /// "Runtime error near line 7: database is locked (5)" fica "Runtime error: database is locked
-    /// (5)": a linha conta as marcas que o laboratório mandou, e não diz nada ao aluno.
+    /// "Runtime error near line 7: database is locked (5)" becomes "Runtime error: database is
+    /// locked (5)": the line number counts the marks the lab sent, and tells the learner nothing.
     static func tidy(_ line: String) -> String {
         line.replacing(/\ near line \d+:/, with: ":")
     }
@@ -152,8 +155,8 @@ final class SQLiteShell: @unchecked Sendable {
         return true
     }
 
-    /// Manda `.quit`, fecha a entrada (o sqlite3 sai no fim dela de qualquer jeito) e espera o
-    /// processo terminar.
+    /// Sends `.quit`, closes the input (sqlite3 exits at its end anyway), and waits for the process
+    /// to finish.
     func close() {
         guard !closed else { return }
         closed = true

@@ -3,14 +3,15 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// "Mesma entrada, duas árvores": a CST da gramática expr / term / factor encolhendo, passo a passo, até a AST.
+/// "Same input, two trees": the CST of the expr / term / factor grammar shrinking, step by step,
+/// down to the AST.
 struct CSTDemo: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.demoRoom) private var room
     @Environment(\.figureStep) private var photographed
     @State private var source = "(1 + 2) * 3"
     @State private var step = 0
-    /// O nó da AST sob o ponteiro.
+    /// The AST node under the pointer.
     @State private var pointed: Int?
 
     private static let presets = ["(1 + 2) * 3", "1 + 2 * 3", "1 + 2 + 3", "((7))"]
@@ -33,7 +34,7 @@ struct CSTDemo: View {
         let last = collapse.steps.count - 1
         let current = min(photographed ?? step, last)
         let abstract = collapse.steps[last].tree
-        // As duas na escala da mais alta: lado a lado, os nós têm o mesmo tamanho.
+        // Both at the taller one's scale: side by side, the nodes have the same size.
         let whole = TreeView.size(of: [[collapse.steps[0].tree]])
         StepperBar(
             index: photographed == nil ? $step : .constant(current), count: last + 1, message: message(collapse, current),

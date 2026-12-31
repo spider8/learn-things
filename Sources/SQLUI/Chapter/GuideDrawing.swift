@@ -2,7 +2,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// O cartão de uma figura desenhada pelo app, com o mesmo cabeçalho e a mesma legenda das em SVG.
+/// The card of a figure drawn by the app, with the same header and caption as the SVG ones.
 struct GuideDrawingView: View {
     let id: String
     let number: Int?

@@ -1,10 +1,11 @@
 import Foundation
 import LearnCore
 
-/// O que o app sugere quando um script termina com outro código ou passa do prazo. A sugestão sai do próprio teste: o
-/// comando que ele manda rodar diz de quem é o código esperado, e quanto tempo de espera ele traz.
+/// What the app suggests when a script ends with another status or times out. The suggestion comes
+/// from the test itself: the command it says to run tells whose status is expected, and how much
+/// waiting it involves.
 public enum TestAdvice {
-    /// - usesGrep: o script do aluno chama o `grep`, que termina com 1 quando não acha nada.
+    /// - usesGrep: the learner's script calls `grep`, which ends with 1 when it finds nothing.
     public static func status(expected rule: ExitRule, got: Int32, test: ProgramTest?, usesGrep: Bool, in lang: AppLanguage) -> String {
         guard case .code(let expected) = rule else {
             return lang.t("In this test something goes wrong, and whoever called the script has to find out: any status other than 0 will do. Let the failure of the command stop the script, or give `exit` the number you prefer.",
@@ -33,7 +34,8 @@ public enum TestAdvice {
                       "Este teste espera que o script avise o problema: `exit \(expected)` no ponto certo.")
     }
 
-    /// Quando as esperas que o teste pede só cabem no prazo se correm juntas. Nulo, se o motivo é outro.
+    /// When the waits the test asks for only fit in the time limit if they run together. Nil if the
+    /// reason is something else.
     public static func timeout(test: ProgramTest?, limit: Int, in lang: AppLanguage) -> String? {
         guard let test else { return nil }
         let waits = test.args.flatMap { $0.matches(of: /\bsleep\s+(\d+(?:\.\d+)?)/) }.compactMap { Double($0.1) }
@@ -44,7 +46,7 @@ public enum TestAdvice {
                       "Os \(waits.count) comandos deste teste esperam \(sum) s ao todo: um depois do outro, não cabem no prazo. Comece todos em segundo plano, com `&`, e só então espere por eles.")
     }
 
-    /// Um comando que o teste entrega ao script já termina com este código.
+    /// A command the test hands to the script already ends with this status.
     private static func comesFromTheTest(_ status: Int32, _ test: ProgramTest) -> Bool {
         (test.args + test.files.values).contains { $0.matches(of: /\bexit\s+(\d+)\b/).contains { Int32($0.1) == status } }
     }

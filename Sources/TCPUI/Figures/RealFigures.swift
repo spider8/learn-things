@@ -3,7 +3,7 @@ import LearnUI
 import SwiftUI
 import TCPCore
 
-/// O que um TCP real faz a mais, menos o congestionamento.
+/// What else a real TCP does, leaving congestion aside.
 enum RealFigures: String, FigureGroup {
     case checksum = "internet-checksum"
     case nagle = "nagle-delayed-ack"
@@ -22,17 +22,17 @@ enum RealFigures: String, FigureGroup {
 
 // MARK: internet-checksum
 
-/// O cabeçalho IP do SYN num ponto do caminho, com o que o aluno estragou.
+/// The SYN's IP header at a point on the path, with what the learner damaged.
 nonisolated struct DamagedHeader: Hashable {
     enum Stage: Hashable, CaseIterable { case ana, router, web }
 
     let stage: Stage
     private(set) var words: [UInt16]
 
-    /// A palavra do checksum.
+    /// The checksum word.
     static let slot = 5
 
-    /// Quem calcula deixa o campo em zero; quem confere soma o campo junto.
+    /// Whoever computes leaves the field at zero; whoever checks sums the field along.
     init(stage: Stage) {
         self.stage = stage
         words = InternetChecksum.words(SYNFrame(afterRouter: stage != .ana).ip)
@@ -44,8 +44,8 @@ nonisolated struct DamagedHeader: Hashable {
     var accepted: Bool { folded == 0xFFFF }
     var untouched: Bool { self == DamagedHeader(stage: stage) }
 
-    /// Um bit virado no caminho, e quem pode notar é web. Sem isso, um bit do campo virado em ana desmentia a frase dela,
-    /// que soma com o campo em zero.
+    /// A bit flipped on the way, and the one who can notice is web. Without this, a bit of the
+    /// field flipped at ana would contradict ana's sentence, which sums with the field at zero.
     mutating func flip(_ word: Int, _ bit: Int) {
         if stage != .web { self = DamagedHeader(stage: .web) }
         words[word] ^= 1 << (15 - bit)
@@ -53,14 +53,15 @@ nonisolated struct DamagedHeader: Hashable {
 
     enum Damage: CaseIterable { case bit, swap, cancel }
 
-    /// Um estrago pronto, sempre num cabeçalho intacto: somado ao de antes, a troca de palavras parecia ser notada.
+    /// A ready-made damage, always on an intact header: added to the earlier one, the word swap
+    /// seemed to be noticed.
     init(_ damage: Damage) {
         self.init(stage: .web)
         switch damage {
         case .bit: flip(4, 6)
-        // Metade da origem troca de lugar com metade do destino.
+        // Half of the source swaps places with half of the destination.
         case .swap: words.swapAt(6, 8)
-        // O mesmo bit em duas palavras: numa vai de 0 para 1, na outra de 1 para 0.
+        // The same bit in two words: in one it goes from 0 to 1, in the other from 1 to 0.
         case .cancel:
             let bit = (words[7] ^ words[9]).leadingZeroBitCount
             flip(7, bit)
@@ -216,7 +217,7 @@ private struct NagleFigure: View {
         }
     }
 
-    /// As quatro combinações lado a lado, com a escolhida acesa.
+    /// The four combinations side by side, with the chosen one highlighted.
     private var comparison: some View {
         let cases = [(false, false), (false, true), (true, false), (true, true)]
         return FigureTable(
@@ -231,7 +232,7 @@ private struct NagleFigure: View {
     private func mark(_ on: Bool) -> String { on ? lang.t("on", "ligado") : lang.t("off", "desligado") }
 }
 
-/// O roteiro da troca, um passo por instante; as escritas seguidas são um passo só.
+/// The script of the exchange, one step per instant; back-to-back writes are a single step.
 struct NagleStory {
     let script: WireScript
     private(set) var notes: [String] = []
@@ -271,7 +272,7 @@ struct NagleStory {
         if last.time == next.time { return true }
         switch (last.happening, next.happening) {
         case (.writes(let index, let held), .writes(_, let holding)): return index > 1 && held == holding
-        // As chegadas de escritas seguidas, a 1 ms uma da outra.
+        // The arrivals of back-to-back writes, 1 ms apart.
         case (.arrives, .arrives), (.acks(late: false), .arrives), (.waits, .arrives): return next.time - last.time == 1
         default: return false
         }
@@ -357,7 +358,7 @@ private struct EstimatorFigure: View {
         .frame(maxWidth: 560 * s)
     }
 
-    /// Cada coluna mostra o RTO que valia quando a amostra dela chegou; a última é o que vale para a próxima.
+    /// Each column shows the RTO in effect when its sample arrived; the last one is what applies to the next.
     private func chart(_ steps: [RetransmissionTimeout.Step], _ now: Int) -> some View {
         let high = floor == 1000, top = high ? 1200.0 : 280, s = scale.figureScale, seen = Array(steps.prefix(now + 1))
         let timeouts = ([1000] + seen.map(\.timeout)).map { min($0, top) }, smoothed = seen.map(\.smoothed)
@@ -390,7 +391,7 @@ private struct EstimatorFigure: View {
 
     private func move(_ index: Int, to value: Double) { samples[index] = min(max(value, 5), Self.highest) }
 
-    /// A conta da amostra atual, com os números no lugar das letras.
+    /// The computation for the current sample, with numbers in place of the letters.
     private func arithmetic(_ steps: [RetransmissionTimeout.Step], _ now: Int) -> some View {
         let current = steps[now], before = now > 0 ? steps[now - 1] : nil, r = number(current.sample)
         let out = lang.t("sample thrown out", "amostra descartada")
@@ -413,7 +414,7 @@ private struct EstimatorFigure: View {
     private func sumRow(_ name: String, _ sum: String, _ result: Double, _ tint: Color) -> some View {
         GridRow {
             text(name, tint)
-            // A conta da variação quebra com letra grande, e o lugar das duas linhas já fica guardado.
+            // The variation computation wraps with large text, and room for two lines is already reserved.
             ZStack(alignment: .topLeading) {
                 if name == "RTTVAR" { term(Self.longestSum).hidden().accessibilityHidden(true) }
                 term(sum)
@@ -447,7 +448,7 @@ private struct EstimatorFigure: View {
 
 // MARK: time-wait
 
-/// O fim de uma conexão que ana fecha primeiro: o último ack chega, se perde, ou se perde sem TIME_WAIT.
+/// The end of a connection ana closes first: the last ack arrives, gets lost, or gets lost without TIME_WAIT.
 nonisolated struct LastAck {
     enum Case: CaseIterable, Hashable {
         case arrives, lost, gone
@@ -463,7 +464,7 @@ nonisolated struct LastAck {
 
     struct Segment: Hashable {
         let sent: Int
-        /// `nil` se se perdeu.
+        /// `nil` if it got lost.
         let arrival: Int?
         let fromAna: Bool
         let label: String
@@ -478,7 +479,7 @@ nonisolated struct LastAck {
 
     let segments: [Segment]
     let moments: [Moment]
-    /// O TIME_WAIT de ana, de quando começou a contar pela última vez até o fim.
+    /// ana's TIME_WAIT, from when it last started counting to the end.
     let wait: ClosedRange<Int>?
 
     static let patience = 60_000

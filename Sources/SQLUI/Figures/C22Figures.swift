@@ -1,7 +1,7 @@
 import LearnUI
 import SwiftUI
 
-/// Capítulo 22: páginas, tuplas, buffer pool e WAL.
+/// Chapter 22: pages, tuples, buffer pool and WAL.
 enum C22Figures: String, FigureGroup {
     case header = "heap-page-header"
     case tuple = "tuple-layout"

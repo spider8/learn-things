@@ -1,21 +1,21 @@
-/// O que uma etapa de um pipeline fez com as linhas que recebeu.
+/// What a pipeline stage did with the lines it received.
 public struct StageChange: Sendable, Hashable {
     public enum Kind: Sendable { case same, reordered, filtered, rewritten }
 
     public enum Row: Sendable, Hashable {
         case passed(String)
         case dropped(String)
-        /// Quantas linhas seguidas ficaram de fora sem aparecer.
+        /// How many lines in a row were left out without showing.
         case gap(Int)
-        /// Quantas passaram e não couberam.
+        /// How many passed and didn't fit.
         case more(Int)
     }
 
     public let kind: Kind
     public let entered: Int
     public let left: Int
-    /// Num filtro, as linhas que passaram no meio das que ficaram. Vazio nos outros casos, e quando as linhas são
-    /// compridas demais para caber numa etapa.
+    /// In a filter, the lines that passed among the ones that were dropped. Empty in the other
+    /// cases, and when the lines are too long to fit in a stage.
     public let rows: [Row]
 
     private static let passedLimit = 8
@@ -46,7 +46,7 @@ public struct StageChange: Sendable, Hashable {
         return lines
     }
 
-    /// Quais linhas passaram, se o que saiu é o que entrou com algumas a menos, na mesma ordem.
+    /// Which lines passed, if what came out is what went in with a few removed, in the same order.
     private static func passed(_ before: [Substring], _ after: [Substring]) -> [Bool]? {
         var next = 0
         let passed = before.map { line in
@@ -68,7 +68,7 @@ public struct StageChange: Sendable, Hashable {
                 at += 1
             } else {
                 let end = passed[at...].firstIndex(of: true) ?? before.count
-                // Esconder uma linha só ocuparia o mesmo lugar que ela.
+                // Hiding a single line would take the same space as the line.
                 let visible = end - at <= droppedLimit + 1 ? end : at + droppedLimit
                 for line in before[at..<visible] {
                     rows.append(.dropped(String(line)))

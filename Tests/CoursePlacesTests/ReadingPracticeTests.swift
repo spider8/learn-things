@@ -5,7 +5,7 @@ import PieceUI
 import Testing
 @testable import ProjectionUI
 
-/// O texto de cada leitura cita uma etapa do percurso guiado: o atalho dela abre essa mesma etapa.
+/// The text of each reading cites a stage of the guided path: its shortcut opens that same stage.
 @MainActor @Test(arguments: AppLanguage.allCases) func eachReadingOpensTheStepItsTextNames(_ language: AppLanguage) throws {
     var launch = LaunchOptions(defaults: UserDefaults())
     launch.test = "nenhum"

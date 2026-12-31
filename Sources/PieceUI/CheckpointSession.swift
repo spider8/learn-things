@@ -42,7 +42,7 @@ package final class CheckpointSession {
     @ObservationIgnored private var runTask: Task<Void, Never>?
     @ObservationIgnored private var autoRun: Task<Void, Never>?
 
-    /// O aluno escreveu este item no outro idioma e ainda não neste.
+    /// The learner wrote this item in the other language and not yet in this one.
     var keepsOtherCode: Bool { hasOtherCode && progress.code == nil }
     @ObservationIgnored private let hasOtherCode: Bool
 
@@ -267,7 +267,7 @@ package final class CheckpointSession {
             selectedStep = selectedTest.flatMap(defaultStep)
         }
 
-        // O código que rodou, não o do editor: o aluno pode ter digitado enquanto os testes rodavam.
+        // The code that ran, not the editor's: the learner may have typed while the tests were running.
         let solved = allPassed
         if let testedCode {
             app.progress.update(checkpoint.id) {

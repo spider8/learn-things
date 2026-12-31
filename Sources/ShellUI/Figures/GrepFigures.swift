@@ -14,7 +14,7 @@ enum GrepFigures: String, FigureGroup {
     }
 }
 
-/// O `app.log` do curso. O teste compara com o arquivo.
+/// The course's `app.log`. The test compares it with the file.
 nonisolated enum LogSample {
     static let lines = [
         "2026-12-12 08:00:01 INFO server started on port 8080",
@@ -43,10 +43,10 @@ nonisolated enum LogSample {
     ]
 }
 
-// MARK: As opções
+// MARK: The options
 
-/// O `grep` com um padrão da forma básica e as opções da figura. O que o desenho não sabe ler vira um `problem`, e nunca
-/// uma resposta. O teste roda o `grep` do Mac com muitos padrões.
+/// `grep` with a basic-syntax pattern and the figure's options. What the drawing can't read becomes
+/// a `problem`, never an answer. The test runs the Mac's `grep` with many patterns.
 nonisolated struct GrepSketch: Sendable {
     struct Option: OptionSet, Hashable, Sendable {
         let rawValue: Int
@@ -56,13 +56,13 @@ nonisolated struct GrepSketch: Sendable {
     }
 
     enum Problem: Sendable, Equatable {
-        /// O `grep` recusa o padrão e termina com 2: uma lista que não fecha ou uma `\` sobrando.
+        /// `grep` rejects the pattern and exits with 2: a list that doesn't close or a leftover `\`.
         case brokenList, looseBackslash
-        /// Começa com hífen: o `grep` lê como opções.
+        /// Starts with a hyphen: `grep` reads it as options.
         case option
-        /// Funciona no `grep`, mas este desenho não conhece.
+        /// Works in `grep`, but this drawing doesn't know it.
         case beyond(String)
-        /// `-w` com algo que não é texto simples.
+        /// `-w` with something that isn't plain text.
         case wordAndPattern
     }
 
@@ -70,7 +70,8 @@ nonisolated struct GrepSketch: Sendable {
     let options: Option
     let lines: [String]
     let problem: Problem?
-    /// Os trechos achados em cada linha, a contar dos caracteres. Um trecho vazio escolhe a linha e não aparece.
+    /// The snippets found in each line, counted in characters. An empty snippet selects the line
+    /// and doesn't show.
     let hits: [[Range<Int>]]
     private let matched: [Bool]
 
@@ -99,7 +100,8 @@ nonisolated struct GrepSketch: Sendable {
         if pattern.hasPrefix("-") { return .option }
         if pattern.contains("'") { return .beyond("'") }
         if isPlain(pattern) { return nil }
-        // Fora das listas, só estes escapes querem dizer "este caractere mesmo". `\+`, `\|` e `\b` são do `grep` do macOS.
+        // Outside lists, only these escapes mean "this character itself". `\+`, `\|` and `\b`
+        // belong to macOS `grep`.
         var chars = Array(pattern)[...]
         while let char = chars.popFirst() {
             if char == "\\" {
@@ -136,10 +138,10 @@ nonisolated struct GrepSketch: Sendable {
 
     var command: String { "grep \(flags)'\(pattern)' app.log" }
 
-    /// Se a linha é uma das que o `grep` escolhe.
+    /// Whether the line is one of those `grep` selects.
     func picks(_ index: Int) -> Bool { problem == nil && matched[index] != options.contains(.invert) }
     var picked: Int { lines.indices.filter(picks).count }
-    /// Nulo, se o desenho não sabe.
+    /// Nil if the drawing doesn't know.
     var status: Int? {
         switch problem {
         case nil: picked > 0 ? 0 : 1
@@ -153,7 +155,7 @@ nonisolated struct GrepSketch: Sendable {
         if options.contains(.count) { return ["\(picked)"] }
         return lines.indices.filter(picks).flatMap { index -> [String] in
             let number = options.contains(.number) ? "\(index + 1):" : ""
-            // Com `-v` não há trecho: o `grep` do macOS imprime a linha.
+            // With `-v` there's no snippet: macOS `grep` prints the line.
             guard options.contains(.only), !options.contains(.invert) else { return [number + lines[index]] }
             let chars = Array(lines[index])
             return hits[index].map { number + String(chars[$0]) }
@@ -274,12 +276,12 @@ private struct GrepOptionsFigure: View {
     }
 }
 
-// MARK: O contexto
+// MARK: The context
 
-/// As janelas do `-B` e do `-A` em volta das linhas achadas. O teste compara com o `grep -n`.
+/// The `-B` and `-A` windows around the matched lines. The test compares with `grep -n`.
 nonisolated struct ContextSketch: Sendable {
     let count: Int
-    /// As linhas que casaram, a contar de 1.
+    /// The lines that matched, counting from 1.
     let hits: [Int]
     let before: Int
     let after: Int
@@ -296,15 +298,15 @@ nonisolated struct ContextSketch: Sendable {
     func window(_ hit: Int) -> ClosedRange<Int> { max(hit - before, 1)...min(hit + after, count) }
     func shows(_ line: Int) -> Bool { hits.contains { window($0).contains(line) } }
 
-    /// Os trechos que saem: janelas que se tocam viram um só.
+    /// The spans that come out: windows that touch become one.
     var groups: [ClosedRange<Int>] {
         hits.map(window).reduce(into: []) { all, next in
             if let last = all.last, next.lowerBound <= last.upperBound + 1 { all[all.count - 1] = last.lowerBound...max(last.upperBound, next.upperBound) } else { all.append(next) }
         }
     }
 
-    /// O que `grep -n` imprime no começo de cada linha: o número, com `:` na que casou e `-` nas vizinhas. Sem `-A` nem
-    /// `-B`, não há separador.
+    /// What `grep -n` prints at the start of each line: the number, with `:` on the one that
+    /// matched and `-` on the neighbors. Without `-A` or `-B`, there is no separator.
     var output: [String] {
         let parts = groups.map { group in group.map { "\($0)\(hits.contains($0) ? ":" : "-")" } }
         return before + after == 0 ? parts.flatMap(\.self) : Array(parts.joined(separator: ["--"]))
@@ -359,7 +361,7 @@ private struct ContextFigure: View {
                 Color.clear.toolBox(ToolInk.goesOut, lit: false)
                     .spot(CGRect(x: gutter - 3, y: y(group.lowerBound) + 1, width: width - gutter + 3, height: row * CGFloat(group.count) - 2))
             }
-            // Uma janela por linha achada, em dois trilhos: assim se vê quando duas se sobrepõem.
+            // One window per matched line, on two tracks: that way you see when two overlap.
             ForEach(Array(sketch.hits.enumerated()), id: \.element) { index, hit in
                 let window = sketch.window(hit)
                 WindowBracket(focus: CGFloat(hit - window.lowerBound) + 0.5, count: CGFloat(window.count))
@@ -401,7 +403,7 @@ private struct ContextFigure: View {
     }
 }
 
-/// Um colchete em volta das linhas de uma janela, com a ponta na linha achada.
+/// A bracket around a window's lines, with the tip on the matched line.
 private struct WindowBracket: Shape {
     var focus: CGFloat
     var count: CGFloat

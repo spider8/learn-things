@@ -1,6 +1,6 @@
 import Foundation
 
-/// Um item na fila da revisão.
+/// An item in the review queue.
 public struct ReviewRef: Hashable, Sendable {
     public let course: CourseID
     public let id: String
@@ -11,34 +11,33 @@ public struct ReviewRef: Hashable, Sendable {
     }
 }
 
-/// Como foi uma revisão.
+/// How a review went.
 public enum ReviewOutcome: Sendable {
     case right
-    /// Acertou com ajuda (um exercício refeito com dicas): fica no mesmo degrau.
+    /// Got it right with help (an exercise redone with hints): stays on the same rung.
     case hard
     case wrong
 }
 
-/// A escada de intervalos e a fila do dia. Funções puras, testadas com dias fixos.
+/// The interval ladder and the day's queue. Pure functions, tested with fixed days.
 public enum StudySchedule {
-    /// Os intervalos de cada degrau, em dias. Depois do último, o item volta a cada `beyond`.
+    /// Each rung's intervals, in days. After the last, the item comes back every `beyond`.
     public static let intervals = [1, 3, 7, 21, 60]
     public static let beyond = 120
 
-    /// Quantos itens a revisão de um dia tem, no máximo.
+    /// How many items a day's review has, at most.
     public static let dailyLimit = 15
-    /// Quantos itens que nunca passaram pela revisão (os do progresso de antes do diário) entram
-    /// por dia: sem isso, o primeiro dia teria todos de uma vez.
+    /// How many items that have never been through review (the ones from progress from before the
+    /// journal) enter per day: without this, the first day would have all of them at once.
     public static let newPerDay = 5
-    /// Os exercícios para refazer ocupam no máximo metade do dia, para a revisão não virar uma
-    /// sessão de duas horas.
+    /// Exercises to redo take at most half the day, so review doesn't turn into a two-hour session.
     public static let redoLimit = 7
 
     public static func interval(at step: Int) -> Int {
         step < intervals.count ? intervals[step] : beyond
     }
 
-    /// O item depois de uma revisão feita em `day`.
+    /// The item after a review done on `day`.
     public static func apply(_ outcome: ReviewOutcome, to entry: StudyEntry, on day: StudyDay) -> StudyEntry {
         var next = entry
         let step = entry.step ?? 0
@@ -60,11 +59,11 @@ public enum StudySchedule {
         return next
     }
 
-    /// O que falta da revisão de `today`: primeiro o que venceu, do mais atrasado ao mais recente;
-    /// depois, até `newPerDay`, itens que ainda não passaram pela revisão, os pontos fracos
-    /// antes. O que já foi revisado hoje sai dos limites, para a fila não se refazer cheia a
-    /// cada resposta. Só entram itens dos catálogos cuja forma de revisão está em `allowed`. Os
-    /// cursos se intercalam.
+    /// What is left of `today`'s review: first what is due, from the most overdue to the most
+    /// recent; then, up to `newPerDay`, items that haven't been through review yet, weak spots
+    /// first. What was already reviewed today comes out of the limits, so the queue doesn't refill
+    /// on every answer. Only items from the catalogs whose review form is in `allowed` go in. The
+    /// courses are interleaved.
     public static func queue(
         entries: [String: StudyEntry],
         catalogs: [(CourseID, [StudyItem])],
@@ -114,7 +113,7 @@ public enum StudySchedule {
         return interleave(picked.map(\.ref))
     }
 
-    /// Mantém a ordem, mas evita dois itens seguidos do mesmo curso enquanto houver outro.
+    /// Keeps the order, but avoids two items in a row from the same course while there is another.
     public static func interleave(_ refs: [ReviewRef]) -> [ReviewRef] {
         var rest = refs
         var out: [ReviewRef] = []
@@ -125,7 +124,7 @@ public enum StudySchedule {
         return out
     }
 
-    /// Quando é a próxima revisão depois de hoje e quantos itens ela tem, para a tela vazia.
+    /// When the next review after today is and how many items it has, for the empty screen.
     public static func nextDue(entries: [String: StudyEntry], catalogs: [(CourseID, [StudyItem])], after today: StudyDay,
                                allowed: Set<StudyItem.Review> = [.inline]) -> (day: StudyDay, count: Int)? {
         let days = catalogs.flatMap { course, items in

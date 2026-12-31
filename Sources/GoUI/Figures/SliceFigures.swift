@@ -3,7 +3,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// O cabeçalho da slice, o array por baixo, e o que o `append` faz com os dois.
+/// The slice header, the array underneath, and what `append` does with both.
 enum SliceFigures: String, FigureGroup {
     case window = "slice-window"
     case append = "slice-append"
@@ -20,7 +20,7 @@ enum SliceFigures: String, FigureGroup {
     }
 }
 
-// MARK: - append, um de cada vez
+// MARK: - append, one at a time
 
 private struct SliceAppendFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -83,7 +83,7 @@ private struct SliceAppendFigure: View {
         let row = now.moves % 2
         func y(_ row: Int) -> CGFloat { row == 0 ? 92 : 156 }
 
-        // O cabeçalho.
+        // The header.
         sketch.labels.append(.init(id: "s", text: "s", at: CGPoint(x: 10, y: 33), anchor: .center, tint: GoInk.function, size: 14, strong: true, mono: true))
         sketch.boxes.append(.init(id: "header", rect: CGRect(x: 24, y: 0, width: 190, height: 56)))
         for (i, field) in [("ptr", "", moved), ("len", "\(now.count)", count > 0), ("cap", "\(now.capacity)", moved)].enumerated() {
@@ -93,7 +93,7 @@ private struct SliceAppendFigure: View {
         }
         sketch.wires.append(.init(id: "ptr", from: CGPoint(x: 38, y: 34), to: CGPoint(x: Self.left - 3, y: y(row) + 14), look: moved ? .lit : .plain, bend: .drop, tail: true))
 
-        // O array de agora, e o que acabou de ser abandonado.
+        // The current array, and the one just abandoned.
         sketch.labels.append(.init(id: "size-\(now.moves)", text: lang.t("array of \(now.capacity)", "array de \(now.capacity)"), at: CGPoint(x: Self.left, y: y(row) - 16), size: 11))
         for i in 0..<now.capacity {
             let rect = CGRect(x: Self.left + CGFloat(i) * Self.cell, y: y(row), width: Self.cell - 2, height: 28)
@@ -116,7 +116,7 @@ private struct SliceAppendFigure: View {
     }
 }
 
-// MARK: - Dois append na mesma base
+// MARK: - Two appends on the same base
 
 private struct SharedAppendFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -186,7 +186,7 @@ private struct SharedAppendFigure: View {
         }
         let middle: (Int) -> CGFloat = { 24 + CGFloat($0) * 54 }
         let shares = base.shares
-        // O array da base: numa partilha, é nele que os dois escrevem.
+        // The base's array: when shared, both write into it.
         let shown = shares ? base.base + (step == 0 ? [] : [step == 1 ? 4 : 9]) : base.base
         array("base", 0, shown, places: base.baseCapacity, lit: shares && step > 0 && step < 3 ? 3 : nil, wrong: shares && step == 3 ? 3 : nil)
         header("base", 0, len: 3, cap: base.baseCapacity, target: middle(0), look: step == 0 ? .lit : .plain)
@@ -198,7 +198,7 @@ private struct SharedAppendFigure: View {
     }
 }
 
-// MARK: - A janela
+// MARK: - The window
 
 private struct SliceWindowFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -247,8 +247,8 @@ private struct SliceWindowFigure: View {
     }
 }
 
-/// O array de oito letras com as alças da fatia: a janela acesa, a capacidade embaixo, e as casas que
-/// `s[:n]` alcança.
+/// The eight-letter array with the slice's handles: the window highlighted, the capacity below, and
+/// the slots that `s[:n]` reaches.
 private struct WindowBoard: View {
     enum Handle: String, CaseIterable { case start = "i", end = "j", limit = "k" }
 
@@ -288,7 +288,7 @@ private struct WindowBoard: View {
 
     private func x(_ place: Int) -> CGFloat { margin + CGFloat(place) * side }
 
-    /// Uma régua embaixo do array, do começo da janela até onde a medida vai.
+    /// A ruler under the array, from the start of the window to where the measure goes.
     @ViewBuilder private func span(_ from: Int, _ to: Int, _ text: String, _ tint: Color, y: CGFloat) -> some View {
         let width = max(CGFloat(to - from) * side - 3, 2)
         Capsule().fill(tint).frame(width: width, height: 4).pinned(CGPoint(x: x(from) + 1.5, y: y))
@@ -299,7 +299,7 @@ private struct WindowBoard: View {
             .pinned(CGPoint(x: min(max(x(from) + width / 2, margin + 24), x(8) - 24), y: y + 6), .top)
     }
 
-    /// `i` e `j` pendem do alto; quando se encontram, a `k` desce para não cobrir a `j`.
+    /// `i` and `j` hang from the top; when they meet, `k` moves down so it doesn't cover `j`.
     private func handle(_ handle: Handle, at place: Int) -> some View {
         let tint = handle == .limit ? GoInk.pointer : GoInk.value
         return VStack(spacing: 0) {
@@ -322,7 +322,7 @@ private struct WindowBoard: View {
         .accessibilityAdjustableAction { move(handle, place + ($0 == .increment ? 1 : -1)) }
     }
 
-    /// Duas alças no mesmo lugar se afastam o bastante para pegar cada uma.
+    /// Two handles in the same place move apart enough to grab each one.
     private func shift(_ handle: Handle) -> CGFloat {
         let end = window.end
         switch handle {
@@ -333,14 +333,14 @@ private struct WindowBoard: View {
     }
 }
 
-// MARK: - Mil append
+// MARK: - A thousand appends
 
 private struct AppendGrowthFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     @State private var count = 1000
 
-    /// A slice depois de cada `append`, de 0 a 3000.
+    /// The slice after each `append`, from 0 to 3000.
     private static let history: [GrowingSlice] = {
         var slice = GrowingSlice()
         return [slice] + (0..<3000).map { _ in
@@ -379,7 +379,7 @@ private struct AppendGrowthFigure: View {
     }
 }
 
-/// A escada da capacidade por cima da reta do comprimento: o que sobra entre as duas é lugar livre.
+/// The capacity staircase above the length line: what is left between the two is free space.
 private struct GrowthPlot: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale

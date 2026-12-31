@@ -3,12 +3,12 @@ import Testing
 @testable import ParsersCore
 import LearnCore
 
-// O que as figuras de gramáticas e tabelas mostram, conferido contra o motor do guia, contra as saídas do
-// Bison 2.3 deste Mac e contra os números que os capítulos citam.
+// What the grammar and table figures show, checked against the guide's engine, against the outputs
+// of this Mac's Bison 2.3 and against the numbers the chapters cite.
 
 private func set(_ text: String) -> Set<String> { Set(text.split(separator: " ").map(String.init)) }
 
-// MARK: FIRST, FOLLOW e LL(1)
+// MARK: FIRST, FOLLOW and LL(1)
 
 @MainActor
 @Test func firstAndFollowAgreeWithTheGuideEngine() throws {
@@ -24,7 +24,7 @@ private func set(_ text: String) -> Set<String> { Set(text.split(separator: " ")
     #expect(analysis.conflicts.isEmpty)
 }
 
-/// O passo a passo do capítulo: quatro passadas no FIRST e três no FOLLOW, na ordem contada no texto.
+/// The chapter's step-by-step: four passes for FIRST and three for FOLLOW, in the order told in the text.
 @Test func theFixpointRunsInThePassesTheChapterTells() {
     let sets = FirstFollow(.rightRecursiveExpression)
     func shown(_ events: [FirstFollow.Event]) -> [String] {
@@ -37,7 +37,7 @@ private func set(_ text: String) -> Set<String> { Set(text.split(separator: " ")
     }
     #expect(shown(sets.firstEvents) == ["1 E' +", "1 E' ε", "1 T' *", "1 T' ε", "1 F (", "1 F num", "2 T (", "2 T num", "3 E (", "3 E num"])
     #expect(sets.firstPasses == 4)
-    // E → T E' e T → F T' chegam antes de haver FIRST(T) e FIRST(F).
+    // E → T E' and T → F T' come up before there is a FIRST(T) and a FIRST(F).
     #expect(sets.idleFirstRules == [0, 3])
     #expect(shown(sets.followEvents) == [
         "0 E $", "1 T +", "1 T $", "1 E' $", "1 F *", "1 F +", "1 F $", "1 T' +", "1 T' $", "1 E )",
@@ -46,7 +46,7 @@ private func set(_ text: String) -> Set<String> { Set(text.split(separator: " ")
     #expect(sets.followPasses == 3)
     #expect(sets.follow == ["E": set(") $"), "E'": set(") $"), "T": set("+ ) $"), "T'": set("+ ) $"), "F": set("* + ) $")])
 
-    // O `)` de FOLLOW(F) nasceu em F → ( E ) e passou por E e T.
+    // The `)` in FOLLOW(F) was born in F → ( E ) and passed through E and T.
     let path = sets.path(to: .follow("F", ")"))
     #expect(path.map(\.fact) == [.follow("F", ")"), .follow("T", ")"), .follow("E", ")")])
     #expect(path.last?.reason == .terminal(rule: 6, at: 2))
@@ -68,7 +68,7 @@ private func set(_ text: String) -> Set<String> { Set(text.split(separator: " ")
         "E → T E'", "E' → + T E'", "E' → ε", "T → F T'", "T' → * F T'", "T' → ε", "F → ( E )", "F → num",
     ])
     #expect(ContextFreeGrammar.commonPrefix.leftFactored().rules.map(\.text) == ["C → id R", "R → = n", "R → ( )", "R → ε"])
-    // A indireta: A → B x, B → A y | z.
+    // The indirect one: A → B x, B → A y | z.
     let indirect = ContextFreeGrammar("A : B x\nB : A y | z").removingLeftRecursion()
     #expect(indirect.rules.map(\.text) == ["A → B x", "B → z B'", "B' → x y B'", "B' → ε"])
     let two = ContextFreeGrammar("E : E + T | E - T | T\nT : num").removingLeftRecursion()
@@ -82,7 +82,7 @@ private func set(_ text: String) -> Set<String> { Set(text.split(separator: " ")
     #expect(LL1Analysis(.rightRecursiveExpression).parse(arithmeticTokens("1 +")) == nil)
 }
 
-// MARK: Autômatos LR
+// MARK: LR automata
 
 @MainActor
 @Test func theAutomatonIsTheOneTheGuideEngineBuilds() throws {
@@ -108,7 +108,7 @@ private func set(_ text: String) -> Set<String> { Set(text.split(separator: " ")
     #expect(automaton.walk(["E", "T"]).stuckAt == 1)
 }
 
-/// Os tamanhos e os conflitos que o capítulo cita; os de LALR são os que o Bison 2.3 relata.
+/// The sizes and conflicts the chapter cites; the LALR ones are what Bison 2.3 reports.
 @Test func theFourMethodsSeparateTheGrammarsOfTheChapter() {
     func measure(_ grammar: ContextFreeGrammar) -> [String] {
         LRMethod.allCases.map { method in
@@ -147,9 +147,9 @@ private func set(_ text: String) -> Set<String> { Set(text.split(separator: " ")
     #expect(joined.columns(of: a, in: merged) == ["d", "e"] && joined.columns(of: b, in: merged) == ["d", "e"])
 }
 
-// MARK: Conflitos e precedência
+// MARK: Conflicts and precedence
 
-/// Os mesmos números que o Bison 2.3 dá para `e: e '+' e | e '*' e | N`.
+/// The same numbers Bison 2.3 gives for `e: e '+' e | e '*' e | N`.
 @Test func declarationsDecideTheConflictsBisonReports() {
     let table = LRTable(.ambiguousExpression, method: .lalr)
     let grammar = table.automaton.grammar
@@ -192,7 +192,7 @@ private func set(_ text: String) -> Set<String> { Set(text.split(separator: " ")
     #expect(reduced.tree?.arithmeticValue == 9)
 }
 
-// MARK: LL(k) contra LR(1)
+// MARK: LL(k) versus LR(1)
 
 @Test func anotherLetterAlwaysOutgrowsTheWindow() {
     for k in 1...4 {

@@ -2,14 +2,14 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// O estado de uma goroutine, com uma cor por estado, a mesma no curso todo.
+/// A goroutine's state, with one color per state, the same throughout the course.
 enum GoroutineState: Equatable {
     case running
-    /// Pode rodar, e espera uma vaga.
+    /// Can run, and waits for a slot.
     case ready
-    /// Espera um canal, uma trava ou um `Wait`: o texto diz qual.
+    /// Waits for a channel, a lock or a `Wait`: the text says which.
     case parked(String)
-    /// Espera algo que não vai acontecer.
+    /// Waits for something that is never going to happen.
     case stuck(String)
     case done
 
@@ -43,15 +43,15 @@ enum GoroutineState: Equatable {
     }
 }
 
-/// Uma goroutine: o nome, a linha em que ela está e o estado.
+/// A goroutine: its name, the line it is on and its state.
 struct GoroutineCard: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     let name: String
-    /// O código da vez, como `c <- 1`.
+    /// The current code, such as `c <- 1`.
     var line: String?
     let state: GoroutineState
-    /// Os outros textos de estado que a figura mostra neste cartão: o lugar do maior fica reservado.
+    /// The other state texts the figure shows on this card: room for the largest is reserved.
     var reserving: [String] = []
 
     var body: some View {
@@ -96,7 +96,7 @@ struct GoroutineCard: View {
     }
 }
 
-/// Uma goroutine pequena, para filas: só o nome, na cor do estado.
+/// A small goroutine, for queues: just the name, in the state color.
 struct GoroutineChip: View {
     @Environment(\.textScale) private var scale
     let name: String
@@ -118,7 +118,7 @@ struct GoroutineChip: View {
     }
 }
 
-/// Um valor que anda entre goroutines, casas de um canal e memória.
+/// A value that moves between goroutines, channel slots and memory.
 struct ValueBall: View {
     @Environment(\.textScale) private var scale
     let text: String
@@ -137,7 +137,7 @@ struct ValueBall: View {
     }
 }
 
-/// O que se conclui de um momento da figura, com o símbolo dizendo o mesmo que a cor.
+/// What a moment of the figure tells you, with the symbol saying the same as the color.
 struct OutcomeNote: View {
     @Environment(\.textScale) private var scale
     enum Kind { case good, bad, wait, plain }
@@ -181,7 +181,7 @@ struct OutcomeNote: View {
     }
 }
 
-/// Um número que anda, e o nome dele.
+/// A number that changes, and its name.
 struct CountLabel: View {
     @Environment(\.textScale) private var scale
     let value: String
@@ -204,7 +204,7 @@ struct CountLabel: View {
     }
 }
 
-/// Um controle deslizante de inteiros, com o nome na frente e o valor atrás.
+/// An integer slider, with the name in front and the value behind.
 struct StepSlider: View {
     @Environment(\.textScale) private var scale
     let label: String
@@ -212,10 +212,10 @@ struct StepSlider: View {
     let range: ClosedRange<Int>
     var step = 1
     let text: String
-    /// O maior texto que o valor pode ter, para a régua não mudar de largura.
+    /// The longest text the value can have, so the slider doesn't change width.
     let widest: String
-    /// Quantas unidades do valor fazem uma da tela: 10 quando ele conta décimos. O leitor de tela diz o número do
-    /// deslizante, e o texto só entra como descrição.
+    /// How many units of the value make one on screen: 10 when it counts tenths. The screen reader
+    /// says the slider's number, and the text only goes in as a description.
     var unit = 1.0
 
     var body: some View {
@@ -239,7 +239,7 @@ struct StepSlider: View {
     }
 }
 
-/// Uma linha do tempo por goroutine: trechos cheios são trabalho, os vazados são espera.
+/// One timeline per goroutine: filled spans are work, hollow ones are waiting.
 struct SpanChart: View {
     struct Span: Identifiable {
         let id: String
@@ -252,9 +252,9 @@ struct SpanChart: View {
 
     @Environment(\.textScale) private var scale
     let rows: [(name: String, spans: [Span])]
-    /// Até onde vai a régua, fixa entre um cenário e outro para os tamanhos se compararem.
+    /// Where the ruler ends, fixed across scenarios so the sizes can be compared.
     let end: Int
-    /// Onde termina o último trabalho.
+    /// Where the last job ends.
     let finish: Int
     let tick: (Int) -> String
     var every = 1
@@ -277,7 +277,7 @@ struct SpanChart: View {
         }
     }
 
-    /// O nome da linha, na largura do maior deles.
+    /// The row's name, at the width of the widest one.
     private func name(_ text: String) -> some View {
         ZStack(alignment: .trailing) {
             ForEach(rows.indices, id: \.self) { Text(rows[$0].name).hidden() }
@@ -294,7 +294,7 @@ struct SpanChart: View {
                 RoundedRectangle(cornerRadius: 4).fill(Theme.fill)
                 ForEach(spans) { span in
                     let shape = RoundedRectangle(cornerRadius: 5, style: .continuous)
-                    // Numa faixa curta o nome não cabe, e a cor e o contorno dizem o mesmo.
+                    // The name doesn't fit in a short span, and the color and outline say the same.
                     Text(unit * CGFloat(span.end - span.start) < CGFloat(span.title.count * 6 + 8) * scale.figureScale ? "" : span.title)
                         .font(Theme.scaled(11, scale: scale, maxFactor: 1.4, weight: .semibold))
                         .foregroundStyle(span.tint)
@@ -328,7 +328,7 @@ struct SpanChart: View {
     }
 }
 
-/// Onde a reta que sai do centro de uma caixa cruza a borda dela, com uma folga.
+/// Where the line from the center of a box crosses its edge, with a gap.
 func boxEdge(_ center: CGPoint, _ size: CGSize, toward target: CGPoint, gap: CGFloat = 5) -> CGPoint {
     let dx = target.x - center.x, dy = target.y - center.y
     guard dx != 0 || dy != 0 else { return center }
@@ -336,7 +336,7 @@ func boxEdge(_ center: CGPoint, _ size: CGSize, toward target: CGPoint, gap: CGF
     return CGPoint(x: center.x + dx * reach, y: center.y + dy * reach)
 }
 
-/// Uma seta reta de um ponto a outro, com a ponta no fim.
+/// A straight arrow from one point to another, with the head at the end.
 struct StraightArrow: Shape {
     var from: CGPoint
     var to: CGPoint
@@ -364,7 +364,7 @@ struct StraightArrow: Shape {
 }
 
 extension View {
-    /// A caixa de um painel pequeno, tingida pelo papel do que está dentro.
+    /// A small panel's box, tinted by the role of what is inside.
     func tintedBox(_ tint: Color, lit: Bool = true, dashed: Bool = false, radius: CGFloat = Theme.rowRadius) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         return background(tint.opacity(lit ? 0.14 : 0.04), in: shape)

@@ -5,7 +5,7 @@ import PieceUI
 import ProjectionCore
 import SwiftUI
 
-/// Visão geral: as peças em partes, quais já são suas, e por onde seguir.
+/// Overview: the pieces in parts, which ones are already yours, and where to go next.
 struct OverviewView: View {
     @Environment(CourseModel.self) private var app
 
@@ -91,7 +91,7 @@ private extension ProjectionPart {
     }
 }
 
-/// O painel da Visão geral: a peça escolhida no mapa. O botão abre a etapa dela no percurso guiado.
+/// The Overview panel: the piece chosen on the map. The button opens its stage in the guided path.
 struct OverviewInspector: View {
     @Environment(CourseModel.self) private var app
 

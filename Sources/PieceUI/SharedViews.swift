@@ -3,8 +3,8 @@ import LearnUI
 import PieceCore
 import SwiftUI
 
-// As peças de tela que os cursos de peças dividem: o cartão de atalho da Visão geral e o
-// cabeçalho das telas de trabalho.
+// The screen pieces the piece courses share: the Overview shortcut card and the header of the work
+// screens.
 
 package struct ShortcutCard: View {
     @Environment(\.textScale) private var scale
@@ -34,7 +34,7 @@ package struct ShortcutCard: View {
                 Image(systemName: symbol)
                     .font(Theme.scaled(18, scale: scale, maxFactor: 1.3, weight: .semibold))
                     .foregroundStyle(accent)
-                    // O símbolo cresce com o texto, e a coluna dele também: um mais largo encostava no título.
+                    // The symbol grows with the text, and so does its column: a wider one touched the title.
                     .frame(width: 26 * min(scale, 1.3), alignment: .center)
                     .padding(.top, 1)
                     .accessibilityHidden(true)
@@ -66,14 +66,15 @@ package struct ShortcutCard: View {
     }
 }
 
-/// Título e subtítulo das telas de trabalho, com um controle opcional à direita.
+/// Title and subtitle of the work screens, with an optional control on the right.
 package struct ScreenHeader<Trailing: View>: View {
     @Environment(\.textScale) private var scale
     let title: String
     let subtitle: String
-    /// Os outros subtítulos que esta tela pode ter: a altura do maior fica guardada, e o que vem embaixo não anda.
+    /// The other subtitles this screen can have: the height of the tallest is reserved, and what
+    /// comes below doesn't move.
     let reserving: [String]
-    /// Abaixo desta largura o título e os controles não cabem lado a lado.
+    /// Below this width the title and the controls don't fit side by side.
     var stacksBelow: CGFloat = 0
     @ViewBuilder var trailing: Trailing
 
@@ -87,17 +88,17 @@ package struct ScreenHeader<Trailing: View>: View {
 
     @State private var width = CGFloat.infinity
     @State private var titleWidth: CGFloat = 0
-    /// O subtítulo numa linha só.
+    /// The subtitle on a single line.
     @State private var subtitleWidth: CGFloat = 0
-    /// Medida com os controles ao lado do título; empilhados eles ficam menores.
+    /// Measured with the controls beside the title; stacked, they get smaller.
     @State private var trailingWidth: CGFloat = 0
 
-    // A escolha sai da largura medida, e não de um ViewThatFits: numa tela que não rola ele mede a
-    // altura mínima com uma variante e desenha a outra, e a tela passa do tamanho da janela.
-    // Além de `stacksBelow`, empilha quando o título inteiro e os controles não cabem lado a
-    // lado: o título em inglês é mais longo, e com a barra lateral mais larga ele era cortado.
-    // E quando o subtítulo não cabe em três linhas ao lado deles; a quebra entre palavras deixa
-    // sobras no fim de cada linha, daí os 85%.
+    // The choice comes from the measured width, not from a ViewThatFits: on a screen that doesn't
+    // scroll it measures the minimum height with one variant and draws the other, and the screen
+    // outgrows the window. Besides `stacksBelow`, it stacks when the whole title and the controls
+    // don't fit side by side: the English title is longer, and with a wider sidebar it was
+    // truncated. And when the subtitle doesn't fit in three lines beside them; breaking between
+    // words leaves slack at the end of each line, hence the 85%.
     package var body: some View {
         let beside = width - 16 - trailingWidth
         let stacked = width < stacksBelow || beside < titleWidth || beside * 3 * 0.85 < subtitleWidth
@@ -108,7 +109,7 @@ package struct ScreenHeader<Trailing: View>: View {
                     trailing.environment(\.headerIsStacked, true)
                 }
             } else {
-                // Um espaço só entre título e controles: é o 16 da conta de `stacked`.
+                // A single space between title and controls: it's the 16 in the `stacked` calculation.
                 HStack(alignment: .firstTextBaseline, spacing: 16) {
                     titles.frame(maxWidth: .infinity, alignment: .leading)
                     trailing
@@ -147,26 +148,26 @@ package struct ScreenHeader<Trailing: View>: View {
 }
 
 extension EnvironmentValues {
-    /// Os controles do cabeçalho estão embaixo do título, numa coluna estreita, e ficam pequenos
-    /// para a tela caber na altura mínima da janela.
+    /// The header controls are under the title, in a narrow column, and become small so that the
+    /// screen fits in the window's minimum height.
     @Entry package var headerIsStacked = false
 }
 
-/// De quem é a peça que roda agora: do aluno, em construção ou a de referência.
+/// Whose piece is running now: the learner's, under construction or the reference one.
 package enum PieceStatus {
     case mine
-    /// Do aluno também, mas o código do editor já não é o que passou: o laboratório segue com aquele.
+    /// The learner's too, but the editor's code is no longer what passed: the lab keeps the passing one.
     case mineEarlier
     case building, reference
 
-    /// O laboratório roda a peça do aluno.
+    /// The lab runs the learner's piece.
     package var isMine: Bool { self == .mine || self == .mineEarlier }
 }
 
 extension PieceCourse {
     package func status(_ checkpoint: Checkpoint) -> PieceStatus {
         let saved = progress.progress(checkpoint.id)
-        // A que entra no laboratório: mexer na peça depois de resolvida não a tira de lá.
+        // The one that goes into the lab: working on the piece after solving it doesn't take it out of there.
         if let passing = saved.passingCode { return (saved.code ?? checkpoint.starter) == passing ? .mine : .mineEarlier }
         if let code = saved.code, code != checkpoint.starter { return .building }
         return .reference

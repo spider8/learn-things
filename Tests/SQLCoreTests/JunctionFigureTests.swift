@@ -3,7 +3,8 @@ import Testing
 @testable import SQLCore
 
 struct GapStoryTests {
-    /// Só o InnoDB em `REPEATABLE READ` trava o vão, e é ele que impede a linha nova de aparecer na segunda leitura.
+    /// Only InnoDB in `REPEATABLE READ` locks the gap, and that is what keeps the new row from
+    /// showing up in the second read.
     @Test func onlyOneOfTheFourHoldsTheGap() {
         for engine in GapStory.Engine.allCases {
             for level in GapStory.Level.allCases {
@@ -37,7 +38,8 @@ extension DatabaseTests {
         try await s.close()
     }
 
-    /// As duas esperas do `CREATE INDEX CONCURRENTLY`, as marcas no catálogo e o que sobra de cada cancelamento.
+    /// The two waits of `CREATE INDEX CONCURRENTLY`, the marks in the catalog and what each
+    /// cancellation leaves behind.
     @Test(arguments: IndexBuildStory.Cancel.allCases)
     func indexIsBuiltInTwoReads(cancel: IndexBuildStory.Cancel) async throws {
         let story = IndexBuildStory(cancel: cancel)
@@ -84,7 +86,8 @@ extension DatabaseTests {
         try await s.close()
     }
 
-    /// Quem lê espera o refresh comum e não espera o concorrente; um troca de arquivo, o outro engorda o que tem.
+    /// Readers wait for a plain refresh and don't wait for the concurrent one; one swaps the file,
+    /// the other bloats the one it has.
     @Test func refreshSwapsOrPatches() async throws {
         let s = try await Sessions(["A", "B"], setup: """
             CREATE TABLE sales (id int PRIMARY KEY, day int, value int);

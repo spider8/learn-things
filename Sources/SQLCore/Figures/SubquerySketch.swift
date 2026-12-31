@@ -1,7 +1,7 @@
 import Foundation
 
-/// A mesma tabelinha de cinco produtos, comparada com uma média calculada de três jeitos: uma vez por linha de
-/// fora, uma vez só, ou uma vez por grupo e depois procurada.
+/// The same small table of five products, compared with an average computed in three ways: once per
+/// outer row, only once, or once per group and then looked up.
 package struct CorrelatedSketch: Sendable {
     package enum Mode: CaseIterable, Sendable { case correlated, once, grouped }
 
@@ -10,13 +10,13 @@ package struct CorrelatedSketch: Sendable {
     }
 
     package struct Moment: Sendable {
-        /// A linha de fora em exame, e quantas já foram decididas.
+        /// The outer row under examination, and how many have been decided.
         package var outer: Int?
         package var judged = 0
-        /// A de dentro roda neste passo, para esta categoria (nil: para a tabela toda).
+        /// The inner one runs at this step, for this category (nil: for the whole table).
         package var running = false
         package var category: Int?
-        /// O valor contra o qual a linha é comparada.
+        /// The value the row is compared against.
         package var average: Double?
         package var runs = 0
         package var read = 0
@@ -79,7 +79,8 @@ package struct CorrelatedSketch: Sendable {
     }
 }
 
-/// Uma CTE sobre os 50 mil eventos do capítulo: quando ela vira uma etapa à parte, e quanto se lê em cada caso.
+/// A CTE over the chapter's 50 thousand events: when it becomes a separate stage, and how much is
+/// read in each case.
 package struct FenceSketch: Sendable {
     package enum Keyword: String, CaseIterable, Sendable { case none = "", materialized = "MATERIALIZED", not = "NOT MATERIALIZED" }
     package enum Reason: Sendable { case asked, volatile, twice, once, refused }
@@ -93,7 +94,7 @@ package struct FenceSketch: Sendable {
     }
 
     package static let table = 50_000
-    /// As linhas dos usuários 42 e 7.
+    /// The rows of users 42 and 7.
     package static let matches = [60, 20]
 
     package var reason: Reason {
@@ -103,7 +104,7 @@ package struct FenceSketch: Sendable {
         return twice ? .twice : .once
     }
 
-    /// A CTE é calculada inteira antes de alguém filtrar.
+    /// The CTE is computed entirely before anyone filters.
     package var fenced: Bool { reason == .asked || reason == .volatile || reason == .twice }
 
     package var pages: Int { fenced ? 368 : twice ? 67 : 45 }

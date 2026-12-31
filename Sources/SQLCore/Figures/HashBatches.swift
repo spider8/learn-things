@@ -1,4 +1,5 @@
-/// O hash join do `c24-x12`: que bits do hash do cliente escolhem o balde e o lote, com cada `work_mem`. Medido na `ord` × `cust`.
+/// The hash join of `c24-x12`: which bits of the customer's hash choose the bucket and the batch,
+/// with each `work_mem`. Measured on `ord` × `cust`.
 package enum HashBatches: CaseIterable, Sendable {
     case kB64, kB256, kB512, MB1
 
@@ -19,7 +20,7 @@ package enum HashBatches: CaseIterable, Sendable {
     package var bucketBits: Int { buckets.trailingZeroBitCount }
     package var batchBits: Int { batches.trailingZeroBitCount }
 
-    /// Os baixos dão o balde, e os seguintes, o lote.
+    /// The low ones give the bucket, and the following ones, the batch.
     package func batch(_ customer: Int) -> Int { Int(UInt32(bitPattern: PostgresHash.int4(customer)) >> UInt32(bucketBits)) & (batches - 1) }
     package func bucket(_ customer: Int) -> Int { Int(UInt32(bitPattern: PostgresHash.int4(customer))) & (buckets - 1) }
 

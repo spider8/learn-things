@@ -16,11 +16,11 @@ enum TrFigures: String, FigureGroup {
 
 // MARK: tr
 
-/// O que o `tr` faz com cada letra. O teste roda o `tr`.
+/// What `tr` does with each letter. The test runs `tr`.
 nonisolated struct TrSketch: Sendable, Equatable {
     enum Job: String, Sendable { case replace = "", squeeze = "-s ", delete = "-d " }
     enum Fate: Sendable, Equatable {
-        /// A posição na primeira lista e na segunda.
+        /// The position in the first list and in the second.
         case replaced(Int, Int)
         case kept, squeezed, deleted
     }
@@ -42,7 +42,7 @@ nonisolated struct TrSketch: Sendable, Equatable {
         fates = letters.map { letter in
             switch job {
             case .replace:
-                // Se a letra se repete na primeira lista, vale a última vez.
+                // If the letter repeats in the first list, the last time counts.
                 guard let at = first.lastIndex(of: letter), !second.isEmpty else { out.append(letter); return .kept }
                 let target = min(at, second.count - 1)
                 out.append(second[target])
@@ -60,7 +60,7 @@ nonisolated struct TrSketch: Sendable, Equatable {
         output = out
     }
 
-    /// `a-d` vira `abcd`.
+    /// `a-d` becomes `abcd`.
     static func expand(_ list: String) -> [Character] {
         let list = Array(list)
         var out: [Character] = [], at = 0
@@ -127,7 +127,7 @@ private struct TrSteps: View {
         let now = step < sketch.input.count ? step : nil
         let pair: (Int, Int)? = if let now, case .replaced(let a, let b) = sketch.fates[now] { (a, b) } else { nil }
         let size = CGSize(width: labels + pitch * CGFloat(columns), height: rows[3] + side)
-        // Em que casa da saída cai cada letra que entrou.
+        // Which output cell each input letter lands in.
         let places = sketch.fates.indices.map { at in sketch.fates.prefix(at).count { $0 != .squeezed && $0 != .deleted } }
         return SpotBoard(size.width, size.height) {
             name(lang.t("comes in", "entra"), rows[0], side)
@@ -155,7 +155,8 @@ private struct TrSteps: View {
                     .opacity(isDone && at != now ? 0.55 : 1)
                     .spot(x(at), rows[0])
                 if leaves {
-                    // A letra sai da segunda lista, ou direto da entrada, e vai até a casa dela na saída.
+                    // The letter comes out of the second list, or straight from the input, and goes
+                    // to its cell in the output.
                     let shown = at <= step, start = if case .replaced(_, let target) = fate { CGPoint(x: x(target), y: rows[2]) } else { CGPoint(x: x(at), y: rows[0]) }
                     cell(sketch.output[places[at]], ToolInk.goesOut, side)
                         .opacity(shown ? 1 : 0)
@@ -199,9 +200,9 @@ private struct TrSteps: View {
     }
 }
 
-// MARK: Linhas do meio
+// MARK: Middle lines
 
-/// As linhas que passam por cada metade das duas formas de pegar da linha A à B. O teste roda as duas.
+/// The lines that go through each half of the two ways of taking from line A to B. The test runs both.
 nonisolated struct LineCut: Sendable {
     let count: Int
     let first: Int
@@ -210,11 +211,11 @@ nonisolated struct LineCut: Sendable {
     var length: Int { last - first + 1 }
     var wanted: [Int] { Array(1...count).filter { (first...last).contains($0) } }
 
-    /// `tail -n +A`, e depois `head -n N`.
+    /// `tail -n +A`, then `head -n N`.
     var fromStart: [Int] { Array(1...count).filter { $0 >= first } }
     var tailHead: [Int] { Array(fromStart.prefix(length)) }
 
-    /// `head -n B`, e depois `tail -n N`.
+    /// `head -n B`, then `tail -n N`.
     var toEnd: [Int] { Array(Array(1...count).prefix(last)) }
     var headTail: [Int] { Array(toEnd.suffix(length)) }
 }
@@ -259,7 +260,8 @@ private struct LineRangeFigure: View {
         .frame(width: width)
     }
 
-    /// As três colunas de uma forma: o arquivo, o que passa pelo primeiro comando e o que passa pelo segundo.
+    /// The three columns of one way: the file, what goes through the first command and what goes
+    /// through the second.
     private func form(_ cut: LineCut, _ one: String, _ middle: [Int], _ two: String, _ out: [Int]) -> some View {
         let isRight = out == cut.wanted
         return VStack(spacing: 8) {

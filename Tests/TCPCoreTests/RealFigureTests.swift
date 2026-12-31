@@ -3,7 +3,8 @@ import Testing
 @testable import TCPCore
 @testable import TCPUI
 
-/// O que a figura do checksum afirma: um bit virado é pego; duas palavras trocadas e dois erros que se anulam, não.
+/// What the checksum figure states: a flipped bit is caught; two swapped words and two errors that
+/// cancel out aren't.
 @Test func theChecksumMissesWhatTheFigureSaysItMisses() {
     let ana = DamagedHeader(stage: .ana), router = DamagedHeader(stage: .router), web = DamagedHeader(stage: .web)
     #expect(ana.sum == 0x196E2 && ana.folded == 0x96E3 && ~ana.folded == 0x691C)
@@ -16,18 +17,18 @@ import Testing
             #expect(!one.accepted, "palavra \(word), bit \(bit)")
         }
     }
-    // Cada botão estraga um cabeçalho intacto: a legenda vale em qualquer ordem de cliques.
+    // Each button damages an intact header: the caption holds in any order of clicks.
     for damage in DamagedHeader.Damage.allCases {
         let header = DamagedHeader(damage)
         #expect(header.stage == .web && !header.untouched && header.accepted == (damage != .bit), "\(damage)")
     }
-    // Um bit clicado enquanto ana ou r1 somam é um bit virado no caminho, e quem confere é web.
+    // A bit clicked while ana or r1 adds up is a bit flipped on the way, and web is the one that checks.
     for stage in DamagedHeader.Stage.allCases {
         var clicked = DamagedHeader(stage: stage)
         clicked.flip(DamagedHeader.slot, 3)
         #expect(clicked.stage == .web && !clicked.accepted)
     }
-    // O que o capítulo diz de quem confere: o cabeçalho que ana mandou, com o checksum dela, também dá FFFF.
+    // What the chapter says about the one checking: the header ana sent, with its checksum, also gives FFFF.
     #expect(InternetChecksum.fold(InternetChecksum.sum(ana.words) + 0x691C) == 0xFFFF)
 }
 
@@ -38,19 +39,19 @@ func theEndOfTheConnectionKeepsItsClock(chosen: LastAck.Case) {
     #expect(ending.moments.map(\.time) == ending.moments.map(\.time).sorted())
     for segment in ending.segments { #expect(segment.arrival.map { $0 - segment.sent == delay } ?? true) }
     #expect(ending.moments.last?.web == .closed && ending.moments.last?.ana == .closed)
-    // O FIN repetido sai um RTO depois do primeiro, e quem o recebe responde na hora.
+    // The repeated FIN goes out one RTO after the first, and whoever receives it answers right away.
     let fins = ending.segments.filter { !$0.fromAna }
     if chosen == .arrives { #expect(fins.count == 1) } else {
         #expect(fins.map(\.sent) == [21, 1021] && ending.segments.last?.sent == fins.last?.arrival)
     }
     #expect(ending.segments.last?.label == (chosen == .gone ? "RST" : "ACK"))
-    // O TIME_WAIT recomeça a contar no último FIN, e dura 60 s.
+    // TIME_WAIT restarts its count at the last FIN, and lasts 60 s.
     #expect(ending.wait.map { $0.upperBound - $0.lowerBound } == (chosen == .gone ? nil : 60_000))
     #expect(ending.wait?.lowerBound == (chosen == .gone ? nil : ending.segments.last?.sent))
     #expect(ending.moments.contains { $0.ana == .timeWait } == (chosen != .gone))
 }
 
-/// O roteiro de cada combinação do Nagle tem um passo para cada nota, e conta o tempo até a resposta.
+/// The script of each Nagle combination has a step for each note, and counts the time until the response.
 @Test func everyNagleStoryEndsWithTheResponse() {
     for writes in [2, 6] {
         for (nagle, delayed) in [(false, false), (false, true), (true, false), (true, true)] {
@@ -76,7 +77,8 @@ func theTraceStoryShowsEveryHop(ttl: Int) {
     }
 }
 
-/// A frase do RTO medido contra a conta, com as amostras nos dois extremos, os três mínimos e a regra de Karn.
+/// The measured RTO sentence against the math, with the samples at both extremes, the three
+/// minimums and Karn's rule.
 @Test func theEstimatorNoteSaysWhatTheSumDid() {
     var seed: UInt64 = 0x51ED_270B
     func next(_ bound: Int) -> Int { seed ^= seed << 13; seed ^= seed >> 7; seed ^= seed << 17; return Int(seed % UInt64(bound)) }

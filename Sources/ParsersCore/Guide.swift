@@ -1,10 +1,10 @@
 import Foundation
 import LearnCore
 
-/// O texto do Guia de Parsers, já dividido em blocos por tools/extract-guide.mjs.
+/// The text of the Parsers Guide, already split into blocks by tools/extract-guide.mjs.
 public struct Guide: Decodable, Sendable {
     public let chapters: [Chapter]
-    /// O código das três funções que o diagrama de descida recursiva destaca.
+    /// The code of the three functions the recursive descent diagram highlights.
     public let rdCode: [String: [CodeSegment]]
 
     public static func load(from directory: URL) throws -> Guide {
@@ -71,7 +71,7 @@ extension HighlightKind {
     }
 }
 
-/// Código com o realce que veio do original, em vez de recalculado.
+/// Code with the highlighting that came from the original, instead of recomputed.
 public struct CodeSnippet: Decodable, Sendable, Hashable {
     public let grammar: Bool
     public let segments: [CodeSegment]
@@ -130,12 +130,13 @@ public struct GuideReference: Decodable, Sendable, Hashable {
     public let note: String
 }
 
-/// As cores das figuras em SVG. O extrator escreve cada cor como um nome entre chaves
-/// (`fill="{ink}"`), e o app troca pelo valor do tema na aparência atual antes de desenhar.
+/// The colors of the SVG figures. The extractor writes each color as a name in braces
+/// (`fill="{ink}"`), and the app replaces it with the theme's value for the current appearance
+/// before drawing.
 public enum FigureColor: String, CaseIterable, Sendable {
     case surface, ink, ink2, muted, rule, ruleStrong, accent, accentInk, accentFill, err, errFill, nt, ntEdge
 
-    /// O SVG com cada nome trocado pela cor (`#RRGGBB`) que `colors` dá.
+    /// The SVG with each name replaced by the color (`#RRGGBB`) that `colors` gives.
     public static func resolve(_ svg: String, colors: (FigureColor) -> String) -> String {
         allCases.reduce(svg) { $0.replacingOccurrences(of: "{\($1.rawValue)}", with: colors($1)) }
     }
@@ -148,18 +149,18 @@ public struct GuideFigure: Decodable, Sendable, Hashable {
     public let caption: String?
 }
 
-/// Um diagrama interativo do guia. O app desenha cada um pelo id; o texto em volta vem daqui.
+/// An interactive diagram of the guide. The app draws each one by id; the surrounding text comes from here.
 public struct GuideDemo: Decodable, Sendable, Hashable {
     public let id: String
     public let title: String?
     public let caption: String?
-    /// Figura de fundo, quando o diagrama é um SVG clicável.
+    /// Background figure, when the diagram is a clickable SVG.
     public let svg: String?
-    /// Os passos lidos ao lado da figura, quando há.
+    /// The steps read beside the figure, when there are any.
     public let steps: [String]?
-    /// Pares (chave, rótulo) dos filtros, quando há.
+    /// (Key, label) pairs of the filters, when there are any.
     public let options: [[String]]?
-    /// A tabela que os filtros destacam, quando há.
+    /// The table the filters highlight, when there is one.
     public let table: GuideTable?
 }
 

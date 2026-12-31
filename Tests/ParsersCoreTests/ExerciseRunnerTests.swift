@@ -67,13 +67,13 @@ func solutionPassesEveryTest(_ item: ExerciseCase) async {
     #expect(failures.isEmpty, "\(item): \(failures.prefix(3).map { "#\($0.index) \($0.why ?? "") \($0.error?.message ?? $0.gotShort ?? "")" })")
 }
 
-/// A tabela de "O que devolver" é escrita à mão: aqui a solução devolve cada linha dela.
+/// The "What to return" table is written by hand: here the solution returns every row of it.
 @Test(.timeLimit(.minutes(1)), arguments: allExerciseCases)
 func solutionReturnsWhatTheExamplesSay(_ item: ExerciseCase) async {
     let ex = book(for: item.language).exercise(id: item.id)!
     for example in ex.examples {
         let result = await sharedRunner(for: item.language).trace(code: ex.solution, exercise: ex, input: example.input)
-        // Um valor largo volta em várias linhas.
+        // A wide value comes back on several lines.
         #expect(result.got?.filter { !$0.isWhitespace } == example.output.filter { !$0.isWhitespace }, "\(item): \(example.input)")
     }
 }
@@ -137,9 +137,9 @@ func starterFailsForTheRightReason(_ item: ExerciseCase) async {
     #expect(results.dropFirst(ExerciseRunner.maxTimeouts).allSatisfy { $0.error?.fatal == "skipped" && !$0.passed })
 }
 
-/// O laço só termina sozinho depois de 30 s de relógio. Se a rodada esperasse por ele, o
-/// primeiro teste passaria em vez de dar tempo esgotado; e a rodada seguinte, se ficasse atrás
-/// da thread presa, só terminaria depois dos 30 s. Nenhum dos dois depende da carga da máquina.
+/// The loop only ends by itself after 30 s of wall clock. If the run waited for it, the first test
+/// would pass instead of timing out; and the next run, if stuck behind the trapped thread, would
+/// only finish after the 30 s. Neither depends on the machine's load.
 @Test(.timeLimit(.minutes(1))) func withoutTheWatchdogTheSuiteStillEnds() async {
     let unguarded = freshRunner(usesWatchdog: false)
     let ex = enBook.exercise(id: "hora")!

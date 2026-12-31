@@ -1,9 +1,10 @@
 import LearnCore
 
-/// O autômato LR que o aluno monta, na ordem que quiser. Um estado é novo ou repetido pelo que ele já desenhou: a ordem
-/// do livro (`Edge.creates`) só vale para quem assiste.
+/// The LR automaton the learner builds, in any order they like. A state is new or repeated
+/// according to what they have already drawn: the book's order (`Edge.creates`) only applies to
+/// someone watching.
 public struct AutomatonDraft: Sendable {
-    /// HTML curto, com <code>, e o que ele diz do último clique.
+    /// Short HTML, with <code>, and what it says about the last click.
     public struct Reply: Sendable, Hashable {
         public enum Tone: Sendable { case ask, right, wrong }
         public let html: String
@@ -13,19 +14,19 @@ public struct AutomatonDraft: Sendable {
     public enum Landing: Sendable, Hashable { case new, known, itself }
 
     public let automaton: LRAutomaton
-    /// As setas já postas, na ordem do aluno.
+    /// The arrows already placed, in the learner's order.
     public private(set) var edges: [LRAutomaton.Edge] = []
     public private(set) var state = 0
     public private(set) var symbol: String?
     public private(set) var picked: Set<LRAutomaton.Item> = []
-    /// O item do último clique, quando ele não esperava o símbolo.
+    /// The item of the last click, when it wasn't expecting the symbol.
     public private(set) var wrong: LRAutomaton.Item?
-    /// A seta que o último clique completou, e aonde ela chegou.
+    /// The arrow the last click completed, and where it landed.
     public private(set) var landed: Landing?
 
     public init(_ automaton: LRAutomaton) { self.automaton = automaton }
 
-    /// Os estados que já estão no desenho.
+    /// The states already in the drawing.
     public var states: Set<Int> { Set(edges.map(\.to)).union([0]) }
     public var isDone: Bool { edges.count == automaton.edges.count }
 
@@ -58,7 +59,7 @@ public struct AutomatonDraft: Sendable {
         landed = nil
     }
 
-    // MARK: O que a figura responde
+    // MARK: What the figure replies
 
     public func reply(_ language: AppLanguage) -> Reply {
         func code(_ text: String) -> String { TraceText.code(text) }
@@ -94,7 +95,8 @@ public struct AutomatonDraft: Sendable {
 }
 
 extension LRAutomaton {
-    /// O fecho da construção. Cada estado fora o 0 nasce de uma seta, em qualquer ordem: as outras caem nos que já existem.
+    /// The wrap-up of the construction. Every state except 0 is born from an arrow, in any order:
+    /// the others land on ones that already exist.
     public func ending(_ language: AppLanguage) -> String {
         language.t(
             "No symbol left to try: \(states.count) states, \(edges.count) arrows, and \(edges.count - states.count + 1) of them landed on states that already existed. That’s why it ends.",
@@ -102,7 +104,7 @@ extension LRAutomaton {
         )
     }
 
-    /// O que uma pilha de símbolos diz, pelo estado em que o caminho dela termina.
+    /// What a stack of symbols says, from the state where its path ends.
     public func reading(of symbols: [String], _ language: AppLanguage) -> AutomatonDraft.Reply {
         let walk = walk(symbols), state = walk.states.last!
         if let stuck = walk.stuckAt {

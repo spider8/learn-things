@@ -4,7 +4,8 @@ import PieceUI
 import SwiftUI
 import TCPCore
 
-/// As figuras de "Respostas e status", e a do painel do checkpoint `chunked`, que é a mesma menor.
+/// The figures of "Responses and status", and the panel one of the `chunked` checkpoint, which is
+/// the same, smaller.
 enum HTTPResponseFigures: String, FigureGroup {
     case responseEnd = "response-end"
     case chunkedStream = "chunked-stream"
@@ -21,13 +22,13 @@ enum HTTPResponseFigures: String, FigureGroup {
     }
 }
 
-// MARK: Onde a resposta acaba
+// MARK: Where the response ends
 
-/// A mesma resposta dos três jeitos, e a conexão que cai onde o aluno quiser.
+/// The same response in the three ways, and the connection that drops wherever the learner wants.
 private struct ResponseEndFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.accessibilityReduceMotion) private var still
-    /// De 0 a 12, os bytes de corpo que chegaram antes da queda; 13 é a resposta inteira, sem queda.
+    /// From 0 to 12, the body bytes that arrived before the drop; 13 is the whole response, with no drop.
     @State private var point = 7
 
     var body: some View {
@@ -100,7 +101,7 @@ private struct ResponseEndFigure: View {
 
 // MARK: Chunked
 
-/// Os pedaços que o aluno manda, cada um com o tamanho em hexadecimal na frente.
+/// The chunks the learner sends, each with its size in hexadecimal in front.
 private struct ChunkedFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -132,7 +133,7 @@ private struct ChunkedFigure: View {
                 }
                 if ended { row(size: "0", bytes: nil, dead: false).transition(.opacity) }
             }
-            // Cinco pedaços e o fim: a figura já nasce com a altura de todos.
+            // Five chunks and the end: the figure starts out with the height of all of them.
             .frame(maxWidth: 460, minHeight: CGFloat(Self.limit + 1) * 32 * scale.figureScale, alignment: .topLeading)
             FlowLayout(spacing: 6) {
                 ValueChip(name: lang.t("body received", "corpo recebido"), value: "\(tape.received)", tint: HTTPInk.body)
@@ -167,7 +168,7 @@ private struct ChunkedFigure: View {
 
     private func note(_ tape: ChunkTape) -> String { sizes.contains(0) ? early : tape.ended ? done : waiting }
 
-    /// Tamanho, CRLF, dados, CRLF. A barra dos dados cresce com a raiz do tamanho: 5 e 256 cabem juntos.
+    /// Size, CRLF, data, CRLF. The data bar grows with the square root of the size: 5 and 256 fit together.
     private func row(size: String, bytes: Int?, dead: Bool) -> some View {
         HStack(spacing: 5) {
             WireLine(bytes: size + "\r\n") { _ in WireInk(tint: HTTPInk.lineEnd, strong: true) }
@@ -180,7 +181,8 @@ private struct ChunkedFigure: View {
                     .lineLimit(1)
                     .fixedSize()
                     .padding(.horizontal, 6)
-                    // No painel não cabe a largura toda: a caixa encolhe, e o tamanho está escrito nela.
+                    // The full width doesn't fit in the panel: the box shrinks, and the size is
+                    // written in it.
                     .frame(maxWidth: (56 + 5.5 * Double(bytes).squareRoot()) * scale.figureScale)
                     .frame(height: 22 * scale.figureScale)
                     .background(HTTPInk.body.opacity(0.2), in: shape)
@@ -195,10 +197,10 @@ private struct ChunkedFigure: View {
     }
 }
 
-// MARK: Conexões que ficam abertas
+// MARK: Connections that stay open
 
-/// Os quatro jeitos de buscar os mesmos recursos. As barras de cima comparam os totais e escolhem o
-/// jeito; embaixo, a espera de cada recurso, na mesma escala.
+/// The four ways of fetching the same resources. The bars on top compare the totals and pick the
+/// way; below, each resource's wait, on the same scale.
 private struct KeepAliveFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -207,12 +209,12 @@ private struct KeepAliveFigure: View {
     @State private var count = 6
     @State private var rtt = 42
     @State private var slow = false
-    /// Até onde o tempo já andou, de 0 a 1.
+    /// How far time has moved, from 0 to 1.
     @State private var played: CGFloat = 1
 
     var body: some View {
-        // Uma escala só para os quatro, e nunca menor que meio segundo: com RTT de 5 ms, as barras ficam
-        // pequenas de verdade.
+        // A single scale for all four, and never less than half a second: with a 5 ms RTT, the bars
+        // are really small.
         let axis = max(plan(.closes).total, 500)
         VStack(spacing: 16) {
             controls
@@ -273,7 +275,7 @@ private struct KeepAliveFigure: View {
         .accessibilityAddTraits(lit ? .isSelected : [])
     }
 
-    /// Uma linha por recurso; a faixa à esquerda diz por qual conexão ele veio.
+    /// One row per resource; the strip on the left says which connection it came over.
     private func waterfall(_ plan: ConnectionPlan, axis: Int) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
@@ -297,7 +299,7 @@ private struct KeepAliveFigure: View {
                                     .offset(x: CGFloat(span.start) * unit)
                             }
                         }
-                        // O tempo descobre as barras: ele passa por todas ao mesmo tempo.
+                        // Time uncovers the bars: it passes over all of them at the same time.
                         .mask(alignment: .leading) { Rectangle().frame(width: played >= 1 ? box.size.width : CGFloat(plan.total) * unit * played) }
                     }
                     .frame(height: 13 * scale.figureScale)
@@ -317,7 +319,7 @@ private struct KeepAliveFigure: View {
     private func play(_ total: Int) {
         guard !still else { return }
         played = 0
-        // Cinco vezes mais devagar que a rede, para o olho acompanhar.
+        // Five times slower than the network, so the eye can follow.
         withAnimation(.linear(duration: Double(max(total, 100)) / 200)) { played = 1 }
     }
 
@@ -341,7 +343,7 @@ private struct KeepAliveFigure: View {
 }
 
 extension ConnectionPlan {
-    /// O que o jeito custa. Com menos de seis recursos, o de seis conexões não abre as seis.
+    /// What the way costs. With fewer than six resources, the six-connection one doesn't open all six.
     func note(_ mode: Mode, _ lang: AppLanguage) -> String {
         switch mode {
         case .closes: lang.t("Every resource pays a handshake before it can ask: two round trips each.",

@@ -3,7 +3,8 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Os dois `REFRESH` da `mv_daily_sales`: a trava que cada um pede, o que acontece ao arquivo e o que lê quem chega no meio.
+/// The two `REFRESH`es of `mv_daily_sales`: the lock each one asks for, what happens to the file
+/// and what someone arriving midway reads.
 struct RefreshFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -33,7 +34,7 @@ struct RefreshFigure: View {
             : [1: lang.t("goes in, and reads the old rows", "entra, e lê as linhas antigas"), 3: new]
     }
 
-    // MARK: O arquivo
+    // MARK: The file
 
     @ViewBuilder private func files(_ step: Int) -> some View {
         SideBySide(minimum: 460, spacing: 18) {
@@ -58,7 +59,8 @@ struct RefreshFigure: View {
 
     private var old: [PageField.Cell] { Array(repeating: .init(live: 1), count: RefreshStory.pages) }
 
-    /// As mortas repartidas por igual entre as páginas antigas, com um mínimo que ainda se vê; as novas vão para o fim.
+    /// The dead ones spread evenly over the old pages, with a minimum that still shows; the new
+    /// ones go to the end.
     private func patched(committed: Bool) -> [PageField.Cell] {
         let dead = committed ? max(0.14, Double(change.rows) / Double(RefreshStory.rows)) : 0
         return Array(repeating: .init(live: 1 - dead, dead: dead), count: RefreshStory.pages)

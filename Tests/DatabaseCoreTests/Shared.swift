@@ -7,7 +7,7 @@ let resources = DatabaseSources.resourceDirectory
 let sources = try! DatabaseSources.load(from: resources)
 let engine = PocketEngine(sources: sources)
 
-/// Os livros das duas partes, por idioma, na ordem do curso.
+/// The books of both parts, by language, in course order.
 let books: [AppLanguage: [CheckpointBook]] = Dictionary(uniqueKeysWithValues: AppLanguage.allCases.map { language in
     (language, DatabasePart.allCases.map { try! CheckpointBook.load(from: resources, sources: sources, part: $0, language: language) })
 })

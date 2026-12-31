@@ -3,16 +3,16 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// "Siga o laço": a implementação completa do capítulo um passo por vez. A pilha mostra cada
-/// chamada viva de parseExpr com o seu minBp, o left que já montou e o que está esperando; ao
-/// lado, a comparação lbp ≥ minBp que decide se o laço continua.
+/// "Follow the loop": the chapter's complete implementation one step at a time. The stack shows
+/// each live parseExpr call with its minBp, the left it has built and what it's waiting for; beside
+/// it, the lbp ≥ minBp comparison that decides whether the loop continues.
 struct PrattLoopDemo: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     @Environment(\.demoRoom) private var room
     @State private var source = "1 + 2 * 3 - 4"
     @State private var step = 0
-    /// O rastro de cada entrada, para um passo do reprodutor não refazer a análise inteira.
+    /// Each input's trace, so a player step doesn't redo the whole parse.
     @State private var runs = BoundedCache<RunKey, PrattTrace.Run>(capacity: 16)
 
     private struct RunKey: Hashable {
@@ -118,7 +118,7 @@ struct PrattLoopDemo: View {
         }
     }
 
-    /// Lido, o token mostra o papel que ganhou; ainda não lido, só a categoria.
+    /// Once read, the token shows the role it got; not yet read, only its category.
     private func caption(_ i: Int, _ token: PrattTrace.Token, run: PrattTrace.Run, consumed: Int) -> String {
         if i < consumed, let role = run.roles[i] {
             switch role {
@@ -153,7 +153,7 @@ struct PrattLoopDemo: View {
     }
 }
 
-/// Uma chamada viva de parseExpr: o minBp, quem chamou, o left e o que ela está fazendo.
+/// A live parseExpr call: the minBp, who called it, the left and what it's doing.
 private struct FrameCard: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale

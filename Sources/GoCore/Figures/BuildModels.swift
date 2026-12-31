@@ -1,11 +1,11 @@
 import Foundation
 import LearnCore
 
-/// Um programa e a etapa do `go build` em que ele para.
+/// A program and the `go build` stage at which it stops.
 package enum BuildPipeline: CaseIterable, Sendable {
     case right, brace, unused, extraImport
 
-    /// Quantas etapas ele passa: sintaxe, nomes e tipos, código de máquina, ligação.
+    /// How many stages it passes: syntax, names and types, machine code, linking.
     package var passed: Int {
         switch self {
         case .right: 4
@@ -23,7 +23,7 @@ package enum BuildPipeline: CaseIterable, Sendable {
         }
     }
 
-    /// A linha de que o compilador reclama.
+    /// The line the compiler complains about.
     package var line: Int? {
         switch self {
         case .right: nil
@@ -43,8 +43,8 @@ package enum BuildPipeline: CaseIterable, Sendable {
         return CheckedProgram(code, output: self == .right ? hello : "", failure: message)
     }
 
-    /// O que há no executável do programa certo, em bytes, medido com `go tool nm -size` no Go 1.27 para
-    /// Mac com chip da Apple. A `main` tem 112 bytes.
+    /// What the correct program's executable holds, in bytes, measured with `go tool nm -size` on
+    /// Go 1.27 for Mac with Apple silicon. `main` is 112 bytes.
     package static let mine = 112
     package static let runtime = 470_656
     package static let packages = 162_528
@@ -53,7 +53,7 @@ package enum BuildPipeline: CaseIterable, Sendable {
     package static let tables = total - symbols - mine - runtime - packages
 }
 
-/// Um trecho com os pontos e vírgulas que o Go põe sozinho.
+/// A snippet with the semicolons Go inserts on its own.
 package enum SemicolonSketch: CaseIterable, Sendable {
     case brace, elseBelow, comma
 
@@ -71,7 +71,7 @@ package enum SemicolonSketch: CaseIterable, Sendable {
         }
     }
 
-    /// A linha, a contar de 1, cujo ponto e vírgula estraga o programa.
+    /// The line, counting from 1, whose semicolon breaks the program.
     package var broken: Int {
         switch self {
         case .brace: 1
@@ -79,10 +79,10 @@ package enum SemicolonSketch: CaseIterable, Sendable {
         }
     }
 
-    /// O último símbolo de cada linha, quando ele pede um ponto e vírgula; nulo quando não pede.
+    /// Each line's last symbol, when it calls for a semicolon; nil when it doesn't.
     package static func triggers(in code: String) -> [String?] { code.components(separatedBy: "\n").map(trigger) }
 
-    /// A regra da especificação do Go, em *Semicolons*, sobre uma linha sem comentário.
+    /// The rule of the Go specification, in *Semicolons*, applied to a line without a comment.
     static func trigger(_ line: String) -> String? {
         let line = line.trimmingCharacters(in: .whitespaces)
         if let word = line.firstMatch(of: /[A-Za-z_][A-Za-z_0-9]*$/) {

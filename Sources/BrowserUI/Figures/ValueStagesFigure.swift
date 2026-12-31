@@ -3,8 +3,9 @@ import LearnUI
 import PieceUI
 import SwiftUI
 
-/// Um parágrafo com `margin-left: 2em` e a largura e a fonte que o aluno escolhe, no pai dos dois
-/// controles. O teste confere cada etapa com a `cascade`, a `computeStyle` e a `layoutBlock` do motor.
+/// A paragraph with `margin-left: 2em` and the width and font that the learner chooses, on the
+/// parent for both controls. The test checks each stage against the engine's `cascade`,
+/// `computeStyle`, and `layoutBlock`.
 nonisolated struct ValueStages: Hashable, Sendable {
     enum Width: String, CaseIterable, Sendable { case half = "50%", ems = "10em", auto }
     enum Font: String, CaseIterable, Sendable { case none = "", double = "2em", percent = "150%" }
@@ -19,7 +20,7 @@ nonisolated struct ValueStages: Hashable, Sendable {
 
     var style: String { "width: \(width.rawValue); margin-left: \(Self.margin)" + (font == .none ? "" : "; font-size: \(font.rawValue)") }
 
-    /// A fonte, a margem e a largura em pixels, as três com a conta que cada uma pede.
+    /// The font, the margin, and the width in pixels, all three with the arithmetic each one needs.
     var fontSize: Double { Double(parentFont) * (font == .none ? 1 : font == .double ? 2 : 1.5) }
     var marginSize: Double { 2 * fontSize }
     var usedWidth: Double {
@@ -44,8 +45,9 @@ nonisolated struct ValueStages: Hashable, Sendable {
         }
     }
 
-    /// As duas bordas da caixa vão para o pixel mais próximo da tela, e a largura é o que sobra entre
-    /// elas. O pai começa num pixel inteiro. A letra não se arredonda: o desenho dela é suavizado.
+    /// Both edges of the box go to the nearest screen pixel, and the width is what is left between
+    /// them. The parent starts on a whole pixel. The type isn't rounded: its drawing is
+    /// antialiased.
     private func snapped(_ density: Double) -> [Value] {
         let left = (marginSize * density).rounded() / density
         let right = ((marginSize + usedWidth) * density).rounded() / density
@@ -98,7 +100,7 @@ struct ValueStagesFigure: View {
         }
     }
 
-    /// A linha que o capítulo inteiro explica: o que precisa e o que não precisa do layout.
+    /// The line that the whole chapter explains: what needs layout and what doesn't.
     private func divider(columns: Int) -> some View {
         HStack(spacing: 8) {
             PartLabel(lang.t("from here down, only with layout", "daqui para baixo, só com o layout"), tint: EngineInk.layout).fixedSize()

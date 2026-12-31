@@ -7,10 +7,10 @@ import TestWindows
 import Testing
 @testable import SQLUI
 
-/// O Esquema da loja na janela mínima: um seletor com a largura do título de capítulo mais comprido empurrava
-/// a página inteira para baixo da barra lateral.
+/// The store's Schema in the minimum window: a picker as wide as the longest chapter title pushed
+/// the whole page under the sidebar.
 @MainActor @Suite(.serialized) struct SchemaScreenTests {
-    /// Um banco com o que a tela mostra: a loja em miniatura, e um schema de capítulo.
+    /// A database with what the screen shows: the store in miniature, and a chapter schema.
     private static let tables = """
         CREATE TABLE customers (id int PRIMARY KEY, name text NOT NULL, email text NOT NULL UNIQUE, city text, state char(2), referred_by int REFERENCES customers, created_at timestamptz DEFAULT now());
         CREATE TABLE orders (id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, customer_id int NOT NULL REFERENCES customers, created_at timestamptz NOT NULL DEFAULT now(), status text NOT NULL CHECK (status IN ('pendente', 'pago', 'enviado', 'entregue', 'cancelado')));
@@ -53,7 +53,7 @@ import Testing
                         window.contentView = host
                         window.orderBack(nil)
                         defer { window.close() }
-                        // Abre larga e encolhe, como a janela de quem usa: o arranjo largo não pode ficar preso.
+                        // Opens wide and shrinks, like a user's window: the wide layout can't get stuck.
                         for opened in [900, width] {
                             window.setContentSize(NSSize(width: opened, height: 900))
                             for _ in 0..<5 {
@@ -73,9 +73,9 @@ import Testing
         }
     }
 
-    /// A barra do Editor de consultas pedia mais que a coluna, e saía cortada dos dois lados.
+    /// The Query editor's toolbar asked for more than the column, and came out clipped on both sides.
     @Test func theQueryEditorFitsTheSmallestColumn() async throws {
-        // Sem isto o SwiftUI não monta a árvore de acessibilidade, que diz onde está cada botão.
+        // Without this SwiftUI doesn't build the accessibility tree, which says where each button is.
         _ = NSApplication.shared.perform(NSSelectorFromString("accessibilitySetValue:forAttribute:"), with: true as NSNumber, with: "AXEnhancedUserInterface")
         let folder = ProcessInfo.processInfo.environment["FIGURES"].map { URL(fileURLWithPath: $0) }
         for language in AppLanguage.allCases {
@@ -106,7 +106,7 @@ import Testing
         }
     }
 
-    /// Onde está cada botão e cada seletor, na tela do Mac.
+    /// Where each button and picker is, on the Mac's screen.
     private func controls(_ node: Any) -> [NSRect] {
         let node = node as AnyObject
         let role = node.accessibilityRole?() as NSAccessibility.Role?

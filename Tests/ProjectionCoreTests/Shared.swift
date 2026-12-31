@@ -7,7 +7,7 @@ let resources = ProjectionSources.resourceDirectory
 let sources = try! ProjectionSources.load(from: resources)
 let engine = ProjectionEngine(sources: sources)
 
-/// Os livros das partes, por idioma, na ordem do curso.
+/// The parts' books, by language, in course order.
 let books: [AppLanguage: [CheckpointBook]] = Dictionary(uniqueKeysWithValues: AppLanguage.allCases.map { language in
     (language, ProjectionPart.allCases.map { try! CheckpointBook.load(from: resources, sources: sources, part: $0, language: language) })
 })

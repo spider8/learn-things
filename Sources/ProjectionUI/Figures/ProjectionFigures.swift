@@ -1,7 +1,7 @@
 import LearnUI
 import PieceUI
 
-/// As figuras do curso, um grupo por arquivo desta pasta.
+/// The course's figures, one group per file in this folder.
 enum ProjectionFigures {
     static let all = CourseFigures(course: .projection, groups: [
         PlaneFigures.self, TiltFigures.self, VolumeFigures.self, CameraFigures.self, ViewFigures.self, GlobeFigures.self,

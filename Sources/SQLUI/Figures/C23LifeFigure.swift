@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// As folhas do índice como azulejos, com a cor pela ocupação, do `DELETE` ao `REINDEX`.
+/// The index leaves as tiles, colored by occupancy, from `DELETE` to `REINDEX`.
 struct IndexLifeFigure: View {
     @Environment(\.appLanguage) private var lang
     @State private var pattern = IndexLife.Pattern.range
@@ -54,7 +54,7 @@ private struct LifeStage: View {
                     if let leaf {
                         let full = Double(leaf) / Double(IndexLife.perLeaf), tint = dead ? Theme.fail : TokenPalette.identifier
                         context.fill(tile, with: .color(tint.opacity(0.12)))
-                        // A tinta sobe do chão: a altura é a ocupação da folha.
+                        // The paint rises from the floor: the height is the leaf's occupancy.
                         context.fill(Path(CGRect(x: rect.minX, y: rect.maxY - rect.height * full, width: rect.width, height: rect.height * full)), with: .color(tint.opacity(dead ? 0.45 : 0.85)))
                     } else {
                         context.stroke(tile, with: .color(Theme.tertiary), style: StrokeStyle(lineWidth: 0.8, dash: [2, 1.5]))

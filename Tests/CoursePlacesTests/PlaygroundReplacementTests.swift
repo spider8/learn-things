@@ -8,7 +8,8 @@ import Testing
 @testable import RustUI
 @testable import ShellUI
 
-/// "Abrir no Rascunho", nos capítulos, só troca o código sem perguntar quando não há nada a perder.
+/// "Open in Playground", in the chapters, only replaces the code without asking when there is
+/// nothing to lose.
 @MainActor @Suite(.serialized) struct PlaygroundReplacementTests {
     private func model(_ spec: CourseSpec) throws -> CodeUI.CourseModel {
         var launch = LaunchOptions(defaults: UserDefaults())
@@ -40,7 +41,7 @@ import Testing
         }
     }
 
-    /// Sem a quebra no fim, o `while read` do bash perde a última linha sem avisar.
+    /// Without the trailing newline, bash's `while read` silently drops the last line.
     @Test func theLastInputLineEndsWithABreak() throws {
         let app = try model(.shell)
         let playground = try #require(app.playground as? SingleFilePlayground)

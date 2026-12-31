@@ -4,7 +4,7 @@ import LearnCore
 import SwiftUI
 import Testing
 
-/// Editores numa janela que nunca aparece.
+/// Editors in a window that never appears.
 @MainActor final class EditorBench {
     let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: 500), styleMask: [.titled], backing: .buffered, defer: true)
 
@@ -37,7 +37,7 @@ import Testing
         }
     }
 
-    /// Com o vim, a margem conta a partir do cursor; o erro ao lado diz "linha 7", e a linha dele também.
+    /// With vim, the gutter counts from the cursor; the error beside it says "linha 7", and so does its line.
     @Test func markedLinesKeepTheirRealNumber() throws {
         let bench = EditorBench(TwoCards())
         let gutter = LineNumberGutter(textView: try #require(bench.editors.first), palette: EditorBench.palette)
@@ -48,7 +48,7 @@ import Testing
         #expect(gutter.number(of: 6, caretLine: nil) == 6)
     }
 
-    /// As abas do Rascunho do Rust: trocar de arquivo não mistura nem perde o desfazer de cada um.
+    /// The Rust Playground's tabs: switching files doesn't mix up or lose each one's undo.
     @Test(arguments: [false, true]) func eachFileKeepsItsUndo(vim: Bool) throws {
         let bench = EditorBench(TwoCards())
         let editor = try #require(bench.editors.first), coordinator = try #require(editor.delegate as? CodeEditor.Coordinator)
@@ -70,12 +70,12 @@ import Testing
         coordinator.replace(with: "novo")
         editor.undoManager?.undo()
         #expect(editor.string == "a1")
-        // O b.rs mudou por fora enquanto não estava à mostra.
+        // b.rs changed from outside while it wasn't showing.
         coordinator.load("outro", as: "b.rs")
         #expect(editor.undoManager?.canUndo == false && editor.string == "outro")
     }
 
-    /// Com o desfazer da janela, pedir ao primeiro tirava o que foi digitado no segundo.
+    /// With the window's undo, asking the first one removed what was typed in the second.
     @Test func undoStaysInItsOwnEditor() throws {
         let bench = EditorBench(TwoCards())
         try #require(bench.editors.count == 2)
@@ -107,7 +107,7 @@ import Testing
         let base: EditorBench, bars: [VimStatusBar]
         var editors: [EditorTextView] { base.editors }
 
-        /// Aperta teclas no editor: `⎋` é o Esc, `⏎`, o Enter e `®`, o ⌃r.
+        /// Presses keys in the editor: `⎋` is Esc, `⏎` is Enter and `®` is ⌃r.
         func type(_ keys: String, in i: Int = 0) throws {
             let editor = editors[i]
             base.window.makeFirstResponder(editor)
@@ -120,8 +120,8 @@ import Testing
         }
     }
 
-    /// O modo vim ligado à mão, com uma área de transferência à parte: nem os ajustes nem o que
-    /// está copiado no Mac mudam com os testes.
+    /// Vim mode turned on by hand, with a separate pasteboard: neither the settings nor what's
+    /// copied on the Mac change with the tests.
     private func bench(_ texts: [String], sharesPage: Bool = false) throws -> Bench {
         let base = EditorBench(Cards(texts: texts, sharesPage: sharesPage))
         let bars = base.all(VimStatusBar.self)
@@ -146,7 +146,7 @@ import Testing
         #expect(b.editors[0].string == "let total = soma(1, 2);")
     }
 
-    /// O Enter e o `o` usam o recuo do editor.
+    /// Enter and `o` use the editor's indent.
     @Test func openingALineKeepsTheEditorIndent() throws {
         let b = try bench(["fn a() {\n}"])
         try b.type("ox⏎y⎋")
@@ -155,7 +155,7 @@ import Testing
         #expect(b.editors[0].string == "fn a() {\n}")
     }
 
-    /// Desfazer até um texto conhecido, no desfazer da janela, gastaria os passos do outro cartão.
+    /// Undoing back to a known text, in the window's undo, would spend the other card's steps.
     @Test func undoLeavesTheOtherCardAlone() throws {
         let b = try bench(["um dois", "tres quatro"])
         try b.type("dw", in: 0)
@@ -164,8 +164,8 @@ import Testing
         #expect(b.editors[0].string == "um dois" && b.editors[1].string == "quatro")
     }
 
-    /// O ⌘Z seleciona o que trouxe de volta. Tirar essa seleção chamava o aviso de seleção de novo,
-    /// sem fim, e fechava o app.
+    /// ⌘Z selects what it brought back. Removing that selection called the selection notification
+    /// again, endlessly, and crashed the app.
     @Test func commandZInNormalModeLeavesNoSelection() throws {
         let b = try bench(["um dois tres"])
         try b.type("wdw")
@@ -191,7 +191,7 @@ import Testing
         #expect(b.editors[0].string == "um tres")
     }
 
-    /// O `.` repetia tudo o que havia entre as duas pontas do que foi digitado.
+    /// `.` repeated everything there was between the two ends of what was typed.
     @Test func movingTheCaretWhileTypingStartsAnotherInsertion() throws {
         let b = try bench(["um\ndois\ntres"])
         try b.type("Ax")
@@ -225,7 +225,7 @@ import Testing
         #expect(b.editors[0].string == before + "x")
     }
 
-    /// "Restaurar" no meio da digitação: a faixa ficava em Inserir e o `u` perdia o que foi digitado.
+    /// "Restore" in the middle of typing: the status band stayed in Insert and `u` lost what had been typed.
     @Test func newTextFromOutsideEndsTheInsertion() throws {
         let b = try bench(["um"])
         try b.type("A dois")

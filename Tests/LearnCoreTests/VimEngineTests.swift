@@ -12,7 +12,7 @@ import Testing
         return (engine, paper)
     }
 
-    /// Cada caso tem o texto e o cursor que o Vim do macOS deu: veja tools/vim/cases.py.
+    /// Each case has the text and cursor that macOS's Vim gave: see tools/vim/cases.py.
     @Test func doesWhatVimDoes() throws {
         let file = ProcessInfo.processInfo.environment["VIM_CASES"].map { URL(filePath: $0) }
             ?? URL(filePath: #filePath).deletingLastPathComponent().appending(path: "VimCases.json")
@@ -40,20 +40,22 @@ import Testing
         #expect(wrong == 0, "\(wrong) de \(cases.count)")
     }
 
-    /// Onde o motor não faz o que o Vim daqueles casos faz.
+    /// Where the engine doesn't do what the Vim from those cases does.
     private static let differences: Set<String> = [
-        // Aqui a linha nova herda o recuo, como no resto do editor; aquele Vim roda sem `autoindent`.
+        // Here the new line inherits the indent, as in the rest of the editor; that Vim runs
+        // without `autoindent`.
         "oX<Esc>", "OX<Esc>", "2oX<Esc>", "oX<Esc>.", "oX<Esc>u<C-r>", "ccX<Esc>", "i<CR><BS><Esc>",
-        // Defeito conhecido: onde o cursor para depois de `u` e `Ctrl-r`. Um `x` que não apaga nada não conta para o `u`.
+        // Known defect: where the cursor lands after `u` and `Ctrl-r`. An `x` that deletes nothing
+        // doesn't count for `u`.
         "cjX<Esc>u", "ddu<C-r>", "xjxu", "xjxuu", "xxuu<C-r><C-r>u",
-        // Uma mudança que deixa o texto igual não empilha nada, e no Vim o `u` a gasta.
+        // A change that leaves the text the same pushes nothing, and in Vim `u` spends it.
         "xcwX<Esc>.uu", "xiX<BS><Esc>u", "xch<Esc>u",
-        // Aqui o objeto que falha mantém a coluna desejada, um `X` que não apagou nada não vira a mudança do `.`,
-        // e a contagem dada a um `.` não vale para o seguinte.
+        // Here the object that fails keeps the desired column, an `X` that deleted nothing doesn't
+        // become the change for `.`, and the count given to a `.` doesn't apply to the next one.
         "jdi\"k", "ci\"X<Esc>jw.", "d3wG5.gg.",
     ]
 
-    /// Os casos do Vim que o curso Editor de texto usa nas peças dele: outros textos, outra origem.
+    /// The Vim cases the Text editor course uses in its pieces: other texts, another source.
     @Test func agreesWithTheEditorCourseCases() throws {
         let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let source = try String(contentsOf: root.appending(path: "Resources/editor/js/vimcases.ts"), encoding: .utf8)
@@ -113,7 +115,7 @@ import Testing
         #expect(paper.text == "um dois tres")
     }
 
-    /// O ⌘Z não passa pelo motor: o `Ctrl-r` depois dele usa o refazer do sistema.
+    /// ⌘Z doesn't go through the engine: the `Ctrl-r` after it uses the system's redo.
     @Test func redoesWhatCommandZUndid() {
         let (engine, paper) = open("um dois tres")
         paper.type("dw", engine)
@@ -128,7 +130,7 @@ import Testing
         #expect(paper.text == "um dois tres")
     }
 
-    /// O que o Vim do macOS faz quando as setas andam no modo Inserir: outra inserção começa ali.
+    /// What macOS's Vim does when the arrows move in Insert mode: another insertion starts there.
     @Test(arguments: [
         ("A1<Left>2<Esc>j0.", "ab21\n2cd\nef", 5), ("A12<Left><Esc>j0.", "ab12\ncd12\nef", 8),
         ("3A1<Left>2<Esc>", "ab21\ncd\nef", 2), ("3A12<Left><Esc>", "ab12\ncd\nef", 2),
@@ -170,7 +172,7 @@ import Testing
         #expect(paper.text == "ois\num")
     }
 
-    /// Copiado num editor, colado em outro: o registro é um só.
+    /// Copied in one editor, pasted in another: there is a single register.
     @Test func editorsShareTheRegister() {
         let register = VimRegister()
         let a = VimPaper("um dois", 0), b = VimPaper("x", 0)
@@ -194,7 +196,7 @@ import Testing
         let (engine, paper) = open("a\nb\n  c")
         paper.type(":3<CR>", engine)
         #expect(engine.cursor == 6)
-        // O Vim só vai à última linha fora do modo -es dos casos, onde isto é um erro.
+        // Vim only goes to the last line outside the cases' -es mode, where this is an error.
         paper.type("gg:9<CR>", engine)
         #expect(engine.cursor == 6)
         paper.type(":w<CR>", engine)
@@ -207,7 +209,7 @@ import Testing
         #expect(engine.commandLine == nil && !engine.wantsEscape)
     }
 
-    /// O operador que falta lê o movimento dele, e o `R`, o que se digita até o Esc.
+    /// The pending operator reads its motion, and `R` reads what is typed up to Esc.
     @Test(arguments: [
         ("=", "=ip"), ("=", "=="), ("=", "=G"), ("=", "V="), ("gu", "guiw"), ("gu", "guu"), ("gu", "gugu"), ("gU", "gUw"), ("gU", "gUU"), ("g~", "g~~"), ("gq", "gqip"), ("gw", "gwap"),
     ])
@@ -235,7 +237,7 @@ import Testing
         #expect(paper.text as String == result)
     }
 
-    /// Com o cursor depois da quebra final, onde só o mouse chega, vale a última linha.
+    /// With the cursor after the final line break, where only the mouse gets, the last line applies.
     @Test func theLastBreakIsNotALine() {
         let (engine, paper) = open("um\ndois\n")
         paper.selection = NSRange(location: 8, length: 0)
@@ -249,7 +251,8 @@ import Testing
         #expect(paper.text == "um\ndois\n")
     }
 
-    /// Um comando que não existe aqui engole o que seria dele, em vez de virar outro comando.
+    /// A command that doesn't exist here swallows what would belong to it, instead of turning into
+    /// another command.
     @Test(arguments: ["qd", "@x", "mx", "'x", "zz", "gx", "<C-v>", "\"a", "Z"])
     func missingCommandsDoNoHarm(keys: String) {
         let (engine, paper) = open("um dois")
@@ -258,7 +261,7 @@ import Testing
     }
 }
 
-/// Um editor sem tela, com um passo de desfazer por troca, como a `NSTextView`.
+/// An editor with no screen, with one undo step per replacement, like `NSTextView`.
 @MainActor private final class VimPaper: VimText {
     private(set) var text: NSString
     var selection: NSRange
@@ -273,7 +276,7 @@ import Testing
         indent = s.contains("\t") ? "\t" : "  "
     }
 
-    /// Teclas na escrita do Vim: `<Esc>`, `<CR>`, `<BS>`, `<C-r>` e `<lt>`.
+    /// Keys in Vim notation: `<Esc>`, `<CR>`, `<BS>`, `<C-r>` and `<lt>`.
     func type(_ keys: String, _ engine: VimEngine) {
         for m in keys.matches(of: /<C-(.)>|<Esc>|<CR>|<BS>|<lt>|<Left>|<Down>|[\s\S]/) {
             let key: VimKey = if let c = m.1 { .ctrl(c.first!) } else {

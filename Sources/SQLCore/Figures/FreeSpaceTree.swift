@@ -1,12 +1,12 @@
-/// A árvore de máximos de uma página do free space map, só com o ramo das primeiras 16 páginas do heap.
-/// Cada folha guarda o espaço livre em unidades de 32 bytes.
+/// The max tree of one free space map page, with only the branch of the first 16 heap pages. Each
+/// leaf stores the free space in units of 32 bytes.
 public struct FreeSpaceTree: Sendable, Equatable {
     public static let unit = 32
     public static let leaves = 16
 
-    /// Em níveis: a posição 0 é o topo, e os filhos de `i` são `2i + 1` e `2i + 2`.
+    /// In levels: position 0 is the top, and the children of `i` are `2i + 1` and `2i + 2`.
     public private(set) var nodes: [Int]
-    /// Quantas páginas a tabela tem; as folhas depois delas valem zero.
+    /// How many pages the table has; the leaves after them are zero.
     public let pages: Int
 
     public init(_ categories: [Int]) {
@@ -15,7 +15,7 @@ public struct FreeSpaceTree: Sendable, Equatable {
         for (page, value) in categories.enumerated() { set(page, to: value) }
     }
 
-    /// `vis_demo` depois de apagar uma linha em cada três e rodar `VACUUM`.
+    /// `vis_demo` after deleting one row in three and running `VACUUM`.
     public static let demo = FreeSpaceTree(Array(repeating: 83, count: 12) + [194])
 
     public static func node(ofPage page: Int) -> Int { leaves - 1 + page }
@@ -30,7 +30,7 @@ public struct FreeSpaceTree: Sendable, Equatable {
         }
     }
 
-    /// Os nós por onde a busca passa, do topo à folha; só o topo quando nenhuma página serve.
+    /// The nodes the search goes through, from the top to the leaf; only the top when no page fits.
     public func path(for category: Int) -> [Int] {
         var node = 0, path = [0]
         guard nodes[0] >= category else { return path }

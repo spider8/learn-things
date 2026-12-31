@@ -4,8 +4,8 @@ import PieceCore
 import Testing
 @testable import DatabaseCore
 
-/// Roda um trecho de JavaScript com o kernel e as peças de referência, para conferir o que uma figura afirma.
-/// - pageSize: menor que 4096, faz páginas em que cabe pouca coisa, como as das figuras.
+/// Runs a JavaScript snippet with the kernel and the reference pieces, to check what a figure claims.
+/// - pageSize: below 4096, makes pages that hold very little, like the ones in the figures.
 func runPieces<T: Decodable & Sendable>(_ script: String, pageSize: Int = 4096, as type: T.Type) async throws -> T {
     let kernel = sources.kernel.replacing("var PAGE_SIZE = 4096;", with: "var PAGE_SIZE = \(pageSize);")
     try #require(pageSize == 4096 || kernel != sources.kernel, "o kernel mudou de tamanho de página")

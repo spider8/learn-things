@@ -12,7 +12,7 @@ private func simulate(_ scenario: String, _ files: SourceFile...) async -> Simul
 }
 
 private extension Simulation {
-    /// Quadros postos no fio por um nó, na ordem.
+    /// Frames a node puts on the wire, in order.
     func sent(by node: String) -> [Frame] {
         events.filter { $0.kind == .send && $0.node == node }.compactMap { $0.frame.map { frames[$0] } }
     }
@@ -53,7 +53,7 @@ func referenceStackCompletesEveryScenario(scenario: String) async throws {
     #expect(syn.ip?.ttl == 63)
 }
 
-/// O servidor atende várias conexões na mesma porta, cada uma com o seu ISN.
+/// The server handles several connections on the same port, each with its own ISN.
 @Test func relativeNumbersStaySmallWithSeveralConnections() async throws {
     let sim = try #require(await simulate("desafio-rush"))
     let segments = sim.frames.compactMap(\.tcp)
@@ -61,7 +61,7 @@ func referenceStackCompletesEveryScenario(scenario: String) async throws {
     #expect(segments.allSatisfy { ($0.relSeq ?? 0) < 1_000_000 && ($0.relAck ?? 0) < 1_000_000 })
 }
 
-/// Um segmento repetido passa por dois enlaces, em dois quadros, e é uma retransmissão só.
+/// A repeated segment crosses two links, in two frames, and is a single retransmission.
 @Test(arguments: [("handshake", 0), ("perda", 1), ("desafio-rajada", 5)])
 func aRetransmissionCountsOnce(scenario: String, expected: Int) async throws {
     let sim = try #require(await simulate(scenario))
@@ -76,7 +76,7 @@ func aRetransmissionCountsOnce(scenario: String, expected: Int) async throws {
     #expect(drops.count == 1)
     #expect(drops.first.flatMap { $0.frame.map { sim.frames[$0].tcp?.relSeq } } == 1001)
 
-    // O ISN de ana fica a 500 do fim do espaço de 32 bits: o seq 1001 dá a volta.
+    // ana's ISN is 500 short of the end of the 32-bit space: seq 1001 wraps around.
     let lost = try #require(sim.sent(by: "ana").compactMap(\.tcp).first { $0.relSeq == 1001 })
     #expect(lost.seq == 501)
 
@@ -92,7 +92,7 @@ func aRetransmissionCountsOnce(scenario: String, expected: Int) async throws {
     let state = try #require(sim.connections(after: retransmission).first { $0.node == "ana" })
     #expect(state.sender.retransmissions == 1)
     #expect(state.sender.timer?.rto == 2000)
-    // ana escreveu tudo e fechou antes do SYN, então o FIN foi junto com o segmento 2001.
+    // ana wrote everything and closed before the SYN, so the FIN went along with segment 2001.
     #expect(state.state == "FIN_WAIT")
 }
 
@@ -127,7 +127,7 @@ func aRetransmissionCountsOnce(scenario: String, expected: Int) async throws {
     #expect(a == b)
 }
 
-// MARK: Peças do aluno
+// MARK: The learner's pieces
 
 private let reassemblerWithoutBuffer = SourceFile(name: "reassembler", code: """
 class Reassembler {
@@ -181,7 +181,7 @@ class Reassembler {
         e.kind == .arrive && e.node == "r1" && e.frame.map { sim.frames[$0].ip?.dst == "192.168.7.10" } == true
     })
     #expect(toWeb.expectedRoute?.iface == 1)
-    // A rota padrão vem primeiro na tabela: r1 pergunta pelo provedor em vez de entregar a web.
+    // The default route comes first in the table: r1 asks for the provider instead of delivering to web.
     #expect(sim.events.contains { e in
         e.kind == .send && e.node == "r1" && e.link == "isp" && e.frame.map { sim.frames[$0].arp?.targetIp == "172.16.0.2" } == true
     })
@@ -267,7 +267,7 @@ class Reassembler {
     #expect(NetworkRunner.timeoutMessage(piece: "Reassembler", language: .pt).contains("dentro de Reassembler"))
 }
 
-/// O laço está numa função do HTTP, chamada de dentro de uma peça de referência.
+/// The loop is in an HTTP function, called from inside a reference piece.
 @Test func infiniteLoopInAFunctionNamesIt() async {
     let file = SourceFile(name: "request-line", code: "function parseRequestLine(data: string) { while (true) {} }")
     let outcome = await runner.run(scenario: "http-get", files: [file])

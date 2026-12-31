@@ -4,7 +4,7 @@ import CodeCore
 import LearnCore
 import ShellCore
 
-/// O conteúdo de cada curso, nos dois idiomas, carrega e tem o que o app precisa para mostrá-lo.
+/// The content of each course, in both languages, loads and has what the app needs to show it.
 @Suite struct Content {
     @Test(arguments: CodeCourse.all, AppLanguage.allCases)
     func loads(_ course: CodeCourse, _ language: AppLanguage) {
@@ -13,8 +13,8 @@ import ShellCore
         #expect(!course[language].exercises.isEmpty)
     }
 
-    /// O catálogo que as páginas do diário leem sem abrir o curso tem os mesmos exercícios, na
-    /// mesma ordem, e só as previsões se respondem na tela de revisão.
+    /// The catalog that the journal pages read without opening the course has the same exercises,
+    /// in the same order, and only predictions are answered on the review screen.
     @Test(arguments: CodeCourse.all, AppLanguage.allCases)
     func studyItemsMatchTheCourse(_ course: CodeCourse, _ language: AppLanguage) throws {
         let items = try Course.studyItems(from: course.engine.format.resources, language: language)
@@ -82,7 +82,7 @@ import ShellCore
         }
     }
 
-    /// O leitor de capítulos só entende títulos `## `: um `###` ou `#` apareceria como texto.
+    /// The chapter reader only understands `## ` headings: a `###` or `#` would show up as text.
     @Test(arguments: CodeCourse.all, AppLanguage.allCases)
     func headingsAreSecondLevel(_ course: CodeCourse, _ language: AppLanguage) {
         for chapter in course[language].chapters {
@@ -97,15 +97,15 @@ import ShellCore
         }
     }
 
-    /// Todo diagrama de memória dos capítulos se lê sem erro.
+    /// Every memory diagram in the chapters parses without errors.
     @Test(arguments: CodeCourse.all, AppLanguage.allCases)
     func everyMemoryDiagramParses(_ course: CodeCourse, _ language: AppLanguage) {
         var parsed = 0
         for chapter in course[language].chapters {
             for example in course.engine.examples(in: chapter.text) where example.language == "memoria" {
                 #expect(throws: Never.self, "\(chapter.id)") { try MemoryDiagram(example.display) }
-                // Até aqui o bloco cabe ao lado da pilha na janela padrão; passou disso, o leitor
-                // precisa rolar o desenho de lado.
+                // Up to here the block fits next to the stack in the default window; past that, the
+                // reader has to scroll the drawing sideways.
                 for step in (try? MemoryDiagram(example.display))?.steps ?? [] {
                     for block in step.heap {
                         #expect(block.cells.count <= 18, "\(chapter.id): o bloco \(block.id) tem \(block.cells.count) células")
@@ -117,8 +117,8 @@ import ShellCore
         #expect((parsed > 0) == course.hasMemoryDiagrams)
     }
 
-    /// As colas, as árvores de pastas e as structs dos capítulos se leem sem erro, e têm a mesma
-    /// forma nos dois idiomas.
+    /// The chapters' cheat sheets, folder trees and structs parse without errors, and have the same
+    /// shape in both languages.
     @Test(arguments: CodeCourse.all)
     func drawingsParseAndMatch(_ course: CodeCourse) throws {
         func shapes(_ chapter: Chapter) throws -> [String] {
@@ -141,7 +141,7 @@ import ShellCore
         }
     }
 
-    /// Um bloco `text` é saída de terminal: a cola e a árvore têm bloco próprio.
+    /// A `text` block is terminal output: the cheat sheet and the tree have their own blocks.
     @Test(arguments: CodeCourse.all, AppLanguage.allCases)
     func noFenceIsATypedDiagram(_ course: CodeCourse, _ language: AppLanguage) {
         for chapter in course[language].chapters {
@@ -153,7 +153,7 @@ import ShellCore
     }
 }
 
-/// Uma palavra obrigatória só é cobrada depois que os testes passam, e não vale num comentário.
+/// A required word is only enforced after the tests pass, and doesn't count inside a comment.
 @Test func requiredWordsAreCheckedAfterTheTests() {
     let test = TestCase(title: "a")
     let exercise = Exercise(id: "x", chapter: "c", language: .en, fileName: "x.sh", title: "", concept: "", kind: .fix, summary: "",
@@ -169,7 +169,7 @@ import ShellCore
     #expect(missing("# set -e\necho", .failed) == nil)
 }
 
-/// Uma regra com `pattern` procura a expressão, até de uma linha para a outra, e mostra a palavra.
+/// A rule with `pattern` looks for the expression, even across lines, and shows the word.
 @Test func aRuleCanLookForAPattern() {
     func exercise(forbidden: [Exercise.WordRule] = [], required: [Exercise.WordRule] = []) -> Exercise {
         Exercise(id: "x", chapter: "c", language: .en, fileName: "x.rs", title: "", concept: "", kind: .write, summary: "",

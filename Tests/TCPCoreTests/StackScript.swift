@@ -3,15 +3,15 @@ import JavaScriptCore
 import Synchronization
 @testable import TCPCore
 
-/// As peças de referência soltas, para conferir uma figura contra elas sem montar a rede inteira.
+/// The reference pieces on their own, to check a figure against them without building the whole network.
 struct StackScript {
     let context: JSContext
     struct Failure: Error, CustomStringConvertible { let description: String }
 
-    /// O JavaScript já compilado, por troca: o sucrase é a parte cara.
+    /// The already compiled JavaScript, per replacement: sucrase is the expensive part.
     private static let compiled = Mutex<[String: String]>([:])
 
-    /// - edit: um trecho de `stack.ts` trocado, para ligar ou desligar uma regra.
+    /// - edit: a snippet of `stack.ts` replaced, to turn a rule on or off.
     init(edit: (find: String, replace: String)? = nil) throws {
         context = JSContext()!
         context.evaluateScript(try Self.compiled.withLock { cache in
@@ -36,7 +36,7 @@ struct StackScript {
         return compiler.objectForKeyedSubscript("__tsStrip").call(withArguments: [stack])!.toString()!
     }
 
-    /// Roda o trecho dentro de uma função e lê o JSON que ela devolve.
+    /// Runs the snippet inside a function and reads the JSON it returns.
     func run<T: Decodable>(_ body: String, as type: T.Type = T.self) throws -> T {
         let text = context.evaluateScript("JSON.stringify((() => { \(body) })())")?.toString() ?? ""
         if let error = context.exception { throw Failure(description: error.toString()) }

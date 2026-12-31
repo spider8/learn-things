@@ -3,8 +3,8 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// "Três estratégias para o mesmo arquivo": a mesma fonte com dois erros vista por um parser
-/// que para, um que entra em modo pânico e um resiliente.
+/// "Three strategies for the same file": the same source with two errors seen by a parser that
+/// stops, one that enters panic mode and a resilient one.
 struct ErrorRecoveryDemo: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -77,8 +77,8 @@ struct ErrorRecoveryDemo: View {
         .motionSafeAnimation(.easeOut(duration: 0.15), value: selection)
     }
 
-    /// Erro sublinhado, descartado riscado, não analisado apagado, como as classes bad, skip e
-    /// off do original.
+    /// Errors underlined, discarded text struck through, unparsed text dimmed, like the original's
+    /// bad, skip and off classes.
     private func source(_ runs: [ErrorRecoveryStrategy.Run]) -> AttributedString {
         var out = AttributedString()
         for run in runs {

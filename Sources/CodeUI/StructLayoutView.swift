@@ -2,8 +2,8 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// As structs de um bloco ```` ```alinhamento ````: uma linha por palavra de 8 bytes, com os campos
-/// em cor e o preenchimento hachurado. Lado a lado quando cabem, para a altura comparar o tamanho.
+/// The structs of an ```` ```alinhamento ```` block: one row per 8-byte word, with the fields in
+/// color and the padding hatched. Side by side when they fit, so that height compares size.
 struct StructLayoutView: View {
     @Environment(\.appLanguage) private var lang
     let structs: [StructLayout]
@@ -42,7 +42,7 @@ struct StructLayoutView: View {
         }
     }
 
-    // MARK: A régua
+    // MARK: The ruler
 
     private func ruler(_ layout: StructLayout, cell: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -95,14 +95,15 @@ struct StructLayoutView: View {
         }
     }
 
-    /// O primeiro texto que cabe no bloco.
+    /// The first text that fits in the block.
     private func label(@ViewBuilder _ options: () -> some View) -> some View {
         ViewThatFits(in: .horizontal, content: options)
             .lineLimit(1)
             .padding(.horizontal, 5)
     }
 
-    /// Onde um byte acaba e o outro começa, nas bordas do bloco: o nome fica livre no meio.
+    /// Where one byte ends and the next begins, at the edges of the block: the name stays clear in
+    /// the middle.
     private func ticks(_ count: Int, cell: CGFloat) -> Path {
         let height = row - 2, tick = row * 0.16
         return Path { path in
@@ -116,7 +117,7 @@ struct StructLayoutView: View {
         }
     }
 
-    // MARK: Legenda
+    // MARK: Legend
 
     private func legend(_ layout: StructLayout) -> some View {
         FlowLayout(spacing: 12) {
@@ -133,7 +134,7 @@ struct StructLayoutView: View {
         .font(.system(size: max(mono * 0.95, Theme.minimumSize)))
     }
 
-    /// A cor é do nome do campo: o mesmo campo tem a mesma cor nas duas ordens.
+    /// The color belongs to the field's name: the same field has the same color in both orders.
     private func color(_ field: StructLayout.Field) -> Color {
         let palette = [TokenPalette.identifier, TokenPalette.number, TokenPalette.string, TokenPalette.keyword, TokenPalette.type, TokenPalette.op]
         var names: [String] = []
@@ -153,7 +154,7 @@ struct StructLayoutView: View {
     }
 }
 
-/// Riscos em diagonal: bytes que ninguém usa.
+/// Diagonal strokes: bytes nobody uses.
 private struct Hatch: Shape {
     let gap: CGFloat
 

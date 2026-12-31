@@ -3,7 +3,7 @@ import Testing
 @testable import RustUI
 
 @Suite(.enabled(if: toolchain != nil)) struct FileFigureTests {
-    /// O `BufReader` de verdade, com a mesma capacidade, faz os mesmos pedidos ao que está embaixo dele.
+    /// The real `BufReader`, with the same capacity, makes the same requests to what is underneath it.
     @Test(arguments: AppLanguage.allCases) func theBufferAsksLikeBufReader(_ lang: AppLanguage) async throws {
         let printed = try await RustProbe.lines("""
         use std::io::{self, BufRead, BufReader, Read};
@@ -30,7 +30,7 @@ import Testing
         """)
         let runs = BufferedRead.sizes.map { BufferedRead(capacity: $0, lang) }
         #expect(printed.filter { !$0.hasPrefix("=") } == runs.flatMap { $0.requests.map { "\($0.size) \($0.got)" } })
-        // As linhas prontas e o que sobra no buffer em cada uma.
+        // The finished lines and what is left in the buffer at each one.
         let lines = runs.flatMap { run in
             run.steps.filter { $0.gives && run.bytes[$0.line.upperBound - 1] == 10 }.map { step in
                 "= \(String(decoding: run.bytes[step.line].dropLast(), as: UTF8.self)) \(step.buffer.upperBound - step.taken)"
@@ -40,7 +40,7 @@ import Testing
         #expect(runs.allSatisfy { $0.steps.last!.calls == $0.requests.count })
     }
 
-    /// A pasta depois de cada chamada. A queda de energia não dá para provar aqui: vem da documentação.
+    /// The folder after each call. The power failure can't be proved here: it comes from the documentation.
     @Test(arguments: SafeSave.Mode.allCases) func theFolderAfterEachCall(_ mode: SafeSave.Mode) async throws {
         let steps = SafeSave(mode, .pt).steps, new = SafeSave.new(.pt), half = SafeSave.half(.pt)
         let target = mode == .direct ? "config" : "temporary"

@@ -3,7 +3,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// O que uma trava evita, o que ela não evita e o que ela custa.
+/// What a lock prevents, what it doesn't prevent and what it costs.
 enum MutexFigures: String, FigureGroup {
     case lostUpdate = "lost-update"
     case checkThenAct = "check-then-act"
@@ -20,7 +20,7 @@ enum MutexFigures: String, FigureGroup {
     }
 }
 
-/// Uma goroutine de cada lado do dado que as duas usam; na coluna estreita, o dado vai para cima.
+/// A goroutine on each side of the data both use; in the narrow column, the data goes on top.
 private struct SharedBench<Side: View, Middle: View>: View {
     @Environment(\.textScale) private var scale
     @ViewBuilder let side: (Int) -> Side
@@ -42,14 +42,14 @@ private struct SharedBench<Side: View, Middle: View>: View {
     }
 }
 
-/// O dado compartilhado, com o cadeado dizendo quem está com a trava.
+/// The shared data, with the padlock saying who holds the lock.
 private struct SharedValue: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     let name: String
     let value: String
     let tint: Color
-    /// Nulo quando não há trava; vazio quando ela está livre.
+    /// Nil when there is no lock; empty when it is free.
     var holder: String?
 
     var body: some View {
@@ -83,7 +83,7 @@ private struct SharedValue: View {
     }
 }
 
-// MARK: O incremento que some
+// MARK: The lost increment
 
 private struct LostUpdateFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -91,7 +91,7 @@ private struct LostUpdateFigure: View {
     @Environment(\.accessibilityReduceMotion) private var still
     @State private var locked = false
     @State private var sketch = IncrementSketch(locked: false)
-    /// As ordens completas que o aluno já experimentou, sem trava.
+    /// The complete orderings the learner has already tried, without a lock.
     @State private var tried: Set<[Int]> = []
 
     private static let outcomes = IncrementSketch.outcomes(locked: false)
@@ -166,7 +166,7 @@ private struct LostUpdateFigure: View {
         .tintedBox(TokenPalette.identifier, lit: false)
     }
 
-    /// Uma casa por ordem possível, acesa quando ela já foi vista.
+    /// One cell per possible ordering, highlighted once it has been seen.
     private var tally: some View {
         VStack(spacing: 5) {
             LazyVGrid(columns: Array(repeating: GridItem(.fixed(15), spacing: 3), count: 20), spacing: 3) {
@@ -217,7 +217,7 @@ private struct LostUpdateFigure: View {
     }
 }
 
-// MARK: Conferir e depois mudar
+// MARK: Check, then act
 
 private struct CheckThenActFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -241,7 +241,7 @@ private struct CheckThenActSteps: View {
     private struct Moment {
         let balance: Int
         let holder: String
-        /// Por lado: a linha da vez, o estado e o saldo em que ela acredita.
+        /// Per side: the current line, the state and the balance it believes in.
         let lines: [String]
         let states: [GoroutineState]
         let believes: [Int?]
@@ -300,7 +300,7 @@ private struct CheckThenActSteps: View {
     }
 }
 
-// MARK: Duas travas
+// MARK: Two locks
 
 private struct LockOrderFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -321,7 +321,7 @@ private struct LockOrderSteps: View {
     @Environment(\.textScale) private var scale
     let ordered: Bool
 
-    /// Quem está com cada conta, e o que cada goroutine espera.
+    /// Who holds each account, and what each goroutine is waiting for.
     private struct Moment {
         var owners: [Int?] = [nil, nil]
         var wants: [Int?] = [nil, nil]
@@ -335,8 +335,8 @@ private struct LockOrderSteps: View {
         FigureSteps(notes: moments.map(\.note), pace: .milliseconds(2600)) { step in
             let moment = moments[step], s = scale.figureScale
             VStack(spacing: 10) {
-                // As goroutines ficam dos lados, e as contas, em cima e embaixo: cada seta liga dois vizinhos,
-                // e a espera em círculo é um círculo no desenho.
+                // The goroutines go on the sides, and the accounts above and below: each arrow
+                // links two neighbors, and a circular wait is a circle in the drawing.
                 GeometryReader { box in
                     let size = box.size
                     let goroutine = [CGPoint(x: 64 * s, y: size.height / 2), CGPoint(x: size.width - 64 * s, y: size.height / 2)]
@@ -370,7 +370,7 @@ private struct LockOrderSteps: View {
     private var goroutineSize: CGSize { CGSize(width: 122 * scale.figureScale, height: 74 * scale.figureScale) }
     private var accountSize: CGSize { CGSize(width: 104 * scale.figureScale, height: 36 * scale.figureScale) }
 
-    /// Uma seta de borda a borda.
+    /// An arrow from edge to edge.
     private func link(from: CGPoint, _ source: CGSize, to: CGPoint, _ target: CGSize, shown: Bool, tint: Color, dashed: Bool) -> some View {
         StraightArrow(from: boxEdge(from, source, toward: to), to: boxEdge(to, target, toward: from), head: 9 * scale.figureScale)
             .trim(from: 0, to: shown ? 1 : 0)
@@ -435,7 +435,7 @@ private struct LockOrderSteps: View {
     }
 }
 
-// MARK: A fila
+// MARK: The queue
 
 private struct MutexQueueFigure: View {
     @Environment(\.appLanguage) private var lang

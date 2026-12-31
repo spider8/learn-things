@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Capítulo 15: o plano executando, e o que a estimativa decide.
+/// Chapter 15: the plan executing, and what the estimate decides.
 enum C15PlanFigures: String, FigureGroup {
     case planOnDemand = "plan-on-demand"
     case estimatePicksTheJoin = "estimate-picks-the-join"
@@ -20,7 +20,7 @@ enum C15PlanFigures: String, FigureGroup {
     }
 }
 
-// MARK: O plano pedindo linhas
+// MARK: The plan asking for rows
 
 private struct PlanOnDemandFigure: View {
     fileprivate enum Moment { case idle, outer(Int), inner(Int), all }
@@ -64,7 +64,7 @@ private struct PlanTreeStage: View {
     @Namespace private var chips
     let moment: PlanOnDemandFigure.Moment
 
-    /// Quantos clientes já saíram do lado externo, e quantos já passaram pelo interno.
+    /// How many customers have already left the outer side, and how many have gone through the inner one.
     private var outer: Int {
         switch moment {
         case .idle: 0
@@ -117,7 +117,7 @@ private struct PlanTreeStage: View {
         .frame(maxWidth: 560 * scale.figureScale)
     }
 
-    /// O cliente da vez, que sai do lado externo e vira o parâmetro do interno.
+    /// The current customer, which comes out of the outer side and becomes the inner side's parameter.
     private func slot(shown: Bool) -> some View {
         ZStack {
             KeyChip("c.id = 000", tint: AccessInk.now, look: .lit).hidden()
@@ -167,7 +167,7 @@ private struct PlanTreeStage: View {
     }
 }
 
-// MARK: A estimativa escolhe o join
+// MARK: The estimate picks the join
 
 private struct JoinChoiceFigure: View {
     private enum Known: Hashable { case columns, pair, custom }
@@ -238,7 +238,7 @@ private struct JoinChoiceFigure: View {
         .animation(.snappy, value: method)
     }
 
-    /// O mesmo plano serve a muitos palpites; o que muda é quanto este errou.
+    /// The same plan serves many guesses; what changes is how far off this one was.
     private func note(_ estimate: Double) -> String {
         let guess = estimate.rounded(), real = Double(JoinCosts.realRows)
         let times = max(guess, real) / min(guess, real)
@@ -258,7 +258,7 @@ private struct JoinChoiceFigure: View {
     }
 }
 
-// MARK: A grade de cidade por UF
+// MARK: The city by state grid
 
 private struct IndependenceGridFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -355,7 +355,7 @@ private struct IndependenceGridFigure: View {
     }
 }
 
-// MARK: O plano genérico entra ou não
+// MARK: Whether the generic plan gets in
 
 private struct PlanCacheFigure: View {
     private typealias Status = PlanCacheRule.Status
@@ -483,7 +483,7 @@ private struct PlanCacheFigure: View {
     }
 }
 
-/// Um traço na horizontal, no meio da altura.
+/// A horizontal line, at mid-height.
 struct Line: Shape {
     func path(in rect: CGRect) -> Path {
         Path { $0.move(to: CGPoint(x: rect.minX, y: rect.midY)); $0.addLine(to: CGPoint(x: rect.maxX, y: rect.midY)) }

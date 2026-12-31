@@ -1,8 +1,8 @@
-// Escreve o tests.ts de cada checkpoint, em inglês e em português, a partir de cases.mjs: os dois
-// idiomas têm os mesmos passos e os mesmos esperados, e só os nomes e as frases mudam.
+// Writes each checkpoint's tests.ts, in English and Portuguese, from cases.mjs: both languages have
+// the same steps and the same expected values, and only the names and sentences change.
 //
-//   node tools/projection/tests.mjs           escreve os 26 arquivos
-//   node tools/projection/tests.mjs --check   falha se algum arquivo estiver diferente do gerado
+//   node tools/projection/tests.mjs           writes the 26 files
+//   node tools/projection/tests.mjs --check   fails if any file differs from the generated one
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -18,15 +18,16 @@ function render(id, lang) {
   const tests = cases[id].map(({ steps, ...names }) => {
     const lines = steps.map(step => {
       if (typeof step === 'string') {
-        // O preparo aparece na tela como um passo: sem ele o aluno lê `flat.slice(4)` sem saber o que
-        // é `flat`. Uma função de conferência é longa demais para isso, e a frase do passo a explica.
+        // The setup shows up on screen as a step: without it the learner reads `flat.slice(4)`
+        // without knowing what `flat` is. A check function is too long for that, and the step's
+        // sentence explains it.
         if (step.includes('=>')) return '  ' + step;
         return `  t.do(${JSON.stringify(step.replaceAll('P.', '').replace(/;$/, ''))}, () => {});\n  ${step}`;
       }
       const [expression, expected, note] = step;
       const code = expression.replaceAll('P.', '');
       const label = note ? `${note[lang === 'en' ? 0 : 1]}: ${code}` : code;
-      // Um passo que projeta um ponto leva o ponto e o resultado para a tela desenhar as setas.
+      // A step that projects a point takes the point and the result to the screen to draw the arrows.
       const point = expression.match(/^P\.projectIso\((\[[^\]]*\])\)$/)?.[1];
       const value = point ? `pictured(t, ${point}, ${expression})` : expression;
       return `  t.expect(${JSON.stringify(label)}, () => near(${value}, ${expected}), ${expected});`;

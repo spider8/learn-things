@@ -2,7 +2,7 @@ import CodeCore
 import Testing
 @testable import RustCore
 
-/// O código do aluno compila, e quem não compila é o arquivo de testes, que ele não vê.
+/// The learner's code compiles, and what doesn't is the test file, which they don't see.
 @Suite(.enabled(if: toolchain != nil)) struct TestFileErrors {
     @Test func aMissingImplementationIsNotReportedAsTheStudentsError() async throws {
         let exercise = try #require(try RustLanguage().loadCourse(.pt).exercise(id: "converter-erro"))

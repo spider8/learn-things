@@ -1,7 +1,7 @@
 import Foundation
 import LearnCore
 
-/// O guia do curso, já dividido em blocos por tools/sql/extract.mjs.
+/// The course guide, already split into blocks by tools/sql/extract.mjs.
 public struct Guide: Decodable, Sendable {
     public struct Part: Decodable, Sendable, Hashable {
         public let roman: String
@@ -16,8 +16,8 @@ public struct Guide: Decodable, Sendable {
         try JSONDecoder().decode(Guide.self, from: Data(contentsOf: directory.appendingPathComponent("guide.json")))
     }
 
-    /// Os ids dos exercícios dos capítulos, na ordem de `chapters`, sem decodificar o texto do
-    /// guia: as Boas-vindas contam o progresso do guia sem abrir o curso.
+    /// The ids of the chapter exercises, in the order of `chapters`, without decoding the guide
+    /// text: the Welcome screen counts the guide progress without opening the course.
     public static func exerciseIDs(from directory: URL) throws -> [String] {
         try JSONDecoder().decode(Outline.self, from: Data(contentsOf: directory.appendingPathComponent("guide.json")))
             .chapters.flatMap { $0.sections.flatMap { $0.blocks.flatMap(\.exerciseIDs) } }
@@ -26,7 +26,7 @@ public struct Guide: Decodable, Sendable {
     private struct Outline: Decodable {
         struct Chapter: Decodable { let sections: [Section] }
         struct Section: Decodable { let blocks: [Block] }
-        /// Só o que leva a um exercício: o tipo, o id e os blocos de dentro de um destaque.
+        /// Only what leads to an exercise: the type, the id, and the blocks inside a callout.
         struct Block: Decodable {
             let type: String
             let id: String?
@@ -50,7 +50,7 @@ public struct Guide: Decodable, Sendable {
         parts[index].chapters.compactMap(chapter(id:))
     }
 
-    /// Ordem de leitura (a das partes).
+    /// Reading order (that of the parts).
     public var ordered: [Chapter] { parts.indices.flatMap(chapters(inPart:)) }
 
     public func section(id: String) -> (chapter: Chapter, section: Section)? {
@@ -88,31 +88,34 @@ public struct GuideExample: Decodable, Sendable, Hashable, Identifiable {
     public let expectError: String?
     public let continueOnError: Bool
 
-    /// Um exemplo que nasceu desfeito ao final continua assim depois de editado: um COMMIT digitado
-    /// nele não grava. O que já vem com BEGIN e COMMIT controla a própria transação.
+    /// An example that started out undone at the end stays that way after being edited: a COMMIT
+    /// typed into it doesn't persist. One that already comes with BEGIN and COMMIT controls its own
+    /// transaction.
     public var alwaysUndo: Bool { mode == .rollback && !SQLText.runsAsWritten(SQLText.split(sql)) }
 }
 
-/// Um exercício do guia. `forbid` são os nós que o plano não pode ter ou, no result, o que o SQL da
-/// resposta não pode usar. `check` diz como corrigir: result (compara com a solução), script
-/// (estado depois de `verify`), plan (nós do EXPLAIN de `target`), error (SQLSTATE esperado) ou
-/// none (aberto, sem correção). `expectOn` é uma expressão regular que a mensagem ou o detalhe do
-/// erro esperado precisa conter: o SQLSTATE sozinho não diz qual tabela ou constraint reclamou.
-/// `expectIn` são expressões que o comando que falhou precisa conter, em qualquer caixa: um INSERT e
-/// um UPDATE dão a mesma mensagem.
+/// A guide exercise. `forbid` lists the nodes the plan can't have or, in result, what the SQL of
+/// the answer can't use. `check` says how to grade: result (compares with the solution), script
+/// (state after `verify`), plan (EXPLAIN nodes of `target`), error (expected SQLSTATE) or none
+/// (open, not graded). `expectOn` is a regular expression that the message or detail of the
+/// expected error must contain: the SQLSTATE alone doesn't say which table or constraint
+/// complained. `expectIn` are expressions that the failed command must contain, in any case: an
+/// INSERT and an UPDATE give the same message.
 public struct GuideExercise: Decodable, Sendable, Hashable, Identifiable {
     public enum Check: String, Decodable, Sendable { case result, script, plan, error, none }
 
-    /// Outro cenário em que a resposta também tem de bater com a solução: os dados da loja não
-    /// exercitam toda regra do enunciado. `verify` troca o do exercício (o `target`, no plan).
+    /// Another scenario in which the answer also has to match the solution: the store data doesn't
+    /// exercise every rule of the statement. `verify` replaces the exercise's one (the `target`, in
+    /// plan).
     public struct Case: Decodable, Sendable, Hashable {
         public let title: String
         public let setup: String
         public let verify: String?
         public let says: [Refusal]
 
-        /// Muitos casos só apagam índices, voltam parâmetros ou contam comandos com um trigger, e aí as linhas são
-        /// as da loja. O corpo de uma função que o caso cria não conta: ele não roda no preparo.
+        /// Many cases only drop indexes, reset parameters, or count commands with a trigger, and
+        /// then the rows are the store's. The body of a function the case creates doesn't count: it
+        /// doesn't run during setup.
         var changesRows: Bool {
             SQLText.split(setup).contains { statement in
                 let first = SQLText.leadingWords(statement.text, count: 1)
@@ -122,9 +125,10 @@ public struct GuideExercise: Decodable, Sendable, Hashable, Identifiable {
         }
     }
 
-    /// O que dizer quando o caso recusa a resposta, no lugar da comparação das linhas: a tabela de um
-    /// caso que mede a resposta tem colunas que o aluno nunca viu. `column` é a coluna do `verify` que
-    /// diferiu (nil vale para qualquer diferença), e `{column_name}` no texto vira o valor dela.
+    /// What to say when the case rejects the answer, instead of the row comparison: the table of a
+    /// case that measures the answer has columns the learner has never seen. `column` is the column
+    /// of `verify` that differed (nil applies to any difference), and `{column_name}` in the text
+    /// becomes its value.
     public struct Refusal: Decodable, Sendable, Hashable {
         public let column: String?
         public let text: String
@@ -152,7 +156,8 @@ public struct GuideExercise: Decodable, Sendable, Hashable, Identifiable {
     public let target: String
     public let explain: [GuideBlock]
 
-    /// O experimento depende de o COMMIT acontecer (medir o WAL, por exemplo): o script roda como veio.
+    /// The experiment depends on the COMMIT happening (measuring the WAL, for example): the script
+    /// runs as is.
     public var controlsTransaction: Bool {
         check == .none && SQLText.split(solution).contains { SQLText.isTxControl($0.text) }
     }
@@ -160,8 +165,9 @@ public struct GuideExercise: Decodable, Sendable, Hashable, Identifiable {
 
 public struct GuideQuiz: Decodable, Sendable, Hashable, Identifiable {
     public struct Option: Decodable, Sendable, Hashable {
-        /// A letra da alternativa no guia de origem, que é o que o progresso guarda. O extrator
-        /// muda a ordem das alternativas, então a letra mostrada sai da posição (`letter(at:)`).
+        /// The letter of the choice in the source guide, which is what the progress stores. The
+        /// extractor changes the order of the choices, so the letter shown comes from the position
+        /// (`letter(at:)`).
         public let key: String
         public let html: String
         public let correct: Bool
@@ -173,7 +179,7 @@ public struct GuideQuiz: Decodable, Sendable, Hashable, Identifiable {
     public let options: [Option]
     public let why: String
 
-    /// Se a alternativa de chave `key` é a certa.
+    /// Whether the choice with key `key` is the right one.
     public func isRight(_ key: String) -> Bool {
         options.contains { $0.key == key && $0.correct }
     }
@@ -201,7 +207,7 @@ public indirect enum GuideBlock: Decodable, Sendable, Hashable {
     case code(lang: String, caption: String?, text: String)
     case table(GuideTable)
     case figure(svg: String, label: String?, caption: String?)
-    /// Uma figura que o app desenha; o `id` é o de um caso de `SQLFigures`, no SQLUI.
+    /// A figure the app draws; the `id` is that of a case of `SQLFigures`, in SQLUI.
     case drawing(id: String, title: String, caption: String)
     case callout(kind: String, label: String, title: String, blocks: [GuideBlock])
     case example(GuideExample)

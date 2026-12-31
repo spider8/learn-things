@@ -2,7 +2,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// O canto (20, 0, 10) de uma peça, do lugar dele nela até a janela.
+/// The corner (20, 0, 10) of a piece, from its place in the piece to the window.
 struct SpaceChain: Equatable {
     enum Change { case none, part, camera, window }
 
@@ -24,20 +24,20 @@ struct SpaceChain: Equatable {
         return [fit.left + p[0] * fit.scale, fit.top + p[1] * fit.scale]
     }
 
-    /// O mesmo canto nos cinco espaços.
+    /// The same corner in the five spaces.
     var values: [[Double]] {
         let world = world(Self.corner), camera = camera(world), screen = screen(camera)
         return [Self.corner, world, camera, screen, window(screen)]
     }
 
-    /// O primeiro espaço em que o número deixa de ser o do começo.
+    /// The first space in which the number is no longer the starting one.
     var firstChanged: Int {
         let original = SpaceChain().values
         return values.indices.first { FigureMath.length(FigureMath.subtract(values[$0], original[$0])) > 1e-9 } ?? values.count
     }
 }
 
-/// Uma parada da fila: o nome do espaço e o ponto nele. Clicar leva a figura até ela.
+/// A stop in the queue: the space's name and the point in it. Clicking takes the figure there.
 struct StageChip: View {
     @Environment(\.textScale) private var scale
     @Environment(\.figureAccent) private var accent
@@ -46,7 +46,7 @@ struct StageChip: View {
     var ink = Theme.text
     let lit: Bool
     var width = 108.0
-    /// O que a cor diz, para quem ouve a tela.
+    /// What the color says, for whoever is listening to the screen.
     var detail: String?
     let action: () -> Void
 
@@ -160,7 +160,7 @@ struct SpaceChainFigure: View {
         corner(pen, lens.point(inWorld ? chain.values[1] : SpaceChain.corner), of: corners.map { lens.point($0) })
     }
 
-    /// O espaço da câmera visto de cima: o olho embaixo, a profundidade para cima.
+    /// Camera space seen from above: the eye at the bottom, depth upward.
     private func fromAbove(_ pen: FigurePen) {
         let unit = 0.86
         func at(_ p: [Double]) -> CGPoint { CGPoint(x: 150 + p[0] * unit, y: 208 - p[2] * unit) }
@@ -177,7 +177,7 @@ struct SpaceChainFigure: View {
         corner(pen, at(p), of: part.map { at(chain.camera(chain.world($0))) })
     }
 
-    /// A tela de 640 × 400 sozinha, ou já dentro da janela com as margens.
+    /// The 640 × 400 screen alone, or already inside the window with the margins.
     private func flat(_ pen: FigurePen, window: Bool) {
         let panel = window ? chain.panel : (width: 640, height: 400)
         let unit = min(392 / panel.width, 208 / panel.height), left = 200 - panel.width * unit / 2, top = 20.0
@@ -205,7 +205,7 @@ struct SpaceChainFigure: View {
         corner(pen, spot, of: seen.map(place))
     }
 
-    /// O canto seguido, com o nome do lado de fora da peça.
+    /// The followed corner, with the name outside the piece.
     private func corner(_ pen: FigurePen, _ spot: CGPoint, of part: [CGPoint]) {
         let away = CGPoint(x: spot.x - part.map(\.x).reduce(0, +) / 8, y: spot.y - part.map(\.y).reduce(0, +) / 8), length = max(hypot(away.x, away.y), 1)
         pen.dot(spot, mark, radius: 5.5)

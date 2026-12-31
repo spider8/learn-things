@@ -3,16 +3,17 @@ import FoundationModels
 import Observation
 import Synchronization
 
-/// Quem escreve a explicação: o modelo do Mac, ou um falso para os testes e para o `-explain`.
+/// Who writes the explanation: the Mac's model, or a fake one for tests and for `-explain`.
 public protocol ExplanationModel: Sendable {
     func availability(in language: AppLanguage) -> ExplainAvailability
-    /// O texto acumulado até aqui, a cada parcial.
+    /// The text accumulated so far, on each partial.
     func stream(instructions: String, prompt: String, language: AppLanguage) -> AsyncThrowingStream<String, any Error>
     func problem(for error: any Error) -> ExplainProblem
 }
 
-/// O modelo do FoundationModels que roda no Mac. Só ele: o `SystemLanguageModel` não sai do
-/// aparelho, e nenhum outro modelo do framework é usado (docs/explain-my-error.md, Privacidade).
+/// The FoundationModels model that runs on the Mac. Only that one: `SystemLanguageModel` doesn't
+/// leave the device, and no other model of the framework is used (docs/explain-my-error.md,
+/// Privacidade).
 public struct SystemExplanationModel: ExplanationModel {
     public init() {}
 
@@ -36,8 +37,8 @@ public struct SystemExplanationModel: ExplanationModel {
         AsyncThrowingStream { continuation in
             let task = Task {
                 do {
-                    // Uma sessão por pedido, sem histórico: cada erro é independente, e um
-                    // histórico comeria o contexto pequeno do modelo.
+                    // One session per request, with no history: each error is independent, and a
+                    // history would eat the model's small context.
                     let session = LanguageModelSession(instructions: instructions)
                     for try await snapshot in session.streamResponse(to: prompt) {
                         continuation.yield(snapshot.content)
@@ -55,8 +56,8 @@ public struct SystemExplanationModel: ExplanationModel {
         Self.problem(for: error)
     }
 
-    /// No macOS 27 os erros chegam como `LanguageModelError`; no 26, como
-    /// `LanguageModelSession.GenerationError`, obsoleto no SDK do 27.
+    /// On macOS 27 errors arrive as `LanguageModelError`; on 26, as
+    /// `LanguageModelSession.GenerationError`, deprecated in the 27 SDK.
     static func problem(for error: any Error) -> ExplainProblem {
         if #available(macOS 27, *), let error = error as? LanguageModelError {
             return switch error {
@@ -80,20 +81,20 @@ public struct SystemExplanationModel: ExplanationModel {
     }
 }
 
-/// Um modelo que não pergunta a ninguém: responde um texto fixo, uma palavra por vez, ou finge
-/// cada caso de indisponível. É o do `-explain` (para ver os estados na VM, que não tem o
-/// Apple Intelligence) e o dos testes.
+/// A model that asks nobody: it answers a fixed text, one word at a time, or fakes each unavailable
+/// case. It is the one for `-explain` (to see the states in the VM, which has no Apple
+/// Intelligence) and for the tests.
 public struct ScriptedExplanationModel: ExplanationModel {
     public enum Script: Sendable, Equatable {
         case answer(en: String, pt: String)
-        /// Escreve algumas palavras e falha.
+        /// Writes a few words and fails.
         case failure(ExplainProblem)
     }
 
     public var state: ExplainAvailability
     public var script: Script
     public var delay: Duration
-    /// Quantos pedidos chegaram ao modelo.
+    /// How many requests reached the model.
     public let requests = Counter()
 
     public init(state: ExplainAvailability = .available, script: Script = .answer(en: Self.sampleEN, pt: Self.samplePT), delay: Duration = .milliseconds(40)) {
@@ -102,7 +103,7 @@ public struct ScriptedExplanationModel: ExplanationModel {
         self.delay = delay
     }
 
-    /// `-explain off|not-ready|language|ineligible|error|fake`; outro valor ou nenhum, nil.
+    /// `-explain off|not-ready|language|ineligible|error|fake`; any other value or none, nil.
     public init?(launch option: String?) {
         switch option?.lowercased() {
         case "fake": self.init()
@@ -172,15 +173,15 @@ public struct ScriptedExplanationModel: ExplanationModel {
         """
 }
 
-/// A explicação aberta no app: uma por vez. Cada tela abre a sua com uma chave (o exercício, a
-/// rodada e o erro) e só mostra o cartão enquanto a chave é a dela.
+/// The explanation open in the app: one at a time. Each screen opens its own with a key (the
+/// exercise, the run and the error) and only shows the card while the key is its own.
 @MainActor
 @Observable
 public final class ErrorExplainer {
     public enum Phase: Equatable, Sendable {
         case generating
         case done
-        /// O aluno apertou Parar: o texto fica como estava.
+        /// The learner pressed Stop: the text stays as it was.
         case stopped
         case problem(ExplainProblem)
     }
@@ -188,7 +189,7 @@ public final class ErrorExplainer {
     public private(set) var key: String?
     public private(set) var language: AppLanguage?
     public private(set) var phase: Phase = .done
-    /// O texto até aqui, em Markdown.
+    /// The text so far, in Markdown.
     public private(set) var text = ""
 
     @ObservationIgnored private let model: any ExplanationModel
@@ -199,13 +200,14 @@ public final class ErrorExplainer {
         self.model = model
     }
 
-    /// O do app: o `-explain` troca o modelo do Mac por um falso nesta execução.
+    /// The app's one: `-explain` swaps the Mac's model for a fake one in this run.
     public static func forLaunch(_ option: String?) -> ErrorExplainer {
         ErrorExplainer(model: ScriptedExplanationModel(launch: option) ?? SystemExplanationModel())
     }
 
-    /// O botão aparece? Só não aparece no Mac que nunca vai ter o modelo. Lido a cada desenho:
-    /// quem liga o Apple Intelligence com o app aberto vê o botão sem reabrir.
+    /// Does the button show? It only doesn't show on a Mac that is never going to have the model.
+    /// Read on every draw: someone who turns on Apple Intelligence with the app open sees the
+    /// button without reopening.
     public func offers(in language: AppLanguage) -> Bool {
         model.availability(in: language) != .ineligible
     }
@@ -225,7 +227,7 @@ public final class ErrorExplainer {
         self.language = language
         self.report = report
         text = ""
-        // A disponibilidade muda com o app aberto (o modelo termina de baixar): lida a cada pedido.
+        // Availability changes while the app is open (the model finishes downloading): read on every request.
         switch model.availability(in: language) {
         case .available: break
         case .ineligible: return phase = .problem(.failed)
@@ -250,7 +252,7 @@ public final class ErrorExplainer {
         }
     }
 
-    /// Pede de novo o que está aberto: "Tentar de novo" e "Explicar de novo".
+    /// Requests again what is open: "Try Again" and "Explain Again".
     public func retry() {
         guard let report, let key, let language else { return }
         explain(report, key: key, language: language)
@@ -273,7 +275,7 @@ public final class ErrorExplainer {
         phase = .done
     }
 
-    /// Fecha a explicação se ela é de uma tela que saiu ou de uma rodada que passou.
+    /// Closes the explanation if it belongs to a screen that is gone or a run that has passed.
     public func close(scope: String) {
         if let key, key.hasPrefix(scope + "/") { close() }
     }

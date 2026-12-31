@@ -4,7 +4,7 @@ import PieceUI
 import SwiftUI
 import TCPCore
 
-/// A conexão por dentro: a abertura, os acks e os números de sequência.
+/// The connection on the inside: the opening, the acks and the sequence numbers.
 enum ConnectionFigures: String, FigureGroup {
     case handshake = "handshake-segments"
     case acks = "cumulative-ack"
@@ -21,7 +21,7 @@ enum ConnectionFigures: String, FigureGroup {
 
 // MARK: handshake-segments
 
-/// Uma abertura contada segmento a segmento. Os números são relativos, menos no SYN velho, que usa os da RFC.
+/// An opening told segment by segment. The numbers are relative, except in the old SYN, which uses the RFC's.
 nonisolated struct Opening {
     enum Case: CaseIterable, Hashable {
         case normal, synLost, replyLost, oldSYN
@@ -38,7 +38,7 @@ nonisolated struct Opening {
 
     struct Segment: Hashable {
         let sent: Int
-        /// `nil` se se perdeu.
+        /// `nil` if it got lost.
         let arrival: Int?
         let fromAna: Bool
         let flags: String
@@ -48,7 +48,7 @@ nonisolated struct Opening {
         var again = false
     }
 
-    /// O estado de cada lado depois de tudo o que acontece neste instante.
+    /// Each side's state after everything that happens at this instant.
     struct Moment: Hashable {
         let time: Int
         let ana: String
@@ -57,7 +57,7 @@ nonisolated struct Opening {
 
     let segments: [Segment]
     let moments: [Moment]
-    /// O temporizador de ana que venceu, do primeiro envio à repetição.
+    /// ana's timer that expired, from the first send to the repeat.
     var expired: (from: Int, to: Int)?
 
     static func of(_ chosen: Case) -> Opening {
@@ -103,7 +103,7 @@ nonisolated struct Opening {
                 Moment(time: 1042, ana: "ESTABLISHED", web: "SYN_RCVD"), Moment(time: 1063, ana: "ESTABLISHED", web: "ESTABLISHED"),
             ], expired: (0, 1000))
         case .oldSYN: Opening(
-            // A Figura 8 da RFC 9293. Os instantes só dão a ordem.
+            // Figure 8 of RFC 9293. The instants only give the order.
             segments: [
                 Segment(sent: 0, arrival: 30, fromAna: true, flags: "SYN", seq: 90),
                 Segment(sent: 14, arrival: 74, fromAna: true, flags: "SYN", seq: 100),
@@ -214,7 +214,7 @@ private struct CumulativeAckFigure: View {
     @Environment(\.textScale) private var scale
     @Environment(\.accessibilityReduceMotion) private var still
     static let capacity = 4000
-    /// A ordem em que os segmentos chegam; começa com o buraco já aberto.
+    /// The order in which the segments arrive; starts with the gap already open.
     @State private var order = [1, 2001]
     @State private var tapeWidth: CGFloat = 0
 
@@ -267,8 +267,8 @@ private struct CumulativeAckFigure: View {
 
     private func tape(_ end: ReceivingEnd) -> some View {
         let s = scale.figureScale
-        // O maior rótulo tem nove letras, e com o texto grande a caixa não cresce na mesma conta: a letra de
-        // todos encolhe junta até ele caber com folga.
+        // The longest label has nine letters, and with large text the box doesn't grow by the same
+        // factor: everyone's font shrinks together until it fits with room to spare.
         let full = 10.5 * min(scale, 1.35), fits = ((tapeWidth - 8) / 5 - 8) / (9 * 0.62)
         let size = tapeWidth > 0 ? max(Theme.minimumSize, min(full, fits)) : full
         return VStack(spacing: 4) {
@@ -291,7 +291,7 @@ private struct CumulativeAckFigure: View {
                     .frame(height: 34 * s)
                 }
             }
-            // Quatro dos cinco segmentos cabem; o risco é o limite.
+            // Four of the five segments fit; the mark is the limit.
             GeometryReader { proxy in
                 let x = proxy.size.width * 0.8
                 Rectangle().fill(Theme.text).frame(width: 2, height: 46 * s).position(x: x, y: -15 * s)
@@ -328,7 +328,7 @@ private struct CumulativeAckFigure: View {
                      "O \(seq) era justamente o que faltava. Ele entra no fluxo, o ack vai a **\(now.ack)**, e a janela encolhe porque ninguém leu ainda.")
     }
 
-    /// As notas mais altas, para o botão não descer.
+    /// The tallest notes, so the button doesn't move down.
     private var reserved: [String] {
         [
             lang.t("Nothing has arrived. After the SYN, the next byte missing is 1.", "Nada chegou. Depois do SYN, o próximo byte que falta é o 1."),
@@ -342,7 +342,7 @@ private struct CumulativeAckFigure: View {
 
 // MARK: seqno-wrap
 
-/// Os números de 32 bits num anel, com o começo de ana pouco antes do zero, e a escolha do `unwrap` numa reta.
+/// The 32-bit numbers on a ring, with ana's start shortly before zero, and `unwrap`'s choice on a line.
 private struct WrapFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -385,20 +385,21 @@ private struct WrapFigure: View {
     private func row(_ absolute: Int, _ note: String) -> [String] { ["\(absolute)", "\(Lap.wire(absolute))", note] }
 }
 
-/// O fluxo de ana em voltas de 2³².
+/// ana's stream in laps of 2³².
 nonisolated enum Lap {
     static let anaISN: UInt32 = 4_294_966_796
     static let seqno: UInt32 = 501
 
     static func wire(_ absolute: Int) -> UInt32 { SequenceNumbers.wrap(absolute, isn: anaISN) }
 
-    /// A volta que o `unwrap` escolhe para o `seqno 501` com a referência a `laps` voltas do começo.
+    /// The lap `unwrap` chooses for `seqno 501` with the checkpoint `laps` laps from the start.
     static func chosen(checkpoint laps: Double) -> Int {
         SequenceNumbers.unwrap(seqno, isn: anaISN, checkpoint: Int(laps * Double(SequenceNumbers.lap))) / SequenceNumbers.lap
     }
 }
 
-/// A reta dos números absolutos, em escala: o mesmo `seqno 501` uma vez em cada volta, e a referência que se arrasta.
+/// The line of absolute numbers, to scale: the same `seqno 501` once in each lap, and the
+/// checkpoint that can be dragged.
 private struct LapChooser: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -406,7 +407,7 @@ private struct LapChooser: View {
     @Environment(\.accessibilityReduceMotion) private var still
     @State private var checkpoint = 0.3
     private let laps = 2.6
-    /// Dali em diante o candidato mais perto é o da volta 3, que não cabe na reta.
+    /// From there on the closest candidate is lap 3's, which doesn't fit on the line.
     private let last = 2.49
 
     var body: some View {
@@ -474,7 +475,7 @@ private struct SequenceRing: View {
     @Environment(\.figureAccent) private var accent
     static let natural = CGSize(width: 326, height: 210)
 
-    /// O ângulo separa os pontos para que se leiam: em escala, os seis cairiam no mesmo lugar.
+    /// The angle spreads the points so they can be read: to scale, all six would fall in the same place.
     private let points: [(absolute: Int, degrees: Double)] = [(0, -80), (1, -56), (499, -20), (500, 20), (1001, 56), (2001, 90)]
 
     var body: some View {
@@ -517,7 +518,7 @@ private struct SequenceRing: View {
         ))
     }
 
-    /// Zero grau é o alto do anel, e o ângulo cresce no sentido do relógio.
+    /// Zero degrees is the top of the ring, and the angle grows clockwise.
     private func place(_ degrees: Double, _ radius: CGFloat, _ center: CGPoint) -> CGPoint {
         let angle = (degrees - 90) * .pi / 180
         return CGPoint(x: center.x + radius * cos(angle), y: center.y + radius * sin(angle))

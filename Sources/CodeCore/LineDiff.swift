@@ -1,8 +1,8 @@
-/// Duas saídas alinhadas linha a linha: uma linha a mais no começo não faz as outras parecerem erradas.
+/// Two outputs aligned line by line: an extra line at the start doesn't make the others look wrong.
 public struct LineDiff: Sendable, Hashable {
-    /// As linhas do esperado que não vieram, contadas do zero.
+    /// The expected lines that didn't come, counted from zero.
     public let missing: Set<Int>
-    /// As linhas do obtido que não têm par no esperado.
+    /// The lines of the actual output with no counterpart in the expected one.
     public let extra: Set<Int>
 
     public init(expected: [String], got: [String]) {

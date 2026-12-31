@@ -1,27 +1,28 @@
 import Foundation
 
-/// Um programa que escreve pedaços pequenos, um a cada ms, e espera a resposta: o que o Nagle e o ack
-/// atrasado fazem com o tempo e com a quantidade de segmentos. A aplicação de web responde quando tem todos.
+/// A program that writes small pieces, one per ms, and waits for the reply: what Nagle and delayed
+/// ack do to the time and to the number of segments. web's application replies when it has all of
+/// them.
 package struct SmallWrites: Hashable, Sendable {
     package struct Segment: Hashable, Sendable {
         package let sent: Int
         package let arrival: Int
         package let outbound: Bool
-        /// Quantos pedaços leva; 0 é um ack sozinho.
+        /// How many pieces it carries; 0 is an ack on its own.
         package let pieces: Int
-        /// Quantos pedaços web já tinha quando mandou isto.
+        /// How many pieces web already had when it sent this.
         package var covers = 0
         package var response = false
     }
 
     package enum Happening: Hashable, Sendable {
-        /// O programa escreveu o pedaço; com `held`, o Nagle o segurou.
+        /// The program wrote the piece; with `held`, Nagle held it back.
         case writes(Int, held: Bool)
         case arrives(have: Int)
-        /// O ack atrasado começou a contar.
+        /// The delayed ack started counting.
         case waits
         case acks(late: Bool)
-        /// O ack chegou, e o que estava preso saiu junto.
+        /// The ack arrived, and what was stuck went out with it.
         case releases(Int)
         case responds
         case answered
@@ -34,12 +35,12 @@ package struct SmallWrites: Hashable, Sendable {
 
     package private(set) var segments: [Segment] = []
     package private(set) var moments: [Moment] = []
-    /// Quando web tem todos os pedaços, e quando ana tem a resposta.
+    /// When web has all the pieces, and when ana has the reply.
     package private(set) var complete = 0
     package private(set) var answered = 0
 
     package static let delay = 21
-    /// O mínimo do ack atrasado no Linux.
+    /// The minimum delayed ack on Linux.
     package static let patience = 40
 
     package init(writes: Int, nagle: Bool, delayedAck: Bool) {
@@ -55,7 +56,7 @@ package struct SmallWrites: Hashable, Sendable {
         }
 
         while answered == 0 {
-            // Todo segmento leva o mesmo tempo: a ordem de chegada é a de saída.
+            // Every segment takes the same time: arrival order is departure order.
             while next < segments.count, segments[next].arrival <= now {
                 let segment = segments[next]
                 next += 1
@@ -90,7 +91,7 @@ package struct SmallWrites: Hashable, Sendable {
                 reply(response: false)
             }
             if now < writes {
-                // Nagle: com algo em voo, um pedaço pequeno espera.
+                // Nagle: with something in flight, a small piece waits.
                 let wait = nagle && sent > acked
                 note(.writes(now + 1, held: wait))
                 if wait { held += 1 } else { data(1) }

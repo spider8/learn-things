@@ -1,25 +1,26 @@
-// Extrai do artefato "Guia de Parsers" o texto de cada capítulo em blocos que o app desenha
-// de forma nativa.
+// Extracts from the "Guia de Parsers" artifact the text of each chapter into blocks the app draws
+// natively.
 //   node tools/parsers/extract-guide.mjs
-// Lê tools/parsers/sources/guia-de-parsers.html e grava Resources/parsers/pt/guide.json. O en/guide.json
-// é a tradução desse arquivo, mantida à mão: o que mudar aqui muda lá também.
+// Reads tools/parsers/sources/guia-de-parsers.html and writes Resources/parsers/pt/guide.json.
+// en/guide.json is the translation of that file, maintained by hand: what changes here changes
+// there too.
 //
-// Texto corrido continua como HTML simples (o app já lê esse subconjunto com RichText). Código
-// vira segmentos com a classe de realce do original. As figuras estáticas em SVG saem quase
-// prontas para o NSImage: classes viram atributos, as setas (marker-end, que o CoreSVG não
-// desenha) viram triângulos, e cada cor sai como um nome entre chaves ("{ink}") que o app troca
-// pela cor do tema na aparência atual (FigureColor, em ParsersCore/Guide.swift).
+// Running text stays as simple HTML (the app already reads that subset with RichText). Code becomes
+// segments with the original's highlight class. The static SVG figures come out almost ready for
+// NSImage: classes become attributes, the arrows (marker-end, which CoreSVG doesn't draw) become
+// triangles, and each color comes out as a name in braces ("{ink}") that the app replaces with the
+// theme color in the current appearance (FigureColor, in ParsersCore/Guide.swift).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { writeJs } from './write-js.mjs';
 import { fileURLToPath } from 'node:url';
 
-// As ferramentas ficam em tools/parsers; o conteúdo do curso, em Resources/parsers.
+// The tools live in tools/parsers; the course content, in Resources/parsers.
 const tools = dirname(fileURLToPath(import.meta.url));
 const course = join(tools, '../../Resources/parsers');
 const source = readFileSync(join(tools, 'sources/guia-de-parsers.html'), 'utf8');
 
-// O original é uma página web; no app não há navegador, página nem rolagem que avance etapas.
+// The original is a web page; in the app there is no browser, page or scrolling that advances steps.
 const WEB_WORDING = [
   ['Role para acompanhar', 'Avance pelas etapas para acompanhar'],
   ['são calculados no navegador', 'são calculados pelo app'],
@@ -31,7 +32,7 @@ const html = WEB_WORDING.reduce((text, [web, native]) => {
   return text.replace(web, native);
 }, source);
 
-// ---------- árvore HTML mínima ----------
+// ---------- minimal HTML tree ----------
 
 const VOID = new Set(['br', 'img', 'hr', 'input', 'meta', 'link', 'source', 'wbr']);
 
@@ -99,7 +100,7 @@ function decode(s) {
     .replace(/&amp;/g, '&');
 }
 
-// Um <br> vale um espaço: sem isso "elimina a<br>recursão" saía "elimina arecursão".
+// A <br> counts as a space: without that "elimina a<br>recursão" came out "elimina arecursão".
 const textOf = (n) => {
   if (n.tag === '#text') return decode(n.text);
   if (n.tag === 'br') return ' ';
@@ -116,11 +117,11 @@ function serialize(n) {
 
 const inner = (n) => n.children.map(serialize).join('');
 
-// ---------- capítulos ----------
+// ---------- chapters ----------
 
 const sectionIds = [...html.matchAll(/<section id="([^"]+)"/g)].map((m) => m[1]);
 
-// Âncoras para outros capítulos viram links que o app abre na própria janela.
+// Anchors to other chapters become links the app opens in its own window.
 function prose(htmlText) {
   return htmlText
     .replace(/href="#([^"]+)"/g, (all, id) => (sectionIds.includes(id) ? `href="parsers://chapter/${id}"` : all))
@@ -150,7 +151,7 @@ function codeSegments(pre) {
     n.children.forEach((c) => walk(c, k));
   };
   pre.children.forEach((c) => walk(c, null));
-  // O primeiro e o último \n do <pre> não aparecem no navegador.
+  // The first and last \n of the <pre> don't show in the browser.
   if (segs.length && segs[0][0].startsWith('\n')) segs[0][0] = segs[0][0].slice(1);
   const last = segs[segs.length - 1];
   if (last) last[0] = last[0].replace(/\n+$/, '');
@@ -254,7 +255,7 @@ function chapter(section) {
         })),
       });
     } else if (el.tag === 'div' && cls.includes('tbl-wrap')) {
-      // A tabela logo depois dos chips é a que eles filtram: vai dentro do diagrama.
+      // The table right after the chips is the one they filter: it goes inside the diagram.
       const last = out.blocks[out.blocks.length - 1];
       const { type, ...t } = table(el);
       if (last?.type === 'demo' && last.options && !last.table) last.table = t;
@@ -277,10 +278,10 @@ function chapter(section) {
   return out;
 }
 
-// ---------- SVG estático ----------
+// ---------- static SVG ----------
 
-// Os nomes de cor que o app conhece. accentFill, errFill e ntEdge são as misturas que o CSS do
-// guia fazia com color-mix sobre a superfície.
+// The color names the app knows. accentFill, errFill and ntEdge are the mixes the guide's CSS made
+// with color-mix over the surface.
 const C = Object.fromEntries(
   ['surface', 'ink', 'ink2', 'muted', 'rule', 'ruleStrong', 'accent', 'accentInk', 'accentFill', 'err', 'errFill', 'nt', 'ntEdge']
     .map((name) => [name, `{${name}}`]),
@@ -354,8 +355,8 @@ function staticSVG(svg) {
   return serialize(out).replace(/>\s+</g, '><');
 }
 
-// O fim de uma linha ou de um caminho reto (M, L, H, V e as minúsculas) e a direção da
-// última perna: é onde o marker-end desenharia a ponta.
+// The end of a line or of a straight path (M, L, H, V and the lowercase ones) and the direction of
+// the last leg: it is where marker-end would draw the head.
 function ending(n) {
   if (n.tag === 'line') {
     const [x1, y1, x2, y2] = ['x1', 'y1', 'x2', 'y2'].map((k) => +n.attrs[k]);
@@ -385,7 +386,7 @@ function ending(n) {
 function arrowhead(n, style, markers) {
   const id = /url\(#([^)]+)\)/.exec(n.attrs['marker-end'])[1];
   const { x, y, angle } = ending(n);
-  // markerWidth 7 num viewBox de 10, em unidades de stroke-width; a ponta (refX 9, refY 5).
+  // markerWidth 7 in a viewBox of 10, in stroke-width units; the head (refX 9, refY 5).
   const s = 0.7 * Number(style['stroke-width'] ?? 1);
   const cos = Math.cos(angle), sin = Math.sin(angle);
   const pt = ([px, py]) => {
@@ -395,7 +396,7 @@ function arrowhead(n, style, markers) {
   return { tag: 'path', attrs: { d: `M${pt([0, 0])}L${pt([10, 5])}L${pt([0, 10])}Z`, fill: markers[id] }, children: [] };
 }
 
-// ---------- saída ----------
+// ---------- output ----------
 
 const doc = parseHTML(html);
 const chapters = findAll(doc, (n) => n.tag === 'section' && n.attrs.id).map(chapter);
@@ -404,7 +405,7 @@ const rdCode = Object.fromEntries(findAll(template, (n) => n.tag === 'pre').map(
 
 writeFileSync(join(course, 'pt/guide.json'), JSON.stringify({ chapters, rdCode }, null, 1));
 
-// O motor dos diagramas (lexer, parsers e rastros) não toca no DOM: roda como está no
+// The diagrams' engine (lexer, parsers and traces) doesn't touch the DOM: it runs as is in
 // JavaScriptCore.
 const engine = /<script>\s*(\/\* Motor do guia[\s\S]*?)<\/script>/.exec(html);
 if (!engine) throw new Error('script do motor não encontrado');

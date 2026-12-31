@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Capítulo 11: normalização.
+/// Chapter 11: normalization.
 enum C11NormalFigures: String, FigureGroup {
     case closure = "attribute-closure"
     case decomposition = "planilhao-decomposition"
@@ -20,7 +20,7 @@ enum C11NormalFigures: String, FigureGroup {
     }
 }
 
-// MARK: O planilhão em quatro tabelas
+// MARK: The big flat table in four tables
 
 private extension DecompositionSketch.Fact {
     var tint: Color {
@@ -33,7 +33,7 @@ private extension DecompositionSketch.Fact {
     }
 }
 
-/// Cinco linhas partidas pelo determinante de cada coluna: os pedaços iguais caem um sobre o outro.
+/// Five rows split by each column's determinant: identical pieces fall on top of one another.
 private struct DecompositionFigure: View {
     typealias Sketch = DecompositionSketch
 
@@ -57,7 +57,7 @@ private struct DecompositionFigure: View {
         }
     }
 
-    // MARK: O palco
+    // MARK: The stage
 
     private static let gap: CGFloat = 12
 
@@ -119,7 +119,7 @@ private struct DecompositionFigure: View {
         }
     }
 
-    // MARK: Um pedaço de linha
+    // MARK: A piece of a row
 
     private func piece(_ sketch: Sketch, _ row: Int, _ fact: Sketch.Fact, width: CGFloat, height: CGFloat) -> some View {
         let r = Sketch.rows[row], effect = sketch.effect(mishap, row: row, fact)
@@ -170,7 +170,7 @@ private struct DecompositionFigure: View {
             .truncationMode(.tail)
     }
 
-    /// O Fone Studio, que ainda não foi vendido: uma linha em `products`, ou uma linha impossível.
+    /// Fone Studio, which hasn't been sold yet: a row in `products`, or an impossible row.
     private func newProduct(_ sketch: Sketch, column: CGFloat, card: CGFloat, head: CGFloat, pitch: CGFloat) -> some View {
         let fits = sketch.acceptsLoneProduct, tint = fits ? RowInk.kept : RowInk.dropped
         let slot = CGFloat(sketch.count(sketch.table(of: .product)))
@@ -236,9 +236,9 @@ private struct DecompositionFigure: View {
     }
 }
 
-// MARK: O join que inventa
+// MARK: The join that makes things up
 
-/// Os pedidos e os clientes separados por uma coluna, e as linhas que o join devolve.
+/// The orders and the customers split by a column, and the rows the join returns.
 private struct SpuriousJoinFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -275,7 +275,7 @@ private struct SpuriousJoinFigure: View {
     private func parts(_ sketch: SplitSketch, _ step: Int) -> some View {
         let s = scale.figureScale, pitch = Self.row * s, head = 26 * s
         let orders = sketch.orders, customers = sketch.customers
-        // As fichas da direita ficam no meio da altura das da esquerda.
+        // The chips on the right sit at the middle of the height of those on the left.
         let drop = CGFloat(orders.count - customers.count) / 2 * pitch
         return GeometryReader { box in
             let left = box.size.width * 0.26, right = box.size.width * 0.78
@@ -319,7 +319,7 @@ private struct SpuriousJoinFigure: View {
             .overlay(shape.strokeBorder(tint.opacity(0.45)))
     }
 
-    // MARK: O resultado
+    // MARK: The result
 
     private func result(_ sketch: SplitSketch, _ step: Int) -> some View {
         let joined = step >= 2, most = max(SplitSketch(.city).joined.count + SplitSketch(.city).lost.count, SplitSketch.rows.count)
@@ -383,9 +383,9 @@ private struct SpuriousJoinFigure: View {
     }
 }
 
-// MARK: O fecho
+// MARK: The closure
 
-/// Os doze atributos: o leitor acende alguns, e as dependências acendem os outros.
+/// The twelve attributes: the reader highlights some, and the dependencies highlight the others.
 private struct ClosureFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -478,9 +478,9 @@ private struct ClosureFigure: View {
     }
 }
 
-// MARK: 3FN, BCNF e a FK composta
+// MARK: 3NF, BCNF and the composite FK
 
-/// As duas escritas erradas, tentadas em cada um dos três esquemas.
+/// The two wrong writes, attempted on each of the three schemas.
 private struct TradeoffFigure: View {
     typealias Sketch = SupportSketch
 
@@ -527,7 +527,7 @@ private struct TradeoffFigure: View {
         }
     }
 
-    /// As colunas de cada tabela, e quantas do começo são a chave.
+    /// Each table's columns, and how many from the start are the key.
     private func tables(_ schema: Sketch.Schema) -> [(String, [(String, Bool)])] {
         switch schema {
         case .third: [("support", [("customer", true), ("area", true), ("analyst", false)])]

@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Capítulo 13: a ponta do BETWEEN, a amostra por páginas e o texto que vira comando.
+/// Chapter 13: BETWEEN's end point, sampling by pages and the text that becomes a command.
 enum C13TrapFigures: String, FigureGroup {
     case betweenHalfOpen = "between-half-open"
     case tableSample = "tablesample-pages"
@@ -18,7 +18,7 @@ enum C13TrapFigures: String, FigureGroup {
     }
 }
 
-// MARK: A virada do mês
+// MARK: The turn of the month
 
 private struct MonthEdgeFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -105,7 +105,7 @@ private struct MonthEdgeFigure: View {
     }
 }
 
-// MARK: A amostra
+// MARK: The sample
 
 private struct TableSampleFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -151,7 +151,7 @@ private struct TableSampleFigure: View {
             for (page, taken) in sample.taken.enumerated() {
                 let box = CGRect(x: CGFloat(page % columns) * side, y: CGFloat(page / columns) * side, width: side - 1.5, height: side - 1.5)
                 context.fill(Path(roundedRect: box, cornerRadius: 1.5), with: .color(AccessInk.table.opacity(0.2)))
-                // A altura do verde é quanto da página saiu; uma linha só ainda se vê.
+                // The height of the green is how much of the page was taken; a single row still shows.
                 if taken > 0 {
                     let height = max(box.height * min(Double(taken) / 104, 1), 2)
                     context.fill(Path(CGRect(x: box.minX, y: box.maxY - height, width: box.width, height: height)), with: .color(AccessInk.kept))
@@ -181,7 +181,7 @@ private struct TableSampleFigure: View {
     }
 }
 
-// MARK: A injeção
+// MARK: The injection
 
 private struct InjectionFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -246,7 +246,7 @@ private struct InjectionFigure: View {
         .background(Theme.fill, in: RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous))
     }
 
-    /// O comando, com o que veio do usuário em outra cor.
+    /// The command, with what came from the user in another color.
     private func text(_ pieces: [(String, Bool)]) -> some View {
         var whole = AttributedString()
         for (piece, user) in pieces {
@@ -283,7 +283,7 @@ private struct InjectionFigure: View {
         ForEach(extra.indices, id: \.self) { brought(lang.t("another statement", "outro comando"), extra[$0]) }
     }
 
-    /// Um comando inteiro que veio no termo.
+    /// A whole command that came in the term.
     private func brought(_ title: String, _ sql: String) -> some View {
         VStack(spacing: 3) {
             Text(title).font(Theme.scaled(11, scale: scale, maxFactor: 1.35)).foregroundStyle(AccessInk.wasted)
@@ -319,11 +319,11 @@ private struct InjectionFigure: View {
     }
 }
 
-/// A árvore de uma condição, com o que veio do usuário em outra cor.
+/// A condition's tree, with what came from the user in another color.
 private struct NodeTree: View {
     let node: InjectedQuery.Node
 
-    /// Um nome comprido alargava a figura para fora do cartão. Inteiro, ele está no comando, logo acima.
+    /// A long name widened the figure past the card. In full, it's in the command just above.
     static func shortened(_ text: String) -> String { text.count > 24 ? "\(text.prefix(13))…\(text.suffix(9))" : text }
 
     var body: some View {

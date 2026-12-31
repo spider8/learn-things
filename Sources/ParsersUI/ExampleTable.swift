@@ -3,12 +3,12 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Entradas e saídas de um exercício. A saída que é uma S-expressão abre a árvore embaixo da linha.
+/// An exercise's inputs and outputs. An output that is an S-expression opens the tree below the row.
 struct ExampleTable: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     let examples: [ExerciseExample]
-    /// A linha com a árvore à mostra.
+    /// The row with the tree showing.
     @State var open: Int?
     @State private var width: CGFloat = 0
 
@@ -36,14 +36,15 @@ struct ExampleTable: View {
             }
         }
         .card()
-        // Sem o mínimo zero, a coluna da entrada crescia com a medida, e a medida com ela. Com a barra de rolagem sempre à
-        // mostra, a do painel aparecia e sumia nessa conta, e o app travava.
+        // Without the zero minimum, the input column grew with the measurement, and the measurement
+        // with it. With scrollbars always shown, the panel's appeared and disappeared in that
+        // computation, and the app froze.
         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .motionSafeAnimation(.easeOut(duration: 0.2), value: open)
     }
 
-    /// - isOpen: nil quando a saída não tem árvore.
+    /// - isOpen: nil when the output has no tree.
     private func row(_ example: ExerciseExample, isOpen: Bool?) -> some View {
         line {
             if example.input.isEmpty {
@@ -82,7 +83,7 @@ struct ExampleTable: View {
         .padding(.vertical, 7)
     }
 
-    /// A da maior entrada, sem passar de quatro décimos da tabela.
+    /// That of the longest input, capped at four tenths of the table.
     private var inputWidth: CGFloat {
         let font = NSFont.monospacedSystemFont(ofSize: 12 * scale, weight: .regular)
         let longest = examples.map { FlexColumns.longestWord($0.input.replacing(" ", with: "_"), font: font) }.max() ?? 0

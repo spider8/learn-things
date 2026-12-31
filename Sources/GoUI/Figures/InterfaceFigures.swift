@@ -4,7 +4,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// As duas metades de uma interface, e o que se faz com cada uma.
+/// The two halves of an interface, and what is done with each.
 enum InterfaceFigures: String, FigureGroup {
     case pair = "interface-pair"
     case dispatch = "dynamic-dispatch"
@@ -19,7 +19,7 @@ enum InterfaceFigures: String, FigureGroup {
     }
 }
 
-// MARK: - Tipo e valor
+// MARK: - Type and value
 
 private struct InterfacePairFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -87,16 +87,16 @@ private struct InterfacePairFigure: View {
     }
 }
 
-// MARK: - A tabela
+// MARK: - The table
 
 private struct DispatchFigure: View {
     @Environment(\.appLanguage) private var lang
 
     private struct Step {
         let line: Int
-        /// 0 para o retângulo, 1 para o círculo; nulo fora do laço.
+        /// 0 for the rectangle, 1 for the circle; nil outside the loop.
         var shape: Int?
-        /// Até onde a chamada chegou: 0 o par, 1 a tabela, 2 o código, 3 o receptor, 4 o resultado.
+        /// How far the call has gotten: 0 the pair, 1 the table, 2 the code, 3 the receiver, 4 the result.
         var stage = 0
         let total: String
         let note: String
@@ -125,7 +125,7 @@ private struct DispatchFigure: View {
     private func sketch(_ step: Step) -> Sketch {
         var sketch = Sketch()
         let shape = step.shape ?? 0, stage = step.stage
-        // A variável do laço.
+        // The loop variable.
         sketch.labels.append(.init(id: "f", text: "f", at: CGPoint(x: 8, y: 33), anchor: .center, tint: GoInk.function, size: 14, strong: true, mono: true))
         sketch.boxes.append(.init(id: "pair", rect: CGRect(x: 20, y: 0, width: 156, height: 54), look: stage == 0 ? .lit : .plain))
         for (i, name) in [lang.t("table", "tabela"), lang.t("value", "valor")].enumerated() {
@@ -137,7 +137,7 @@ private struct DispatchFigure: View {
         sketch.wires.append(.init(id: "to-data", from: CGPoint(x: 134, y: 33), to: CGPoint(x: 203, y: 33), look: stage == 3 ? .lit : .plain, tail: true))
         sketch.labels.append(.init(id: "total", text: "total \(step.total)", at: CGPoint(x: 350, y: 33), anchor: .trailing, tint: stage == 4 ? GoInk.now : Theme.secondary, size: 12, strong: true, mono: true))
 
-        // Uma tabela por par de interface e tipo, e o código de cada método.
+        // One table per interface and type pair, and the code of each method.
         let types = ["Rectangle", "Circle"]
         let bodies = ["r.Width * r.Height", "3.14 * c.Radius²"]
         let receivers = ["r = {2 5}", "c = {1}"], results = ["10", "3.14"]
@@ -157,7 +157,7 @@ private struct DispatchFigure: View {
     }
 }
 
-// MARK: - switch de tipos
+// MARK: - Type switch
 
 private struct TypeSwitchFigure: View {
     @Environment(\.appLanguage) private var lang

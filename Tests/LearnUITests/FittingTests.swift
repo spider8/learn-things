@@ -4,7 +4,7 @@ import SwiftUI
 import Testing
 @testable import LearnUI
 
-/// O que cabe numa linha: o caminho na barra de ferramentas e o código curto no meio do texto.
+/// What fits on one line: the path in the toolbar and short code in running text.
 struct FittingTests {
     @Test func theCounterLeavesBeforeTheSectionAndTheTitleStaysWhole() {
         func fit(_ limit: CGFloat) -> PathFit { PathFit(sections: ["Capítulo 9"], title: "Canais e select", counter: "9 de 13", limit: limit) }
@@ -24,7 +24,7 @@ struct FittingTests {
         #expect(glued("\"${!a[@]}\"") == "\"$·{!·a[@]}\"")
         #expect(glued("$( )") == "$·(_)" && glued("$(( ))") == "$·((_))" && glued("[[ ]]") == "[[_]]" && glued("f() { }") == "f() {_}")
         #expect(glued("vec![1]") == "vec!·[1]")
-        // Num comando, os espaços continuam a quebrar, e só eles.
+        // In a command, spaces still break, and only they do.
         #expect(glued("local n=$(wc -l notas.txt)") == "local n=·$·(wc -·l notas.txt)")
         #expect(glued("awk '{ n[$1]++ }'") == "awk '{ n[$·1]·+·+ }'")
         for path in ["fotos/natal", "Content-Length", "image/png"] {
@@ -40,11 +40,12 @@ struct FittingTests {
         func text(_ markdown: String, joinsCode: Bool = true) -> String { String(MarkdownText.attributed(markdown, size: 13, joinsCode: joinsCode).characters) }
         #expect(text("divide `a / 24` e **soma** `b + 1`") == "divide a\u{00A0}/\u{2060}\u{00A0}24 e soma b\u{00A0}+\u{2060}\u{00A0}1")
         #expect(!text("`a / 24`", joinsCode: false).contains("\u{00A0}"))
-        // Um prefixo de rede fica inteiro na linha; uma fração e um caminho fora do código seguem como estão.
+        // A network prefix stays whole on the line; a fraction and a path outside code stay as they are.
         #expect(text("a /16 e a **/24**, 1/2 e /etc") == "a /\u{2060}16 e a /\u{2060}24, 1/2 e /etc")
     }
 
-    /// A palavra buscada se acha com a cola no meio dela, e o grifo cobre a expressão inteira.
+    /// The searched word is found with the glue in the middle of it, and the highlight covers the
+    /// whole expression.
     @Test @MainActor func theSearchSeesThroughTheGlue() throws {
         let text = MarkdownText.attributed("soma com `$(( ))` e `${nome%.*}` no fim", size: 13, joinsCode: false)
         for term in ["nome", "fim"] {
@@ -53,8 +54,9 @@ struct FittingTests {
         }
     }
 
-    /// Todo código no meio do texto dos cursos, no quebrador de linhas do macOS: em largura nenhuma em que o pedaço cabe
-    /// ele se parte, fora os espaços e, num caminho ou numa palavra composta, a barra e o hífen.
+    /// All the inline code in the courses' text, in macOS's line breaker: at no width where the
+    /// piece fits does it split, apart from spaces and, in a path or compound word, the slash and
+    /// the hyphen.
     @Test(arguments: ["shell", "go", "rust", "tcp", "browser", "editor", "database"])
     func aCodeHasNoOtherPlaceToBreak(course: String) throws {
         var codes = Set<String>()
@@ -68,7 +70,8 @@ struct FittingTests {
         func splits(_ code: String) -> [String] {
             let before = "texto ", line = NSAttributedString(string: before + code + " depois", attributes: [.font: mono])
             let setter = CTTypesetterCreateWithAttributedString(line)
-            // O macOS não quebra num espaço que tem `.` ou `:` depois: o pedaço leva junto a palavra de antes.
+            // macOS doesn't break at a space followed by `.` or `:`: the piece takes the previous
+            // word with it.
             let widest = code.split(separator: #/ (?![.:])/#).map { width(before + $0) }.max() ?? 0
             var places = Set<Int>()
             for limit in stride(from: widest + 1, to: line.size().width, by: 4) { places.insert(CTTypesetterSuggestLineBreak(setter, 0, Double(limit)) - before.utf16.count) }
@@ -92,9 +95,10 @@ struct FittingTests {
         if course == "shell" { #expect(loose > 0, "sem a cola algum tem de quebrar, ou o teste não vê nada") }
     }
 
-    /// O `${` do Shell quebrava entre o `$` e a chave na largura da janela mínima, e depois o `$(grep …)` de um comando
-    /// com espaços. Os dois consertos tinham teste, mas do pedaço solto. Aqui é o parágrafo do capítulo, no layout do
-    /// SwiftUI, em toda largura que a coluna pode ter.
+    /// The Shell's `${` broke between the `$` and the brace at the minimum window width, and later
+    /// so did the `$(grep …)` of a command with spaces. Both fixes had a test, but on the piece
+    /// alone. Here it is the chapter's paragraph, in SwiftUI's layout, at every width the column
+    /// can have.
     @Test(arguments: [("expansoes", "`${"), ("funcoes", "`local "), ("sort-uniq", "`awk '{ n[$1]++ }'`"), ("tr-wc-head-tail", "$((B - A + 1))")])
     @MainActor func aCommandBreaksAtItsSpaces(chapter: String, code: String) throws {
         for language in ["pt", "en"] {
@@ -117,7 +121,7 @@ struct FittingTests {
         }
     }
 
-    /// Quem copia um comando do texto o cola no Terminal: a cola fica na tela.
+    /// Whoever copies a command from the text pastes it into Terminal: the glue stays on screen.
     @Test @MainActor func whatIsCopiedHasNoGlue() throws {
         let code = "local linhas=$(grep -c ana notas.txt)", board = NSPasteboard(name: .init("learn-things-copy-tests"))
         let bench = EditorBench(Text(MarkdownText.attributed("**Rode** `\(code)` e `a / 24`", size: 13)).textSelection(.enabled))
@@ -156,7 +160,8 @@ struct FittingTests {
         }
     }
 
-    /// Os pedaços sem espaço que ficam em duas linhas em alguma largura, e em quantas larguras um código ocupa duas.
+    /// The pieces without spaces that end up on two lines at some width, and at how many widths a
+    /// code span takes up two.
     @MainActor private static func splits(_ paragraph: AttributedString) -> (pieces: Set<String>, codes: Int) {
         var text = Text(verbatim: ""), pieces: [String] = [], codes = 0
         for run in paragraph.runs {

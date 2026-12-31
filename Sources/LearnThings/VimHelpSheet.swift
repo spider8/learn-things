@@ -2,7 +2,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Ajuda ▸ Comandos do modo vim: o que o motor (`VimEngine`) entende e o que ele não tem.
+/// Help ▸ vim mode commands: what the engine (`VimEngine`) understands and what it doesn't have.
 struct VimHelpSheet: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage(SettingsKey.vimMode) private var vimMode = false
@@ -59,7 +59,7 @@ struct VimHelpSheet: View {
                 Spacer()
                 Button(language.t("Close", "Fechar")) { dismiss() }
                     .keyboardShortcut(.defaultAction)
-                    // Return fecha pelo botão; Esc, por aqui.
+                    // Return closes through the button; Esc, through here.
                     .background { Button("") { dismiss() }.keyboardShortcut(.cancelAction).opacity(0).accessibilityHidden(true) }
             }
         }
@@ -72,7 +72,8 @@ struct VimHelpSheet: View {
             ForEach(groups, id: \.title) { group in
                 VStack(alignment: .leading, spacing: 6) {
                     Text(group.title).font(Theme.cardTitle(scale)).accessibilityAddTraits(.isHeader)
-                    // Uma `Grid` aqui mede a altura com outra largura, e a coluna passa por cima do texto de baixo.
+                    // A `Grid` here measures the height with another width, and the column runs
+                    // over the text below.
                     ForEach(group.rows, id: \.keys) { row in
                         HStack(alignment: .firstTextBaseline, spacing: 12) {
                             Text(row.keys)

@@ -18,8 +18,9 @@ struct SearchTests {
         }
         #expect(documents.filter { $0.kind == .checkpoint }.map(\.target.route) == checkpoints.map { "checkpoint:" + $0.id })
         #expect(documents.allSatisfy { !$0.title.isEmpty && !$0.text.isEmpty })
-        // Uma seção abre rolada até o título dela: a âncora é o texto do `##`, como a `ReadingView`
-        // o procura. A primeira, antes de qualquer título, e os checkpoints abrem no começo.
+        // A section opens scrolled to its title: the anchor is the text of the `##`, as
+        // `ReadingView` looks for it. The first one, before any title, and the checkpoints open at
+        // the start.
         for reading in readings {
             let own = documents.filter { $0.target.route == "reading:" + reading.id }
             let headings = reading.text.components(separatedBy: "\n").filter { $0.hasPrefix("## ") }

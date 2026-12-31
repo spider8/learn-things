@@ -5,7 +5,7 @@ import PieceCore
 import PieceUI
 import SwiftUI
 
-/// O curso do editor dentro do Learn Things.
+/// The editor course inside Learn Things.
 public enum EditorCourse {
     public static let entry = CourseEntry(id: .editor, open: { language, route, launch, study in
         UnavailableCourseHost.open(.editor, language: language) { try EditorHost(language: language, route: route, launch: launch, study: study) }
@@ -28,7 +28,7 @@ public enum EditorCourse {
             + [CoursePlace(route: Route.pocket.key, title: language.t("Pocket Editor", "Editor de bolso"))]
     }
 
-    /// Os checkpoints não voltam na revisão: cada um leva horas.
+    /// Checkpoints do not come back in review: each one takes hours.
     static func items(_ language: AppLanguage) -> [StudyItem] {
         allItems(language).map { StudyItem(id: $0.id, title: $0.title, review: .never) }
     }
@@ -100,7 +100,7 @@ final class EditorHost: CourseHost {
     }
 }
 
-/// O curso com o que as telas leem do ambiente.
+/// The course with what the screens read from the environment.
 private struct EditorRoot: View {
     let app: CourseModel
     let part: CoursePart
@@ -310,7 +310,7 @@ private struct CheckpointRow: View {
     }
 }
 
-/// Embaixo do seletor de curso: o texto do Editor de bolso, o buffer e o tamanho.
+/// Under the course picker: the pocket editor's text, the buffer and the size.
 private struct FileHeader: View {
     @Environment(CourseModel.self) private var app
     @Environment(PocketLab.self) private var lab

@@ -1,11 +1,11 @@
-/* O banco como um processo entre outros: o mesmo arquivo, o mesmo -wal e o mesmo -shm que o
-   /usr/bin/sqlite3 abre ao mesmo tempo, coordenados como o SQLite coordena. Não é peça do aluno:
-   chama as peças pelo nome (o WAL da parte 4 e o índice do checkpoint 19), e no laboratório Dois
-   processos elas podem ser as dele.
+/* The database as one process among others: the same file, the same -wal and the same -shm that
+   /usr/bin/sqlite3 opens at the same time, coordinated as SQLite coordinates them. Not a learner
+   piece: it calls the pieces by name (the part 4 WAL and the checkpoint 19 index), and in the Two
+   processes lab they can be the learner's.
 
-   O que o Swift entrega, em __host: o arquivo do banco e o -wal como HostFile, o -shm mapeado na
-   memória com as travas de byte do POSIX, e se este processo foi o primeiro a abri-lo. A trava
-   SHARED no arquivo do banco e a trava do -shm que diz "há alguém aqui" ficam com o Swift. */
+   What Swift hands over, in __host: the database file and the -wal as HostFile, the -shm mapped in
+   memory with the POSIX byte locks, and whether this process was the first to open it. The SHARED
+   lock on the database file and the -shm lock that says "someone is here" stay with Swift. */
 
 interface HostFile {
   size(): number;
@@ -15,7 +15,7 @@ interface HostFile {
   truncate(size: number): void;
 }
 
-/* O -wal de verdade com a cara do WalFile, para walAppend e walOpen não saberem a diferença. */
+/* The real -wal looking like WalFile, so that walAppend and walOpen cannot tell the difference. */
 class HostWalFile {
   reads = 0;
   writes = 0;
@@ -53,14 +53,15 @@ class HostWalFile {
   }
 }
 
-/* Um processo ligado ao log dividido. Para o pager, tem a cara de um Disk: lê cada página pelo
-   snapshot da transação de leitura aberta, e o que o pager grava fica guardado até o commit. */
+/* A process attached to the shared log. To the pager it looks like a Disk: it reads each page
+   through the snapshot of the open read transaction, and what the pager writes is held until the
+   commit. */
 class SharedWal {
-  /* O cabeçalho do índice como estava ao começar a última transação de leitura. */
+  /* The index header as it was when the last read transaction began. */
   header: WalIndexHeader | null = null;
-  /* A marca de leitor cuja trava este processo segura, ou -1 fora de uma transação. */
+  /* The read mark whose lock this process holds, or -1 outside a transaction. */
   slot = -1;
-  /* O primeiro quadro que ainda não foi copiado para o arquivo do banco quando a leitura começou. */
+  /* The first frame not yet copied to the database file when the read began. */
   minFrame = 1;
   writing = false;
   readonly pending = new Map<number, Uint8Array>();
@@ -70,7 +71,7 @@ class SharedWal {
     this.wal = new HostWalFile(wal);
   }
 
-  /* ---------- A cara de Disk ---------- */
+  /* ---------- The Disk interface ---------- */
 
   pageCount(): number {
     const h = this.header!;
@@ -96,12 +97,13 @@ class SharedWal {
 
   sync(): void {}
 
-  /* ---------- O cabeçalho e a ordem das gravações ----------
-     Quem vê o cabeçalho novo tem de ver também os quadros que ele anuncia no índice. Sem a
-     barreira, um núcleo ARM pode mostrar a outro o cabeçalho antes das entradas, e o leitor leria
-     do arquivo do banco uma página que já mudou. O SQLite põe a sua entre as duas cópias
-     (walShmBarrier); aqui as cópias são da peça do aluno, então ela fica em volta. Entre as
-     cópias ela não faz falta: um cabeçalho pela metade tem cópias diferentes ou a soma errada. */
+  /* ---------- The header and the order of writes ----------
+     Whoever sees the new header must also see the frames it announces in the index. Without the
+     barrier, an ARM core can show another the header before the entries, and the reader would read
+     from the database file a page that has already changed. SQLite puts its own between the two
+     copies (walShmBarrier); here the copies belong to the learner's piece, so it goes around them.
+     Between the copies it is not needed: a half-written header has differing copies or the wrong
+     checksum. */
 
   private readHeader(): WalIndexHeader | null {
     const h = shmReadHeader(this.shm);
@@ -114,11 +116,11 @@ class SharedWal {
     shmWriteHeader(this.shm, header);
   }
 
-  /* ---------- Leitura ---------- */
+  /* ---------- Reading ---------- */
 
-  /* Abre uma transação de leitura e diz se o banco mudou desde a anterior: aí o cache do pager
-     ficou velho. Nada aqui espera: uma corrida perdida para outro processo é tentada de novo, e
-     depois de muitas o processo desiste com "database is locked". */
+  /* Opens a read transaction and says whether the database changed since the previous one: if so,
+     the pager's cache is stale. Nothing here waits: a race lost to another process is retried, and
+     after many tries the process gives up with "database is locked". */
   beginRead(): boolean {
     for (let tries = 0; tries < 100; tries++) {
       const h = this.readHeader();
@@ -128,8 +130,8 @@ class SharedWal {
       }
       const slot = shmBeginRead(this.shm, h.frames);
       if (slot < 0) continue;
-      // Depois da trava, o cabeçalho ainda tem de ser o mesmo: senão a marca pode não proteger o
-      // que este leitor vai ler.
+      // After the lock, the header still has to be the same: otherwise the mark may not protect
+      // what this reader is going to read.
       this.shm.barrier();
       const again = this.readHeader();
       if (!again || !sameHeader(again, h)) {
@@ -150,10 +152,10 @@ class SharedWal {
     this.slot = -1;
   }
 
-  /* ---------- Escrita ---------- */
+  /* ---------- Writing ---------- */
 
-  /* Um escritor por vez, e só a partir do log mais novo: se outro processo fez commit depois que
-     esta leitura começou, escrever passaria por cima do que ela não viu (SQLITE_BUSY_SNAPSHOT). */
+  /* One writer at a time, and only from the newest log: if another process committed after this
+     read began, writing would overwrite what it did not see (SQLITE_BUSY_SNAPSHOT). */
   beginWrite(): void {
     if (!this.shm.locks.exclusive(WAL_WRITE_LOCK)) throw new BusyError();
     const now = this.readHeader();
@@ -169,8 +171,8 @@ class SharedWal {
     this.writing = false;
   }
 
-  /* Os quadros da transação no fim do -wal, os números de página no índice, e o cabeçalho novo
-     por último: só então os outros processos passam a vê-la. */
+  /* The transaction's frames at the end of the -wal, the page numbers in the index, and the new
+     header last: only then do the other processes start to see it. */
   commit(nPage: number): void {
     const pages = [...this.pending.entries()].sort((a, b) => a[0] - b[0]).map(([page, data]) => ({ page, data }));
     this.pending.clear();
@@ -187,7 +189,7 @@ class SharedWal {
     wal.salt2 = h.salt2;
     wal.checkpointSeq = getU32(this.wal.read(0, WAL_HEADER), 12);
     if (h.frames === 0) {
-      // O log recomeça: sais novos tornam inválido todo quadro velho que ainda esteja no arquivo.
+      // The log restarts: new salts make every old frame still in the file invalid.
       wal.salt1 = (h.salt1 + 1) >>> 0;
       wal.salt2 = nextSalt();
       wal.checkpointSeq = (wal.checkpointSeq + 1) >>> 0;
@@ -202,9 +204,9 @@ class SharedWal {
     this.header = next;
   }
 
-  /* Se a leitura começou com tudo já copiado para o banco (a marca 0) e ninguém lê o log, o
-     primeiro commit recomeça o -wal do quadro 1, como o walRestartLog do SQLite. Precisa das
-     marcas 1 a 4 sozinho: um leitor numa delas ainda pode ler os quadros velhos. */
+  /* If the read began with everything already copied to the database (mark 0) and nobody is reading
+     the log, the first commit restarts the -wal at frame 1, like SQLite's walRestartLog. It needs
+     marks 1 to 4 to itself: a reader on one of them may still read the old frames. */
   private restartIfDone(): void {
     const info = shmInfo(this.shm);
     if (this.slot !== 0 || info.backfill === 0) return;
@@ -228,8 +230,8 @@ class SharedWal {
     for (const i of taken) this.shm.locks.unlock(WAL_READ_LOCK(i));
   }
 
-  /* Um processo que morreu no meio de uma transação pode ter deixado no índice quadros depois do
-     último commit. Eles saem antes de o próximo escritor usar as mesmas posições. */
+  /* A process that died in the middle of a transaction may have left frames after the last commit
+     in the index. They are removed before the next writer uses the same positions. */
   private forgetPast(frames: number): void {
     const block = shmBlockOf(frames + 1);
     const zero = shmZero(block);
@@ -245,8 +247,8 @@ class SharedWal {
 
   /* ---------- Checkpoint ---------- */
 
-  /* Copia para o arquivo do banco o que nenhum leitor ainda precisa ler do log, como o modo
-     PASSIVE: não espera ninguém. Devolve as três colunas do PRAGMA wal_checkpoint. */
+  /* Copies to the database file what no reader still needs to read from the log, like PASSIVE mode:
+     it waits for nobody. Returns the three columns of PRAGMA wal_checkpoint. */
   checkpoint(): [number, number, number] {
     const locks = this.shm.locks;
     if (!locks.exclusive(WAL_CKPT_LOCK)) return [1, -1, -1];
@@ -254,8 +256,8 @@ class SharedWal {
       const h = this.readHeader();
       if (!h) return [1, -1, -1];
       const b = this.shm.block(0);
-      // O limite é o leitor mais antigo: uma marca menor que o log, com a trava segura por
-      // alguém, para o checkpoint ali. Uma marca sem ninguém sobe até o fim do log.
+      // The limit is the oldest reader: a mark smaller than the log, with its lock held by someone,
+      // stops the checkpoint there. A mark with nobody on it moves up to the end of the log.
       let safe = h.frames;
       for (let i = 1; i < SHM_READERS; i++) {
         const mark = getU32LE(b, ShmInfo.READ_MARK + 4 * i);
@@ -269,7 +271,8 @@ class SharedWal {
         }
       }
       const backfill = getU32LE(b, ShmInfo.BACKFILL);
-      // Quem lê com a marca 0 lê o arquivo do banco direto: enquanto ele lê, nada se grava lá.
+      // Whoever reads with mark 0 reads the database file directly: while they read, nothing is
+      // written there.
       if (backfill < safe && locks.exclusive(WAL_READ_LOCK(0))) {
         putU32LE(b, ShmInfo.BACKFILL_ATTEMPTED, safe);
         const pages = new Set<number>();
@@ -289,11 +292,11 @@ class SharedWal {
     }
   }
 
-  /* ---------- Recuperação ---------- */
+  /* ---------- Recovery ---------- */
 
-  /* O índice não tem cabeçalho válido: este processo é o primeiro a abrir o -shm, ou alguém
-     morreu gravando o cabeçalho. O índice é refeito a partir do -wal, com a peça de recuperação,
-     segurando o escritor, o checkpoint e a recuperação, para ninguém mexer no log enquanto isso. */
+  /* The index has no valid header: this process is the first to open the -shm, or someone died
+     while writing the header. The index is rebuilt from the -wal, with the recovery piece, holding
+     the writer, checkpoint and recovery locks, so that nobody touches the log meanwhile. */
   private recover(): void {
     const locks = this.shm.locks;
     if (!locks.exclusive(WAL_WRITE_LOCK)) throw new BusyError();
@@ -324,7 +327,7 @@ class SharedWal {
     }
   }
 
-  /* Solta tudo: as travas são do processo, e o sistema as solta também quando ele morre. */
+  /* Releases everything: the locks belong to the process, and the system also releases them when it dies. */
   close(): void {
     this.pending.clear();
     this.endWrite();
@@ -332,8 +335,8 @@ class SharedWal {
   }
 }
 
-/* A camada de comandos de sempre, com uma conexão só, por cima do log dividido. As transações
-   passam a ser as do SharedWal; o resto (o SQL, o catálogo, as árvores) é o mesmo Database. */
+/* The usual command layer, with a single connection, on top of the shared log. Transactions become
+   SharedWal's; the rest (the SQL, the catalog, the trees) is the same Database. */
 class ProcessDatabase extends Database {
   log!: SharedWal;
 
@@ -341,8 +344,8 @@ class ProcessDatabase extends Database {
     log.beginRead();
     log.endRead();
     super(log as unknown as Disk, capacity);
-    // O Database abriria o seu próprio log na memória ao ver os bytes 18 e 19 do cabeçalho. Aqui
-    // o log mora embaixo, nos arquivos, e o pager só enxerga páginas.
+    // Database would open its own log in memory on seeing header bytes 18 and 19. Here the log
+    // lives underneath, in the files, and the pager only sees pages.
     this.wal = null;
     this.log = log;
   }
@@ -391,8 +394,8 @@ class ProcessDatabase extends Database {
   }
 }
 
-/* O laboratório Dois processos: este banco é um dos processos; o outro é o sqlite3, que o Swift
-   roda. Tudo volta como JSON. */
+/* The Two processes lab: this database is one of the processes; the other is sqlite3, which Swift
+   runs. Everything comes back as JSON. */
 var __proc = (() => {
   const ref = { walChecksum, shmReadHeader };
   let log: SharedWal | null = null;
@@ -411,7 +414,7 @@ var __proc = (() => {
     db = null;
   }
 
-  /* As linhas como o sqlite3 as imprime no modo de lista: colunas separadas por |, NULL vazio. */
+  /* The rows as sqlite3 prints them in list mode: columns separated by |, NULL empty. */
   function exec(sql: string, lang: string): string {
     __lang = lang === 'pt' ? 'pt' : 'en';
     try {
@@ -423,7 +426,7 @@ var __proc = (() => {
     }
   }
 
-  /* Uma cópia do cabeçalho como está nos bytes, sem conferir a outra. */
+  /* A copy of the header as it is in the bytes, without checking the other one. */
   function copy(bytes: Uint8Array, at: number) {
     const h = bytes.slice(at, at + 48);
     const sum = ref.walChecksum(h, 0, 40, [0, 0], false);
@@ -434,8 +437,9 @@ var __proc = (() => {
     };
   }
 
-  /* Os quadros do -wal como estão no arquivo, conferidos com a referência: a página, o commit, e
-     se o sal e a soma batem. A vaga da tabela de hash vem do índice, para os quadros que ele tem. */
+  /* The -wal frames as they are in the file, checked with the reference: the page, the commit, and
+     whether the salt and the checksum match. The hash table slot comes from the index, for the
+     frames it has. */
   function frames(shm: Shm, header: WalIndexHeader | null) {
     const file = log!.wal;
     const out: { frame: number; page: number; commit: number; valid: boolean; slot: number | null }[] = [];
@@ -475,7 +479,7 @@ var __proc = (() => {
              sequence: getU32(head, 12), frames: out, more: Math.max(total - 120, 0) };
   }
 
-  /* O -shm e o -wal agora, lidos dos bytes, e a transação deste processo. */
+  /* The -shm and the -wal now, read from the bytes, and this process's transaction. */
   function state(): string {
     const shm = log!.shm;
     const bytes = shm.block(0);

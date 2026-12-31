@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// As mesmas cinco linhas nos dois bancos: o índice secundário leva a um endereço ou a uma chave.
+/// The same five rows in the two databases: the secondary index leads to an address or to a key.
 struct RowPlacementFigure: View {
     @Environment(\.appLanguage) private var lang
     @State private var task = RowPlacement.Task.email
@@ -59,7 +59,7 @@ private struct PlacementPanel: View {
     @Environment(\.textScale) private var scale
     let title: String
     let placement: RowPlacement
-    /// -1 antes da primeira parada. Um lado que já acabou fica no último estado.
+    /// -1 before the first stop. A side that has already finished stays in the last state.
     let step: Int
 
     private var heap: Bool { placement.engine == .heap }
@@ -71,10 +71,11 @@ private struct PlacementPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             FigureTitle(title)
-            // O índice usado fica encostado nas páginas, e o fio não passa por cima do outro. No UPDATE são os dois.
+            // The index in use sits against the pages, and the wire doesn't pass over the other
+            // one. On UPDATE it's both.
             if heap && updates {
                 keyShelf
-                pages.padding(.bottom, 12 * scale.figureScale) // o fio de baixo passa sob o nome da página
+                pages.padding(.bottom, 12 * scale.figureScale) // the lower wire passes under the page's name
                 emailShelf
             } else if heap && placement.task == .email {
                 keyShelf
@@ -113,7 +114,7 @@ private struct PlacementPanel: View {
         }
     }
 
-    /// - below: o nome vai embaixo quando os fios chegam por cima, para não ser riscado.
+    /// - below: the name goes below when the wires arrive from above, so it isn't struck through.
     private func shelf(_ place: RowPlacement.Place, _ name: String, _ rows: [RowPlacement.Row], below: Bool, text: @escaping (RowPlacement.Row, RowPlacement.Slot) -> String) -> some View {
         let tint = place == .key && !heap ? TokenPalette.type : TokenPalette.identifier
         let told = heap && passed.contains { $0.place == place && $0.writes }
@@ -121,7 +122,7 @@ private struct PlacementPanel: View {
             if !below { FigureNote(name) }
             HStack(spacing: 4) {
                 ForEach(rows, id: \.id) { row in
-                    // A entrada nova nasce ao lado da velha, que só sai no VACUUM.
+                    // The new entry is born next to the old one, which only goes at VACUUM.
                     let old = told && row.id == RowPlacement.asked
                     cell(text(row, RowPlacement.slot(of: row.id)), tint: old ? Theme.tertiary : tint, look: old ? .ghost : look(place, row.id)).wireEnd(old ? "velha \(place)" : end(place, row.id))
                     if old { cell(text(row, RowPlacement.moved), tint: tint, look: .lit).wireEnd(end(place, row.id)) }

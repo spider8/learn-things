@@ -5,7 +5,7 @@ import PieceCore
 @testable import DatabaseCore
 @testable import DatabaseUI
 
-/// As contas das figuras de bytes são as do JavaScript e as das peças de referência.
+/// The math in the byte figures is that of JavaScript and of the reference pieces.
 
 private func evaluate(_ script: String) async throws -> [Int] {
     let output = await engine.pieces.perform { () -> String? in
@@ -42,7 +42,7 @@ func arithmeticFigureMatchesJavaScript(x: Int) async throws {
     #expect([ByteMath.and127(x), ByteMath.shiftRight7(x), ByteMath.shiftLeft7(x, or: 5), x % 128, x / 128, x * 128 + 5] == js)
 }
 
-/// O bloco de código da leitura diz o que os operadores fazem com números grandes.
+/// The reading's code block says what the operators do with large numbers.
 @Test func theThirtyTwoBitTrapIsReal() async throws {
     let js = try await evaluate("return [2 ** 31 | 0, 1 << 32, (2 ** 40 + 5) | 0, 2 ** 40 >>> 8];")
     #expect(js == [-2_147_483_648, 1, 5, 0])
@@ -55,7 +55,7 @@ func arithmeticFigureMatchesJavaScript(x: Int) async throws {
     }
 }
 
-/// O começo de cada byte e os bits que sobram, juntos, são os do code point.
+/// The start of each byte and the remaining bits, put together, are those of the code point.
 @Test func textFigureSpreadsTheCodePointOverTheBytes() async throws {
     #expect(EncodedCharacter.samples.map { $0.scalar.value } == [97, 233, 26_085, 128_512])
     #expect(EncodedCharacter.samples.map(\.bytes.count) == [1, 2, 3, 4])
@@ -67,6 +67,6 @@ func arithmeticFigureMatchesJavaScript(x: Int) async throws {
         }
         #expect(value == Int(character.scalar.value))
     }
-    // O que a leitura diz do `length` e da ordem dos textos.
+    // What the reading says about `length` and the ordering of strings.
     #expect(try await evaluate("return ['é'.length, '😀'.length, '😀' < '\\uFF5E' ? 1 : 0, '😀'.codePointAt(0) > '\\uFF5E'.codePointAt(0) ? 1 : 0];") == [1, 2, 1, 1])
 }

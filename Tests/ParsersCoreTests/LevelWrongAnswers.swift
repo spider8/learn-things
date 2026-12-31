@@ -1,9 +1,10 @@
 import LearnCore
 
-/// Os erros de nível, em todos os exercícios: associar para o lado errado, separar em dois laços os
-/// operadores do mesmo nível, dar ao menos unário mais (ou menos) do que ele leva, perder o parêntese de
-/// dentro. Onde não há operador, o erro equivalente: a repetição que para cedo, a ordem trocada.
-/// Quase metade passava antes de 29 de dezembro de 2026: `8/4*2` não aparecia em exercício nenhum.
+/// The level mistakes, in every exercise: associating to the wrong side, splitting same-level
+/// operators into two loops, giving unary minus more (or less) than it takes, losing the inner
+/// parenthesis. Where there is no operator, the equivalent mistake: the repetition that stops
+/// early, the swapped order. Almost half passed before December 29, 2026: `8/4*2` didn't appear in
+/// any exercise.
 let levelWrongAnswers: [WrongAnswer] = [
     // hora
     WrongAnswer(.pt, "hora", "aceita qualquer separador",

@@ -3,27 +3,27 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-// As peças das figuras dos capítulos 1 a 11: linhas de tabela que andam, valores, barras, o SQL vivo
-// e os seletores. Uma cor quer dizer a mesma coisa em todas elas.
+// The pieces of the figures of chapters 1 to 11: table rows that move, values, bars, live SQL and
+// the pickers. A color means the same thing in all of them.
 
 enum RowInk {
-    /// A tabela da esquerda ou de fora, e a da direita ou de dentro.
+    /// The left or outer table, and the right or inner one.
     static let left = TokenPalette.identifier
     static let right = TokenPalette.type
-    /// A chave: o valor que casa duas linhas ou determina outros.
+    /// The key: the value that matches two rows or determines others.
     static let key = TokenPalette.number
-    /// O que o comando calcula: a moldura, o grupo, o estado.
+    /// What the command computes: the frame, the group, the state.
     static let work = TokenPalette.keyword
     static let null = TokenPalette.op
     static let kept = Theme.pass
     static let dropped = Theme.fail
 }
 
-/// O SQL que a figura está mostrando, colorido. Encolhe um pouco antes de quebrar a linha.
+/// The SQL the figure is showing, colored. It shrinks a little before wrapping.
 struct LiveSQL: View {
     @Environment(\.textScale) private var scale
     let code: String
-    /// Os outros textos que podem aparecer: o bloco já nasce do tamanho do maior.
+    /// The other texts that may appear: the block is born at the size of the largest.
     var reserving: [String] = []
 
     init(_ code: String, reserving: [String] = []) {
@@ -55,7 +55,7 @@ struct LiveSQL: View {
     }
 }
 
-/// Um seletor em menu com o nome em cima, para uma figura com vários.
+/// A menu picker with its name on top, for a figure with several.
 struct FigureMenu<Value: Hashable>: View {
     @Environment(\.textScale) private var scale
     let label: String
@@ -84,7 +84,7 @@ struct FigureMenu<Value: Hashable>: View {
     }
 }
 
-/// Uma chave da figura, com o texto na escala do guia.
+/// A figure's toggle, with text at the guide's scale.
 struct FigureCheck: View {
     let title: String
     @Binding var isOn: Bool
@@ -101,10 +101,10 @@ struct FigureCheck: View {
     }
 }
 
-/// O estado em que uma linha, célula ou valor aparece.
+/// The state in which a row, cell or value appears.
 enum RowLook { case idle, lit, faded, gone }
 
-/// Um valor numa caixa: a célula de uma linha, um elemento de uma lista.
+/// A value in a box: a row's cell, a list's element.
 struct ValueBox: View {
     @Environment(\.textScale) private var scale
     let text: String
@@ -135,7 +135,7 @@ struct ValueBox: View {
 }
 
 extension AppLanguage {
-    /// Centavos como dinheiro da loja: `1.836,21` ou `1,836.21`. Arredonda antes de dividir, como o `round` do servidor.
+    /// Cents as store money: `1.836,21` or `1,836.21`. Rounds before dividing, like the server's `round`.
     func cents(_ value: Double) -> String { decimal(value.rounded() / 100, digits: 2) }
 
     func decimal(_ value: Double, digits: Int) -> String {
@@ -143,7 +143,7 @@ extension AppLanguage {
     }
 }
 
-/// Uma consulta em linhas, com a cláusula da vez acesa.
+/// A query in lines, with the current clause highlighted.
 struct QueryLines: View {
     @Environment(\.textScale) private var scale
     let lines: [(part: Int?, text: String)]
@@ -187,7 +187,7 @@ struct QueryLines: View {
     }
 }
 
-/// Uma etiqueta com o nome de uma linha, um atributo ou um item.
+/// A label with the name of a row, an attribute or an item.
 struct RowChip: View {
     @Environment(\.textScale) private var scale
     let text: String
@@ -210,13 +210,13 @@ struct RowChip: View {
     }
 }
 
-/// Uma caixa com título e fichas dentro, que já nasce com a altura do seu maior conteúdo.
+/// A box with a title and chips inside, born at the height of its largest content.
 struct ChipBox<Chips: View, Most: View>: View {
     let title: String
     let detail: String
     var tint = RowInk.work
     @ViewBuilder let chips: Chips
-    /// As fichas do momento mais cheio, escondidas: guardam o lugar.
+    /// The chips of the fullest moment, hidden: they hold the place.
     @ViewBuilder let most: Most
 
     var body: some View {
@@ -237,7 +237,7 @@ struct ChipBox<Chips: View, Most: View>: View {
     }
 }
 
-/// Caixas ligadas por setas: um grafo pequeno ou uma árvore, com os nós em posições de 0 a 1.
+/// Boxes linked by arrows: a small graph or a tree, with nodes at positions from 0 to 1.
 struct NodeGraph: View {
     struct Node { let name: String, x: CGFloat, y: CGFloat }
 
@@ -277,18 +277,19 @@ struct NodeGraph: View {
     }
 }
 
-/// A seta de uma caixa a outra, da borda à borda.
+/// The arrow from one box to another, edge to edge.
 struct NodeLink: Shape {
     let from: CGRect
     let to: CGRect
-    /// Para o lado, quando há uma seta em cada sentido.
+    /// To the side, when there's an arrow in each direction.
     var shift: CGFloat = 0
 
     func path(in rect: CGRect) -> Path {
         var a = CGPoint(x: from.midX, y: from.midY), b = CGPoint(x: to.midX, y: to.midY)
         let length = max(hypot(b.x - a.x, b.y - a.y), 1), u = CGPoint(x: (b.x - a.x) / length, y: (b.y - a.y) / length)
         a.x -= u.y * shift; a.y += u.x * shift; b.x -= u.y * shift; b.y += u.x * shift
-        // Quanto a seta anda dentro da caixa: do ponto deslocado até a primeira borda no sentido dela.
+        // How far the arrow travels inside the box: from the shifted point to the first edge in its
+        // direction.
         func inside(_ box: CGRect, _ sign: CGFloat) -> CGFloat {
             func reach(_ half: CGFloat, _ offset: CGFloat, _ way: CGFloat) -> CGFloat { way == 0 ? .infinity : ((way > 0 ? half : -half) - offset) / way }
             return min(reach(box.width / 2, -u.y * shift, u.x * sign), reach(box.height / 2, u.x * shift, u.y * sign)) + 3
@@ -305,10 +306,10 @@ struct NodeLink: Shape {
     }
 }
 
-/// Lado a lado quando cabe na largura pedida, senão um em cima do outro.
+/// Side by side when it fits the requested width, otherwise one on top of the other.
 struct SideBySide<Content: View>: View {
     @Environment(\.textScale) private var scale
-    /// A largura em que as colunas ainda se leem, no tamanho normal do texto.
+    /// The width at which the columns are still readable, at normal text size.
     var minimum: CGFloat = 560
     var spacing: CGFloat = 14
     var alignment = VerticalAlignment.top
@@ -326,23 +327,23 @@ struct SideBySide<Content: View>: View {
 }
 
 extension EnvironmentValues {
-    /// As colunas de um `SideBySide` estão uma embaixo da outra.
+    /// The columns of a `SideBySide` are one below the other.
     @Entry var isStacked = false
 }
 
-/// A seta entre duas colunas de um `SideBySide`: aponta para baixo quando elas se empilham.
+/// The arrow between two columns of a `SideBySide`: it points down when they stack.
 struct FlowArrow: View {
     @Environment(\.isStacked) private var stacked
     var body: some View { FigureArrow(symbol: stacked ? "arrow.down" : "arrow.right") }
 }
 
-/// Barras com nome e valor, na mesma escala. Uma barra que ainda não apareceu guarda o lugar.
+/// Bars with name and value, on the same scale. A bar that hasn't appeared yet holds its place.
 struct FigureBars: View {
     struct Bar: Identifiable {
         let id: String
         let name: String
         let value: String
-        /// A parte da largura, de 0 a 1.
+        /// The share of the width, from 0 to 1.
         let part: Double
         var tint = RowInk.work
         var shown = true
@@ -379,7 +380,7 @@ struct FigureBars: View {
     }
 }
 
-/// Um traço que anda com as pontas.
+/// A line that moves with its ends.
 struct Segment: Shape {
     var from: CGPoint
     var to: CGPoint
@@ -407,7 +408,7 @@ extension Truth {
     }
 }
 
-/// Um valor lógico na sua cor, com a palavra.
+/// A logical value in its color, with the word.
 struct TruthBox: View {
     let value: Truth
     var look = RowLook.idle
@@ -418,13 +419,13 @@ struct TruthBox: View {
     }
 }
 
-/// Uma porta que deixa a linha passar ou não: o `WHERE`, o `CHECK`, um filtro.
+/// A gate that lets the row through or not: the `WHERE`, the `CHECK`, a filter.
 struct GateTile: View {
     @Environment(\.textScale) private var scale
     let title: String
     let rule: String
     let verdict: String
-    /// Nulo: ainda não se sabe.
+    /// Nil: not known yet.
     let passes: Bool?
 
     var body: some View {

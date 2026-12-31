@@ -4,8 +4,8 @@ import CodeCore
 @testable import GoCore
 import LearnCore
 
-/// Precisa do Go instalado: sem ele os testes que compilam são pulados. O mesmo caminho do app,
-/// mas síncrono, porque uma global não pode esperar.
+/// Needs Go installed: without it the tests that compile are skipped. The same path as the app, but
+/// synchronous, because a global can't await.
 let toolchain: GoToolchain? = GoToolchain.candidates().lazy.compactMap { url -> GoToolchain? in
     guard FileManager.default.isExecutableFile(atPath: url.path) else { return nil }
     let process = Process()
@@ -22,25 +22,25 @@ let toolchain: GoToolchain? = GoToolchain.candidates().lazy.compactMap { url -> 
     let found = GoToolchain(go: url, version: version.trimmingCharacters(in: .whitespacesAndNewlines))
     return found.isSupported ? found : nil
 }.first
-/// O curso nos dois idiomas. Cada teste que olha o conteúdo roda nos dois.
+/// The course in both languages. Every test that looks at the content runs on both.
 let courses: [AppLanguage: Course] = Dictionary(uniqueKeysWithValues: AppLanguage.allCases.map {
     ($0, try! GoLanguage().loadCourse($0))
 })
 let course = courses[.pt]!
 
-/// O atalho de antes do modelo comum, para os testes continuarem legíveis.
+/// The shortcut from before the shared model, so the tests stay readable.
 extension GoRunner {
     func test(_ exercise: Exercise, code: String) async -> SuiteOutcome {
         await test(exercise, code: code, course: courses[exercise.language]!)
     }
 }
 let allExercises = AppLanguage.allCases.flatMap { courses[$0]!.exercises }
-/// Os exercícios com arquivo para escrever e testes para passar; os de previsão ficam de fora.
+/// Exercises with a file to write and tests to pass; prediction ones are left out.
 let graded = allExercises.filter { $0.kind != .predict }
 let predictions = allExercises.filter { $0.kind == .predict }
 
 extension Exercise {
-    /// `en/dividir`: o mesmo id existe nos dois idiomas.
+    /// `en/dividir`: the same id exists in both languages.
     var tag: String { language.rawValue + "/" + id }
 }
 
@@ -52,14 +52,14 @@ extension Exercise {
         #expect(GoLanguage().violations(of: exercise, in: "a := \(word)ar()\nb := x.\(word)(1)").map(\.line) == [2])
     }
 
-    /// O app não mostra o arquivo de testes: um enunciado ou uma dica não pode mandar lê-lo.
+    /// The app doesn't show the test file: a statement or a hint can't tell the learner to read it.
     @Test func instructionsDoNotCiteTheTestFile() {
         for exercise in allExercises {
             #expect(!([exercise.summary] + exercise.hints).contains { $0.contains("_test.go") }, "\(exercise.tag)")
         }
     }
 
-    /// O motivo de uma palavra proibida ou obrigatória aparece como frase solta no cartão da recusa.
+    /// The reason for a forbidden or required word shows up as a standalone sentence on the refusal card.
     @Test func ruleReasonsAreSentences() {
         for exercise in allExercises {
             for rule in exercise.forbidden + exercise.required {
@@ -68,7 +68,7 @@ extension Exercise {
         }
     }
 
-    /// Os testes que o `go test` vai rodar são todos os que o app lista.
+    /// The tests `go test` is going to run are all the ones the app lists.
     @Test func everyTestFunctionIsListed() {
         for exercise in graded {
             let declared = exercise.testSource.matches(of: /(?m)^func (Test\w*)\(/).map { String($0.output.1) }
@@ -93,8 +93,8 @@ extension Exercise {
                           TestCase(title: "SemTitulo", function: "TestSemTitulo")])
     }
 
-    /// A resposta certa das previsões muda de lugar: toda posição é a certa em alguma, e
-    /// nenhuma em mais de um terço, senão marcar sempre a mesma rende acertos.
+    /// The correct answer in the predictions moves around: every position is correct in some, and
+    /// none in more than a third, or else always picking the same one scores.
     @Test(arguments: AppLanguage.allCases)
     func answerPositionsVary(_ language: AppLanguage) {
         let prediction = courses[language]!.exercises.compactMap(\.prediction)
@@ -107,7 +107,7 @@ extension Exercise {
 }
 
 @Suite(.serialized) struct Grading {
-    /// A solução de referência passa em todos os testes, pelo mesmo caminho que o app usa.
+    /// The reference solution passes every test, along the same path the app uses.
     @Test(.enabled(if: toolchain != nil), arguments: graded)
     func solutionPasses(_ exercise: Exercise) async {
         let runner = GoRunner(toolchain: toolchain!, language: exercise.language)
@@ -121,7 +121,7 @@ extension Exercise {
         }
     }
 
-    /// O código inicial não passa em tudo: o exercício tem o que fazer.
+    /// The starter code doesn't pass everything: the exercise has something to do.
     @Test(.enabled(if: toolchain != nil), arguments: graded)
     func starterFails(_ exercise: Exercise) async {
         let runner = GoRunner(toolchain: toolchain!, language: exercise.language)
@@ -129,10 +129,10 @@ extension Exercise {
         switch outcome {
         case .compileFailed(let errors):
             #expect(exercise.kind == .fix, "\(exercise.tag): o código inicial de um exercício de escrever deve compilar")
-            // O primeiro erro que o aluno vê tem explicação.
+            // The first error the learner sees has an explanation.
             #expect(errors.first.flatMap { GoLanguage().glossary(for: $0, in: exercise.language) } != nil, "\(exercise.tag): sem explicação para \(errors.first?.message ?? "")")
-            // Uma dica que cita a mensagem ("O compilador diz `…`", "The compiler says `…`") fala do
-            // erro que o código dá.
+            // A hint that cites the message ("O compilador diz `…`", "The compiler says `…`") talks
+            // about the error the code gives.
             for hint in exercise.hints {
                 if let match = hint.firstMatch(of: /(?:O (?:compilador|go vet) diz|(?:The compiler|go vet) says) `([^`]+)`/) {
                     let cited = String(match.1)
@@ -150,8 +150,8 @@ extension Exercise {
         }
     }
 
-    /// Respostas erradas mas plausíveis, em `WrongAnswers/<idioma>/<exercício>/`, não podem passar.
-    /// Os dois idiomas têm as mesmas, com os mesmos nomes de arquivo.
+    /// Wrong but plausible answers, in `WrongAnswers/<idioma>/<exercício>/`, can't pass. Both
+    /// languages have the same ones, with the same file names.
     @Test(.enabled(if: toolchain != nil), arguments: AppLanguage.allCases)
     func wrongAnswersAreRejected(_ language: AppLanguage) async throws {
         let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("WrongAnswers")
@@ -180,7 +180,7 @@ extension Exercise {
     }
 }
 
-/// A resposta certa de cada previsão é o que o Go faz de verdade com o programa.
+/// The correct answer of each prediction is what Go actually does with the program.
 @Suite(.serialized) struct Predictions {
     @Test(.enabled(if: toolchain != nil), arguments: predictions)
     func answerMatchesTheCompiler(_ exercise: Exercise) async throws {
@@ -204,9 +204,9 @@ extension Exercise {
     }
 }
 
-/// Todo exemplo dos capítulos faz o que o texto promete: compila e roda sem erro, entra em
-/// pânico quando é `should_panic`, não compila quando é `compile_fail`, e só o `go vet` reclama
-/// quando é `aviso`.
+/// Every chapter example does what the text promises: it compiles and runs without errors, panics
+/// when it is `should_panic`, doesn't compile when it is `compile_fail`, and only `go vet`
+/// complains when it is `aviso`.
 @Suite(.serialized) struct ChapterExamples {
     static func examples(_ language: AppLanguage) -> [(chapter: String, index: Int, example: CodeExample)] {
         courses[language]!.chapters.flatMap { chapter in

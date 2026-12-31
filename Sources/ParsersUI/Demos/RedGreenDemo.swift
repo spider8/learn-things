@@ -3,15 +3,15 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// "Larguras em cima, posições embaixo": as duas árvores do Roslyn para `a + a`. Um espaço no
-/// começo anda com todas as posições da vermelha; a soma da verde continua o mesmo objeto.
+/// "Widths on top, positions below": Roslyn's two trees for `a + a`. A space at the start shifts
+/// all the red one's positions; the green sum is still the same object.
 struct RedGreenDemo: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     @Environment(\.demoRoom) private var room
     @Environment(\.accessibilityReduceMotion) private var still
     @State private var spaces = 0
-    /// O id do nó vermelho escolhido.
+    /// The id of the chosen red node.
     @State private var picked: Int?
 
     var body: some View {
@@ -53,7 +53,7 @@ struct RedGreenDemo: View {
         .onChange(of: spaces) { picked = nil }
     }
 
-    /// O texto com a posição de cada caractere.
+    /// The text with each character's position.
     private var tape: some View {
         HStack(spacing: 0) {
             ForEach(Array((String(repeating: " ", count: spaces) + "a + a").enumerated()), id: \.offset) { i, character in
@@ -92,7 +92,7 @@ struct RedGreenDemo: View {
         }
     }
 
-    // MARK: - A verde: cada objeto uma vez
+    // MARK: - The green one: each object once
 
     private func greenTree(_ file: GreenNode, lit: GreenNode?) -> some View {
         FillWidth(limit: 330 * scale) { width in
@@ -109,7 +109,7 @@ struct RedGreenDemo: View {
                     link(CGPoint(x: width / 2, y: row * 0.5), there).transition(.opacity)
                     greenBox(name(lead), lead.width, isLit: lit === lead).position(there).transition(.scale.combined(with: .opacity))
                 }
-                // Cinco vagas, três objetos: as duas pontas e os dois espaços apontam para o mesmo.
+                // Five slots, three objects: the two ends and the two spaces point to the same one.
                 ForEach(sum.children.indices, id: \.self) { slot in
                     let index = leaves.firstIndex { $0 === sum.children[slot] } ?? 0
                     let from = CGPoint(x: sumCenter.x + (CGFloat(slot) - 2) * sumWidth / 5, y: sumCenter.y + 20 * scale)
@@ -173,7 +173,7 @@ struct RedGreenDemo: View {
         .overlay(shape.strokeBorder(isLit ? TokenPalette.number : color, lineWidth: isLit ? 2.5 : 1.3))
     }
 
-    // MARK: - A vermelha: um nó por lugar
+    // MARK: - The red one: one node per place
 
     private func redTree(_ red: [RedNode], lit: GreenNode?) -> some View {
         FillWidth(limit: 360 * scale) { width in

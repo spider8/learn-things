@@ -4,7 +4,7 @@ import LearnUI
 import PieceUI
 import SwiftUI
 
-/// O painel do Banco de bolso: a página escolhida por dentro, ou o cabeçalho do arquivo e o esquema.
+/// The pocket database panel: the chosen page from the inside, or the file header and the schema.
 struct PocketInspector: View {
     @Environment(PocketLab.self) private var lab
     @Environment(\.appLanguage) private var lang
@@ -183,8 +183,8 @@ private struct PageDetailView: View {
     }
 }
 
-/// Os bytes da página, 8 por linha, coloridos pela área a que pertencem. Mostra o começo (os
-/// cabeçalhos e os ponteiros) e o fim (as células); o meio livre vira uma linha só.
+/// The page's bytes, 8 per row, colored by the area they belong to. It shows the start (the headers
+/// and the pointers) and the end (the cells); the free middle becomes a single row.
 private struct HexDump: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale

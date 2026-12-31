@@ -1,49 +1,49 @@
 import Foundation
 
-/// O que a linha de comando pede a esta execução, lido uma vez pelo app na abertura e entregue a
-/// cada curso em `CourseEntry.open`. Serve para conferir telas sem clicar:
+/// What the command line asks of this run, read once by the app at launch and handed to each course
+/// in `CourseEntry.open`. It serves to check screens without clicking:
 /// `-route sql/exercise:estoque-baixo -test solution -lang pt -window 1160x680`.
-/// Os ajustes gravados (`-showInspector NO`) não passam por aqui: o `@AppStorage` já os lê da
-/// linha de comando.
+/// Saved settings (`-showInspector NO`) don't go through here: `@AppStorage` already reads them
+/// from the command line.
 public struct LaunchOptions: Sendable, Equatable {
-    /// `-route rust/chapter:ownership` abre um curso numa tela; `-route library`, as Boas-vindas.
+    /// `-route rust/chapter:ownership` opens a course on a screen; `-route library`, the Welcome screen.
     public var route: String?
-    /// `-lang en|pt`, só nesta execução: a escolha gravada fica como está.
+    /// `-lang en|pt`, in this run only: the saved choice stays as is.
     public var language: AppLanguage?
-    /// `-appearance light`, `dark`, `light-hc` ou `dark-hc`.
+    /// `-appearance light`, `dark`, `light-hc` or `dark-hc`.
     public var appearance: String?
     /// `-window 1160x680`.
     public var windowSize: CGSize?
-    /// `-test starter`, `solution`, `<arquivo>` ou `<n>`: a tela aberta por `-route` já aparece
-    /// em uso. Com ele, o curso grava o progresso à parte. No navegador de bolso, `mistake` liga
-    /// as soluções com um defeito conhecido, para ver as diferenças do WebKit sobre a página.
+    /// `-test starter`, `solution`, `<arquivo>` or `<n>`: the screen opened by `-route` already
+    /// appears in use. With it, the course saves progress separately. In the pocket browser,
+    /// `mistake` turns on the solutions with a known defect, to see the WebKit differences over the
+    /// page.
     public var test: String?
-    /// `-anchor <seção>`: o capítulo aberto por `-route` já rolado até ali.
+    /// `-anchor <seção>`: the chapter opened by `-route` already scrolled to there.
     public var anchor: String?
-    /// `-scenario roteamento`: o cenário do laboratório de rede ou do cliente HTTP do
-    /// TCP, ou o do laboratório de concorrência do SQL. No Banco de dados, `demo` ou `wal` no
-    /// banco de bolso, o roteiro da Queda de energia (`inserts:off` sem log), o desafio à mostra ou
-    /// o roteiro de Dois processos (`readers`, `writers`, `restart`).
+    /// `-scenario roteamento`: the scenario of the TCP networking lab or HTTP client, or of the SQL
+    /// concurrency lab. In Build a database, `demo` or `wal` in the pocket database, the Power
+    /// failure script (`inserts:off` without a log), the challenge on display or the Two processes
+    /// script (`readers`, `writers`, `restart`).
     public var scenario: String?
-    /// `-step 40`: o passo do laboratório de rede do TCP, contado a partir de 1; na Queda de
-    /// energia, quantas operações acontecem antes do corte; em Dois processos, quantos passos já
-    /// rodaram ao abrir.
+    /// `-step 40`: the step of the TCP networking lab, counted from 1; in Power failure, how many
+    /// operations happen before the cut; in Two processes, how many steps have already run on open.
     public var step: Int?
-    /// `-view tree`: a vista ou a aba da tela aberta por `-route`. No banco de bolso, `tree`,
-    /// `wal` ou `sqlite` (o arquivo já conferido com o sqlite3); na Queda de energia, `all` (todo
-    /// corte), `sqlite`, `lost` ou `torn`; nos Desafios, `all` (todos rodados); no navegador de
-    /// bolso, a aba do inspetor (`style` seleciona o primeiro `h1` da página); num capítulo do Shell, `stages` abre em
-    /// Etapas o pipeline mais longo do capítulo, rolado até a seção dele.
+    /// `-view tree`: the view or tab of the screen opened by `-route`. In the pocket database,
+    /// `tree`, `wal` or `sqlite` (the file already checked with sqlite3); in Power failure, `all`
+    /// (every cut), `sqlite`, `lost` or `torn`; in the Challenges, `all` (all run); in the pocket
+    /// browser, the inspector tab (`style` selects the page's first `h1`); in a Shell chapter,
+    /// `stages` opens the chapter's longest pipeline in Stages, scrolled to its section.
     public var view: String?
-    /// `-toolchain missing` finge que a ferramenta do curso não existe; no Go, `old` a faz velha
-    /// demais.
+    /// `-toolchain missing` pretends the course's tool doesn't exist; in Go, `old` makes it too
+    /// old.
     public var toolchain: String?
-    /// `-shellcheck missing`: o Shell como fica sem o ShellCheck.
+    /// `-shellcheck missing`: Shell as it looks without ShellCheck.
     public var shellcheck: String?
-    /// `-search "skip locked"`: a janela já abre com o painel da busca global e esse texto.
+    /// `-search "skip locked"`: the window opens with the global search panel and that text.
     public var search: String?
-    /// `-explain fake`, `off`, `not-ready`, `language`, `ineligible` ou `error`: o Explicar
-    /// responde com um modelo falso, para ver cada estado sem o Apple Intelligence.
+    /// `-explain fake`, `off`, `not-ready`, `language`, `ineligible` or `error`: Explain answers
+    /// with a fake model, to see each state without Apple Intelligence.
     public var explain: String?
 
     public init(defaults: UserDefaults) {
@@ -55,7 +55,7 @@ public struct LaunchOptions: Sendable, Equatable {
         test = defaults.string(forKey: "test")
         anchor = defaults.string(forKey: "anchor")
         scenario = defaults.string(forKey: "scenario")
-        // Como o laboratório do TCP sempre leu: um `-step` que não é número vale 0.
+        // As the TCP lab has always read it: a `-step` that isn't a number is 0.
         step = defaults.object(forKey: "step") != nil ? defaults.integer(forKey: "step") : nil
         view = defaults.string(forKey: "view")
         toolchain = defaults.string(forKey: "toolchain")

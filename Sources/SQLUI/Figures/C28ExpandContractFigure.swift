@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Quatro servidores da aplicação e uma tabela que muda de coluna debaixo deles.
+/// Four application servers and a table that changes columns under them.
 struct ExpandContractFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -31,12 +31,12 @@ struct ExpandContractFigure: View {
                     verdicts(moment)
                 }
             }
-            // Trocar só o "e se" mantém o passo: é a comparação que interessa.
+            // Switching only the "what if" keeps the step: the comparison is what matters.
             .id(path)
         }
     }
 
-    // MARK: Os servidores
+    // MARK: The servers
 
     private func servers(_ moment: SchemaWalk.Moment) -> some View {
         HStack(spacing: 8) {
@@ -84,9 +84,9 @@ struct ExpandContractFigure: View {
         }
     }
 
-    // MARK: O esquema
+    // MARK: The schema
 
-    /// O comando deste passo; sem mudança no esquema, diz que o passo é só um deploy.
+    /// This step's command; with no schema change, says the step is just a deploy.
     private func command(_ moment: SchemaWalk.Moment, _ walk: SchemaWalk) -> some View {
         ZStack {
             ForEach(walk.moments.indices, id: \.self) { sql(walk.moments[$0]).hidden() }
@@ -116,7 +116,7 @@ struct ExpandContractFigure: View {
         }
     }
 
-    // MARK: A tabela
+    // MARK: The table
 
     private func table(_ moment: SchemaWalk.Moment) -> some View {
         let columns = ["full_name", "name"].filter { moment.schema[$0] != .none }
@@ -129,7 +129,7 @@ struct ExpandContractFigure: View {
                 }
             }
             .padding(.bottom, 6)
-            // As três linhas têm lugar guardado: a que não entrou deixa o lugar vazio.
+            // The three rows have their place reserved: the one that didn't go in leaves it empty.
             ForEach([1, SchemaWalk.written.last, SchemaWalk.written.first], id: \.self) { id in
                 let row = moment.rows.first { $0.id == id }
                 HStack(spacing: 6) {
@@ -177,7 +177,7 @@ struct ExpandContractFigure: View {
             .frame(maxWidth: .infinity)
     }
 
-    // MARK: A regra
+    // MARK: The rule
 
     private func verdicts(_ moment: SchemaWalk.Moment) -> some View {
         FlowLayout(spacing: 8) {

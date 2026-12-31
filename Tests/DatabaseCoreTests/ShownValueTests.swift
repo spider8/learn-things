@@ -1,7 +1,8 @@
 import Testing
 import PieceCore
 
-/// Um texto de milhares de letras iguais diz quantas são, e um byte que não é UTF-8 aparece pelo código.
+/// A text of thousands of identical letters says how many there are, and a byte that isn't UTF-8
+/// shows up by its code.
 @Test(arguments: [
     ("'x'.repeat(4055)", #""x" × 4055"#),
     ("'ab' + ' '.repeat(30) + 'c'", #""ab" + " " × 30 + "c""#),

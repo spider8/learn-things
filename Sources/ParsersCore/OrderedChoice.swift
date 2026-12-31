@@ -1,6 +1,6 @@
 import LearnCore
-/// A regra `op ← "in" / "instanceof"` (ou na ordem inversa) aplicada a uma palavra, como a
-/// escolha ordenada de uma PEG: a primeira alternativa que casar encerra a escolha.
+/// The rule `op ← "in" / "instanceof"` (or in reverse order) applied to a word, like a PEG's
+/// ordered choice: the first alternative that matches ends the choice.
 public enum OrderedChoice {
     public static let rules = [["in", "instanceof"], ["instanceof", "in"]]
     public static let inputs = ["instanceof", "in"]
@@ -13,7 +13,7 @@ public enum OrderedChoice {
         public enum Outcome: Sendable { case matched, failed, skipped }
 
         public let alternative: String
-        /// Contada a partir de 1, como no texto.
+        /// Counted from 1, as in the text.
         public let number: Int
         public let outcome: Outcome
 
@@ -39,7 +39,7 @@ public enum OrderedChoice {
 
     public struct Run: Hashable, Sendable {
         public let attempts: [Attempt]
-        /// O que sobra da entrada depois da escolha; vazio quando ela foi toda consumida.
+        /// What is left of the input after the choice; empty when it was all consumed.
         public let leftover: String
     }
 

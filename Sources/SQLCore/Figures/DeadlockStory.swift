@@ -1,33 +1,33 @@
-/// Duas transferências entre as contas 1 e 2, com o relógio do detector: cada sessão procura um ciclo uma
-/// vez, `deadlock_timeout` depois de começar a esperar. A vítima sai daí.
+/// Two transfers between accounts 1 and 2, with the detector's clock: each session looks for a
+/// cycle once, `deadlock_timeout` after it starts waiting. The victim comes out of that.
 public struct DeadlockStory: Sendable {
     public enum Order: String, CaseIterable, Sendable {
-        /// Cada uma começa pela conta de onde sai o dinheiro.
+        /// Each one starts with the account the money comes from.
         case crossed
-        /// As duas começam pela conta 1.
+        /// Both start with account 1.
         case byID
     }
 
-    /// Uma espera na régua do tempo.
+    /// A wait on the timeline.
     public struct Wait: Sendable, Equatable {
         public let session: String
         public let from: Double
         public let to: Double
-        /// A hora em que o detector desta sessão roda, se ela ainda espera.
+        /// The time at which this session's detector runs, if it is still waiting.
         public var check: Double? { from + DeadlockStory.timeout <= to ? from + DeadlockStory.timeout : nil }
     }
 
-    /// O padrão de `deadlock_timeout`, em segundos.
+    /// The default of `deadlock_timeout`, in seconds.
     public static let timeout = 1.0
 
     public let script: LockScript
-    /// A hora de cada passo, em segundos desde o primeiro `UPDATE`.
+    /// The time of each step, in seconds since the first `UPDATE`.
     public let seconds: [Double]
     public let waits: [Wait]
     public let victim: String?
 
-    /// - pause: quanto passa entre a primeira espera e o comando seguinte.
-    /// - accounts: os nomes das contas 1 e 2 no idioma da tela.
+    /// - pause: how long passes between the first wait and the next statement.
+    /// - accounts: the names of accounts 1 and 2 in the interface language.
     public init(_ order: Order, pause: Double, accounts: (String, String)) {
         let change = LockMode.row(.forNoKeyUpdate)
         func update(_ session: String, _ amount: String, _ account: Int) -> LockScript.Step {
@@ -42,7 +42,7 @@ public struct DeadlockStory: Sendable {
             seconds = [0, 0.1, first] + (first + Self.timeout < closed
                 ? [first + Self.timeout, closed, closed + Self.timeout, closed + Self.timeout + 0.1]
                 : [closed, first + Self.timeout, first + Self.timeout + 0.1])
-            // O detector de A só acha alguma coisa se B já fechou o ciclo.
+            // A's detector only finds something if B has already closed the cycle.
             let early = first + Self.timeout < closed, loser = early ? "B" : "A", winner = early ? "A" : "B"
             if early { steps.append(detector("A")) }
             steps += [update("B", "+ 20", 1), .init(loser, "", .fail("40P01", aborts: true)), .init(winner, "COMMIT", .end)]
@@ -63,7 +63,7 @@ public struct DeadlockStory: Sendable {
         }
     }
 
-    /// Se o passo é a hora de um detector que não acha ciclo.
+    /// Whether the step is the time of a detector that finds no cycle.
     public func checksInVain(at step: Int) -> Bool {
         if case .run = script.steps[step].action { true } else { false }
     }

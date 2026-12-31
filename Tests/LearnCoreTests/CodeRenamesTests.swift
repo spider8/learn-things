@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import LearnCore
 
-/// O código salvo antes da versão com nomes em inglês, trocado ao abrir.
+/// Code saved before the version with English names, swapped on opening.
 @MainActor
 struct CodeRenamesTests {
     private func renames(_ course: CourseID, _ names: [String: [String: String]]) throws -> CodeRenames {
@@ -18,7 +18,7 @@ struct CodeRenamesTests {
         #expect(shell.rename("sort \"notas.txt\" # notas.txt\n", in: "a") == "sort \"grades.txt\" # notas.txt\n")
     }
 
-    /// Dois nomes não viram um só, a não ser que o próprio curso faça isso.
+    /// Two names don't become one, unless the course itself does that.
     @Test func aNameAlreadyTakenStays() throws {
         let go = try renames(.go, ["a": ["texto": "text", "soma": "!sum"]])
         #expect(go.rename("text := texto; sum(soma)", in: "a") == "text := texto; sum(sum)")
@@ -44,7 +44,8 @@ struct CodeRenamesTests {
         }
     }
 
-    /// Uma vez só, com o arquivo de antes guardado ao lado; o do inglês, que nunca teve nomes em português, fica como está.
+    /// Only once, with the earlier file kept alongside; the English one, which never had Portuguese
+    /// names, stays as it is.
     @Test func aSavedFileIsRenamedOnce() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("learn-things-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: root) }
@@ -58,7 +59,7 @@ struct CodeRenamesTests {
         file.flush()
         #expect(try Data(contentsOf: root.appendingPathComponent("progresso.before-english-names.json")) == old)
 
-        // O que o aluno escrever depois fica como ele escreveu.
+        // What the learner writes afterwards stays as written.
         file.save(State(code: ["estoque-baixo": "SELECT 1 AS produtos"]))
         file.flush()
         #expect(ProgressFile<State>(url: pt, course: .sql).load()?.code == ["estoque-baixo": "SELECT 1 AS produtos"])

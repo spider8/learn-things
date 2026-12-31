@@ -4,7 +4,7 @@ import PieceUI
 import SwiftUI
 import TCPCore
 
-/// As figuras de "HTTPS: TLS por baixo do HTTP".
+/// The figures of "HTTPS: TLS under HTTP".
 enum HTTPTLSFigures: String, FigureGroup {
     case exchange = "dh-exchange"
     case handshake = "tls-handshake"
@@ -17,9 +17,9 @@ enum HTTPTLSFigures: String, FigureGroup {
     }
 }
 
-// MARK: Combinar uma chave em público
+// MARK: Agreeing on a key in public
 
-/// Os segredos o aluno escolhe; o que passa pelo meio é tudo o que r1 tem.
+/// The learner picks the secrets; what goes through the middle is all r1 has.
 private struct ExchangeFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -99,9 +99,9 @@ private struct ExchangeFigure: View {
     }
 }
 
-// MARK: O aperto de mãos
+// MARK: The handshake
 
-/// As mensagens até o primeiro byte da resposta, vistas também por quem está no meio.
+/// The messages up to the first byte of the response, also seen by whoever is in the middle.
 private struct HandshakeFigure: View {
     private struct Setup: Hashable { let start: SecureStart, impostor: Bool }
 
@@ -209,8 +209,8 @@ private struct HandshakeFigure: View {
     }
 }
 
-/// Três raias com o tempo para baixo. Cada voo tem as mensagens dele em cima e a seta embaixo, que
-/// desce enquanto atravessa.
+/// Three lanes with time going down. Each flight has its messages on top and the arrow below, which
+/// moves down while it crosses.
 private struct SlantedLanes: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -264,7 +264,7 @@ private struct SlantedLanes: View {
         .frame(maxWidth: 600)
     }
 
-    /// Com RTT de 42 ms, um quarto dele é 10,5.
+    /// With a 42 ms RTT, a quarter of it is 10.5.
     static func milliseconds(_ quarters: Int) -> String {
         let halves = quarters * 21
         return halves.isMultiple(of: 2) ? "\(halves / 2)" : "\(halves / 2 + 1)"
@@ -317,7 +317,7 @@ private struct SlantedLanes: View {
     }
 }
 
-/// As três raias, no meio de cada terço.
+/// The three lanes, in the middle of each third.
 private struct LaneLines: View {
     var body: some View {
         HStack(spacing: 0) {
@@ -348,7 +348,7 @@ private struct SlantedArrow: Shape {
     }
 }
 
-/// Como o `FlowLayout`, com cada linha no centro.
+/// Like `FlowLayout`, with each row centered.
 struct CenteredFlow: Layout {
     var spacing: CGFloat = 6
 

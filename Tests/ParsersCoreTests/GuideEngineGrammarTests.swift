@@ -12,7 +12,7 @@ import LearnCore
     #expect(paren.ast.nodeCount == 5)
     #expect(paren.ast.label == "*")
 
-    // A legenda do guia: em ((7)) são 14 nós contra 1.
+    // The guide's legend: in ((7)) it is 14 nodes against 1.
     let seven = try engine.syntaxTrees("((7))")
     #expect(seven.cst.nodeCount == 14)
     #expect(seven.ast.nodeCount == 1)

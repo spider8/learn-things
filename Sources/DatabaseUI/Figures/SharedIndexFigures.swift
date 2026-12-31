@@ -18,22 +18,22 @@ enum SharedIndexFigures: String, FigureGroup {
     }
 }
 
-// MARK: A busca na tabela de hash
+// MARK: The hash table lookup
 
-/// A lista de páginas e as vagas do bloco 0 do `-shm`, para um log de quatro quadros.
+/// The page list and the slots of block 0 of the `-shm`, for a log of four frames.
 nonisolated struct HashProbe: Sendable {
     struct Visit: Sendable {
         let slot: Int
-        /// O quadro que a vaga guarda; nulo na vaga vazia.
+        /// The frame the slot holds; nil in an empty slot.
         let frame: Int?
-        /// O melhor quadro achado até aqui.
+        /// The best frame found so far.
         let best: Int?
     }
 
     static let pages = [7, 2, 7, 7814]
     static func slot(of page: Int) -> Int { (page * 383) & 8191 }
 
-    /// As vagas ocupadas, com o quadro de cada uma.
+    /// The occupied slots, with each one's frame.
     static let slots: [Int: Int] = {
         var slots: [Int: Int] = [:]
         for (i, page) in pages.enumerated() {
@@ -44,7 +44,7 @@ nonisolated struct HashProbe: Sendable {
         return slots
     }()
 
-    /// As vagas olhadas para achar a página num snapshot de marca `mark`, até a primeira vazia.
+    /// The slots looked at to find the page in a snapshot with mark `mark`, up to the first empty one.
     static func visits(_ page: Int, mark: Int) -> [Visit] {
         var visits: [Visit] = [], slot = slot(of: page), best: Int?
         while let frame = slots[slot] {
@@ -68,7 +68,7 @@ private struct HashProbeFigure: View {
     @State private var page = 7
     @State private var mark = 4
 
-    /// As vagas à vista, e onde a tabela pula um pedaço vazio.
+    /// The slots in view, and where the table skips an empty stretch.
     private static let shown = [766, 767, 2681, 2682, 2683, 2684]
 
     var body: some View {
@@ -185,7 +185,7 @@ private struct HashProbeFigure: View {
     }
 }
 
-/// Uma curva da vaga ao quadro, com a ponta de seta no fim.
+/// A curve from the slot to the frame, with an arrowhead at the end.
 private struct ProbeLink: Shape {
     let from: CGPoint
     let to: CGPoint
@@ -202,21 +202,22 @@ private struct ProbeLink: Shape {
     }
 }
 
-// MARK: O cabeçalho em duas cópias
+// MARK: The header in two copies
 
-/// O escritor grava as duas cópias em quatro metades, e o leitor lê cada cópia num momento, de 0 (antes
-/// de tudo) a 4 (depois de tudo). Uma metade é a dos quadros, a outra a da soma.
+/// The writer writes the two copies in four halves, and the reader reads each copy at a moment,
+/// from 0 (before everything) to 4 (after everything). One half is that of the frames, the other
+/// that of the checksum.
 nonisolated struct TwoCopies: Sendable {
     enum Verdict: Sendable { case accepted, different, badSum }
     struct Copy: Equatable, Sendable {
-        /// `true` onde já está a versão nova.
+        /// `true` where the new version is already in place.
         let frames: Bool, sum: Bool
     }
 
-    /// A ordem do SQLite: a cópia 2 inteira, depois a 1. O leitor lê a 1 antes da 2.
+    /// SQLite's order: all of copy 2, then copy 1. The reader reads 1 before 2.
     let secondFirst: Bool
 
-    /// A cópia `copy` (1 ou 2) no momento `moment`.
+    /// Copy `copy` (1 or 2) at moment `moment`.
     func copy(_ copy: Int, at moment: Int) -> Copy {
         let start = (copy == 2) == secondFirst ? 0 : 2
         return Copy(frames: moment > start, sum: moment > start + 1)
@@ -272,7 +273,7 @@ private struct TwoCopiesFigure: View {
         .animation(still ? nil : .smooth(duration: 0.4), value: secondFirst)
     }
 
-    /// As quatro metades na ordem em que são gravadas, com os dois momentos da leitura por cima.
+    /// The four halves in the order they are written, with the two moments of the reading on top.
     private var writer: some View {
         HStack(spacing: 4) {
             ForEach(0..<4, id: \.self) { i in
@@ -371,13 +372,13 @@ private struct TwoCopiesFigure: View {
     }
 }
 
-// MARK: As marcas de leitura
+// MARK: The read marks
 
-/// Leitores que chegam e saem, e o checkpoint, sobre as cinco marcas do `-shm`.
+/// Readers that arrive and leave, and the checkpoint, over the five marks of the `-shm`.
 nonisolated struct ReadMarksRun: Sendable {
     enum Event: Equatable, Sendable {
         case start
-        /// Chega um leitor, com o log em `frames` quadros.
+        /// A reader arrives, with the log at `frames` frames.
         case open(String, frames: Int)
         case close(String)
         case checkpoint
@@ -386,12 +387,12 @@ nonisolated struct ReadMarksRun: Sendable {
     struct Step: Sendable {
         let event: Event
         var frames: Int
-        /// O valor de cada marca; nulo na que nunca foi usada.
+        /// The value of each mark; nil for one that was never used.
         var marks: [Int?]
-        /// Quem segura cada marca.
+        /// Who holds each mark.
         var holders: [[String]]
         var copied: Int
-        /// A marca que o leitor pegou, e se a subiu.
+        /// The mark the reader took, and whether it raised it.
         var taken: Int?
         var raised = false
     }
@@ -493,7 +494,7 @@ private struct ReadMarksFigure: View {
         }
     }
 
-    /// Uma barra do quadro 1 até o valor. Com valor 0 só o texto aparece.
+    /// A bar from frame 1 to the value. With value 0 only the text shows.
     private func bar(_ value: Int, tint: Color, lit: Bool, @ViewBuilder text: () -> some View) -> some View {
         let words = text()
             .font(Theme.scaled(12, scale: scale, maxFactor: 1.4, weight: .semibold))
@@ -542,9 +543,9 @@ private struct ReadMarksFigure: View {
     }
 }
 
-// MARK: As travas sem o WAL
+// MARK: The locks without WAL
 
-/// Três conexões no modo journal. O teste roda cada comando no SQLite e confere o que ele responde.
+/// Three connections in journal mode. The test runs each command in SQLite and checks what it answers.
 nonisolated struct LockLadder: Sendable {
     enum Level: Int, CaseIterable, Sendable {
         case unlocked, shared, reserved, pending, exclusive
@@ -552,11 +553,11 @@ nonisolated struct LockLadder: Sendable {
     }
 
     struct Step: Sendable {
-        /// A conexão, de 0 (A) a 2 (C); nulo no começo.
+        /// The connection, from 0 (A) to 2 (C); nil at the start.
         let who: Int?
         let sql: String
         var refused = false
-        /// O nível de cada conexão enquanto o comando roda.
+        /// The level of each connection while the command runs.
         let levels: [Level]
     }
 
@@ -610,7 +611,7 @@ private struct LockLadderFigure: View {
     private var side: CGFloat { 84 * scale.figureScale }
     private var height: CGFloat { 38 * scale.figureScale }
 
-    /// Um degrau: o nome da trava e o que ela permite.
+    /// A rung: the name of the lock and what it allows.
     private func rung(_ level: LockLadder.Level) -> some View {
         let shape = RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous)
         return HStack(spacing: 8) {
@@ -627,7 +628,7 @@ private struct LockLadderFigure: View {
         .accessibilityHidden(true)
     }
 
-    /// Cada conexão sobe e desce na coluna dela.
+    /// Each connection goes up and down in its own column.
     private func tokens(_ step: LockLadder.Step) -> some View {
         GeometryReader { box in
             let width = (box.size.width - side - 8) / 3

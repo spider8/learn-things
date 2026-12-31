@@ -1,15 +1,17 @@
 import Foundation
 import os
 
-/// O autocomplete do TypeScript: lê o código do aluno e as declarações do curso e diz o que cabe
-/// depois do ponto. Quando não sabe o tipo, não sugere nada: uma lista errada ensinaria errado.
+/// TypeScript autocomplete: reads the learner's code and the course's declarations and says what
+/// fits after the dot. When it doesn't know the type, it suggests nothing: a wrong list would teach
+/// wrong.
 public final class TypeScriptCompleter: Sendable {
-    /// Um texto com declarações que valem no código do aluno.
+    /// A text with declarations that hold in the learner's code.
     public struct Library: Sendable {
         let text: String
         let showsDocs: Bool
 
-        /// `showsDocs` leva os comentários de `text` ao completar. Só quando eles estão no idioma do aluno.
+        /// `showsDocs` takes the comments of `text` to completion. Only when they are in the
+        /// learner's language.
         public init(_ text: String, showsDocs: Bool = false) {
             self.text = text
             self.showsDocs = showsDocs
@@ -20,13 +22,13 @@ public final class TypeScriptCompleter: Sendable {
     private let courseLibraries: [Library]
     private let files = OSAllocatedUnfairLock<[TSSource]?>(initialState: nil)
 
-    /// Em `libraries`, o que vem antes vale mais. As declarações da própria linguagem entram no fim.
+    /// In `libraries`, what comes first wins. The language's own declarations go in at the end.
     public init(language: AppLanguage, libraries: [Library]) {
         self.language = language
         courseLibraries = libraries
     }
 
-    /// Lê as declarações do curso antes da primeira pergunta.
+    /// Reads the course's declarations before the first question.
     public func warmUp() async { await Task.detached(priority: .utility) { _ = self.libraries() }.value }
 
     private func libraries() -> [TSSource] {
@@ -46,7 +48,8 @@ public final class TypeScriptCompleter: Sendable {
         let tokens = source.tokens
         guard caret >= 0, caret <= tokens.text.length, !isInsideLiteral(tokens, caret) else { return nil }
 
-        // O símbolo que acaba no cursor ou o contém é a palavra começada; `after` é o seguinte a ele.
+        // The symbol that ends at the cursor or contains it is the partial word; `after` is the one
+        // following it.
         let next = tokens.all.firstIndex { $0.end >= caret } ?? tokens.count
         let word = tokens[next].flatMap { $0.kind == .word && $0.start < caret ? $0 : nil }
         if word == nil, let token = tokens[next], token.kind == .number, token.start < caret { return nil }
@@ -60,7 +63,7 @@ public final class TypeScriptCompleter: Sendable {
         var items: [CompletionItem]
         if tokens.isMark(before, ".") || tokens.isMark(before, "?.") {
             let type = resolver.ending(source, at: before - 1)
-            // `private` só se alcança de dentro da própria classe.
+            // `private` is only reachable from inside the class itself.
             let owner: String? = if case .named(let name, _) = resolver.resolve(type) { name } else if case .typeOf(let name) = resolver.resolve(type) { name } else { nil }
             let inside = owner != nil && resolver.enclosingClass(source, before) == owner
             items = resolver.members(of: type, inside: inside)
@@ -76,7 +79,7 @@ public final class TypeScriptCompleter: Sendable {
             }
         }
         items = Self.filter(items, prefix)
-        // Já está escrito: o Enter tem de voltar a abrir uma linha.
+        // It's already written: Enter has to go back to opening a line.
         if items.count == 1, items[0].insertion == prefix { return nil }
         return items.isEmpty ? nil : CompletionList(range: range, items: items)
     }
@@ -90,8 +93,8 @@ public final class TypeScriptCompleter: Sendable {
         return CompletionItem(name: name, kind: kind, signature: signature, doc: doc, insertion: name + "()", caret: length + (takesNothing ? 2 : 1))
     }
 
-    /// Primeiro quem começa como foi digitado; depois, sem ligar para maiúsculas, quem começa assim e
-    /// quem o contém. Em `Math.s`, o `sin` vem antes do `SQRT2`.
+    /// First the ones that start as typed; then, ignoring case, the ones that start that way and
+    /// the ones that contain it. In `Math.s`, `sin` comes before `SQRT2`.
     private static func filter(_ items: [CompletionItem], _ prefix: String) -> [CompletionItem] {
         guard !prefix.isEmpty else { return items }
         let typed = prefix.lowercased()
@@ -111,11 +114,11 @@ public final class TypeScriptCompleter: Sendable {
     private func isInsideLiteral(_ tokens: TSTokens, _ caret: Int) -> Bool {
         let text = tokens.text
         func isLineComment(_ r: NSRange) -> Bool { text.substring(with: NSRange(location: r.location, length: min(2, r.length))) == "//" }
-        // Um comentário de linha vai até o fim dela, e o cursor no fim ainda está nele.
+        // A line comment goes to the end of the line, and the cursor at the end is still in it.
         if tokens.comments.contains(where: { $0.location < caret && (caret < NSMaxRange($0) || (caret == NSMaxRange($0) && isLineComment($0))) }) { return true }
         return tokens.literals.contains { $0.location < caret && caret < NSMaxRange($0) }
             || tokens.literals.contains { r in
-                // Sem quem o feche, o texto ainda está sendo digitado.
+                // With nothing closing it, the string is still being typed.
                 guard caret == NSMaxRange(r) else { return false }
                 let first = text.character(at: r.location), last = text.character(at: NSMaxRange(r) - 1)
                 return first == 0x2F ? false : r.length < 2 || first != last && first != 0x7D

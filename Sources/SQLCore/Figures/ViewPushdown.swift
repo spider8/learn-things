@@ -1,4 +1,5 @@
-/// Um filtro de fora de uma view: até onde ele desce, e quantas linhas a tabela `sales` entrega. Medido no capítulo 26.
+/// A filter from outside a view: how far down it goes, and how many rows the `sales` table returns.
+/// Measured in chapter 26.
 package enum ViewPushdown: CaseIterable, Sendable {
     case join, groupKey, groupTotal, windowKey, windowDate, distinctOn, limit
 
@@ -15,7 +16,7 @@ package enum ViewPushdown: CaseIterable, Sendable {
         }
     }
 
-    /// O operador da view, como aparece na figura.
+    /// The view's operator, as it appears in the figure.
     package var operation: String {
         switch self {
         case .join: "JOIN products"
@@ -39,7 +40,7 @@ package enum ViewPushdown: CaseIterable, Sendable {
 
     package var rowsRead: Int { goesDown ? 16 : self == .limit ? 1_000 : Self.tableRows }
 
-    /// As linhas que saem do operador da view.
+    /// The rows that come out of the view's operator.
     package var rowsComputed: Int {
         switch self {
         case .join, .windowKey: 16

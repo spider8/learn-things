@@ -4,7 +4,7 @@ import Testing
 @testable import CodeCore
 
 @Suite struct Pipes {
-    /// O segundo pipe falha: o primeiro, que abriu, é fechado, e o erro é o do `pipe`.
+    /// The second pipe fails: the first, which did open, gets closed, and the error is the one from `pipe`.
     @Test func aFailedPipeClosesTheOnesAlreadyOpen() throws {
         var opened: [Int32] = []
         var closed: [Int32] = []
@@ -27,7 +27,7 @@ import Testing
         #expect(closed.sorted() == opened.sorted())
     }
 
-    /// Quem mostra o `localizedDescription` mostra o motivo, e não o nome do tipo.
+    /// Whoever shows `localizedDescription` shows the reason, not the type's name.
     @Test func aSpawnErrorSaysWhy() {
         let error: any Error = ProcessRunner.SpawnError.failed(EACCES)
         #expect(error.localizedDescription == "Permission denied")

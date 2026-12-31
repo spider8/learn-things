@@ -1,15 +1,15 @@
 import Foundation
 import LearnCore
 
-/// Uma gramática livre de contexto em produções simples, a matéria-prima dos algoritmos de tabela:
-/// FIRST e FOLLOW, LL(1), os autômatos LR e as derivações. A EBNF que o aluno escreve é outro tipo
-/// (`EBNF`); aqui não há repetição nem opcional.
+/// A context-free grammar in simple productions, the raw material of the table algorithms: FIRST
+/// and FOLLOW, LL(1), the LR automata and derivations. The EBNF the learner writes is another type
+/// (`EBNF`); here there is no repetition or optional.
 public struct ContextFreeGrammar: Sendable, Hashable {
     public let rules: [ProductionRule]
     public let start: String
-    /// Na ordem em que as regras os definem.
+    /// In the order the rules define them.
     public let nonterminals: [String]
-    /// Na ordem em que aparecem.
+    /// In order of appearance.
     public let terminals: [String]
 
     public init(rules: [ProductionRule], start: String? = nil) {
@@ -22,8 +22,8 @@ public struct ContextFreeGrammar: Sendable, Hashable {
         terminals = seen
     }
 
-    /// Uma regra por linha, `E : E + T | T`, com os símbolos separados por espaço e a alternativa vazia
-    /// em branco. Só para as gramáticas escritas no código do curso.
+    /// One rule per line, `E : E + T | T`, with symbols separated by spaces and the empty
+    /// alternative left blank. Only for the grammars written in the course's code.
     public init(_ source: String) {
         self.init(rules: source.split(separator: "\n").flatMap { line -> [ProductionRule] in
             let sides = line.split(separator: ":", maxSplits: 1)
@@ -38,7 +38,7 @@ public struct ContextFreeGrammar: Sendable, Hashable {
 
     public func alternatives(of nonterminal: String) -> [Int] { rules.indices.filter { rules[$0].lhs == nonterminal } }
 
-    /// A mesma gramática com `S' → S` na frente, para o autômato ter um só ponto de chegada.
+    /// The same grammar with `S' → S` in front, so the automaton has a single point of arrival.
     public var augmented: ContextFreeGrammar {
         ContextFreeGrammar(rules: [ProductionRule(lhs: "S'", rhs: [start])] + rules)
     }
@@ -50,43 +50,43 @@ extension ProductionRule {
     }
 }
 
-// MARK: As gramáticas dos capítulos
+// MARK: The chapters' grammars
 
 extension ContextFreeGrammar {
-    /// A de sempre: precedência em camadas e recursão à esquerda.
+    /// The usual one: layered precedence and left recursion.
     public static let expression = ContextFreeGrammar("""
     E : E + T | T
     T : T * F | F
     F : ( E ) | num
     """)
-    /// A mesma linguagem sem recursão à esquerda, como o LL(1) pede.
+    /// The same language without left recursion, as LL(1) requires.
     public static let rightRecursiveExpression = expression.removingLeftRecursion()
-    /// Curta e ambígua: a precedência vem de fora.
+    /// Short and ambiguous: precedence comes from outside.
     public static let ambiguousExpression = ContextFreeGrammar("E : E + E | E * E | num")
     public static let list = ContextFreeGrammar("""
     L : [ I ]
     I : n M |
     M : , n M |
     """)
-    /// O else pendente já fatorado: `R` é o resto depois do comando de dentro.
+    /// The dangling else already factored: `R` is what remains after the inner statement.
     public static let danglingElse = ContextFreeGrammar("""
     S : if b S R | x
     R : else S |
     """)
     public static let commonPrefix = ContextFreeGrammar("C : id = n | id ( ) | id")
-    /// Atribuição com ponteiro: LALR(1), mas não SLR(1).
+    /// Assignment with pointers: LALR(1), but not SLR(1).
     public static let pointerAssignment = ContextFreeGrammar("""
     S : L = R | R
     L : * R | id
     R : L
     """)
-    /// LR(1), mas não LALR(1).
+    /// LR(1), but not LALR(1).
     public static let mergeSensitive = ContextFreeGrammar("""
     S : a A d | b B d | a B e | b A e
     A : c
     B : c
     """)
-    /// Uma fila de `a` que só se explica pela última letra: LR(1), e LL(k) para nenhum k.
+    /// A run of `a` that is only explained by the last letter: LR(1), and LL(k) for no k.
     public static let decidedAtTheEnd = ContextFreeGrammar("""
     S : A c | B d
     A : a A | a
@@ -94,12 +94,13 @@ extension ContextFreeGrammar {
     """)
 }
 
-// MARK: Transformações para o LL(1)
+// MARK: Transformations for LL(1)
 
 extension ContextFreeGrammar {
-    /// A gramática equivalente sem recursão à esquerda. Os não-terminais entram em ordem; em cada um, as
-    /// regras que começam por um anterior são trocadas pelas dele, e o que sobra de recursão direta
-    /// `A → A α | β` vira `A → β A'` e `A' → α A' | ε`. Supõe que não há ciclo nem regra vazia na entrada.
+    /// The equivalent grammar without left recursion. The nonterminals come in order; in each one,
+    /// rules that start with an earlier one are replaced by its rules, and the remaining direct
+    /// recursion `A → A α | β` becomes `A → β A'` and `A' → α A' | ε`. Assumes there is no cycle or
+    /// empty rule in the input.
     public func removingLeftRecursion() -> ContextFreeGrammar {
         var bodies: [String: [[String]]] = [:]
         for name in nonterminals { bodies[name] = alternatives(of: name).map { rules[$0].rhs } }
@@ -121,7 +122,7 @@ extension ContextFreeGrammar {
         return ContextFreeGrammar(rules: order.flatMap { name in bodies[name]!.map { ProductionRule(lhs: name, rhs: $0) } }, start: start)
     }
 
-    /// As alternativas que começam igual viram uma só, e a escolha passa para um não-terminal novo.
+    /// Alternatives that start alike become one, and the choice moves to a new nonterminal.
     public func leftFactored() -> ContextFreeGrammar {
         var names = nonterminals
         var bodies: [String: [[String]]] = [:]

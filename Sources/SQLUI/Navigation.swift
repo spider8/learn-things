@@ -1,11 +1,11 @@
 import LearnUI
 
 enum Route: Hashable {
-    /// A Visão geral. A chave continua "welcome": é a gravada no progresso e a do `-route`.
+    /// The Overview. The key is still "welcome": it is the one stored in progress and the one for `-route`.
     case overview
-    /// Um capítulo do guia (c01…c33).
+    /// A guide chapter (c01…c33).
     case chapter(String)
-    /// Um exercício do playground.
+    /// A playground exercise.
     case exercise(String)
     case editor
     case plan
@@ -14,8 +14,8 @@ enum Route: Hashable {
 }
 
 extension Route {
-    /// Forma em texto, para salvar a última tela e abrir uma tela pela linha de comando
-    /// (`-route chapter:c01`).
+    /// Text form, to save the last screen and to open a screen from the command line (`-route
+    /// chapter:c01`).
     var key: String {
         switch self {
         case .overview: "welcome"
@@ -46,6 +46,6 @@ extension Route {
 typealias Navigator = RouteNavigator<Route>
 
 extension RouteNavigator<Route> {
-    /// Abre a tela vizinha que as setas e o ⌘[ ⌘] escolheram.
+    /// Opens the neighboring screen chosen by the arrows and ⌘[ ⌘].
     func open(step key: String) { Route(key: key).map { go($0) } }
 }

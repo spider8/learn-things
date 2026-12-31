@@ -1,6 +1,6 @@
-/* As cenas com volume: a caixa, a visibilidade, a luz, a câmera, as duas projeções e a placa.
-   Todas passam pelo mesmo caminho: peças feitas de caixas, uma lente que leva o mundo à tela e a
-   ordem de pintura. O que muda de etapa para etapa é o que já foi ensinado e aparece. */
+/* The scenes with volume: the box, visibility, light, the camera, the two projections and the
+   board. They all go through the same path: parts made of boxes, a lens that takes the world to the
+   screen and the paint order. What changes from step to step is what has been taught and shows up. */
 
 type Layers = {
   grid: boolean; axes: boolean; vertices: boolean; normals: boolean;
@@ -8,9 +8,9 @@ type Layers = {
 };
 type VolumeState = {
   height: number; cull: boolean; reverse: boolean; pair: boolean; split: boolean;
-  /* Na etapa 8, se as faces já são pintadas: ela começa só com as arestas. */
+  /* In step 8, whether the faces are already filled: it starts with only the edges. */
   filled: boolean;
-  /* 0 arame, 1 uma cor só, 2 três tons fixos, 3 luz calculada. */
+  /* 0 wireframe, 1 a single color, 2 three fixed tones, 3 computed light. */
   style: number;
   lightAngle: number; ambient: number; turn: number;
 };
@@ -26,19 +26,20 @@ type SolidState = {
 
 type Decal = { points: Vec3[]; color: number; width: number; closed: boolean };
 
-/* Uma caixa da cena. A torre 0 é o chão e é pintada primeiro; as outras torres vão da mais
-   distante à mais próxima e, dentro de cada uma, de baixo para cima. */
+/* A box in the scene. Tower 0 is the floor and is painted first; the other towers go from the
+   farthest to the nearest and, within each, from bottom to top. */
 type Part = { name: string; origin: Vec3; size: Vec3; color: number; tower: number; level: number; decals: Decal[] };
 
-/* Como o mundo chega à tela numa etapa: pela isométrica da parte 2 ou pela câmera da parte 4. */
+/* How the world reaches the screen in a step: through the isometric view of part 2 or through the
+   camera of part 4. */
 type Lens = {
-  /* Do ponto até o olho, em coordenadas do mundo. */
+  /* From the point to the eye, in world coordinates. */
   toEye(point: Vec3): Vec3;
-  /* Quanto maior, mais longe do olho. */
+  /* The larger, the farther from the eye. */
   depth(point: Vec3): number;
   point(point: Vec3): Vec2 | null;
   segment(a: Vec3, b: Vec3): Vec2[] | null;
-  /* Um contorno fechado; vazio quando nada dele pode ser desenhado. */
+  /* A closed outline; empty when none of it can be drawn. */
   polygon(points: Vec3[]): Vec2[];
   explain(sketch: Sketch, point: Vec3): void;
 };
@@ -60,8 +61,8 @@ function rectangle(x: number, y: number, width: number, depth: number): Vec3[] {
 function partsFor(sketch: Sketch, state: SolidState): Part[] {
   const c = sketch.colors;
   const name = sketch.t('Box', 'Caixa');
-  // Se a caixa ainda está achatada, use uma altura de exemplo para estudar as paredes.
-  // Qualquer altura que o aluno já levantou acompanha a caixa e a peça apoiada nela.
+  // If the box is still flattened, use a sample height to study the walls. Any height the learner
+  // has already raised carries over to the box and the part resting on it.
   const height = state.volume.height || 70;
   switch (state.step) {
     case 7:
@@ -84,8 +85,8 @@ function partsFor(sketch: Sketch, state: SolidState): Part[] {
   }
 }
 
-/* O contraexemplo da ordem pelo centro: um cubo na frente de uma ponta de uma barra comprida. O
-   centro da barra fica mais perto do olho que o do cubo, e ela é pintada por cima dele. */
+/* The counterexample to ordering by center: a cube in front of one end of a long bar. The bar's
+   center is closer to the eye than the cube's, and the bar is painted over it. */
 function barAndCube(sketch: Sketch, split: boolean): Part[] {
   const c = sketch.colors;
   const cube = part(sketch.t('Cube', 'Cubo'), [-92, 22, 0], [30, 30, 30], c.second, 9);
@@ -95,7 +96,7 @@ function barAndCube(sketch: Sketch, split: boolean): Part[] {
   return pieces.concat([cube]);
 }
 
-/* A placa do fim do curso. Quem acende depende só do instante pedido. */
+/* The board at the end of the course. What lights up depends only on the requested instant. */
 function boardParts(sketch: Sketch, time: number): Part[] {
   const c = sketch.colors;
   const { lit } = signal(ROUTE, SIGNAL_SPEED, time);
@@ -108,7 +109,7 @@ function boardParts(sketch: Sketch, time: number): Part[] {
   line(ROUTE, c.trace, 4);
   line(travelled(time), c.lit, 4);
   for (const [x, y] of [[-122, -78], [114, -78], [114, 70], [-122, 70]]) patch(rectangle(x, y, 8, 8), tint(c.pcb, 0.5));
-  // Vinte contatos em volta da CPU, cinco por lado.
+  // Twenty contacts around the CPU, five per side.
   for (let i = 0; i < 5; i++) {
     const along = -111 + (62 * (i + 0.5)) / 5 - 3;
     const across = -43 + (62 * (i + 0.5)) / 5 - 3;
@@ -130,8 +131,8 @@ function boardParts(sketch: Sketch, time: number): Part[] {
   return parts;
 }
 
-/* O trecho da rota que o sinal já percorreu nesta ida ou nesta volta: só o rastro aceso, feito
-   com as contas do app. A posição do sinal vem da peça do aluno. */
+/* The part of the route the signal has already covered in this trip out or back: only the lit
+   trail, computed with the app's math. The signal's position comes from the learner's piece. */
 function travelled(time: number): Vec3[] {
   const lengths = ROUTE.slice(1).map((point, i) => V.size(V.sub(point, ROUTE[i])));
   const total = lengths.reduce((sum, value) => sum + value, 0);
@@ -148,8 +149,8 @@ function travelled(time: number): Vec3[] {
   return trail;
 }
 
-/* A lente das etapas 7 a 9: a isométrica do aluno. Girar a vista é uma prévia da câmera: o app
-   gira a cena em torno de Z antes de projetar. */
+/* The lens of steps 7 to 9: the learner's isometric projection. Turning the view is a preview of
+   the camera: the app rotates the scene around Z before projecting. */
 function isoLens(scale: number, turn: number): Lens {
   const [c, s] = V.polar(turn);
   const spin = (p: Vec3): Vec3 => [c * p[0] + s * p[1], -s * p[0] + c * p[1], p[2]];
@@ -181,8 +182,8 @@ function eyeOf(camera: CameraState, basis: CameraBasis): Vec3 {
   return V.add(V.sub(target, V.scale(basis.forward, camera.distance)), V.scale(basis.right, camera.pan));
 }
 
-/* A lente da etapa 10 em diante: a câmera do aluno e uma das duas projeções. Antes da etapa do
-   recorte, o que tem um canto atrás do plano próximo simplesmente não é desenhado. */
+/* The lens from step 10 on: the learner's camera and one of the two projections. Before the
+   clipping step, whatever has a corner behind the near plane is simply not drawn. */
 function cameraLens(camera: CameraState, clips: boolean): Lens {
   const basis = cameraBasis(camera.azimuth, camera.elevation);
   const eye = eyeOf(camera, basis);
@@ -257,8 +258,9 @@ function centerOf(piece: Part): Vec3 {
   return V.add(piece.origin, V.scale(piece.size, 0.5));
 }
 
-/* A ordem em que as peças são pintadas: o chão, depois as torres da mais distante à mais
-   próxima, cada uma de baixo para cima. A distância é a do centro da peça, pela peça do aluno. */
+/* The order in which the parts are painted: the floor, then the towers from the farthest to the
+   nearest, each from bottom to top. The distance is that of the part's center, by the learner's
+   piece. */
 function paintSequence(parts: Part[], lens: Lens): number[] {
   const rank: number[] = [];
   paintOrder(parts.map(piece => lens.depth(centerOf(piece)))).forEach((index, place) => (rank[index] = place));
@@ -277,7 +279,7 @@ function lightDirection(volume: VolumeState): Vec3 {
   return [ring * x, ring * y, height];
 }
 
-/* O brilho fixo de cada face na pintura de três tons: base, tampo e as paredes alternadas. */
+/* The fixed brightness of each face in the three-tone painting: bottom, top and the alternating walls. */
 const FIXED_TONES = [0.6, 1.12, 0.9, 0.7, 0.9, 0.7];
 
 function drawSolid(sketch: Sketch, state: SolidState): void {
@@ -304,7 +306,8 @@ function drawSolid(sketch: Sketch, state: SolidState): void {
     if (ends) sketch.line(ends, color, width, dashed);
   };
 
-  // As faces pintadas, na ordem em que cobrem o que veio antes, e os lugares que já têm um texto.
+  // The painted faces, in the order in which they cover what came before, and the places that
+  // already have a text.
   const painted: { part: number; outline: Vec2[] }[] = [];
   const taken: Rect[] = [];
 
@@ -330,7 +333,7 @@ function drawSolid(sketch: Sketch, state: SolidState): void {
       const border = chosen ? c.focus : style === 0 || layers.outlines ? c.ink : fill;
       sketch.area(outline, fill, border, chosen ? 3 : 1.5).pick = { kind: 'face', part: index, index: f };
 
-      // O que está desenhado sobre o tampo da peça aparece junto com ela.
+      // What is drawn on the top of the part shows up together with it.
       if (f !== 1 || !facing[f]) continue;
       for (const decal of piece.decals) {
         if (decal.closed) {
@@ -342,28 +345,28 @@ function drawSolid(sketch: Sketch, state: SolidState): void {
       }
     }
 
-    // O contorno da face escolhida de novo, por cima das vizinhas que a pintura pôs depois dela.
+    // The chosen face's outline again, over the neighbors that the painting put after it.
     if (pick.part === index && rings[pick.face] && (!cull || facing[pick.face])) {
       const outline = lens.polygon(rings[pick.face]);
       if (outline.length >= 3) sketch.line(outline.concat([outline[0]]), c.focus, 3);
     }
 
-    // Na luz calculada, o número de cada face da caixa grande, como `shade` o devolve.
+    // In computed light, the number of each face of the large box, as `shade` returns it.
     if (step === 9 && style === 3 && layers.labels && index === 0) {
       rings.forEach((ring, f) => {
         if (!facing[f]) return;
-        // No tampo o meio fica embaixo da caixa pequena: o número vai para perto de uma aresta da frente.
+        // On the top face the middle is under the small box: the number goes near a front edge.
         const near = ring.reduce((best, p, i) => (lens.depth(p) < lens.depth(ring[best]) ? i : best), 0);
         const edge = V.mix(ring[near], ring[(near + 1) % ring.length], 0.5);
         const at = lens.point(f === 1 ? V.mix(V.middle(ring), edge, 0.8) : V.middle(ring));
         if (!at) return;
         const value = sketch.n(shade(normals[f], toLight, volume.ambient), 2);
-        // Numa parede vista quase de lado o número não cabe; as contas o mostram quando ela é escolhida.
+        // On a wall seen almost edge on the number does not fit; the math shows it when the wall is chosen.
         const [left, top, right, bottom] = textRect(at, value);
         const outline = lens.polygon(ring);
         if (f !== 1 && ![[left, top], [right, top], [right, bottom], [left, bottom]].every(corner => covers(outline, corner))) return;
         sketch.text(at, value, c.ink, 1);
-        // A folga impede que um número de vértice encoste no valor e os dois pareçam um só.
+        // The slack keeps a vertex number from touching the value and the two looking like one.
         taken.push([left - 6, top - 2, right + 6, bottom + 2]);
       });
     }
@@ -378,12 +381,12 @@ function drawSolid(sketch: Sketch, state: SolidState): void {
     }
   }
 
-  // Também nos três tons fixos: gira-se a luz ali para ver que os tons não a seguem.
+  // Also in the three fixed tones: the light gets turned there to see that the tones do not follow it.
   if (step === 9 && style >= 2) {
     const middle = centerOf(parts[0]);
     const ends = lens.segment(V.add(middle, V.scale(toLight, 190)), V.add(middle, V.scale(toLight, 130)));
     if (ends) {
-      // A luz é uma direção, sem lugar: a seta pode escorregar para caber no desenho.
+      // Light is a direction, with no place: the arrow can slide to fit in the drawing.
       const start = within(ends[0], 30, 40, VIEW.width - 30, VIEW.height - 30);
       const tip = V.add(start, V.sub(ends[1], ends[0]));
       sketch.arrow(start, tip, c.focus, 3);
@@ -394,8 +397,8 @@ function drawSolid(sketch: Sketch, state: SolidState): void {
   if (step === 13) drawSignal(sketch, lens, state.time);
 
   const shown = parts.map((_, index) => step < 13 || pick.part === index);
-  // Um canto só de faces de costas está atrás da caixa, e o que uma peça pintada depois cobre está
-  // atrás dela: desenhados, pareceriam estar sobre a frente. O canto escolhido aparece sempre.
+  // A corner of only back faces is behind the box, and what a part painted later covers is behind
+  // that part: drawn, they would seem to be on the front. The chosen corner always shows.
   const visible = solids.map((solid, index) => {
     const last = painted.findLastIndex(face => face.part === index);
     const over = last < 0 ? [] : painted.slice(last + 1);
@@ -411,7 +414,7 @@ function drawSolid(sketch: Sketch, state: SolidState): void {
   });
   const names = step === 13 && layers.labels ? nameLines(lens, parts) : [];
   if (step === 8 && volume.pair && style > 0) taken.push(...drawPaintOrder(sketch, parts, lens));
-  // Os números se repetem de uma peça para a outra: com mais de uma, só a escolhida mostra os dela.
+  // The numbers repeat from one part to the next: with more than one, only the chosen one shows its own.
   const labeled = parts.map((_, index) => layers.labels && (parts.length === 1 || pick.part === index));
   if (layers.vertices) drawVertices(sketch, lens, world, solids, visible, shown, pick, labeled, names, taken);
   drawPartNames(sketch, names);
@@ -436,7 +439,7 @@ function drawSolid(sketch: Sketch, state: SolidState): void {
   if (step === 13) traceSignal(sketch, state.time);
 }
 
-/* O chão em quadrados de 40 unidades, por baixo de tudo. */
+/* The floor in 40-unit squares, under everything. */
 function drawFloor(sketch: Sketch, lens: Lens, z: number): void {
   for (let at = -160; at <= 160; at += 40) {
     for (const [a, b] of [[[at, -160, z], [at, 160, z]], [[-160, at, z], [160, at, z]]]) {
@@ -450,7 +453,7 @@ function drawWorldAxes(sketch: Sketch, lens: Lens, z: number): void {
   const c = sketch.colors;
   const origin: Vec3 = [0, 0, z];
   for (const [name, tip, color] of [['X', [150, 0, z], c.x], ['Y', [0, 150, z], c.y], ['Z', [0, 0, z + 150], c.z]] as [string, Vec3, number][]) {
-    // Um eixo que passaria da borda encurta até a ponta e o nome aparecerem.
+    // An axis that would go past the edge shortens until the tip and the name show.
     let ends: Vec2[] | null = null;
     for (let length = 1; length > 0.25; length -= 0.05) {
       ends = lens.segment(origin, V.mix(origin, tip, length));
@@ -462,19 +465,19 @@ function drawWorldAxes(sketch: Sketch, lens: Lens, z: number): void {
   }
 }
 
-/* O contorno que a isométrica da parte 2 daria: a câmera certa cai exatamente em cima dele. */
+/* The outline the isometric view of part 2 would give: the right camera falls exactly on top of it. */
 function drawIsoGhost(sketch: Sketch, world: Vec3[][], solids: Box[], scale: number): void {
   solids.forEach((solid, index) => {
     const place = (i: number): Vec2 => {
       const [x, y, z] = world[index][i] ?? [0, 0, 0];
       return [SCREEN_CENTER[0] + (scale * (x - y) * Math.sqrt(3)) / 2, SCREEN_CENTER[1] + scale * ((x + y) / 2 - z)];
     };
-    // Cada aresta uma vez só: duas faces a dividem, e dois tracejados sobrepostos viram linha cheia.
+    // Each edge only once: two faces share it, and two overlapping dashed lines become a solid line.
     for (const [i, j] of edgesOf(solid)) sketch.line([place(i), place(j)], sketch.colors.soft, 1.5, true);
   });
 }
 
-/* As arestas de uma malha, sem repetir a que duas faces dividem. */
+/* A mesh's edges, without repeating the one two faces share. */
 function edgesOf(solid: Box): [number, number][] {
   const seen = new Map<string, [number, number]>();
   for (const face of solid.faces) {
@@ -486,8 +489,8 @@ function edgesOf(solid: Box): [number, number][] {
   return [...seen.values()];
 }
 
-/* O lugar de cada peça na fila da pintura: a de número maior cobre as outras. Devolve onde os selos
-   ficaram. */
+/* Each part's place in the paint queue: the one with the higher number covers the others. Returns
+   where the badges ended up. */
 function drawPaintOrder(sketch: Sketch, parts: Part[], lens: Lens): Rect[] {
   const c = sketch.colors;
   const badges: Rect[] = [];
@@ -504,8 +507,8 @@ function drawPaintOrder(sketch: Sketch, parts: Part[], lens: Lens): Rect[] {
   return badges;
 }
 
-/* Os vértices e seus números. Dois que caem no mesmo lugar da tela dividem o rótulo: 0/4. `taken` são
-   os lugares da tela que já têm um texto. */
+/* The vertices and their numbers. Two that fall in the same place on screen share the label: 0/4.
+   `taken` are the places on screen that already have a text. */
 function drawVertices(sketch: Sketch, lens: Lens, world: Vec3[][], solids: Box[], visible: boolean[][], shown: boolean[], pick: Picked, labeled: boolean[], names: NameLine[], taken: Rect[]): void {
   const c = sketch.colors;
   const places: { part: number; at: Vec2; names: number[]; chosen: boolean }[] = [];
@@ -527,12 +530,13 @@ function drawVertices(sketch: Sketch, lens: Lens, world: Vec3[][], solids: Box[]
     });
   });
 
-  // Cada número vai para o maior vão entre as arestas do seu vértice que ainda está livre, e some
-  // quando não há nenhum. O do vértice escolhido é o primeiro a ocupar o lugar e aparece sempre.
+  // Each number goes to the largest gap between its vertex's edges that is still free, and
+  // disappears when there is none. The chosen vertex's is the first to take its place and always
+  // shows.
   const occupied = [...taken];
   for (const place of places.toSorted((a, b) => Number(b.chosen) - Number(a.chosen))) {
     if (!labeled[place.part]) continue;
-    // Dois cantos de peças diferentes no mesmo lugar: o número é o da peça da frente.
+    // Two corners of different parts in the same place: the number is that of the front part.
     if (!place.chosen && places.some(other => other.part > place.part && labeled[other.part] && V.size(V.sub(other.at, place.at)) < 4)) continue;
     const directions: number[] = [];
     for (const [i, j] of edgesOf(solids[place.part])) {
@@ -540,7 +544,7 @@ function drawVertices(sketch: Sketch, lens: Lens, world: Vec3[][], solids: Box[]
       const end = other < 0 ? null : lens.point(world[place.part][other] ?? [0, 0, 0]);
       if (end && V.size(V.sub(end, place.at)) > 1) directions.push(screenAngle(place.at, end));
     }
-    // A linha do nome da peça, que sobe dali, conta como mais uma aresta.
+    // The part's name line, which goes up from there, counts as one more edge.
     if (names.some(({ from, to }) => Math.abs(place.at[0] - from[0]) < 14 && place.at[1] > to[1] && place.at[1] < from[1] + 14)) {
       directions.push(screenAngle(place.at, V.sub(place.at, [0, 1])));
     }
@@ -555,7 +559,8 @@ function drawVertices(sketch: Sketch, lens: Lens, world: Vec3[][], solids: Box[]
       const [left, top, right, bottom] = textRect(spot, name);
       return left >= 0 && top >= 0 && right <= VIEW.width && bottom <= VIEW.height;
     };
-    // Perto da borda do desenho o maior vão pode cair fora dele: o número vai para um dos lados do canto.
+    // Near the edge of the drawing the largest gap may fall outside it: the number goes to one of
+    // the sides of the corner.
     const sides = fits(beside(gaps[0])) ? [] : [10, 170, -10, -170];
     const spots = [...sides, ...gaps].map(beside).filter(fits);
     const dots = places.filter(other => other !== place).map(other => around(other.at, 3, 3));
@@ -569,13 +574,13 @@ function drawVertices(sketch: Sketch, lens: Lens, world: Vec3[][], solids: Box[]
 
 type NameLine = { name: string; from: Vec2; to: Vec2 };
 
-/* A linha que sobe de cada peça até o nome dela. */
+/* The line that goes up from each part to its name. */
 function nameLines(lens: Lens, parts: Part[]): NameLine[] {
   return parts.flatMap(piece => {
     if (piece.name !== 'CPU' && piece.name !== 'RAM') return [];
     const top = centerOf(piece);
     const from = lens.point([top[0], top[1], piece.origin[2] + piece.size[2] + 12]);
-    // Com a câmera muito perto a peça sai do quadro, e a linha ficaria sem o nome.
+    // With the camera very close the part leaves the frame, and the line would be left without the name.
     if (!from || from[1] < 40 || from[1] > VIEW.height || from[0] < 20 || from[0] > VIEW.width - 20) return [];
     const to: Vec2 = [from[0], Math.max(24, from[1] - 50)];
     return [{ name: piece.name, from, to }];
@@ -596,21 +601,21 @@ function drawSignal(sketch: Sketch, lens: Lens, time: number): void {
   sketch.dot(at, sketch.colors.lit, 5.5);
 }
 
-/* O tamanho das duas miniaturas da etapa da câmera, e os cantos em que cabem. */
+/* The size of the two thumbnails of the camera step, and the corners they fit in. */
 const VIEW_BOX: Size = { width: 152, height: 162 };
 const [LEFT, RIGHT, HIGH, LOW] = [14, 474, 14, 226];
 
-/* O retângulo que cerca alguns pontos. */
+/* The rectangle that surrounds some points. */
 function boundsOf(points: Vec2[]): Rect {
   const [xs, ys] = [0, 1].map(axis => points.map(point => point[axis]));
   return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
 }
 
-/* Onde ficam as miniaturas: uma em cada canto de baixo e, quando a câmera leva a caixa para cima de
-   uma delas, as duas do outro lado. Uma caixa grande demais para as três posições fica com a que
-   cobre menos dela. */
+/* Where the thumbnails go: one in each bottom corner and, when the camera takes the box on top of
+   one of them, both on the other side. A box too large for all three positions gets the one that
+   covers the least of it. */
 function placeViews(points: (Vec2 | null)[]): [Vec2, Vec2] {
-  // A folga é o lugar dos números dos vértices.
+  // The slack is the room for the vertex numbers.
   const [west, north, east, south] = boundsOf(points.filter(point => point !== null));
   const box: Rect = [west - 20, north - 20, east + 20, south + 20];
   const covered = (corner: Vec2) => sharedArea(box, [corner[0], corner[1], corner[0] + VIEW_BOX.width, corner[1] + VIEW_BOX.height]);
@@ -628,9 +633,9 @@ function drawViewFrame(sketch: Sketch, [left, top]: Vec2): void {
   sketch.area([[left, top], [right, top], [right, bottom], [left, bottom]], sketch.colors.panel, sketch.colors.grid, 1);
 }
 
-/* A miniatura vista de cima: a cena, o alvo, o olho e para onde apontam a frente e a direita. A
-   distância do olho não está em escala: na ortográfica ela não muda o desenho. O que a miniatura
-   mostra é de que lado ele está e o quanto a elevação o traz para cima do alvo. */
+/* The top-view thumbnail: the scene, the target, the eye and where forward and right point. The
+   eye's distance is not to scale: in orthographic it does not change the drawing. What the
+   thumbnail shows is which side it is on and how much the elevation brings it over the target. */
 function drawTopView(sketch: Sketch, parts: Part[], camera: CameraState, corner: Vec2): void {
   const c = sketch.colors;
   const [left, top] = corner;
@@ -648,7 +653,7 @@ function drawTopView(sketch: Sketch, parts: Part[], camera: CameraState, corner:
   sketch.line([[middle[0] - 5, middle[1]], [middle[0] + 5, middle[1]]], c.bad, 1.5);
   sketch.line([[middle[0], middle[1] - 5], [middle[0], middle[1] + 5]], c.bad, 1.5);
   const eye = within(V.add(V.sub(middle, V.scale(flat(basis.forward), reach)), V.scale(flat(basis.right), camera.pan * scale)), left + 10, top + 30, left + 142, top + 152);
-  // Olhando de cima a frente encolhe, e some quando a câmera olha direto para baixo.
+  // Seen from above, forward shrinks, and disappears when the camera looks straight down.
   const ahead = V.add(eye, V.scale(flat(basis.forward), 30));
   const aside = V.add(eye, V.scale(flat(basis.right), 24));
   sketch.arrow(eye, ahead, c.ink, 2);
@@ -661,8 +666,8 @@ function drawTopView(sketch: Sketch, parts: Part[], camera: CameraState, corner:
   }
 }
 
-/* A mesma câmera vista de lado, no plano que passa pelo olho e pelo alvo: aqui se vê a elevação,
-   que na vista de cima só encurta a seta. */
+/* The same camera seen from the side, in the plane through the eye and the target: here the
+   elevation is visible, which in the top view only shortens the arrow. */
 function drawElevation(sketch: Sketch, parts: Part[], camera: CameraState, corner: Vec2): void {
   const c = sketch.colors;
   const [left, top] = corner;
@@ -686,8 +691,8 @@ function drawElevation(sketch: Sketch, parts: Part[], camera: CameraState, corne
   sketch.text([target[0] + 94, target[1] + 16], sketch.n(camera.elevation, 1) + '°', c.glow, 2);
 }
 
-/* O tamanho da vista de lado e o canto em que ela cobre menos das duas caixas: o de cima à esquerda, enquanto as
-   deixa à vista. A pergunta da etapa é o tamanho da caixa de longe. */
+/* The size of the side view and the corner in which it covers the least of the two boxes: the top
+   left one, as long as it leaves them visible. The step's question is the size of the far box. */
 const SIDE_BOX: Size = { width: 286, height: 138 };
 
 function placeTriangles(boxes: (Vec2 | null)[][]): Vec2 {
@@ -698,8 +703,8 @@ function placeTriangles(boxes: (Vec2 | null)[][]): Vec2 {
   return options[costs.indexOf(Math.min(...costs))];
 }
 
-/* Os triângulos semelhantes da perspectiva, vistos de lado: o olho, o plano de imagem e as duas
-   caixas nas suas profundidades. Na ortográfica os raios andam paralelos. */
+/* The similar triangles of perspective, seen from the side: the eye, the image plane and the two
+   boxes at their depths. In orthographic the rays run parallel. */
 function drawTriangles(sketch: Sketch, parts: Part[], camera: CameraState, [x, y]: Vec2): void {
   const c = sketch.colors;
   const basis = cameraBasis(camera.azimuth, camera.elevation);
@@ -709,8 +714,8 @@ function drawTriangles(sketch: Sketch, parts: Part[], camera: CameraState, [x, y
   const left = x + 24;
   const axis = y + 74;
   const scale = 236 / (farthest * 1.05);
-  // As alturas são esticadas em relação às distâncias. Os triângulos continuam semelhantes, e a
-  // diferença entre as duas imagens aparece.
+  // Heights are stretched relative to distances. The triangles stay similar, and the difference
+  // between the two images shows.
   const tall = 34 / Math.max(...parts.map(piece => piece.size[2] / 2));
   const plane = left + 74;
 
@@ -735,7 +740,7 @@ function drawTriangles(sketch: Sketch, parts: Part[], camera: CameraState, [x, y
       sketch.line([start, [at, axis + side * half]], piece.color, 1);
     }
     sketch.line([[plane + (i === 0 ? -3 : 3), axis - image], [plane + (i === 0 ? -3 : 3), axis + image]], piece.color, 4);
-    // Embaixo de cada caixa, a profundidade que entra na divisão.
+    // Under each box, the depth that goes into the division.
     if (apart) sketch.text([at, axis + 53], sketch.n(depths[i], 0), c.ink, 1);
   });
 
@@ -771,7 +776,8 @@ function tracePaintOrder(sketch: Sketch, parts: Part[], lens: Lens): void {
   });
 }
 
-/* O caminho de um vértice: da caixa para o mundo, do mundo para a tela e da tela para o painel. */
+/* A vertex's path: from the box to the world, from the world to the screen and from the screen to
+   the panel. */
 function traceVertex(sketch: Sketch, lens: Lens, piece: Part, local: Vec3, index: number, panel: Size): void {
   const world = V.add(local, piece.origin);
   const inBox = sketch.section(sketch.t('Local', 'Local') + ' · ' + piece.name);

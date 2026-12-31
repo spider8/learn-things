@@ -1,5 +1,5 @@
-/// Quais tipos entram em cada restrição, e o que o corpo da função pode fazer com eles. O teste compila
-/// as combinações todas.
+/// Which types get into each constraint, and what the function body can do with them. The test
+/// compiles all the combinations.
 package enum ConstraintSketch: String, CaseIterable, Sendable {
     case any = "any"
     case comparable = "comparable"
@@ -26,7 +26,7 @@ package enum ConstraintSketch: String, CaseIterable, Sendable {
 
     package func allows(_ operation: Operation) -> Bool { blocker(of: operation) == nil }
 
-    /// O primeiro tipo da restrição que não sabe fazer a conta.
+    /// The first type in the constraint that can't do the operation.
     package func blocker(of operation: Operation) -> Sample? {
         Sample.allCases.first { admits($0) && !Self.supports($0, operation, comparableIsEnough: self == .comparable) }
     }
@@ -41,21 +41,21 @@ package enum ConstraintSketch: String, CaseIterable, Sendable {
     }
 }
 
-/// As linhas de um bloco `const` com `iota`, e o que cada uma vale.
+/// The lines of a `const` block with `iota`, and what each one is worth.
 package struct IotaSketch: Equatable, Sendable {
     package enum Rule: CaseIterable, Sendable {
         /// `iota`
         case plain
         /// `iota + 1`
         case fromOne
-        /// `1 << (10 * iota)`, com a primeira linha descartada
+        /// `1 << (10 * iota)`, with the first line discarded
         case bytes
         /// `1 << iota`
         case bits
     }
 
     package struct Line: Equatable, Sendable {
-        /// `_` descarta o valor.
+        /// `_` discards the value.
         package let name: String
         package let iota: Int
         package let value: Int
@@ -65,7 +65,7 @@ package struct IotaSketch: Equatable, Sendable {
     package let rule: Rule
     package let lines: [Line]
 
-    /// - names: um por linha, na ordem. - inserted: o nome que entra no meio, se entra.
+    /// - names: one per line, in order. - inserted: the name that goes in the middle, if one does.
     package init(_ rule: Rule, names: [String], inserted: String? = nil) {
         self.rule = rule
         var all = names
@@ -75,14 +75,15 @@ package struct IotaSketch: Equatable, Sendable {
         }
     }
 
-    /// A linha como se escreve: só a primeira (ou a segunda, se a primeira é descartada) traz a conta.
+    /// The line as it is written: only the first (or the second, if the first is discarded) carries
+    /// the expression.
     package func written(_ index: Int) -> String {
         let name = lines[index].name
         if rule == .bytes, index == 0 { return "\(name) = iota" }
         return index == (rule == .bytes ? 1 : 0) ? "\(name) = \(rule.expression)" : name
     }
 
-    /// Onde a linha nova entra: no meio do bloco.
+    /// Where the new line goes in: the middle of the block.
     package static func insertion(_ rule: Rule) -> Int { rule == .bytes ? 2 : 1 }
 }
 
@@ -106,7 +107,7 @@ extension IotaSketch.Rule {
     }
 }
 
-/// Três opções, cada uma num bit: `Read` vale 1, `Write` 2 e `Execute` 4.
+/// Three options, each in one bit: `Read` is 1, `Write` 2 and `Execute` 4.
 package struct FlagSketch: Equatable, Sendable {
     package enum Operation: String, CaseIterable, Sendable { case or = "|", and = "&", clear = "&^", toggle = "^" }
 
@@ -131,9 +132,9 @@ package struct FlagSketch: Equatable, Sendable {
     package var hasAll: Bool { mine & asked == asked }
 }
 
-/// A versão de um módulo que vários outros pedem: vale o maior dos mínimos pedidos.
+/// The version of a module that several others require: the highest of the required minimums wins.
 package enum VersionSketch {
-    /// As versões publicadas de C, todas `v1.x`.
+    /// The published versions of C, all `v1.x`.
     package static let published = [3, 5, 7, 9]
 
     package static func chosen(_ asks: [Int]) -> Int { asks.max() ?? 0 }

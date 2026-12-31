@@ -1,4 +1,4 @@
-/// As primeiras linhas de `sales`, do capítulo 23, guardadas por linha e por coluna.
+/// The first rows of `sales`, from chapter 23, stored by row and by column.
 package struct RowColumnPages: Hashable, Sendable {
     package enum Column: Int, CaseIterable, Sendable {
         case id, uf, metodo, criado, valor
@@ -16,13 +16,13 @@ package struct RowColumnPages: Hashable, Sendable {
     package enum State: Sendable {
         case untouched
         case used
-        /// Veio junto, na mesma página ou no mesmo bloco.
+        /// It came along, on the same page or in the same block.
         case wasted
-        /// O lugar da linha que ainda não foi gravada.
+        /// The place of the row that hasn't been written yet.
         case free
     }
 
-    /// `sales` em ordem de `id`; a nona linha é a que a gravação acrescenta.
+    /// `sales` in `id` order; the ninth row is the one the write adds.
     package static let rows = [
         ["1", "PE", "cartao", "00:00:13", "236.22"], ["2", "PE", "boleto", "00:00:26", "347.26"], ["3", "SC", "pix", "00:00:39", "390.79"],
         ["4", "PR", "cartao", "00:00:52", "63.15"], ["5", "RS", "boleto", "00:01:05", "189.40"], ["6", "SP", "pix", "00:01:18", "310.88"],
@@ -38,7 +38,7 @@ package struct RowColumnPages: Hashable, Sendable {
 
     private var needed: Set<Column> { task == .sum ? columns : Set(Column.allCases) }
 
-    /// Se a página de linhas (`0` ou `1`) é tocada.
+    /// Whether the row page (`0` or `1`) is touched.
     package func touches(page: Int) -> Bool {
         switch task {
         case .sum: true
@@ -60,15 +60,15 @@ package struct RowColumnPages: Hashable, Sendable {
         }
     }
 
-    // MARK: A tabela inteira, medida
+    // MARK: The whole table, measured
 
-    /// Páginas que o servidor lê nas 60 mil linhas de `sales`. Por coluna, cada uma virou blocos de 10 mil
-    /// valores num array, que o TOAST comprime.
+    /// Pages the server reads for the 60 thousand rows of `sales`. By column, each one became
+    /// blocks of 10 thousand values in an array, which TOAST compresses.
     package static let heapPages = 442
     package static let indexAndHeap = 3
     package static let columnPages: [Column: (all: Int, oneRow: Int)] = [.id: (43, 8), .uf: (19, 4), .metodo: (1, 1), .criado: (49, 9), .valor: (37, 7)]
 
-    /// Nulo na gravação, que não foi medida.
+    /// Nil for the write, which wasn't measured.
     package func pages(byColumn: Bool) -> Int? {
         switch task {
         case .sum: byColumn ? columns.reduce(0) { $0 + Self.columnPages[$1]!.all } : Self.heapPages

@@ -1,7 +1,7 @@
 import Foundation
 
-/// Um item como o progresso de antes do diário o deixou: resolvido ou não, com quanta ajuda, e
-/// se o aluno errou a resposta. Sem datas, que o progresso nunca guardou.
+/// An item as progress from before the journal left it: solved or not, with how much help, and
+/// whether the learner got the answer wrong. Without dates, which progress never kept.
 public struct StudySeed: Sendable, Equatable {
     public let id: String
     public var solved: Bool
@@ -15,18 +15,18 @@ public struct StudySeed: Sendable, Equatable {
         self.missed = missed
     }
 
-    /// Os itens de um curso nos dois arquivos de progresso (`progresso.json` e
-    /// `progress-en.json`), dentro de `key` (`exercises`, ou `checkpoints` no TCP).
+    /// A course's items in the two progress files (`progresso.json` and `progress-en.json`), inside
+    /// `key` (`exercises`, or `checkpoints` in TCP).
     ///
-    /// `sawSolution` só quer dizer ajuda onde `solutionIsHelp` diz que sim: na maioria dos cursos
-    /// ele também era marcado quando o aluno abria a solução depois de acertar, para comparar.
-    /// Ali ele conta como dicas, para não encher os pontos fracos de itens que não são.
+    /// `sawSolution` only means help where `solutionIsHelp` says so: in most courses it was also
+    /// set when the learner opened the solution after getting it right, to compare. There it counts
+    /// as hints, so the weak spots don't fill up with items that aren't.
     public static func read(_ course: CourseID, under key: String, solutionIsHelp: (String) -> Bool = { _ in false }) -> [StudySeed] {
         let files = AppLanguage.allCases.map { ProgressFile<JSONValue>.url(for: course, language: $0) }
         return read(files: files, under: key, solutionIsHelp: solutionIsHelp)
     }
 
-    /// Os mesmos itens em arquivos dados: o SQL tem um arquivo só para os dois idiomas.
+    /// The same items in given files: SQL has a single file for both languages.
     public static func read(files: [URL], under key: String, solutionIsHelp: (String) -> Bool = { _ in false }) -> [StudySeed] {
         merging(files.map { file in
             let root = (try? Data(contentsOf: file))
@@ -37,7 +37,7 @@ public struct StudySeed: Sendable, Equatable {
                 let solved = entry["solved"] as? Bool ?? false
                 let hints = entry["hintsShown"] as? Int ?? 0
                 let sawSolution = entry["sawSolution"] as? Bool ?? false
-                // Uma previsão respondida e não resolvida foi respondida errado.
+                // A prediction answered and not solved was answered wrong.
                 let missed = entry["prediction"] is String && !solved ? 1 : 0
                 let help: StudyHelp = sawSolution ? (solutionIsHelp(id) ? .solution : .hints) : hints > 0 ? .hints : .none
                 guard solved || missed > 0 else { return nil }
@@ -46,8 +46,8 @@ public struct StudySeed: Sendable, Equatable {
         })
     }
 
-    /// Junta listas do mesmo curso (os dois idiomas, ou exercícios e perguntas): um item resolvido
-    /// em qualquer uma está resolvido, e vale a maior ajuda e o maior número de erros.
+    /// Joins lists of the same course (the two languages, or exercises and questions): an item
+    /// solved in any of them is solved, and the most help and the most mistakes count.
     public static func merging(_ lists: [[StudySeed]]) -> [StudySeed] {
         var byID: [String: StudySeed] = [:]
         var order: [String] = []

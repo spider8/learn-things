@@ -4,15 +4,15 @@ import Testing
 @testable import ProjectionCore
 @testable import ProjectionUI
 
-/// O que as figuras das leituras de luz, câmera, globo, perspectiva, recorte e matriz afirmam, conferido
-/// contra as peças de referência e contra os números que o texto cita.
+/// What the figures of the light, camera, globe, perspective, clipping and matrix readings claim,
+/// checked against the reference pieces and against the numbers the text cites.
 
 private func near(_ a: [Double], _ b: [Double], _ slack: Double = 5e-4, _ location: SourceLocation = #_sourceLocation) {
     #expect(a.count == b.count && zip(a, b).allSatisfy { abs($0 - $1) <= slack }, "\(a), \(b)", sourceLocation: location)
 }
 
 @Test func turningTheLightChangesTheWallsAndNotTheTop() async throws {
-    // Tampo, parede X e parede Y, com a luz na elevação 50 e ambiente 0,35.
+    // Top, X wall and Y wall, with the light at elevation 50 and ambient 0.35.
     for (azimuth, tones) in [(0.0, [0.848, 0.350, 0.768]), (45, [0.848, 0.645, 0.645]), (90, [0.848, 0.768, 0.350])] {
         let lamp = OrbitView(azimuth: azimuth, elevation: 50)
         near([0, 2, 3].map { LitBox.tone($0, lamp, ambient: 0.35) }, tones)
@@ -21,7 +21,7 @@ private func near(_ a: [Double], _ b: [Double], _ slack: Double = 5e-4, _ locati
         }
     }
     #expect(LitBox.normals.map(FigureMath.normalize) == [[0, 0, 1], [0, -1, 0], [1, 0, 0], [0, 1, 0], [-1, 0, 0]])
-    // A base, que ficou de fora da tabela, não aparece de nenhuma vista da figura.
+    // The bottom, which was left out of the table, doesn't show from any of the figure's views.
     for elevation in stride(from: 0.0, through: 90, by: 10) {
         #expect(OrbitLens(OrbitView(azimuth: 20, elevation: elevation), scale: 1, middle: .zero).facing([0, 0, -1]) <= 0)
     }
@@ -42,7 +42,7 @@ private func near(_ a: [Double], _ b: [Double], _ slack: Double = 5e-4, _ locati
         try await matches("toCamera([40, 0, 30], \(OrbitRig.eye(basis)), cameraBasis(\(view.azimuth), \(view.elevation)))", OrbitRig.seen(basis))
         let step = FigureMath.subtract(OrbitRig.point, OrbitRig.eye(basis))
         #expect(abs(FigureMath.length(step) - FigureMath.length(OrbitRig.seen(basis))) < 1e-9)
-        // Os três produtos sobre as três setas devolvem o ponto.
+        // The three products over the three arrows give back the point.
         let back = zip([basis.right, basis.up, basis.forward], OrbitRig.seen(basis)).reduce(OrbitRig.eye(basis)) { FigureMath.add($0, FigureMath.scale($1.0, $1.1)) }
         near(back, OrbitRig.point, 1e-9)
     }
@@ -50,12 +50,12 @@ private func near(_ a: [Double], _ b: [Double], _ slack: Double = 5e-4, _ locati
     #expect(abs(FigureMath.length(FigureMath.subtract(OrbitRig.point, OrbitRig.eye(study))) - 175.72) < 0.005)
 }
 
-/// Os dois giros do texto, um de cada vez, chegam às três setas da peça; o `lookAt` também.
+/// The text's two turns, one at a time, arrive at the piece's three arrows; so does `lookAt`.
 @Test func theBasisComesFromTwoTurnsOrFromTwoCrossProducts() async throws {
     for (azimuth, elevation) in [(0.0, 0.0), (45, FigureMath.isoElevation), (30, 20), (-135, 60)] {
         let basis = FigureMath.cameraBasis(azimuth, elevation)
         let e = FigureMath.direction(elevation)
-        // Dar a volta é girar em torno de Z no sentido de Y para X.
+        // Turning around is rotating about Z from Y toward X.
         for (tilted, arrow) in [([1.0, 0, 0], basis.right), ([0, -e[1], e[0]], basis.up), ([0, -e[0], -e[1]], basis.forward)] {
             near(FigureMath.turnZ(tilted, -azimuth), arrow, 1e-12)
         }
@@ -81,7 +81,7 @@ private func near(_ a: [Double], _ b: [Double], _ slack: Double = 5e-4, _ locati
                               [seen.u, seen.v, seen.cosc])
         }
     }
-    // Fora do equador da vista os dois se separam.
+    // Off the view's equator the two come apart.
     let tilted = OrbitView(azimuth: 0, elevation: 20)
     let a = GlobeRig.seen(GlobeRig.world(30, 0), tilted), b = GlobeRig.seen(GlobeRig.world(150, 0), tilted)
     #expect(abs(a.u - b.u) < 1e-9 && abs(a.v - b.v) > 50)
@@ -114,7 +114,7 @@ private func near(_ a: [Double], _ b: [Double], _ slack: Double = 5e-4, _ locati
         for along in [0.0, 0.2, 0.5, 0.95, 1] {
             let p = edge.point(along)
             try await matches("projectPerspective([\(p[0]), 0, \(p[1])], 200, [0, 0])[0]", [edge.offset(along)])
-            // A fração na tela, a volta, e 1/profundidade em linha reta entre as duas pontas.
+            // The fraction on screen, the way back, and 1/depth in a straight line between the two ends.
             let screen = edge.onScreen(along)
             near([edge.offset(along), edge.alongEdge(screen)], [-100 + 200 * screen, along], 1e-9)
             #expect(abs(1 / p[1] - (1 / edge.near + (1 / far - 1 / edge.near) * screen)) < 1e-12)
@@ -138,7 +138,7 @@ private func near(_ a: [Double], _ b: [Double], _ slack: Double = 5e-4, _ locati
             #expect((found == nil) == (goal == nil), "\(view) \(way)")
             guard let found, let goal else { continue }
             near(found, goal, 0.05)
-            // Um ponto muito longe nessa direção, saindo de dois lugares diferentes, chega ali.
+            // A point very far in this direction, starting from two different places, lands there.
             let ahead = FigureMath.dot(way, basis.forward) > 0 ? 1e9 : -1e9
             for start in [[0.0, 0, 0], [55, -60, 60]] {
                 let far = Vanishing.seen(FigureMath.add(start, FigureMath.scale(way, ahead)), basis)
@@ -152,7 +152,7 @@ private func near(_ a: [Double], _ b: [Double], _ slack: Double = 5e-4, _ locati
         near([now[0][0], now[1][0], now[0][1]], spots, 0.05)
         try await matches("projectPerspective([40, -60, \(depth)], 200, [320, 200])", now[1])
     }
-    // Com a caixa em qualquer lugar do controle, todo canto dela continua diante do olho.
+    // With the box anywhere on the control, all of its corners stay in front of the eye.
     for azimuth in stride(from: -180.0, through: 180, by: 15) {
         for elevation in [0.0, 20, 35, 60, 90] {
             for shift in [-60.0, 0, 60] {
@@ -163,7 +163,8 @@ private func near(_ a: [Double], _ b: [Double], _ slack: Double = 5e-4, _ locati
     }
 }
 
-/// Os números das leituras que não têm figura: o campo horizontal, o ângulo na borda e o olho por face.
+/// The numbers from the readings that have no figure: the horizontal field, the angle at the edge
+/// and the eye per face.
 @Test func theFieldAndTheEyePerFaceAreWhatTheReadingSays() async throws {
     try await matches("[60, 90].map((v) => 2 * Math.atan(320 / focalLength(400, radians(v))) * 180 / Math.PI)", [60.0, 90].map {
         2 * atan(320 / FigureMath.focalLength(height: 400, field: FigureMath.radians($0))) * 180 / .pi
@@ -187,7 +188,7 @@ private func near(_ a: [Double], _ b: [Double], _ slack: Double = 5e-4, _ locati
 @Test func theFaceLosesAndGainsCornersOneEdgeAtATime() async throws {
     let walk = ClipWalk(triangle: ClipCase.one.triangle)
     #expect((1...3).map(walk.output) == [[[0, 0, 3]], [[0, 0, 3], [4, 0, 3], [3, 0, 1]], [[0, 0, 3], [4, 0, 3], [3, 0, 1], [1, 0, 1]]])
-    // Inclusive com um canto bem sobre o plano, que é onde arrastar costuma parar.
+    // Including with a corner right on the plane, which is where dragging tends to stop.
     let dragged = [[[-1.5, 0, 1.0], [4, 0, 3], [2, 0, -1]], [[0.25, 0, -1.25], [6, 0, 1], [2, 0, 2.75]]]
     for triangle in ClipCase.allCases.map(\.triangle) + dragged {
         let output = ClipWalk(triangle: triangle).output(3)
@@ -228,7 +229,7 @@ private func near(_ a: [Double], _ b: [Double], _ slack: Double = 5e-4, _ locati
     #expect(frustum.cuts(Frustum.box(side: 0, depth: 155)) == [0, 4, 0, 0, 0, 0])
     #expect(frustum.cuts(Frustum.box(side: 0, depth: 45)) == [4, 0, 0, 0, 0, 0])
     #expect(frustum.cuts(Frustum.box(side: 100, depth: 110))[3] > 0)
-    // Coberta por inteiro, a abertura corta a caixa sem cortar aresta nenhuma.
+    // Fully covered, the aperture cuts the box without cutting any edge.
     let close = Frustum(near: 10), wrapped = Frustum.box(side: 0, depth: 10)
     #expect(close.crosses(wrapped, at: 10) && close.cuts(wrapped)[0] == 0)
     #expect(!frustum.crosses(Frustum.box(side: 100, depth: 45), at: 40))
@@ -238,11 +239,11 @@ private func near(_ a: [Double], _ b: [Double], _ slack: Double = 5e-4, _ locati
         for face in FigureMath.boxFaces {
             let ring = face.map { box[$0] }, kept = frustum.clip(ring)
             #expect(kept.allSatisfy { frustum.inside($0).allSatisfy { $0 > -1e-9 } })
-            // Só com o plano próximo, a conta é a da peça.
+            // With only the near plane, the math is the piece's.
             let open = Frustum(field: 179, near: frustum.near, far: 1e6)
             near(open.clip(ring).flatMap { $0 }, FigureMath.clipPolygon(ring, near: frustum.near).flatMap { $0 }, 1e-9)
         }
-        // Todo ponto de uma aresta está dentro se, e só se, cai no trecho cheio dela.
+        // Every point of an edge is inside if, and only if, it falls in its solid stretch.
         for edge in Frustum.edges {
             let a = box[edge[0]], b = box[edge[1]], span = frustum.span(a, b)
             for t in stride(from: 0.005, through: 1, by: 0.03) {
@@ -251,7 +252,7 @@ private func near(_ a: [Double], _ b: [Double], _ slack: Double = 5e-4, _ locati
             }
         }
     }
-    // A tela de 640 × 400 da peça e os quatro lados do tronco são a mesma borda.
+    // The piece's 640 × 400 screen and the four sides of the frustum are the same border.
     try await matches("projectPerspective([\(frustum.wide * 100), \(frustum.tall * 100), 100], focalLength(400, radians(60)), [320, 200])", [640, 0])
 }
 
@@ -268,14 +269,14 @@ private func near(_ a: [Double], _ b: [Double], _ slack: Double = 5e-4, _ locati
         for p in RouteRace.route {
             try await matches("projectOrtho(toCamera(\(p), [0, 0, 0], cameraBasis(\(view.azimuth), \(view.elevation))), 1, [0, 0])", [race.onScreen(p)[0], -race.onScreen(p)[1]])
         }
-        // Passos iguais de tempo são passos iguais na imagem, enquanto não chega a esquina.
+        // Equal time steps are equal steps in the image, until the corner arrives.
         let steps = [0.2, 0.4, 0.6].map { race.onScreen(race.inImage($0)) }
         #expect(abs(hypot(steps[1][0] - steps[0][0], steps[1][1] - steps[0][1]) - hypot(steps[2][0] - steps[1][0], steps[2][1] - steps[1][1])) < 1e-9)
     }
     for time in [0.0, 1.5, 2.5, 3, 3.5, 7] {
         try await matches("signal(\(RouteRace.route), 10, \(time)).position", RouteRace.inWorld(time))
     }
-    // Visto de ponta, um trecho some da imagem, e o sinal passa por ele de uma vez.
+    // Seen end-on, a stretch vanishes from the image, and the signal crosses it all at once.
     let flat = RouteRace(view: .front)
     near(flat.screen + [flat.corner], [30, 0, 7], 1e-9)
     #expect(flat.inImage(7).allSatisfy { $0.isFinite })
@@ -292,7 +293,7 @@ private func near(_ a: [Double], _ b: [Double], _ slack: Double = 5e-4, _ locati
     near(Matrix4.move([100, 0, 0]).apply(point), [110, 0, 0, 1])
     #expect(MatrixChain(on: []).matrix == .identity)
 
-    // A tabela única dá o mesmo que uma operação de cada vez, em todas as ordens e combinações.
+    // The single table gives the same as one operation at a time, in every order and combination.
     let orders: [[MatrixChain.Move]] = [[.turn, .shift, .grow], [.turn, .grow, .shift], [.shift, .turn, .grow], [.shift, .grow, .turn], [.grow, .turn, .shift], [.grow, .shift, .turn]]
     let choices: [Set<MatrixChain.Move>] = [[.turn], [.shift], [.grow], [.turn, .shift], [.turn, .grow], [.shift, .grow], [.turn, .shift, .grow]]
     for order in orders {
@@ -326,18 +327,19 @@ private func near(_ a: [Double], _ b: [Double], _ slack: Double = 5e-4, _ locati
         for z in [-40.0, 5, 10, 60, 100, 250, 400] {
             let space = ClipSpace(point: [x, 20, z])
             try await matches("projectPerspective([\(x), 20, \(z)], 200, [320, 200])", space.screen)
-            // Uma comparação com w diz o mesmo que os seis planos. Com f = 200 o campo é de 90°.
+            // A comparison with w says the same as the six planes. With f = 200 the field is 90°.
             #expect((space.fate == .inside) == frustum.contains([x, 20, z]), "\(x) \(z)")
         }
     }
-    // O número guardado é o da leitura do z-buffer.
+    // The stored number is the one in the z-buffer reading.
     for (z, stored) in [(20.0, 0.505), (100, 0.909), (500, 0.990)] {
         near([ClipSpace(point: [0, 0, z]).divided[2], (1 / 10 - 1 / z) / (1 / 10 - 1 / 1000)], [stored, stored])
     }
 }
 
-/// A frase da ordem dos giros, em todos os pontos dos dois controles: "não faz diferença" só com as duas câmeras iguais, e
-/// "por baixo" só quando a segunda olha de baixo do chão com o horizonte reto.
+/// The note about the order of the turns, at every point of both controls: "makes no difference"
+/// only when the two cameras are equal, and "por baixo" only when the second looks from below the
+/// floor with a level horizon.
 @Test func theOrderNoteIsTrueAtEveryAngle() {
     for azimuth in stride(from: -180.0, through: 180, by: 5) {
         for elevation in stride(from: 0.0, through: 90, by: 5) {
@@ -348,14 +350,15 @@ private func near(_ a: [Double], _ b: [Double], _ slack: Double = 5e-4, _ locati
             case .below: #expect(!isSame && abs(azimuth) == 180 && swapped.forward[2] > 0 && abs(swapped.right[2]) < 1e-9, "\(why)")
             case .leaning(let tilt): #expect(!isSame && tilt > 0.05 && abs(swapped.right[2]) > 1e-9, "\(why)")
             }
-            // A reta desenhada: de baixo e a prumo, ela saía a 45° com "horizonte reto" escrito embaixo.
+            // The drawn line: from below and straight up, it came out at 45° with "level horizon"
+            // written under it.
             let isLeaning = if case .leaning = RotationOrder(OrbitView(azimuth: azimuth, elevation: elevation)) { true } else { false }
             #expect((abs(FigureMath.horizonSlope(swapped)) > 1e-3) == isLeaning, "\(why)")
         }
     }
 }
 
-/// A peça inteira no desenho, em todas as ordens, combinações e vistas, e ainda grande o bastante para se ler.
+/// The whole piece in the drawing, in every order, combination and view, and still big enough to read.
 @Test func thePartOfTheChainNeverLeavesTheDrawing() {
     let moves = MatrixChain.Move.allCases, middle = CGPoint(x: MatrixChain.size.width / 2, y: MatrixChain.size.height / 2)
     let orders = moves.flatMap { a in moves.filter { $0 != a }.flatMap { b in moves.filter { $0 != a && $0 != b }.map { [a, b, $0] } } }
@@ -375,7 +378,7 @@ private func near(_ a: [Double], _ b: [Double], _ slack: Double = 5e-4, _ locati
     }
 }
 
-/// As duas figuras do globo dizem o mesmo lado para o mesmo lugar, em cada parada dos controles.
+/// Both globe figures name the same side for the same place, at every stop of the controls.
 @Test func bothGlobesNameTheSameSide() {
     for center in stride(from: -180.0, through: 180, by: 5) {
         for (longitude, latitude) in GlobeRig.places.map({ ($0.longitude, $0.latitude) }) where latitude == 0 {

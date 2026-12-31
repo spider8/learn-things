@@ -2,15 +2,15 @@ import Darwin
 import Foundation
 import LearnCore
 
-/// O que um processo deixou: saídas, código de saída e se foi interrompido.
+/// What a process left: outputs, exit status, and whether it was interrupted.
 public struct ProcessResult: Sendable, Hashable {
-    /// O código de saída; morto por um sinal, 128 + o número do sinal, como o shell mostra em `$?`.
+    /// The exit status; if killed by a signal, 128 + the signal number, as the shell shows in `$?`.
     public let status: Int32
     public let stdout: String
     public let stderr: String
-    /// Passou do prazo e foi encerrado.
+    /// It went past the time limit and was terminated.
     public let timedOut: Bool
-    /// Escreveu mais que o limite e foi encerrado: o que passou do limite se perdeu.
+    /// It wrote more than the limit and was terminated: what went past the limit is lost.
     public let truncated: Bool
     public let duration: Duration
 
@@ -23,23 +23,23 @@ public struct ProcessResult: Sendable, Hashable {
         self.duration = duration
     }
 
-    /// Encerrado pelo app, pelo prazo ou pelo teto de saída, e não por conta própria.
+    /// Terminated by the app, for the time limit or the output cap, and not on its own.
     public var stopped: Bool { timedOut || truncated }
-    /// Quanto o programa escreveu, em KB; num `truncated`, é o teto de saída.
+    /// How much the program wrote, in KB; in a `truncated` one, it is the output cap.
     public var kilobytes: Int { (stdout.utf8.count + stderr.utf8.count + 1023) / 1024 }
     public var succeeded: Bool { status == 0 && !stopped }
 }
 
-/// Roda um programa com prazo, com teto de saída e com entrada opcional. O código do aluno pode
-/// nunca terminar ou imprimir sem parar: nos dois casos o processo é encerrado e a rodada sempre
-/// termina.
+/// Runs a program with a time limit, an output cap, and optional input. The learner's code may
+/// never finish or may print without stopping: in both cases the process is terminated and the run
+/// always ends.
 ///
-/// O processo nasce numa sessão própria (`posix_spawn` com `POSIX_SPAWN_SETSID`), e é a sessão
-/// inteira que morre no fim: um script que deixa um `sleep 100 &` para trás, ou que entra num laço
-/// sem fim dentro de um pipeline, não fica rodando depois que a rodada termina. O grupo só não
-/// basta: com `set -m`, o bash põe cada comando em segundo plano num grupo dele.
+/// The process is born in a session of its own (`posix_spawn` with `POSIX_SPAWN_SETSID`), and the
+/// whole session dies at the end: a script that leaves a `sleep 100 &` behind, or that enters an
+/// endless loop inside a pipeline, doesn't keep running after the run ends. The group alone isn't
+/// enough: with `set -m`, bash puts each background command in a group of its own.
 public enum ProcessRunner {
-    /// `LocalizedError` para o `localizedDescription` dizer o motivo, e não o nome deste tipo.
+    /// `LocalizedError` so that `localizedDescription` gives the reason, not the name of this type.
     public enum SpawnError: LocalizedError, CustomStringConvertible {
         case failed(Int32)
 
@@ -52,7 +52,7 @@ public enum ProcessRunner {
         public var errorDescription: String? { description }
     }
 
-    /// Sem `environment`, o processo herda o ambiente do app.
+    /// Without `environment`, the process inherits the app's environment.
     public static func run(
         _ executable: URL,
         arguments: [String] = [],
@@ -76,11 +76,11 @@ public enum ProcessRunner {
         timeout: Duration = .seconds(10),
         outputLimit: Int = 256 * 1024
     ) async throws -> ProcessResult {
-        // Cancelada antes de começar: nem abre o processo.
+        // Cancelled before starting: doesn't even launch the process.
         if Task.isCancelled {
             return ProcessResult(status: 128 + SIGKILL, stdout: "", stderr: "", timedOut: false, truncated: false, duration: .zero)
         }
-        // Escrever num pipe que o filho já fechou daria SIGPIPE no app inteiro.
+        // Writing to a pipe the child already closed would send SIGPIPE to the whole app.
         signal(SIGPIPE, SIG_IGN)
 
         let (input, output, errors) = try openPipes(withInput: stdin != nil)
@@ -102,8 +102,8 @@ public enum ProcessRunner {
         var attributes: posix_spawnattr_t?
         posix_spawnattr_init(&attributes)
         defer { posix_spawnattr_destroy(&attributes) }
-        // Sessão (e grupo) própria, nenhum descritor do app herdado, sinais no padrão: o app ignora SIGPIPE,
-        // mas um `yes | head` precisa que o `yes` morra com ele.
+        // Its own session (and group), no app descriptor inherited, signals at their defaults: the
+        // app ignores SIGPIPE, but a `yes | head` needs `yes` to die from it.
         posix_spawnattr_setflags(&attributes, Int16(POSIX_SPAWN_SETSID | POSIX_SPAWN_CLOEXEC_DEFAULT
                                                     | POSIX_SPAWN_SETSIGDEF | POSIX_SPAWN_SETSIGMASK))
         var defaults = sigset_t()
@@ -124,7 +124,7 @@ public enum ProcessRunner {
         let start = clock.now
         var pid: pid_t = 0
         let spawned = posix_spawn(&pid, executable, &actions, &attributes, argv, envp)
-        // As pontas do filho só servem a ele.
+        // The child's ends only serve the child.
         for fd in [input[0], output[1], errors[1]] where fd >= 0 { close(fd) }
         guard spawned == 0 else {
             for fd in [input[1], output[0], errors[0]] where fd >= 0 { close(fd) }
@@ -134,9 +134,9 @@ public enum ProcessRunner {
         let child = pid
 
         let buffer = OutputBuffer(limit: outputLimit)
-        // Cada saída é lida até o fim numa fila própria, enquanto o processo roda: um pipe cheio
-        // (64 KB) travaria quem escreve. O resultado só é montado depois que as leituras chegam ao
-        // fim, senão o último pedaço lido pode ainda não estar no buffer.
+        // Each output is read to the end on its own queue while the process runs: a full pipe (64
+        // KB) would block the writer. The result is only built after the reads reach the end,
+        // otherwise the last chunk read may not be in the buffer yet.
         let readers = DispatchGroup()
         for (fd, stream) in [(output[0], OutputBuffer.Stream.stdout), (errors[0], .stderr)] {
             DispatchQueue.global().async(group: readers) {
@@ -174,12 +174,13 @@ public enum ProcessRunner {
             guard !finished.isSet else { return }
             buffer.markTimedOut()
             kill(-group, SIGTERM)
-            // Quem ignora o SIGTERM leva o SIGKILL logo depois.
+            // Whoever ignores SIGTERM gets SIGKILL right after.
             try? await Task.sleep(for: .milliseconds(300))
             if !finished.isSet { kill(-group, SIGKILL) }
         }
-        // Cancelar a tarefa encerra só este processo. O `WNOWAIT` espera o fim sem recolher o filho: até
-        // `finished` mudar, o pid ainda é dele, e o SIGKILL não alcança outro que o tenha reaproveitado.
+        // Cancelling the task terminates only this process. `WNOWAIT` waits for the end without
+        // reaping the child: until `finished` changes, the pid is still the child's, and SIGKILL
+        // doesn't reach another process that reused it.
         let status: Int32 = await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
                 DispatchQueue.global().async {
@@ -196,7 +197,7 @@ public enum ProcessRunner {
         }
         watchdog.cancel()
         let duration = clock.now - start
-        // O que o script deixou rodando em segundo plano morre com ele, e solta os pipes.
+        // What the script left running in the background dies with it, and releases the pipes.
         kill(-group, SIGKILL)
         killSession(child)
         await withCheckedContinuation { continuation in
@@ -210,9 +211,10 @@ public enum ProcessRunner {
                              truncated: truncated, duration: duration)
     }
 
-    /// Os pipes da saída, dos erros e, com `withInput`, da entrada (sem ela, `[-1, -1]`). Se um
-    /// falha (o app sem descritores livres), os que já abriram são fechados antes do erro: cada
-    /// rodada que falhasse assim deixaria dois ou quatro descritores abertos até o app sair.
+    /// The pipes for output, errors, and, with `withInput`, input (without it, `[-1, -1]`). If one
+    /// fails (the app out of free descriptors), the ones already opened are closed before the
+    /// error: each run that failed this way would leave two or four descriptors open until the app
+    /// quit.
     static func openPipes(
         withInput: Bool,
         pipe makePipe: (inout [Int32]) -> Int32 = { Darwin.pipe(&$0) },
@@ -228,8 +230,8 @@ public enum ProcessRunner {
         return (withInput ? pairs[2] : [-1, -1], pairs[0], pairs[1])
     }
 
-    /// Mata o que sobrou da sessão, em qualquer grupo. Mais de uma passada, porque um processo pode
-    /// ter criado outro enquanto a lista era lida.
+    /// Kills what is left of the session, in any group. More than one pass, because a process may
+    /// have created another while the list was being read.
     private static func killSession(_ session: pid_t) {
         for _ in 0..<5 {
             var pids = [pid_t](repeating: 0, count: Int(proc_listallpids(nil, 0)) + 64)
@@ -240,7 +242,7 @@ public enum ProcessRunner {
         }
     }
 
-    /// O código que o shell mostraria em `$?`: o de saída, ou 128 + o sinal que matou.
+    /// The status the shell would show in `$?`: the exit one, or 128 + the signal that killed.
     static func exitCode(_ raw: Int32) -> Int32 {
         let signal = raw & 0x7F
         return signal == 0 ? (raw >> 8) & 0xFF : 128 + signal
@@ -253,11 +255,11 @@ private final class Flag: @unchecked Sendable {
 
     var isSet: Bool { lock.withLock { value } }
     func set() { lock.withLock { value = true } }
-    /// Roda `action` com a trava na mão: `set` espera ela acabar.
+    /// Runs `action` while holding the lock: `set` waits for it to finish.
     func ifUnset(_ action: () -> Void) { lock.withLock { if !value { action() } } }
 }
 
-/// As duas saídas juntas contra um teto só.
+/// Both outputs together against a single cap.
 private final class OutputBuffer: @unchecked Sendable {
     enum Stream { case stdout, stderr }
 
@@ -270,7 +272,7 @@ private final class OutputBuffer: @unchecked Sendable {
 
     init(limit: Int) { self.limit = limit }
 
-    /// Guarda o pedaço; devolve false quando o teto foi atingido.
+    /// Stores the chunk; returns false when the cap has been reached.
     func append(_ data: Data, to stream: Stream) -> Bool {
         lock.withLock {
             let room = limit - out.count - err.count

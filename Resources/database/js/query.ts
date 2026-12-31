@@ -1,6 +1,6 @@
-/* As peças de referência da parte 3, a consulta. Cada trecho entre dois marcadores "Checkpoint N" é
-   a solução de um checkpoint, como em pieces.ts. Rodam depois de sql.ts, que tem os tipos, o parser
-   e os acessos prontos. */
+/* The reference pieces of part 3, the query. Each snippet between two "Checkpoint N" markers is the
+   solution of a checkpoint, as in pieces.ts. They run after sql.ts, which has the types, the parser
+   and the ready-made accesses. */
 
 /* ---------- Checkpoint 9 ---------- */
 

@@ -2,8 +2,9 @@ import Foundation
 import LearnCore
 import Synchronization
 
-/// Um PostgreSQL só do app: o binário do Homebrew com um diretório de dados próprio em
-/// ~/Library/Application Support/LearnThings/sql. Escuta apenas num socket Unix, sem porta TCP.
+/// A PostgreSQL only for the app: Homebrew's binary with its own data directory in
+/// ~/Library/Application Support/LearnThings/sql. It listens only on a Unix socket, with no TCP
+/// port.
 public final class PostgresServer: Sendable {
     public let binDirectory: URL
     public let dataDirectory: URL
@@ -11,15 +12,15 @@ public final class PostgresServer: Sendable {
     public let logFile: URL
     public let port: Int
     private let libpq: LibPQ
-    /// Um conserto por vez: ele para e sobe o servidor.
+    /// One repair at a time: it stops and starts the server.
     let repairing = NSLock()
-    /// Se subir ou consertar o servidor custou os parâmetros que o aluno gravou com ALTER SYSTEM.
+    /// Whether starting or repairing the server cost the parameters the learner set with ALTER SYSTEM.
     let droppedSettings = Mutex(false)
 
     public enum Failure: Error, LocalizedError {
         case noHomebrew
         case notInstalled
-        /// O `postgres` está lá, mas a libpq não abriu (o caminho, e o que o `dlopen` disse).
+        /// `postgres` is there, but libpq didn't open (the path, and what `dlopen` said).
         case libpqMissing(String, String)
         case command(String, String)
 
@@ -46,7 +47,7 @@ public final class PostgresServer: Sendable {
             }
         }
 
-        /// O que colar no Terminal para resolver, quando é uma instalação.
+        /// What to paste into Terminal to fix it, when it is an installation.
         public var command: String? {
             switch self {
             case .noHomebrew, .notInstalled: SystemTools.brewInstall("postgresql@18")
@@ -88,9 +89,10 @@ public final class PostgresServer: Sendable {
         FileManager.default.fileExists(atPath: dataDirectory.appendingPathComponent("PG_VERSION").path)
     }
 
-    /// Cria o cluster se preciso e sobe o servidor. Se um servidor deste diretório já estiver no
-    /// ar (o app anterior fechou sem pará-lo), aproveita. O que um script do aluno estragou é
-    /// consertado aqui (`ServerRepair`); um erro quer dizer que só refazendo o cluster.
+    /// Creates the cluster if needed and starts the server. If a server for this directory is
+    /// already up (the previous app quit without stopping it), reuses it. What a learner's script
+    /// broke is repaired here (`ServerRepair`); an error means the only way out is to rebuild the
+    /// cluster.
     public func start() throws {
         try FileManager.default.createDirectory(at: socketDirectory, withIntermediateDirectories: true)
         if !isInitialized {
@@ -99,7 +101,8 @@ public final class PostgresServer: Sendable {
         }
         if !isRunning {
             do { try launch() } catch {
-                // Um ALTER SYSTEM que só vale ao reiniciar pode pedir o que o servidor não consegue dar.
+                // An ALTER SYSTEM that only takes effect on restart can ask for what the server
+                // cannot provide.
                 if (try? clearSettings()) == true { try? launch() }
             }
         }
@@ -113,18 +116,18 @@ public final class PostgresServer: Sendable {
         ], what: "initdb")
     }
 
-    /// Ajustes recarregáveis, aplicados também a um servidor que já estava no ar. O guia foi
-    /// escrito no PGlite: sem workers paralelos, sem JIT e sem autovacuum (estatísticas e visibility
-    /// map só mudam quando um exemplo pede). Com o mesmo ambiente, os planos saem iguais aos do
-    /// texto. wal_keep_size segura a faixa de WAL que o capítulo 22 lê.
+    /// Reloadable settings, applied also to a server that was already up. The guide was written on
+    /// PGlite: no parallel workers, no JIT, and no autovacuum (statistics and the visibility map
+    /// only change when an example asks). With the same environment, the plans come out the same as
+    /// in the text. wal_keep_size holds the range of WAL that chapter 22 reads.
     static let settings: [(name: String, value: String)] = [
         ("autovacuum", "off"),
         ("jit", "off"),
         ("max_parallel_workers", "0"),
         ("max_parallel_workers_per_gather", "0"),
         ("wal_keep_size", "256MB"),
-        // O guia diz que lc_time, lc_numeric e lc_monetary são C (capítulos 3, 6 e 13); sem
-        // isto, os três viriam do locale da máquina em que o initdb rodou.
+        // The guide says that lc_time, lc_numeric, and lc_monetary are C (chapters 3, 6, and 13);
+        // without this, all three would come from the locale of the machine where initdb ran.
         ("lc_time", "C"),
         ("lc_numeric", "C"),
         ("lc_monetary", "C"),
@@ -160,7 +163,7 @@ public final class PostgresServer: Sendable {
         do {
             try run("pg_ctl", ["start", "-w", "-t", "60", "-D", dataDirectory.path, "-l", logFile.path, "-o", options], what: "pg_ctl start")
         } catch {
-            // O pg_ctl só manda olhar o log; o motivo está no que esta tentativa escreveu lá.
+            // pg_ctl only says to look at the log; the reason is in what this attempt wrote there.
             let log = try? FileHandle(forReadingFrom: logFile)
             try? log?.seek(toOffset: before)
             guard let added = try? log?.readToEnd(), let reason = Self.reason(in: String(decoding: added, as: UTF8.self)) else { throw error }
@@ -168,7 +171,8 @@ public final class PostgresServer: Sendable {
         }
     }
 
-    /// A última linha FATAL ou PANIC, sem a data e o processo. Sem nenhuma, tudo: é o `postgres` que nem chegou a abrir o log.
+    /// The last FATAL or PANIC line, without the date and process. With none, everything: that is
+    /// when `postgres` didn't even get to open the log.
     static func reason(in log: String) -> String? {
         for line in log.split(separator: "\n").reversed() {
             if let mark = line.range(of: "FATAL:") ?? line.range(of: "PANIC:") { return String(line[mark.lowerBound...]) }
@@ -177,14 +181,15 @@ public final class PostgresServer: Sendable {
         return text.isEmpty ? nil : text
     }
 
-    /// O macOS deixa o PostgreSQL reservar muito mais memória do que existe: um `shared_buffers = '7000GB'` sobe, e o
-    /// Mac inteiro para, trocando com o disco. O próprio `postgres` faz a conta sem subir.
+    /// macOS lets PostgreSQL reserve far more memory than exists: with `shared_buffers = '7000GB'`
+    /// it starts, and the whole Mac grinds to a halt, swapping to disk. `postgres` itself does the
+    /// math without starting.
     private var asksTooMuchMemory: Bool {
         let answer = try? run("postgres", ["-D", dataDirectory.path, "-c", "max_connections=40", "-C", "shared_memory_size"])
         return (answer?.split(whereSeparator: \.isWhitespace).last.flatMap { Int($0) } ?? 0) > Self.memoryLimit
     }
 
-    /// Um quarto da memória do Mac, em MB, que é o que a documentação sugere para um servidor dedicado.
+    /// A quarter of the Mac's memory, in MB, which is what the documentation suggests for a dedicated server.
     static let memoryLimit = Int(ProcessInfo.processInfo.physicalMemory >> 20) / 4
 
     public var isRunning: Bool { serverPID != nil }
@@ -194,7 +199,7 @@ public final class PostgresServer: Sendable {
         _ = try? run("pg_ctl", ["stop", "-m", "fast", "-w", "-D", dataDirectory.path])
     }
 
-    /// `options`: parâmetros que valem mais que os do papel, do banco e do servidor.
+    /// `options`: parameters that override those of the role, the database and the server.
     public func connect(database: String, applicationName: String = "Learn Things", options: [(String, String)] = []) throws -> PGConnection {
         try PGConnection(libpq, socketDirectory: socketDirectory.path, port: port, database: database, applicationName: applicationName, options: options)
     }

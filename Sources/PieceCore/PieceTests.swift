@@ -2,7 +2,7 @@ import Foundation
 import LearnCore
 import JavaScriptCore
 
-/// Um passo de um teste: uma ação na peça ou uma verificação.
+/// A test step: an action on the piece or a check.
 public struct TestStep: Hashable, Sendable, Decodable {
     public enum Kind: String, Sendable, Decodable {
         case action = "do"
@@ -14,17 +14,18 @@ public struct TestStep: Hashable, Sendable, Decodable {
     public let ok: Bool
     public let expected: String?
     public let actual: String?
-    /// Quando a verificação que falhou compara listas de textos (uma árvore, um desenho), um item por
-    /// linha. Numa que passou, só `actualLines`, e só quando a lista é uma árvore.
+    /// When the failed check compares lists of texts (a tree, a drawing), one item per line. In one
+    /// that passed, only `actualLines`, and only when the list is a tree.
     public let expectedLines: [String]?
     public let actualLines: [String]?
-    /// A exceção que a peça lançou neste passo.
+    /// The exception the piece threw at this step.
     public private(set) var error: String?
     public let at: Location?
-    /// A função pronta em que a exceção nasceu, quando não foi no código do aluno.
+    /// The built-in function where the exception arose, when it was not in the learner's code.
     public let within: String?
-    /// O estado depois do passo, com a peça do aluno e com a referência, para a tela comparar.
-    /// A foto é livre no harness: cada curso lê a forma da sua (a fita do Reassembler, no TCP).
+    /// The state after the step, with the learner's piece and with the reference, for the screen to
+    /// compare. The snapshot's shape is free in the harness: each course reads its own (the
+    /// Reassembler's tape, in TCP).
     public let snap: JSONValue?
     public let ref: JSONValue?
 
@@ -34,8 +35,9 @@ public struct TestStep: Hashable, Sendable, Decodable {
         public let column: Int
     }
 
-    /// O mesmo passo com a exceção do JavaScriptCore, que vem em inglês, no idioma do app, e com a
-    /// função pronta em que ela nasceu. O trecho que o motor cita é do código dela, que o aluno não vê.
+    /// The same step with the JavaScriptCore exception, which comes in English, in the app's
+    /// language, and with the ready-made function where it arose. The snippet the engine quotes is
+    /// from that function's code, which the learner doesn't see.
     func inWords(of language: AppLanguage) -> TestStep {
         guard let error, let colon = error.firstRange(of: ": ") else { return self }
         var message = String(error[colon.upperBound...])
@@ -52,7 +54,7 @@ public struct TestStep: Hashable, Sendable, Decodable {
         return step
     }
 
-    /// As duas listas de linhas e onde elas se separam.
+    /// The two line lists and where they diverge.
     public var difference: LineDifference? {
         guard let expectedLines, let actualLines else { return nil }
         return LineDifference(expected: expectedLines, actual: actualLines)
@@ -62,8 +64,8 @@ public struct TestStep: Hashable, Sendable, Decodable {
 public struct LineDifference: Hashable, Sendable {
     public let expected: [String]
     public let actual: [String]
-    /// A primeira linha diferente, contada do 0. Quando uma lista é o começo da outra, é a primeira que
-    /// falta nela.
+    /// The first differing line, counted from 0. When one list is the start of the other, it's the
+    /// first one missing from it.
     public let first: Int
 
     init(expected: [String], actual: [String]) {
@@ -72,7 +74,7 @@ public struct LineDifference: Hashable, Sendable {
         first = zip(expected, actual).enumerated().first { $0.element.0 != $0.element.1 }?.offset ?? min(expected.count, actual.count)
     }
 
-    /// As linhas que cabem na tela: numa lista longa, só as de perto da diferença.
+    /// The lines that fit on screen: in a long list, only those near the difference.
     public func shown(of lines: [String], limit: Int = 16) -> Range<Int> {
         let longest = max(expected.count, actual.count)
         let start = longest <= limit ? 0 : max(0, min(first - 5, longest - limit))
@@ -83,7 +85,7 @@ public struct LineDifference: Hashable, Sendable {
 public struct TestResult: Hashable, Sendable, Identifiable {
     public enum Outcome: Hashable, Sendable {
         case passed, failed
-        /// Passou do prazo: provável laço infinito.
+        /// Ran past the time limit: probably an infinite loop.
         case timedOut
     }
 
@@ -101,17 +103,17 @@ public struct TestResult: Hashable, Sendable, Identifiable {
 public enum SuiteOutcome: Hashable, Sendable {
     case ran([TestResult])
     case compileFailed(CompileError)
-    /// O harness falhou fora de um teste. É defeito do app, não do aluno.
+    /// The harness failed outside a test. It's a defect in the app, not the learner's.
     case failed(String)
 }
 
 extension PieceRunner {
-    /// Roda os testes de um checkpoint com a peça do aluno; as outras peças são as de referência.
+    /// Runs a checkpoint's tests with the learner's piece; the other pieces are the reference ones.
     public func test(_ checkpoint: Checkpoint, code: String, language: AppLanguage) async -> SuiteOutcome {
         await perform { self.executeTests(checkpoint, code: code, language: language) }
     }
 
-    /// Os nomes dos testes, para a lista aparecer antes da primeira rodada.
+    /// The test names, so the list shows up before the first run.
     public func testNames(_ checkpoint: Checkpoint, language: AppLanguage) async -> [String] {
         await perform {
             (try? self.testContext(checkpoint, user: nil, language: language).context)
@@ -124,7 +126,7 @@ extension PieceRunner {
         let outcome: SuiteOutcome
     }
 
-    /// Um contexto com as peças de referência, o harness, os testes e, se houver, o arquivo do aluno.
+    /// A context with the reference pieces, the harness, the tests and, if any, the learner's file.
     private func testContext(_ checkpoint: Checkpoint, user: String?, language: AppLanguage) throws -> (context: JSContext, watchdog: Watchdog) {
         let tests: String
         switch strip(SourceFile(name: "tests-\(checkpoint.id)", code: checkpoint.tests), language: language) {
@@ -194,7 +196,7 @@ extension PieceRunner {
         for index in names.indices {
             let (context, watchdog) = loaded
             let tests = context.objectForKeyedSubscript("__tests")!
-            // Um prazo para cada metade: a referência não gasta o da peça do aluno.
+            // A time limit for each half: the reference doesn't eat into the one for the learner's piece.
             watchdog.arm(seconds: Self.testTimeLimit)
             let mine = tests.invokeMethod("runMine", withArguments: [index, context.objectForKeyedSubscript("__user") as Any, own, language.rawValue])
             watchdog.disarm()
@@ -207,7 +209,7 @@ extension PieceRunner {
 
             if watchdog.fired {
                 results.append(TestResult(index: index, name: names[index], outcome: .timedOut, steps: [], logs: []))
-                // O contexto interrompido pode ter ficado pela metade: o teste seguinte começa num novo.
+                // The interrupted context may have been left half done: the next test starts in a new one.
                 guard let fresh = try? testContext(checkpoint, user: user, language: language) else { break }
                 loaded = fresh
                 continue

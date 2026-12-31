@@ -1,8 +1,9 @@
 import Foundation
 
-/// Os marcadores e as anotações num Markdown para ler fora do app: um `##` por curso, na ordem
-/// dos cursos, e um `###` por tela, na ordem do curso, com as seções marcadas e a anotação como
-/// citação. Uma tela que o curso não conhece mais vai no fim do curso, com a rota crua.
+/// The bookmarks and notes in a Markdown file to read outside the app: a `##` per course, in course
+/// order, and a `###` per screen, in the course's order, with the bookmarked sections and the note
+/// as a quote. A screen the course no longer knows goes at the end of the course, with the raw
+/// route.
 public enum NotesExport {
     public static func markdown(
         _ pages: [NotedPage], places: [CourseID: [CoursePlace]], courses: [CourseID],
@@ -53,8 +54,8 @@ public enum NotesExport {
         return out
     }
 
-    /// O texto como foi escrito, como citação. Um `#` ou `>` no começo de uma linha leva barra
-    /// invertida: sem ela, a linha viraria título ou citação dentro da citação.
+    /// The text as written, as a quote. A `#` or `>` at the start of a line gets a backslash:
+    /// without it, the line would become a heading or a quote inside the quote.
     static func quote(_ text: String) -> String {
         text.components(separatedBy: "\n").map { line in
             let escaped = line.hasPrefix("#") || line.hasPrefix(">") ? "\\" + line : line

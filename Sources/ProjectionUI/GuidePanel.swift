@@ -4,8 +4,8 @@ import PieceUI
 import ProjectionCore
 import SwiftUI
 
-/// O cartão do percurso guiado: a aposta, a conta que a explica, o que mexer para conferir e, só
-/// então, o nome da técnica e o convite para escrever a peça.
+/// The guided path's card: the bet, the calculation that explains it, what to tweak to check and,
+/// only then, the technique's name and the invitation to write the piece.
 struct GuidePanel: View {
     @Environment(CourseModel.self) private var app
     @Environment(PocketLab.self) private var lab
@@ -87,7 +87,8 @@ private struct GuideCard: View {
             Text(app.t("YOUR GUESS", "SUA APOSTA")).font(Theme.label(10, scale: scale)).tracking(Theme.sectionTracking).foregroundStyle(Theme.secondary)
             Text(card.question).font(Theme.scaled(13, scale: scale, maxFactor: 1.4, weight: .semibold)).foregroundStyle(Theme.text).fixedSize(horizontal: false, vertical: true)
             ForEach(card.order, id: \.self) { index in
-                // Depois da aposta a opção deixa de ser botão: um botão desligado apagaria o texto do resultado.
+                // After the bet the option stops being a button: a disabled button would dim the
+                // result's text.
                 if chosen == nil {
                     Button { choose(index) } label: { option(index) }.buttonStyle(.plain)
                 } else {

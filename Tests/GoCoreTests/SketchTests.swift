@@ -3,12 +3,12 @@ import Foundation
 import LearnCore
 import Testing
 
-/// O que cada figura afirma, conferido no `go` de verdade. Os que dependem de tempo rodam no relógio
-/// falso do `testing/synctest`, e dão sempre o mesmo número.
+/// What each figure claims, checked with the real `go`. The ones that depend on time run on the
+/// fake clock of `testing/synctest`, and always give the same number.
 @Suite(.enabled(if: toolchain != nil)) struct Sketches {
     private struct GoFailure: Error { let output: String }
 
-    /// Roda arquivos num módulo novo e devolve as linhas da saída.
+    /// Runs files in a new module and returns the output lines.
     private func go(_ arguments: [String], _ files: [String: String], environment: [String: String] = [:], mayFail: Bool = false) throws -> [String] {
         let folder = FileManager.default.temporaryDirectory.appending(path: "learn-go-sketch-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -32,14 +32,14 @@ import Testing
         return output.split(separator: "\n").map(String.init)
     }
 
-    /// As linhas que um teste com o relógio falso imprime, sem as do próprio `go test`.
+    /// The lines a test with the fake clock prints, without those of `go test` itself.
     private func bubble(_ source: String) throws -> [String] {
         try go(["test", "-count=1", "-v", "."], ["figura_test.go": source]).filter { $0.hasPrefix("> ") }.map { String($0.dropFirst(2)) }
     }
 
-    // MARK: Canais
+    // MARK: Channels
 
-    /// Todas as sequências de seis enviar, receber e fechar, com capacidade de 0 a 3.
+    /// All sequences of six sends, receives and closes, with capacity from 0 to 3.
     @Test func channelsStopAndDeliverLikeGo() throws {
         let real = try bubble("""
         package figura
@@ -195,7 +195,7 @@ import Testing
         	fmt.Println(n[2])
         }
         """]).compactMap(Int.init)
-        // Metade de 3000, com uma folga de dez desvios padrão.
+        // Half of 3000, with a margin of ten standard deviations.
         #expect(counts.count == 3 && counts[1] == 0 && abs(counts[0] - 1500) < 280 && abs(counts[2] - 1500) < 280, "\(counts)")
         var random = SystemRandomNumberGenerator()
         #expect(SelectSketch.run(ready: [1], fallback: .default, using: &random) == .channel(1))
@@ -213,7 +213,7 @@ import Testing
         }
     }
 
-    /// A fila do desenho, e as cem presas, no `go`.
+    /// The queue in the drawing, and the hundred stuck ones, in `go`.
     @Test func queueOrderAndLeaksAreTheRealOnes() throws {
         let output = try go(["run", "."], ["main.go": """
         package main
@@ -275,7 +275,7 @@ import Testing
         #expect(SchedulerSketch.steps(slots: 1)[1].queues == [[6, 1, 2, 3, 4, 5]])
     }
 
-    // MARK: Travas
+    // MARK: Locks
 
     @Test func onlyTwoOrdersSaveBothIncrements() {
         let free = IncrementSketch.outcomes(locked: false), locked = IncrementSketch.outcomes(locked: true)
@@ -284,14 +284,14 @@ import Testing
     }
 
     @Test func lockQueuesAddUp() throws {
-        // Uma de cada vez: cinco vezes o tempo dentro, sem folga entre elas.
+        // One at a time: five times the time inside, with no gap between them.
         #expect(LockQueueSketch(.mutex, inside: 4).end == 20)
         let shared = LockQueueSketch(.readWrite, inside: 4)
         #expect(shared.rows.map { $0.last!.start } == [0, 1, 5, 9, 9] && shared.end == 13)
         for inside in 1...10 {
             #expect(LockQueueSketch(.readWrite, inside: inside).end <= LockQueueSketch(.mutex, inside: inside).end)
         }
-        // A legenda sai do que aconteceu na fila, e não da trava escolhida.
+        // The legend comes from what happened in the queue, not from the chosen lock.
         for lock in LockQueueSketch.Lock.allCases {
             for inside in 1...10 {
                 let queue = LockQueueSketch(lock, inside: inside)
@@ -385,7 +385,7 @@ import Testing
         #expect(real.compactMap(Int.init) == (1...4).map { WorkerSketch(workers: $0, durations: durations).end })
     }
 
-    // MARK: Contextos
+    // MARK: Contexts
 
     @Test func contextsStopLikeGo() throws {
         let nodes = ContextSketch.Node.allCases
@@ -456,8 +456,8 @@ import Testing
         #expect(ContextSketch.deadline(.query) == 20 && ContextSketch.deadline(.cache) == 5)
     }
 
-    /// Cada legenda da árvore só aparece quando o que ela afirma está no desenho: todos os pares de
-    /// cancelamentos, em todos os instantes.
+    /// Each legend of the tree only shows up when what it claims is in the drawing: every pair of
+    /// cancellations, at every instant.
     @Test func contextStoriesAreTrue() {
         let nodes = ContextSketch.Node.allCases, times = [0, 3, 4, 5, 6, 19, 20, 25]
         var told: Set<ContextSketch.Story> = []
@@ -488,7 +488,7 @@ import Testing
                          .databaseCanceled(tookQuery: false), .logTold, .leafCanceled(.query), .leafCanceled(.cache)])
     }
 
-    // MARK: Mapas
+    // MARK: Maps
 
     @Test(arguments: AppLanguage.allCases) func mapSketchFindsWhatItStores(_ language: AppLanguage) throws {
         var map = MapSketch(seed: MapSketch.seed(language))
@@ -503,13 +503,14 @@ import Testing
         #expect(Set(places.map { $0?.group }).count == 3, "a primeira chave muda de grupo a cada crescimento")
         for item in stock { #expect(map.search(item.key).value == item.value && map.search(item.key).found != nil, "\(item.key)") }
         for key in asked.prefix(3) { #expect(map.search(key).matches.count == 1, "\(key)") }
-        // Uma ausente tem a etiqueta de outra chave, e a comparação inteira a descarta; a outra nem isso.
+        // One absent key has the tag of another key, and the full comparison discards it; the other
+        // not even that.
         #expect(map.search(asked[3]).matches.count == 1 && map.search(asked[3]).found == nil)
         #expect(map.search(asked[4]).matches.isEmpty && map.search(asked[4]).found == nil)
         #expect(Set(asked.map { map.search($0).group }).count == 4)
     }
 
-    /// Os limites do desenho são os que estão no código do Go instalado.
+    /// The drawing's limits are the ones in the installed Go's code.
     @Test func mapLimitsAreInTheSource() throws {
         let root = try #require(try go(["env", "GOROOT"], [:]).first)
         let maps = try ["group.go", "table.go", "map.go"].map { try String(contentsOfFile: "\(root)/src/internal/runtime/maps/\($0)", encoding: .utf8) }.joined()
@@ -517,9 +518,9 @@ import Testing
         #expect(maps.contains("return h >> 7") && maps.contains("return h & 0x7f"))
     }
 
-    // MARK: Memória
+    // MARK: Memory
 
-    /// O coletor de verdade leva os mesmos objetos que o desenho, com qualquer combinação de cortes.
+    /// The real collector takes the same objects as the drawing, with any combination of cuts.
     @Test func collectorTakesTheSameObjects() throws {
         let cuts: [Set<HeapSketch.Cut>] = [[], [.global], [.field], [.global, .field]]
         let output = try go(["run", "."], ["main.go": """
@@ -579,7 +580,7 @@ import Testing
     }
 
     @Test func heapGoalFollowsTheFormula() throws {
-        // O exemplo do guia oficial: 8 MB vivos, 1 de pilhas e 1 de globais dão 18.
+        // The example from the official guide: 8 MB live, 1 of stacks and 1 of globals give 18.
         #expect(PaceSketch(live: 8, gogc: 100).target == 18)
         #expect(PaceSketch(live: 8, gogc: 50).target == 13 && PaceSketch(live: 8, gogc: 200).target == 28)
         #expect(PaceSketch(live: 8, gogc: 200, limit: 20).target == 18)
@@ -613,9 +614,9 @@ import Testing
         #expect(output == ["true", "true", "true"])
     }
 
-    // MARK: Tipos
+    // MARK: Types
 
-    /// As 45 combinações de tipo e restrição, e as 20 de restrição e operação, no compilador.
+    /// The 45 type and constraint combinations, and the 20 constraint and operation ones, in the compiler.
     @Test func constraintsAdmitWhatTheCompilerAdmits() throws {
         var source = "package figura\n\nimport \"cmp\"\n\ntype Dollars float64\ntype usaCmp interface{ cmp.Ordered }\n\n", names: [Int: String] = [:], refused: Set<String> = []
         func add(_ line: String, _ name: String, _ accepted: Bool) {
@@ -652,7 +653,7 @@ import Testing
         #expect(output == sketches.map { $0.lines.map { $0.name == "_" ? "_" : "\($0.value)" }.joined(separator: " ") })
     }
 
-    /// As 64 combinações das duas permissões, nas quatro contas e nas duas perguntas.
+    /// The 64 combinations of the two permissions, in the four calculations and the two questions.
     @Test func flagsCombineLikeGo() throws {
         let output = try go(["run", "."], ["main.go": """
             package main
@@ -673,9 +674,10 @@ import Testing
         })
     }
 
-    // MARK: Pacotes
+    // MARK: Packages
 
-    /// Os arquivos saem das linhas da figura; cada uma passa por uma função que anota a vez e o valor.
+    /// The files come from the figure's lines; each one goes through a function that records its
+    /// turn and value.
     @Test(arguments: InitSketch.Program.allCases, AppLanguage.allCases) func packagesGetReadyInThisOrder(_ program: InitSketch.Program, _ lang: AppLanguage) throws {
         let sketch = InitSketch(program, lang)
         var files = ["nota/nota.go": "package nota\n\nimport \"fmt\"\n\nfunc De[T any](linha string, valor T) T {\n\tfmt.Println(linha, valor)\n\treturn valor\n}\n"]
@@ -705,8 +707,8 @@ import Testing
         })
     }
 
-    /// Um repositório de mentira no disco: A pede uma versão de C, B pede a v1.5, e existe a v1.9, que só
-    /// entra se o próprio módulo a pedir.
+    /// A fake repository on disk: A asks for one version of C, B asks for v1.5, and there is a
+    /// v1.9, which only gets in if the module itself asks for it.
     @Test(arguments: [3, 5, 7], [nil, 9]) func versionIsTheHighestMinimum(_ asked: Int, _ direct: Int?) throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "learn-go-proxy-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: folder) }

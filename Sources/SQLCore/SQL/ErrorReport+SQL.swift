@@ -1,15 +1,15 @@
 import Foundation
 import LearnCore
 
-/// Os erros do SQL no formato que o Explicar manda ao modelo.
+/// SQL errors in the format Explain sends to the model.
 public extension ErrorReport {
-    /// O erro do PostgreSQL que o painel mostra no topo: de sintaxe, ou o mesmo em todos os testes.
+    /// The PostgreSQL error the panel shows at the top: a syntax error, or the same one in all tests.
     static func sql(_ error: PGError, line: Int?, exercise: Exercise, code: String) -> ErrorReport {
         ErrorReport(course: .sql, exercise: exercise.title, statement: exercise.summary, code: code,
                     failure: .compile([problem(error, line: line)]))
     }
 
-    /// Um teste da prática que falhou: o motivo, o erro ou as linhas esperadas e obtidas.
+    /// A failed practice test: the reason, the error or the expected and actual rows.
     static func sql(_ outcome: TestOutcome, test: ExerciseTest, exercise: Exercise, code: String, language lang: AppLanguage) -> ErrorReport {
         let t = lang.t
         var facts: [Fact] = []
@@ -30,8 +30,8 @@ public extension ErrorReport {
         return ErrorReport(course: .sql, exercise: exercise.title, statement: exercise.summary, code: code, failure: .test(failed))
     }
 
-    /// Um exercício do guia que não passou no Verificar. `line` é a do erro no editor, como o
-    /// cartão a marca.
+    /// A guide exercise that didn't pass Verificar. `line` is that of the error in the editor, as
+    /// the card marks it.
     static func sql(_ verdict: GuideVerdict, exercise: GuideExercise, code: String, line: Int?, language lang: AppLanguage) -> ErrorReport {
         let t = lang.t
         let statement = exercise.task
@@ -61,7 +61,7 @@ public extension ErrorReport {
             .joined(separator: "\n")
     }
 
-    /// As primeiras linhas de um resultado como texto, colunas separadas por `|`.
+    /// The first rows of a result as text, columns separated by `|`.
     static func table(_ result: PGResult, total: Int, _ lang: AppLanguage, limit: Int = 10) -> String {
         var lines = [result.fields.map(\.name).joined(separator: " | ")]
         lines += result.rows.prefix(limit).map { $0.map { $0 ?? "NULL" }.joined(separator: " | ") }

@@ -2,7 +2,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Os seis planos de uma câmera de 640 × 400, em coordenadas dela.
+/// The six planes of a 640 × 400 camera, in its coordinates.
 struct Frustum: Equatable {
     var field = 60.0
     var near = 40.0
@@ -13,14 +13,14 @@ struct Frustum: Equatable {
     var tall: Double { tan(FigureMath.radians(field / 2)) }
     var wide: Double { tall * Self.aspect }
 
-    /// Quanto o ponto está para dentro de cada plano: próximo, distante, esquerda, direita, cima e baixo.
+    /// How far inside each plane the point is: near, far, left, right, top and bottom.
     func inside(_ p: [Double]) -> [Double] {
         [p[2] - near, far - p[2], p[2] * wide + p[0], p[2] * wide - p[0], p[2] * tall - p[1], p[2] * tall + p[1]]
     }
 
     func contains(_ p: [Double]) -> Bool { inside(p).allSatisfy { $0 >= 0 } }
 
-    /// Sutherland–Hodgman seis vezes: a saída de um plano é a entrada do seguinte.
+    /// Sutherland–Hodgman six times: one plane's output is the next one's input.
     func clip(_ polygon: [[Double]]) -> [[Double]] {
         (0..<6).reduce(polygon) { shape, plane in
             shape.indices.flatMap { i -> [[Double]] in
@@ -31,7 +31,7 @@ struct Frustum: Equatable {
         }
     }
 
-    /// O trecho de uma aresta que fica, em frações dela, e o plano que cortou cada ponta.
+    /// The part of an edge that remains, as fractions of it, and the plane that cut each end.
     func span(_ a: [Double], _ b: [Double]) -> (from: Double, to: Double, cutFrom: Int?, cutTo: Int?)? {
         var from = 0.0, to = 1.0, cutFrom: Int?, cutTo: Int?
         for (plane, (p, q)) in zip(inside(a), inside(b)).enumerated() {
@@ -46,10 +46,10 @@ struct Frustum: Equatable {
 
     static let edges = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]]
 
-    /// Os cantos do plano próximo e os do distante.
+    /// The corners of the near plane and of the far one.
     func rim(_ depth: Double) -> [[Double]] { [[-1.0, -1], [1, -1], [1, 1], [-1, 1]].map { [$0[0] * depth * wide, $0[1] * depth * tall, depth] } }
 
-    /// Quantas arestas da caixa cada plano corta.
+    /// How many of the box's edges each plane cuts.
     func cuts(_ box: [[Double]]) -> [Int] {
         var count = [Int](repeating: 0, count: 6)
         for edge in Self.edges {
@@ -59,15 +59,16 @@ struct Frustum: Equatable {
         return count
     }
 
-    /// Se o plano em pé nessa profundidade corta a caixa dentro do tronco. Com o plano bem perto do olho,
-    /// a caixa pode cobrir a abertura inteira e ser cortada sem que nenhuma aresta dela passe por ali.
+    /// Whether the plane standing at that depth cuts the box inside the frustum. With the plane
+    /// very close to the eye, the box can cover the whole opening and be cut without any of its
+    /// edges passing through it.
     func crosses(_ box: [[Double]], at depth: Double) -> Bool {
         let depths = box.map { $0[2] }, sides = box.map { $0[0] }
         guard depths.min()! < depth, depths.max()! > depth else { return false }
         return sides.min()! < depth * wide && sides.max()! > -depth * wide
     }
 
-    /// Um cubo de 40 em coordenadas da câmera, com o centro em `side` e `depth`.
+    /// A 40 cube in camera coordinates, centered at `side` and `depth`.
     static func box(side: Double, depth: Double) -> [[Double]] {
         FigureMath.boxVertices(40, 40, 40).map { [$0[0] - 20 + side, $0[2] - 20, $0[1] - 20 + depth] }
     }
@@ -161,7 +162,7 @@ struct FrustumOrbitFigure: View {
         .fixedSize()
     }
 
-    /// A câmera olha ao longo de −Y: a direita dela é X, o alto é Z.
+    /// The camera looks along −Y: its right is X, its up is Z.
     private nonisolated func world(_ p: [Double]) -> [Double] { [p[0], -p[2], p[1]] }
 
     private var outside: some View {
@@ -176,7 +177,7 @@ struct FrustumOrbitFigure: View {
                 pen.line([eye, at(near[i])], Theme.tertiary, width: 1, dash: [3, 4])
                 pen.line([at(near[i]), at(far[i])], CameraInk.depth, width: 1.5)
             }
-            // As faces de trás antes das da frente: pela abertura do corte aparece o avesso.
+            // The back faces before the front ones: through the cut's opening the inside shows.
             for front in [false, true] {
                 for face in FigureMath.boxFaces {
                     let ring = face.map { box[$0] }, normal = outward(ring, box)
@@ -198,7 +199,7 @@ struct FrustumOrbitFigure: View {
         }
     }
 
-    /// A normal de um contorno, virada para fora da caixa.
+    /// An outline's normal, turned outward from the box.
     private func outward(_ ring: [[Double]], _ box: [[Double]]) -> [Double] {
         let normal = FigureMath.faceNormal(ring[0], ring[1], ring[2]), center = FigureMath.scale(FigureMath.add(box[0], box[6]), 0.5)
         return FigureMath.dot(normal, FigureMath.subtract(ring[0], center)) > 0 ? normal : FigureMath.scale(normal, -1)

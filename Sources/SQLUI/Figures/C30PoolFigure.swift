@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Três clientes dividindo duas conexões reais, e o que um deles deixa na conexão que devolve.
+/// Three clients sharing two real connections, and what one of them leaves on the connection it returns.
 struct PoolFigure: View {
     @Environment(\.appLanguage) private var lang
     @State private var mode = PoolRun.Mode.transaction
@@ -50,7 +50,7 @@ struct PoolFigure: View {
         }
     }
 
-    /// O que o cliente B encontra.
+    /// What client B finds.
     private var inherited: String {
         switch command {
         case .set: lang.t("Client B gets connection 1 and sorts with 256 MB per operation, without having asked. A leaked `statement_timeout` or `lock_timeout` would be worse: it would cancel B's queries.",
@@ -65,7 +65,7 @@ struct PoolFigure: View {
         }
     }
 
-    /// O que o cliente A encontra quando volta.
+    /// What client A finds when it comes back.
     private var comeback: String {
         switch command {
         case .set: lang.t("A comes back, gets connection 2 and reads `\(command.answer)`: its own setting stayed with somebody else.", "A volta, recebe a conexão 2 e lê `\(command.answer)`: a configuração dele ficou com outro.")

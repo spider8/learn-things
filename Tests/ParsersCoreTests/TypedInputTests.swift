@@ -3,11 +3,11 @@ import LearnCore
 import Testing
 @testable import ParsersCore
 
-// O que o aluno digita numa figura: vazio, comprido demais, inválido e fora do comum. A figura do GLR lia os sete
-// primeiros tokens de `1+2+3+4+` e dizia "aceita". Aqui cada figura lê tudo o que o campo guardou, e o veredito dela é o
-// de outra conta.
+// What the learner types into a figure: empty, too long, invalid and unusual. The GLR figure read
+// the first seven tokens of `1+2+3+4+` and said "aceita". Here each figure reads everything the
+// field kept, and its verdict matches that of another calculation.
 
-/// Uma sequência de textos sempre igual, das letras dadas, de vazio a bem mais que qualquer teto.
+/// A sequence of texts that is always the same, from the given letters, from empty to well past any cap.
 private func typed(_ alphabet: String, _ count: Int = 400) -> [String] {
     var seed: UInt64 = 0x2545_F491
     func next(_ bound: Int) -> Int {
@@ -19,7 +19,8 @@ private func typed(_ alphabet: String, _ count: Int = 400) -> [String] {
     return odd + (0..<count).map { _ in String((0..<next(26)).map { _ in letters[next(letters.count)] }) }
 }
 
-/// Uma soma e um produto de números, na gramática `E → E + E | E * E | num`: quantas árvores, contadas pelos cortes.
+/// A sum and a product of numbers, in the grammar `E → E + E | E * E | num`: how many trees,
+/// counted by the splits.
 private func trees(_ tokens: [String], isNumber: (String) -> Bool, operators: Set<String>) -> Int {
     guard tokens.count % 2 == 1 else { return 0 }
     for (i, token) in tokens.enumerated() where i % 2 == 0 ? !isNumber(token) : !operators.contains(token) { return 0 }
@@ -44,12 +45,12 @@ private func isDigits(_ text: String) -> Bool { !text.isEmpty && text.allSatisfy
         let expected = trees(tokens, isNumber: isDigits, operators: ["+", "*"])
         #expect(trace.trees.count == expected && trace.steps.last?.kind == (expected > 0 ? .accept : .reject), "\(source) → \(kept)")
         #expect(strict.trees.count == min(expected, 1), "\(source) → \(kept)")
-        // Um texto que o campo cortou nunca passa calado: ele diz o teto.
+        // A text the field cut never goes by silently: it states the cap.
         #expect(kept == source.filter { !$0.isNewline } || GLRTrace.limit.isReached(kept), "\(source)")
     }
 }
 
-/// `E → E + T | T`, `T → T * F | F`, `F → ( E ) | num`, sem tabela nenhuma.
+/// `E → E + T | T`, `T → T * F | F`, `F → ( E ) | num`, with no table at all.
 private func isArithmetic(_ tokens: [GuideToken]) -> Bool {
     var rest = tokens[...]
     func factor() -> Bool {
@@ -65,7 +66,8 @@ private func isArithmetic(_ tokens: [GuideToken]) -> Bool {
     return sum() && rest.isEmpty
 }
 
-/// Um `$` digitado não é o fim da entrada, nem as letras `num` um número: as duas tabelas aceitavam `1 $ 2` e `num`.
+/// A typed `$` isn't the end of input, nor are the letters `num` a number: both tables accepted `1
+/// $ 2` and `num`.
 @MainActor @Test(arguments: AppLanguage.allCases) func theTablesGiveTheVerdictOfTheGrammar(_ language: AppLanguage) throws {
     let engine = try GuideEngine(language: language)
     for source in typed("123+*() $", 200) {
@@ -95,7 +97,7 @@ private func isArithmetic(_ tokens: [GuideToken]) -> Bool {
     }
 }
 
-/// `expr`, `termo` e `fator` do capítulo escritos à mão: onde a leitura para, ou nada.
+/// The chapter's `expr`, `termo` and `fator` written by hand: where the read stops, or nothing.
 private struct ByHand {
     let text: [Character]
 
@@ -114,7 +116,7 @@ private struct ByHand {
     }
 }
 
-/// Na thread principal, como a figura: nove parênteses abertos não cabem na pilha de 512 KB das outras.
+/// On the main thread, like the figure: nine open parentheses don't fit in the others' 512 KB stack.
 @MainActor @Test func theCombinatorsReadWhatTheFieldKept() {
     for source in typed("123+*()") {
         let kept = CombinatorTrace.limit.kept(source)
@@ -143,7 +145,7 @@ private struct ByHand {
     }
 }
 
-/// Os artigos do inglês seguem o som da letra: "an S", "a B".
+/// English articles follow the sound of the letter: "an S", "a B".
 @Test func theStepsOfEarleySayTheRightArticle() {
     for grammar in [EarleyTrace.Grammar.ambiguous, .unambiguous, .nullable] {
         for source in ["a", "ab", "aba", "n + n + n", "b"] {
@@ -156,7 +158,7 @@ private struct ByHand {
     }
 }
 
-/// Os cortes que servem são os que a lista mostra em verde, e as árvores são a soma das de cada um.
+/// The splits that work are the ones the list shows in green, and the trees are the sum of each one's.
 @Test func theCellSaysHowManyCutsWorkAndHowManyTrees() {
     let table = CYKTable(words: ["n", "+", "n", "+", "n", "+", "n"])
     #expect(table.message(for: table.root, .en) == "Tokens 0 to 6: 6 cuts, and 3 of them work: <code>S</code> fits, with 5 trees in all.")
@@ -168,9 +170,9 @@ private struct ByHand {
     }
 }
 
-// MARK: - O autômato que o aluno monta
+// MARK: - The automaton the learner builds
 
-/// Em qualquer ordem, um estado é novo só na primeira seta que chega nele, e a última seta fecha a conta.
+/// In any order, a state is new only on the first arrow that reaches it, and the last arrow closes the count.
 @Test func theDraftJudgesByWhatIsAlreadyDrawn() {
     let automaton = LRAutomaton(.expression)
     var orders = SystemRandomNumberGenerator()
@@ -200,7 +202,8 @@ private struct ByHand {
     }
 }
 
-/// O que a pilha diz: aceita só no item `S' → E •`, reduz nos outros completos, e a pilha que não é prefixo não existe.
+/// What the stack says: it accepts only on the item `S' → E •`, reduces on the other complete ones,
+/// and a stack that isn't a prefix doesn't exist.
 @Test func aStackSaysWhatItsStateSays() {
     let automaton = LRAutomaton(.expression)
     #expect(automaton.reading(of: ["E"], .en).html == "The path ends in state 1, where <code>S' → E •</code> is complete: if the text ends here, it is accepted. If not, a <code>+</code> has to come next.")

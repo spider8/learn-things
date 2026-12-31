@@ -1,9 +1,9 @@
 import Foundation
 
-/// O que o aluno escolheu numa cena do laboratório: só números e chaves. O motor recebe isto em
-/// JSON e devolve o desenho; os nomes dos campos são os de `scene.ts`.
+/// What the learner chose in a lab scene: only numbers and keys. The engine receives this as JSON
+/// and returns the drawing; the field names are those of `scene.ts`.
 package struct LabScene: Codable, Equatable, Sendable {
-    /// A etapa do curso, de 1 a 13.
+    /// The course stage, from 1 to 13.
     package var step = 1
     package var panel = PanelSize()
     package var layers = Layers()
@@ -13,7 +13,7 @@ package struct LabScene: Codable, Equatable, Sendable {
     package var camera = Camera()
     package var clip = Clip()
     package var pick = Pick()
-    /// O relógio da simulação, em segundos.
+    /// The simulation clock, in seconds.
     package var time = 0.0
     package var globe = Globe()
 
@@ -43,10 +43,10 @@ package struct LabScene: Codable, Equatable, Sendable {
 
     package struct Plane: Codable, Equatable, Sendable {
         package init() {}
-        /// Vazio até o aluno marcar o ponto.
+        /// Empty until the learner marks the point.
         package var a: [Double] = []
         package var b: [Double] = []
-        /// Quanto do caminho de A até B aparece: 1 o passo horizontal, 2 o vertical, 3 o segmento.
+        /// How much of the path from A to B shows: 1 the horizontal step, 2 the vertical, 3 the segment.
         package var legs = 1
         package var t = 0.0
     }
@@ -60,13 +60,13 @@ package struct LabScene: Codable, Equatable, Sendable {
         package var showX = true
         package var showY = false
         package var showZ = true
-        /// 0 é a planta, 1 é a isométrica.
+        /// 0 is the plan view, 1 is the isometric.
         package var blend = 1.0
         package var center = 0.0
-        /// Começa ampliado: com escala 1 as setas de 40 unidades somem no painel.
+        /// Starts zoomed in: at scale 1 the 40-unit arrows vanish in the panel.
         package var scale = 2.5
         package var shift = 0.0
-        /// Quantos cantos do quadrado já foram projetados; 5 fecha o contorno.
+        /// How many corners of the square have been projected; 5 closes the outline.
         package var corners = 1
         package var swap = false
     }
@@ -79,7 +79,7 @@ package struct LabScene: Codable, Equatable, Sendable {
         package var pair = false
         package var split = false
         package var filled = false
-        /// 0 arame, 1 uma cor só, 2 três tons fixos, 3 luz calculada.
+        /// 0 wireframe, 1 a single color, 2 three fixed tones, 3 computed light.
         package var style = 0
         package var lightAngle = 20.0
         package var ambient = 0.35
@@ -94,11 +94,11 @@ package struct LabScene: Codable, Equatable, Sendable {
         package var pan = 0.0
         package var zoom = 1.4
         package var perspective = false
-        /// O campo de visão vertical, em graus.
+        /// The vertical field of view, in degrees.
         package var fov = 40.0
         package var distance = 440.0
 
-        /// Tudo de volta à vista isométrica, na projeção que estiver escolhida.
+        /// Everything back to the isometric view, in whichever projection is chosen.
         package mutating func reset() {
             let perspective = perspective
             self = Camera()
@@ -121,7 +121,7 @@ package struct LabScene: Codable, Equatable, Sendable {
 
     package struct Globe: Codable, Equatable, Sendable {
         package init() {}
-        /// 0 fora do globo; 1 a 4, os estágios da experiência.
+        /// 0 outside the globe; 1 to 4, the stages of the experiment.
         package var stage = 0
         package var longitude = 0.0
         package var latitude = 0.0
@@ -133,17 +133,17 @@ package struct LabScene: Codable, Equatable, Sendable {
         package var profile = false
         package var t = 0.0
         package var site = 0
-        /// Longitude e latitude do ponto livre P, em graus.
+        /// Longitude and latitude of the free point P, in degrees.
         package var place = [-46.6, -23.5]
     }
 
     package static let isoAzimuth = 45.0
-    /// A elevação em que os três eixos encolhem por igual: asin(1/√3), cerca de 35,264°.
+    /// The elevation at which the three axes shrink equally: asin(1/√3), about 35.264°.
     package static let isoElevation = asin(1 / 3.0.squareRoot()) * 180 / .pi
-    /// Ida e volta do sinal pela rota de 137 unidades a 32 por segundo.
+    /// The signal's round trip along the 137-unit route at 32 per second.
     package static let signalPeriod = 2 * 137.0 / 32
 
-    /// A cena do laboratório livre: a placa pronta, com tudo ligado.
+    /// The free lab scene: the finished board, with everything turned on.
     package static var board: LabScene {
         var scene = LabScene()
         scene.step = 13
@@ -156,8 +156,9 @@ package struct LabScene: Codable, Equatable, Sendable {
         return scene
     }
 
-    /// Entrar numa etapa liga o que as anteriores deixaram pronto. Da câmera em diante a caixa já
-    /// é pintada com luz e sem as faces de costas, mesmo que o aluno tenha pulado até ali.
+    /// Entering a stage turns on what the earlier ones left ready. From the camera on, the box is
+    /// already painted with light and without back faces, even if the learner jumped straight
+    /// there.
     package mutating func enter(_ next: Int) {
         step = min(13, max(1, next))
         globe.stage = 0
@@ -170,8 +171,8 @@ package struct LabScene: Codable, Equatable, Sendable {
         if step == 8 || step == 11 { pick.part = min(pick.part, 1) }
     }
 
-    /// Um estado gravado só volta se cada número estiver onde os controles o deixariam: o arquivo
-    /// de progresso pode ter sido editado à mão ou vir de outra versão.
+    /// A saved state only comes back if each number is where the controls would leave it: the
+    /// progress file may have been edited by hand or come from another version.
     package var isValid: Bool {
         func within(_ value: Double, _ range: ClosedRange<Double>) -> Bool { value.isFinite && range.contains(value) }
         func point(_ p: [Double], _ range: ClosedRange<Double>) -> Bool { p.count == 2 && p.allSatisfy { within($0, range) } }

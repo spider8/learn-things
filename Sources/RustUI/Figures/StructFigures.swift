@@ -3,7 +3,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// As figuras de "Structs".
+/// The figures of "Structs".
 enum StructFigures: String, FigureGroup {
     case bytes = "struct-bytes"
     case order = "field-order"
@@ -16,10 +16,10 @@ enum StructFigures: String, FigureGroup {
     }
 }
 
-// MARK: - Os 32 bytes de um usuário
+// MARK: - The 32 bytes of a user
 
-/// Onde cai cada campo de `Usuario { nome: String, acessos: u32, ativo: bool }`. O teste compara com o
-/// `offset_of!` do rustc.
+/// Where each field of `Usuario { nome: String, acessos: u32, ativo: bool }` lands. The test
+/// compares with rustc's `offset_of!`.
 nonisolated enum UserBytes {
     static let name = 0, visits = 24, active = 28, fields = 29, size = 32
 }
@@ -64,7 +64,7 @@ private struct StructBytesFigure: View {
         ByteBlock(lang.t("padding", "enchimento"), at: start, count: UserBytes.size - UserBytes.fields, tint: nil, id: "\(index)-padding")
     }
 
-    /// O segundo usuário colado no byte 29: cada número de 8 bytes dele fica partido entre duas linhas.
+    /// The second user glued at byte 29: each of its 8-byte numbers ends up split across two rows.
     private var crossing: [ByteBlock] {
         return [
             ByteBlock("name", at: 29, count: 3, tint: Theme.fail, id: "1-name-a"),
@@ -86,17 +86,17 @@ private struct StructBytesFigure: View {
     }
 }
 
-// MARK: - A ordem dos campos
+// MARK: - The order of the fields
 
-/// A struct de três campos em qualquer ordem, como o C a guarda e como este rustc a guarda. O teste mede as
-/// seis ordens.
+/// The three-field struct in any order, as C stores it and as this rustc stores it. The test
+/// measures all six orders.
 nonisolated struct FieldOrder: Equatable {
     static let types = ["a": ("u8", 1), "b": ("u64", 8), "c": ("u8", 1)]
 
     var order = ["a", "b", "c"]
     var asC = true
 
-    /// Em C, a ordem escrita. O Rust põe o maior primeiro e mantém a ordem dos outros.
+    /// In C, the written order. Rust puts the largest first and keeps the order of the others.
     var placed: [String] { asC ? order : order.filter { $0 == "b" } + order.filter { $0 != "b" } }
 
     var layout: StructLayout {
@@ -104,7 +104,7 @@ nonisolated struct FieldOrder: Equatable {
         return try! StructLayout.parse("--- S\n" + lines.joined(separator: "\n"))[0]
     }
 
-    /// Os trechos vazios: onde começam e quantos bytes têm.
+    /// The empty stretches: where they start and how many bytes they have.
     var gaps: [(at: Int, count: Int)] {
         var at = 0
         var gaps: [(at: Int, count: Int)] = []

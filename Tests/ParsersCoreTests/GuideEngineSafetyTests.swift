@@ -20,7 +20,7 @@ import LearnCore
     let count = engine.evaluations
     let again = try engine.lrTrace("1 + 2 * 3")
     #expect(engine.evaluations == count)
-    // O cache devolve o mesmo rastro, com os mesmos ids de nó.
+    // The cache returns the same trace, with the same node ids.
     #expect(again.steps.last?.roots.first?.id == first.steps.last?.roots.first?.id)
 
     _ = try engine.lrTrace("(1 + 2) * 3")
@@ -38,13 +38,14 @@ import LearnCore
     var table = OperatorTable.standard
     _ = engine.pratt("1 + 2", operators: table)
     let count = engine.evaluations
-    // Mesmo conteúdo montado em outra ordem: a expressão JS tem de sair igual.
+    // Same content assembled in another order: the JS expression has to come out the same.
     table.entries = Dictionary(uniqueKeysWithValues: table.entries.sorted { $0.key > $1.key })
     _ = engine.pratt("1 + 2", operators: table)
     #expect(engine.evaluations == count)
 }
 
-/// Duas pontes que declarem o mesmo nome não convivem: a instalada depois falha inteira, e o diagrama dela some.
+/// Two bridges that declare the same name can't coexist: the one installed second fails entirely,
+/// and its diagram vanishes.
 @MainActor
 @Test func grammarAndLRBridgesWorkInEitherOrder() throws {
     let grammarFirst = try GuideEngine(language: .en)
@@ -62,23 +63,24 @@ import LearnCore
 func theWatchdogStopsARunawayEvaluation(_ language: AppLanguage) throws {
     #expect(Watchdog.isAvailable)
     let engine = try GuideEngine(language: language, timeLimit: 0.2)
-    // O prazo é tempo de CPU, então o relógio de parede não diz se ele valeu. O laço só
-    // terminaria sozinho em 30 s e devolveria 1: sem o corte, não sai a mensagem do prazo.
+    // The deadline is CPU time, so the wall clock doesn't say whether it applied. The loop would
+    // only end by itself in 30 s and return 1: without the cut, the deadline message doesn't come
+    // out.
     let runaway = "(() => { const end = Date.now() + 30000; while (Date.now() < end) {} return 1; })()"
     let error = try #require(throws: GuideEngineError.self) { try engine.evaluate(runaway, as: Int.self) }
     #expect(error.message.hasPrefix(language.t("The diagram took more than", "O diagrama levou mais de")))
 
-    // A falha fica guardada: o redesenho seguinte não espera o prazo de novo.
+    // The failure is kept: the next redraw doesn't wait out the deadline again.
     let count = engine.evaluations
     #expect(throws: GuideEngineError.self) { try engine.evaluate(runaway, as: Int.self) }
     #expect(engine.evaluations == count)
 
-    // E o motor continua servindo os outros diagramas.
+    // And the engine keeps serving the other diagrams.
     #expect(try engine.lrTrace("1 + 2").ok)
 }
 
-/// O watchdog fica armado entre uma avaliação e outra: o prazo tem de valer para cada uma, e
-/// não para a soma.
+/// The watchdog stays armed from one evaluation to the next: the deadline has to apply to each one,
+/// not to the sum.
 @MainActor
 @Test(.timeLimit(.minutes(1))) func theTimeLimitAppliesToEachEvaluation() throws {
     let engine = try GuideEngine(language: .en, timeLimit: 0.4)
@@ -132,7 +134,7 @@ func anInputOverTheLimitIsNotRun(_ language: AppLanguage) throws {
     for key in [1, 2, 1, 3, 1] {
         _ = cache.value(for: key) { computed += 1; return "\(key)" }
     }
-    // 1 e 2 entram; 1 vem do cache; 3 tira o 1, que é calculado de novo e tira o 2.
+    // 1 and 2 go in; 1 comes from the cache; 3 evicts 1, which is computed again and evicts 2.
     #expect(computed == 4)
     #expect(cache.count == 2)
     #expect(cache[2] == nil)

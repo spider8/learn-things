@@ -2,7 +2,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Capítulo 21: o caminho de uma query.
+/// Chapter 21: a query's path.
 enum ProtocolFigures: String, FigureGroup {
     case extendedProtocol = "extended-protocol"
 
@@ -13,8 +13,8 @@ enum ProtocolFigures: String, FigureGroup {
     }
 }
 
-/// Uma consulta com parâmetro, mensagem a mensagem: as cinco do cliente e, na cor de cada uma, o que
-/// o servidor responde.
+/// A query with a parameter, message by message: the client's five and, in each one's color, what
+/// the server answers.
 private struct ExtendedProtocolFigure: View {
     @Environment(\.appLanguage) private var lang
 

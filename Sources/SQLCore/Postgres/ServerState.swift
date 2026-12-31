@@ -1,30 +1,31 @@
 import Foundation
 
-/// O que mora no servidor inteiro, e não num banco: apagar a cópia em que um script rodou não o desfaz.
+/// What lives in the whole server, not in one database: deleting the copy a script ran in doesn't undo it.
 ///
-/// A lista é a dos catálogos que a documentação do PostgreSQL 18 chama de partilhados (`pg_class.relisshared`), mais
-/// os slots de replicação e o `postgresql.auto.conf`, que são arquivos. As inscrições (`pg_subscription`) somem com
-/// o banco delas, em `StoreDatabase.drop`. Ficam de fora o que um script escreve em arquivo (`COPY … TO`), que o
-/// PostgreSQL não sabe desfazer, a senha do papel, que este servidor não pede, e as estatísticas de uso.
+/// The list is that of the catalogs the PostgreSQL 18 documentation calls shared
+/// (`pg_class.relisshared`), plus the replication slots and `postgresql.auto.conf`, which are
+/// files. Subscriptions (`pg_subscription`) go away with their database, in `StoreDatabase.drop`.
+/// Left out are what a script writes to a file (`COPY … TO`), which PostgreSQL can't undo, the
+/// role's password, which this server doesn't ask for, and the usage statistics.
 public struct ServerState: Sendable, Equatable, Codable {
     public enum Kind: String, Sendable, Codable, CaseIterable {
         case role, setting, privilege, database, tablespace, slot
     }
 
-    /// Um fato do servidor, com o comando que o tira e o que o põe de volta.
+    /// A fact about the server, with the command that removes it and the one that puts it back.
     struct Item: Hashable, Sendable, Codable {
         let kind: Kind
         let undo: String?
         let redo: String?
-        /// O banco de que ele fala, quando fala de um.
+        /// The database it's about, when it's about one.
         let database: String?
-        /// Veio do initdb, ou é de algo que veio.
+        /// It came from initdb, or belongs to something that did.
         let isInitial: Bool
     }
 
-    /// Na ordem em que se desfazem: o papel só sai depois do que depende dele.
+    /// In the order they are undone: a role only goes after what depends on it.
     private(set) var items: [Item]
-    /// Os nomes por OID, que é o que não muda num RENAME.
+    /// Names by OID, which is what doesn't change on a RENAME.
     private var names: [String: String]
 
     public init(_ c: PGConnection) throws {
@@ -35,16 +36,16 @@ public struct ServerState: Sendable, Equatable, Codable {
         for row in try c.execNow(Self.namesSQL).result.rows { names[row[0] ?? ""] = row[1] }
     }
 
-    /// O OID de uma cópia refeita muda, e o servidor continua o mesmo.
+    /// A remade copy gets a new OID, and the server is still the same.
     public static func == (a: ServerState, b: ServerState) -> Bool { a.items == b.items }
 
-    /// O que mudou de `before` para cá.
+    /// What changed from `before` to now.
     public func changes(since before: ServerState) -> Set<Kind> {
         Set(Set(items).symmetricDifference(before.items).map(\.kind))
     }
 
-    /// O estado do curso, lido logo depois de montar o modelo: o que o servidor já tinha antes (`leftover`) e não é
-    /// do initdb nem dos ajustes do app veio do aluno.
+    /// The course state, read right after building the template: what the server already had before
+    /// (`leftover`) and isn't from initdb or the app's settings came from the learner.
     func course(leftover: ServerState, settings: [String]) -> ServerState {
         var out = self
         let old = Set(leftover.items)
@@ -52,13 +53,14 @@ public struct ServerState: Sendable, Equatable, Codable {
         return out
     }
 
-    /// Só os papéis que alguém criou, para o modelo novo nascer sem os do antigo.
+    /// Only the roles someone created, so the new template is born without the old one's.
     func dropRoles(on admin: PGConnection) {
         for item in items where item.kind == .role && item.undo?.hasPrefix("REASSIGN") == true { _ = try? admin.execNow(item.undo!) }
     }
 
-    /// Volta ao que era. O que ainda está em uso (um papel dono de tabelas de outro banco) fica. `ignoring`: os
-    /// bancos que quem chama refaz por conta própria. `only`: um tipo de mudança, e o resto fica.
+    /// Goes back to what it was. Whatever is still in use (a role that owns tables in another
+    /// database) stays. `ignoring`: the databases the caller remakes on its own. `only`: one kind
+    /// of change, and the rest stays.
     func restore(on admin: PGConnection, ignoring databases: Set<String> = [], only kind: Kind? = nil) throws {
         for (id, name) in try ServerState(admin).names where kind == nil {
             if let old = names[id], old != name { _ = try? admin.execNow("ALTER \(id.hasPrefix("role") ? "ROLE" : "DATABASE") \(name) RENAME TO \(old)") }
@@ -69,9 +71,9 @@ public struct ServerState: Sendable, Equatable, Codable {
         let have = Set(now), want = Set(wanted)
         var commands: [String] = []
         for item in now where !want.contains(item) {
-            // Os bancos e os tablespaces do initdb não se recriam.
+            // initdb's databases and tablespaces can't be recreated.
             guard let undo = item.undo, !(item.isInitial && undo.contains("DROP ")) else { continue }
-            // Um DROP DATABASE não divide a chamada com outro comando.
+            // A DROP DATABASE can't share a call with another command.
             commands += item.kind == .database ? undo.components(separatedBy: "\n") : [undo]
         }
         commands += wanted.reversed().filter { !have.contains($0) }.compactMap(\.redo)
@@ -84,8 +86,8 @@ public struct ServerState: Sendable, Equatable, Codable {
         UNION ALL SELECT 'database ' || oid, quote_ident(datname) FROM pg_database
         """
 
-    /// O valor de um parâmetro como ele se escreve num SET. Nas listas de nomes ele já vem com as aspas de cada um,
-    /// e a lista é a do pg_dump (`variable_is_guc_list_quote`).
+    /// A parameter's value as it is written in a SET. In name lists it already comes with each name
+    /// quoted, and the list is pg_dump's (`variable_is_guc_list_quote`).
     private static func value(_ name: String, _ value: String) -> String {
         """
         CASE WHEN \(value) <> '' AND lower(\(name)) IN ('local_preload_libraries', 'search_path', 'session_preload_libraries',

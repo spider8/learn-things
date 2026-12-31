@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Capítulo 19, quem enxerga o quê: o snapshot na régua dos xids, o horizonte do `VACUUM` e a volta dos 32 bits.
+/// Chapter 19, who sees what: the snapshot on the xid ruler, the `VACUUM` horizon and the 32-bit wraparound.
 enum C19SnapshotFigures: String, FigureGroup {
     case version = "version-for-snapshot"
     case horizon = "vacuum-horizon"
@@ -18,8 +18,8 @@ enum C19SnapshotFigures: String, FigureGroup {
     }
 }
 
-/// As versões da linha 2 como barras de quem criou a quem substituiu. O aluno arrasta o snapshot e muda o que
-/// cada transação fez; as regras do texto decidem cada versão.
+/// The versions of row 2 as bars from who created it to who replaced it. The learner drags the
+/// snapshot and changes what each transaction did; the text's rules decide each version.
 private struct VersionForSnapshotFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -60,7 +60,7 @@ private struct VersionForSnapshotFigure: View {
 
     private var seen: String { history.versions.first { history.verdict($0).visible }?.value ?? lang.t("no row", "nenhuma linha") }
 
-    // MARK: A régua
+    // MARK: The ruler
 
     private var ruler: some View {
         let s = scale.figureScale, end = Self.width * s, cursor = x(Double(history.next) - 0.5)
@@ -142,7 +142,7 @@ private struct VersionForSnapshotFigure: View {
         .accessibilityHidden(true)
     }
 
-    // MARK: O veredito
+    // MARK: The verdict
 
     @ViewBuilder private func verdict(_ index: Int) -> some View {
         let s = scale.figureScale, version = index < history.versions.count ? history.versions[index] : nil
@@ -193,8 +193,8 @@ private struct VersionForSnapshotFigure: View {
     }
 }
 
-/// As 21 versões do contador do laboratório e a linha que separa o que o `VACUUM` pode tirar do que alguém ainda
-/// pode precisar.
+/// The 21 versions of the lab's counter and the line that separates what `VACUUM` can remove from
+/// what someone may still need.
 private struct VacuumHorizonFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -230,7 +230,7 @@ private struct VacuumHorizonFigure: View {
         }
     }
 
-    // MARK: O que cada sessão fez
+    // MARK: What each session did
 
     private func commands(_ story: HorizonStory, _ step: Int) -> some View {
         let act = HorizonStory.acts[step], late = session == .repeatableReadLate
@@ -262,7 +262,7 @@ private struct VacuumHorizonFigure: View {
         .frame(minHeight: 32 * scale.figureScale)
     }
 
-    // MARK: A régua
+    // MARK: The ruler
 
     private func x(_ xid: Int) -> CGFloat { CGFloat(xid - HorizonStory.first) * Self.cell * scale.figureScale }
 

@@ -3,9 +3,9 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Um exercício do guia: enunciado, editor com o rascunho salvo, Executar, Verificar, dicas e
-/// solução. Executar roda na loja e desfaz ao final, ou numa cópia dela quando o script precisa gravar de
-/// verdade; Verificar corrige sempre numa cópia.
+/// A guide exercise: statement, editor with the saved draft, Run, Check, hints and solution. Run
+/// runs on the store and undoes at the end, or on a copy of it when the script needs to really
+/// write; Check always grades on a copy.
 struct GuideExerciseCard: View {
     @Environment(CourseModel.self) private var app
     @Environment(ChapterCards.self) private var cards
@@ -63,12 +63,12 @@ struct GuideExerciseCard: View {
         }
     }
 
-    /// A revisão do dia refazendo este exercício: o código e as dicas ficam nela.
+    /// The day's review redoing this exercise: the code and the hints live in it.
     private var review: GuideReview? {
         app.guideReview.flatMap { $0.run.item == exercise.id ? $0 : nil }
     }
 
-    /// O salvo, ou o da revisão em andamento.
+    /// The saved one, or that of the review in progress.
     private var progress: ExerciseProgress {
         guard let review else { return app.progress.progress(exercise.id) }
         var shown = ExerciseProgress()
@@ -94,8 +94,8 @@ struct GuideExerciseCard: View {
         last.marks = []
     }
 
-    /// Com letra grande e o selo, o que sobrava para o título apertava o número e quebrava o selo no meio da
-    /// palavra: aí o título desce para a linha dele.
+    /// With large text and the badge, what was left for the title squeezed the number and broke the
+    /// badge mid-word: in that case the title moves down to its own line.
     private var header: some View {
         ViewThatFits(in: .horizontal) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
@@ -143,7 +143,7 @@ struct GuideExerciseCard: View {
         }
     }
 
-    /// Na coluna estreita os botões vão em duas linhas, com o rótulo inteiro.
+    /// In the narrow column the buttons go on two lines, with the full label.
     private var actions: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 10) {
@@ -194,7 +194,7 @@ struct GuideExerciseCard: View {
                     .disabled(last.busy != nil || !app.db.isReady)
                 }
             }
-            // O lugar do indicador fica guardado, para os botões não mudarem de linha ao rodar.
+            // The indicator's place is reserved, so the buttons don't change line while running.
             Color.clear.frame(width: 16, height: 16)
                 .overlay { if last.busy != nil { ProgressView().controlSize(.small) } }
             if last.busy == .running, last.ticket?.waiting == true { WaitingTurn() }
@@ -261,7 +261,7 @@ struct GuideExerciseCard: View {
                     LabelText(lang.t("Reference solution", "Solução de referência"))
                     Spacer()
                     Button {
-                        // O veredito e a saída eram do código anterior; a solução continua aberta.
+                        // The verdict and the output were for the previous code; the solution stays open.
                         last.clear()
                         last.showSolution = true
                         setCode(exercise.solution)
@@ -287,7 +287,7 @@ struct GuideExerciseCard: View {
         exercise.check == .none ? execute() : check()
     }
 
-    /// Uma resposta em texto num exercício aberto: rodá-la só daria erro de sintaxe.
+    /// A text answer in an open exercise: running it would only give a syntax error.
     private var isProse: Bool { exercise.check == .none && !SQLText.looksLikeSQL(code) }
 
     private func execute() {
@@ -295,7 +295,7 @@ struct GuideExerciseCard: View {
         let source = code
         let nests = exercise.check != .error && !exercise.controlsTransaction
         let statements = SQLText.split(source)
-        // O que o app não consegue desfazer roda na cópia dos corretores, como foi escrito.
+        // What the app can't undo runs in the graders' copy, as written.
         let inCopy = statements.contains { SQLText.needsNoTx($0.text) || (!nests && SQLText.isTxControl($0.text)) }
         let path = app.searchPath(forChapter: chapter.id)
         let ticket = QueryTicket()
@@ -348,8 +348,8 @@ struct GuideExerciseCard: View {
         }
     }
 
-    /// Mostra a saída e marca no editor a linha do erro, quando ele cai no código do aluno (o
-    /// corretor roda a verificação depois dele).
+    /// Shows the output and marks the error line in the editor, when it falls in the learner's code
+    /// (the grader runs the verification after it).
     private func show(_ run: ScriptRun, source: String) {
         last.output = run
         last.failure = nil
@@ -400,15 +400,15 @@ struct GuideExerciseCard: View {
     }
 }
 
-/// O que aparece embaixo dos botões. O veredito vem primeiro: abaixo do resultado, uma tabela de 34
-/// linhas o tirava da tela, e quem errava não via aviso nenhum.
+/// What appears below the buttons. The verdict comes first: below the result, a 34-row table pushed
+/// it off screen, and whoever got it wrong saw no notice at all.
 struct GuideExerciseOutcome<Hints: View>: View {
     @Environment(\.pageScroll) private var pageScroll
     let exercise: GuideExercise
     let verdict: GuideVerdict?
     let failure: PGError?
     let output: ScriptRun?
-    /// Quantas vezes o aluno verificou: a cada uma, o aviso é trazido à vista.
+    /// How many times the learner has checked: on each one, the notice is brought into view.
     let attempt: Int
     let report: (GuideVerdict) -> ErrorReport
     @ViewBuilder let hints: Hints
@@ -426,7 +426,8 @@ struct GuideExerciseOutcome<Hints: View>: View {
             }
             hints
             if failure == nil, let output {
-                // Só a correção sabe se o erro é o pedido: o mesmo código pode vir de outro comando.
+                // Only grading knows whether the error is the requested one: the same code can come
+                // from another command.
                 RunOutputView(run: output, expectError: exercise.check == .error && verdict?.ok == true ? exercise.expectError : nil,
                               tail: verdict?.tail, inCase: verdict?.inCase == true, caseChangesRows: verdict?.caseChangesRows == true, inExercise: true,
                               errorShown: verdict?.ok == false)
@@ -437,7 +438,8 @@ struct GuideExerciseOutcome<Hints: View>: View {
 
     private var markID: String { exercise.id + "/verdict" }
 
-    /// O alvo da rolagem: o aviso e uma folga embaixo, para ele não parar rente ao pé da janela.
+    /// The scroll target: the notice and some room below, so it doesn't stop flush with the bottom
+    /// of the window.
     private var mark: some View {
         Color.clear
             .id(markID)
@@ -445,17 +447,17 @@ struct GuideExerciseOutcome<Hints: View>: View {
             .accessibilityHidden(true)
     }
 
-    /// Com o cartão no pé da janela, o aviso nasce fora da vista.
+    /// With the card at the bottom of the window, the notice is born out of view.
     private func showVerdict() {
         guard let pageScroll else { return }
         Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(50)) // o aviso novo ainda não tem lugar
+            try? await Task.sleep(for: .milliseconds(50)) // the new notice doesn't have a place yet
             pageScroll.reveal(markID)
         }
     }
 }
 
-/// Dificuldade de 1 a 3 em bolinhas.
+/// Difficulty from 1 to 3 as dots.
 private struct LevelDots: View {
     @Environment(\.appLanguage) private var lang
     let level: Int

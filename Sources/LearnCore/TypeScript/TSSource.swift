@@ -1,18 +1,19 @@
 import Foundation
 
-/// Um arquivo lido por cima: os tipos, as classes e os nomes que ele declara. O que não entende,
-/// pula. Não confere nada: quem diz se o código está certo são os testes do exercício.
+/// A file read on the surface: the types, classes and names it declares. What it doesn't
+/// understand, it skips. It checks nothing: the exercise tests are what say whether the code is
+/// right.
 struct TSSource: Sendable {
     let id: Int
     let tokens: TSTokens
     private(set) var types: [String: TSDeclaration] = [:]
     private(set) var bindings: [TSBinding] = []
-    /// A chave que abre o corpo de cada classe, com o nome dela.
+    /// The brace that opens each class body, with its name.
     private(set) var classes: [Int: String] = [:]
-    /// Os comentários que terminam logo antes de um símbolo o documentam, se o arquivo quiser.
+    /// The comments that end right before a symbol document it, if the file wants that.
     private let showsDocs: Bool
 
-    /// De uma biblioteca só interessa o topo: `isLibrary` não olha dentro das funções.
+    /// Only a library's top level matters: `isLibrary` doesn't look inside functions.
     init(id: Int, text: String, isLibrary: Bool, showsDocs: Bool = true) {
         self.id = id
         self.showsDocs = showsDocs
@@ -24,24 +25,24 @@ struct TSSource: Sendable {
         }
     }
 
-    /// O tipo escrito a partir do símbolo `i`.
+    /// The type written from symbol `i` on.
     func type(at i: Int) -> TSType {
         var parser = TSParser(tokens, at: i)
         parser.members = { [self] in members($0) }
         return parser.type()
     }
 
-    /// Os argumentos de tipo que começam no `<` em `i`.
+    /// The type arguments that start at the `<` at `i`.
     func arguments(at i: Int) -> [TSType] {
         var parser = TSParser(tokens, at: i)
         parser.members = { [self] in members($0) }
         return parser.arguments()
     }
 
-    // MARK: Declarações
+    // MARK: Declarations
 
-    /// Lê a declaração que começa em `i` e diz de onde continuar: dentro dela, quando ainda há o que
-    /// ler, como as variáveis do corpo de uma função.
+    /// Reads the declaration that starts at `i` and says where to continue from: inside it, when
+    /// there is still something to read, such as the variables in a function body.
     private mutating func declaration(at i: Int) -> Int? {
         guard let token = tokens[i] else { return nil }
         if token.kind == .mark {
@@ -97,7 +98,7 @@ struct TSSource: Sendable {
         guard let name = tokens[start], name.kind == .word else { return nil }
         let (type, end) = callable(at: start + 1)
         add(name.text, .function(type), scope(at: i), at: i, isFunction: true, signature: tokens.slice(start..<end), doc: doc(before: i))
-        // O `(` ainda vai ser lido, e com ele os parâmetros.
+        // The `(` is still to be read, and with it the parameters.
         return start + 1
     }
 
@@ -106,17 +107,17 @@ struct TSSource: Sendable {
                                   signature: signature.isEmpty ? name : signature, doc: doc))
     }
 
-    /// De quem abre o bloco em volta até quem o fecha.
+    /// From what opens the surrounding block to what closes it.
     private func scope(at i: Int) -> Range<Int> {
         let open = tokens.parent[i]
         return open < 0 ? 0..<max(1, tokens.count) : open..<max(open + 1, tokens.pair[open])
     }
 
-    // MARK: Variáveis
+    // MARK: Variables
 
     private mutating func variables(at i: Int) -> Int {
         var scope = scope(at: i)
-        // `for (const x of …)`: o nome vale também no corpo do laço.
+        // `for (const x of …)`: the name also holds in the loop body.
         if tokens.isMark(scope.lowerBound, "("), tokens.isWord(scope.lowerBound - 1, "for") || tokens.isWord(scope.lowerBound - 1, "await") {
             scope = scope.lowerBound..<max(scope.upperBound, statementEnd(from: tokens.pair[scope.lowerBound] + 1))
         }
@@ -137,7 +138,7 @@ struct TSSource: Sendable {
                 let start = parser.i
                 type = type ?? .value(file: id, start..<max(start, tokens.expressionEnd(from: start)))
             }
-            // `let` sem o tipo à vista: na lista vai só o nome.
+            // `let` with no type in sight: only the name goes in the list.
             if isPattern {
                 pattern(at: k, type ?? .unknown, scope)
             } else {
@@ -145,13 +146,13 @@ struct TSSource: Sendable {
             }
             let end = tokens.isMark(parser.i - 1, "=") ? tokens.expressionEnd(from: parser.i) : parser.i
             guard tokens.isMark(end, ",") else { break }
-            // Os outros nomes do mesmo `let`; o valor de cada um ainda vai ser lido por dentro.
+            // The other names of the same `let`; each one's value is still to be read inside.
             k = end + 1
         }
         return i + 1
     }
 
-    /// `const [a, b] = …` e `const { a, b: c } = …`.
+    /// `const [a, b] = …` and `const { a, b: c } = …`.
     private mutating func pattern(at open: Int, _ type: TSType, _ scope: Range<Int>) {
         let isList = tokens.isMark(open, "[")
         var k = open + 1, position = 0
@@ -169,13 +170,13 @@ struct TSSource: Sendable {
                 if case .unknown = type { part = .unknown }
                 add(tokens[target]!.text, part, scope, at: target)
             }
-            // Um valor padrão ou o que mais houver, até a próxima vírgula.
+            // A default value or whatever else there is, up to the next comma.
             k = target
             while k < tokens.pair[open], !tokens.isMark(k, ",") { k = tokens.opens(k) ? tokens.pair[k] + 1 : k + 1 }
         }
     }
 
-    /// Onde acaba a instrução que começa em `i`: um bloco inteiro, ou até o ponto e vírgula.
+    /// Where the statement that starts at `i` ends: a whole block, or up to the semicolon.
     private func statementEnd(from i: Int) -> Int {
         var k = i
         while let token = tokens[k], !token.isMark(";"), !token.isMark("}") {
@@ -185,9 +186,9 @@ struct TSSource: Sendable {
         return k
     }
 
-    // MARK: Parâmetros
+    // MARK: Parameters
 
-    /// Os parâmetros do `(` em `open`, se ele for o de uma função e não o de uma chamada.
+    /// The parameters of the `(` at `open`, if it belongs to a function and not to a call.
     private mutating func parameters(at open: Int) {
         let close = tokens.pair[open]
         guard close < tokens.count, !["if", "for", "while", "switch", "catch", "await"].contains(tokens[open - 1]?.text ?? "") else { return }
@@ -198,7 +199,7 @@ struct TSSource: Sendable {
             after = parser.i
         }
         let isArrow = tokens.isMark(after, "=>")
-        // Sem a seta, só o corpo entre chaves distingue uma função de uma chamada.
+        // Without the arrow, only the body in braces tells a function from a call.
         guard isArrow || (tokens.isMark(after, "{") && !tokens.isMark(open - 1, "=")) else { return }
         let body = isArrow ? after + 1 : after
         let end = tokens.isMark(body, "{") ? tokens.pair[body] : tokens.expressionEnd(from: body)
@@ -231,14 +232,14 @@ struct TSSource: Sendable {
         }
     }
 
-    /// `x => …`, sem os parênteses.
+    /// `x => …`, without the parentheses.
     private mutating func bareArrow(at i: Int) {
         guard let name = tokens[i - 1], name.kind == .word, !tokens.isMark(i - 2, ":") else { return }
         let end = tokens.isMark(i + 1, "{") ? tokens.pair[i + 1] : tokens.expressionEnd(from: i + 1)
         add(name.text, .argument(file: id, arrow: i - 1, parameter: 0), i - 1..<max(i, end), at: i - 1)
     }
 
-    /// A função cujos parâmetros de tipo ou parênteses começam em `i`, e onde a assinatura acaba.
+    /// The function whose type parameters or parentheses start at `i`, and where the signature ends.
     private func callable(at i: Int) -> (TSFunction, Int) {
         var parser = TSParser(tokens, at: i)
         parser.members = { [self] in members($0) }
@@ -252,9 +253,9 @@ struct TSSource: Sendable {
         return (TSFunction(typeParameters: generics, parameters: parameters, result: result), parser.i)
     }
 
-    // MARK: Membros
+    // MARK: Members
 
-    /// O que há entre as chaves de uma classe, de uma interface ou de um tipo de objeto.
+    /// What is between the braces of a class, an interface or an object type.
     private func members(_ open: Int) -> ([TSMember], TSType?) {
         var found: [TSMember] = []
         var index: TSType?
@@ -269,11 +270,11 @@ struct TSSource: Sendable {
                 words.insert(word.text)
                 i += 1
             }
-            // Falta uma chave: o corpo foi até o fim do arquivo e chegou às declarações de fora.
+            // A brace is missing: the body went to the end of the file and reached the outer declarations.
             if startsStatement(at: i) { break }
             if tokens.isMark(i, "*") { i += 1 }
             guard let name = tokens[i] else { break }
-            // `[campo: string]: unknown`, um nome calculado, ou o bloco `static { … }`.
+            // `[campo: string]: unknown`, a computed name, or the `static { … }` block.
             if tokens.opens(i) {
                 var parser = TSParser(tokens, at: tokens.pair[i] + 1)
                 parser.members = { [self] in members($0) }
@@ -293,7 +294,7 @@ struct TSSource: Sendable {
                 let isAccessor = words.contains("get") || words.contains("set")
                 member.type = isAccessor ? function.result : .function(function)
                 member.isMethod = !isAccessor
-                // Um getter se usa como propriedade: `length: number`, sem os parênteses.
+                // A getter is used as a property: `length: number`, without the parentheses.
                 member.signature = isAccessor ? name.text + tokens.slice(tokens.pair[parser.i] + 1..<end) : tokens.slice(i..<end)
                 if name.text == "constructor" { found += properties(ofConstructorAt: parser.i) }
                 i = tokens.isMark(end, "{") ? tokens.pair[end] + 1 : max(end, i + 1)
@@ -315,14 +316,14 @@ struct TSSource: Sendable {
 
     private static let statements: Set<String> = ["function", "let", "const", "var", "class", "interface", "type", "enum", "export", "import"]
 
-    /// `let a` ou `function f`, com o nome na mesma linha. Um campo `let` ou um método `type()` também
-    /// começam por essas palavras, mas depois delas nunca vem outro nome sem quebrar a linha.
+    /// `let a` or `function f`, with the name on the same line. A field `let` or a method `type()`
+    /// also start with these words, but after them another name never comes without a line break.
     private func startsStatement(at i: Int) -> Bool {
         guard let word = tokens[i], word.kind == .word, Self.statements.contains(word.text), let next = tokens[i + 1] else { return false }
         return next.kind == .word && !next.startsLine
     }
 
-    /// `constructor(private readonly entrada: ByteStream)` também declara um campo.
+    /// `constructor(private readonly entrada: ByteStream)` also declares a field.
     private func properties(ofConstructorAt open: Int) -> [TSMember] {
         var found: [TSMember] = []
         var i = open + 1
@@ -344,13 +345,13 @@ struct TSSource: Sendable {
         return found
     }
 
-    // MARK: Documentação
+    // MARK: Documentation
 
-    /// Os comentários logo acima da declaração, em texto corrido. Um `/** */` vai até a primeira
-    /// marca `@`, que é para quem lê a biblioteca.
+    /// The comments right above the declaration, as running text. A `/** */` goes up to the first
+    /// `@` tag, which is for whoever reads the library.
     private func doc(before i: Int) -> String {
         guard showsDocs, let token = tokens[i], !tokens.comments.isEmpty else { return "" }
-        // O primeiro comentário depois do símbolo anterior; um na mesma linha dele fala dele.
+        // The first comment after the previous symbol; one on that symbol's line is about it.
         var first = i
         while let previous = tokens[first - 1], !previous.startsLine, !tokens[first]!.startsLine { first -= 1 }
         let top = tokens[first]!.startsLine ? tokens[first]!.start : token.start

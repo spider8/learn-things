@@ -12,18 +12,18 @@ enum CrashReadingsFigures: String, FigureGroup {
     }
 }
 
-/// O que o disco tem de cada gravação quando a energia acaba, em cada um dos três desfechos da tela
-/// Queda de energia.
+/// What the disk has of each write when the power goes out, in each of the three outcomes of the
+/// Power failure screen.
 nonisolated struct PowerCut: Sendable {
     enum Fate: CaseIterable, Sendable { case arrives, lost, torn }
     enum Copy: Sendable { case new, old, torn }
 
-    /// As operações num arquivo, em ordem: a página gravada, ou nulo num sync.
+    /// The operations on a file, in order: the page written, or nil for a sync.
     let ops: [Int?]
 
     static let sample = PowerCut(ops: [2, nil, 7, 3])
 
-    /// Uma por operação; nulo no lugar de um sync.
+    /// One per operation; nil in place of a sync.
     func disk(after cut: Int, _ fate: Fate) -> [Copy?] {
         let synced = ops.prefix(cut).lastIndex { $0 == nil } ?? 0
         return ops.indices.map { i in
@@ -39,8 +39,8 @@ nonisolated struct PowerCut: Sendable {
     }
 }
 
-/// As mesmas gravações, na mesma ordem, com o corte onde o leitor quiser, e o que o disco tem delas em
-/// cada desfecho.
+/// The same writes, in the same order, with the cut wherever the reader wants, and what the disk
+/// has of them in each outcome.
 private struct PowerCutOutcomesFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -94,7 +94,7 @@ private struct PowerCutOutcomesFigure: View {
         .animation(still ? nil : .smooth(duration: 0.35), value: chosen)
     }
 
-    /// Uma coluna por operação, com a linha do corte na mesma altura do tempo em todas as fitas.
+    /// One column per operation, with the cut line at the same point in time on every tape.
     private func strip(@ViewBuilder cell: @escaping (Int) -> some View) -> some View {
         HStack(spacing: 0) {
             ForEach(sample.ops.indices, id: \.self) { i in
@@ -135,7 +135,7 @@ private struct PowerCutOutcomesFigure: View {
         let shape = RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous)
         let blue = TokenPalette.identifier
         return GeometryReader { box in
-            // A parte nova desce até onde a gravação chegou.
+            // The new part goes down as far as the write got.
             let part: CGFloat = copy == .new ? 1 : copy == .torn ? 0.5 : 0
             ZStack(alignment: .top) {
                 blue.opacity(0.2).frame(height: box.size.height * part)

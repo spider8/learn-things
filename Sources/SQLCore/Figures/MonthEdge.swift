@@ -1,10 +1,11 @@
-/// A virada de março para abril nos relatórios dos dois meses, com quatro formas de escrever o período (capítulo 13).
+/// The turn from March to April in the reports of the two months, with four ways of writing the
+/// period (chapter 13).
 public struct MonthEdge: Sendable {
     public enum Form: CaseIterable, Sendable { case lastDay, lastSecond, nextMonth, halfOpen }
 
     public struct Order: Identifiable, Sendable {
         public let id: Int
-        /// O número em `orders`, ou nulo num pedido imaginado para a figura.
+        /// The number in `orders`, or nil for an order imagined for the figure.
         public let number: Int?
         public let instant: String
     }
@@ -26,7 +27,7 @@ public struct MonthEdge: Sendable {
         }
     }
 
-    /// Os instantes têm a mesma forma, e a ordem do texto é a do tempo.
+    /// The instants have the same shape, and text order is time order.
     public static func inMarch(_ order: Order, _ form: Form) -> Bool {
         switch form {
         case .lastDay: order.instant <= "2025-03-31 00:00:00"
@@ -38,6 +39,6 @@ public struct MonthEdge: Sendable {
 
     public static func inApril(_ order: Order) -> Bool { order.instant >= "2025-04-01 00:00:00" }
 
-    /// Os pedidos de março que o relatório conta na tabela de verdade. Os de março são 21.
+    /// The March orders that the report counts in the real table. There are 21 orders in March.
     public static func counted(_ form: Form) -> Int { form == .lastDay ? 20 : 21 }
 }

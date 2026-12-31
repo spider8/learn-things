@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Capítulo 14: a busca na B-tree, da raiz à linha.
+/// Chapter 14: the B-tree search, from the root to the row.
 enum C14TreeFigures: String, FigureGroup {
     case bTreeSearch = "btree-search"
 
@@ -37,7 +37,7 @@ private struct BTreeSearchFigure: View {
             FigurePicker(label: lang.t("Condition", "Condição"), selection: $choice, options: [
                 (.one, "id = 5"), (.range, "BETWEEN 1000 AND 1100"), (.list, "IN (5, 6, 900, 70000)"), (.typed, lang.t("another id", "outro id")),
             ])
-            // O comando e o campo ocupam o mesmo lugar: trocar de um para o outro não empurra o desenho.
+            // The command and the field take the same place: switching between them doesn't push the drawing.
             ZStack {
                 LiveSQL("SELECT * FROM events WHERE \(query.condition)", reserving: ["SELECT * FROM events WHERE id IN (5, 6, 900, 70000)"])
                     .opacity(choice == .typed ? 0 : 1)
@@ -90,7 +90,7 @@ private struct BTreeSearchFigure: View {
                 return lang.t("The entry 1,000 was found. From here on the keys are in order: the scan just walks to the end of the leaf.",
                               "A entrada 1.000 foi achada. Daqui em diante as chaves estão em ordem: a leitura só anda até o fim da folha.")
             }
-            let table = EventosTable.shared
+            let table = EventsTable.shared
             return lang.t("The leaf has the key and, next to it, the `ctid` `(\(table.page(step.key)),\(table.position(step.key)))`: where the row lives in the table.",
                           "A folha tem a chave e, ao lado, o `ctid` `(\(table.page(step.key)),\(table.position(step.key)))`: onde a linha mora na tabela.")
         case .table:
@@ -114,7 +114,7 @@ private struct BTreeSearchFigure: View {
     }
 }
 
-/// Os quatro níveis, de cima para baixo: a raiz, a página interna, a folha e a tabela.
+/// The four levels, from top to bottom: the root, the internal page, the leaf and the table.
 private struct BTreeSearchStage: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -142,7 +142,7 @@ private struct BTreeSearchStage: View {
         .frame(maxWidth: 620 * scale.figureScale)
     }
 
-    /// A folha a que a descida chegou.
+    /// The leaf the descent arrived at.
     private var descended: Int { BTreeWalk.leaf(of: step.key) }
 
     private var wires: [Wire] {
@@ -150,10 +150,10 @@ private struct BTreeSearchStage: View {
         if reached(.root) { wires.append(Wire(from: "root", to: "inner")) }
         if reached(.inner), !step.followed { wires.append(Wire(from: "pointer", to: "leaf")) }
         if reached(.table) {
-            // De cada página, a primeira linha que serve entre as que a folha mostra.
+            // From each page, the first matching row among those the leaf shows.
             let shown = cells(BTreeWalk.keys(step.leaf)).compactMap(\.id).filter(matches)
             for page in shownPages {
-                if let id = shown.first(where: { EventosTable.shared.page($0) == page }) { wires.append(Wire(from: "entry\(id)", to: "page\(page)", tint: AccessInk.table)) }
+                if let id = shown.first(where: { EventsTable.shared.page($0) == page }) { wires.append(Wire(from: "entry\(id)", to: "page\(page)", tint: AccessInk.table)) }
             }
         }
         return wires
@@ -162,7 +162,7 @@ private struct BTreeSearchStage: View {
     private func level(_ level: BTreeWalk.Level, _ title: String, @ViewBuilder _ content: () -> some View) -> some View {
         let active = step.level == level
         return VStack(spacing: 5) {
-            // À esquerda, para o fio que vem de cima não passar pelo nome.
+            // On the left, so the wire coming from above doesn't cross the name.
             HStack(spacing: 7) {
                 Text(title)
                     .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.4, weight: .semibold).monospacedDigit())
@@ -196,9 +196,9 @@ private struct BTreeSearchStage: View {
     }
 
     private var inner: some View {
-        // Quem veio pela vizinha não passou por aqui: o ponteiro aceso continua o da descida.
+        // Whoever came through the sibling didn't pass here: the highlighted pointer is still the descent's.
         let first = step.inner == 0 ? 0 : BTreeWalk.firstInnerLeaves, last = step.inner == 0 ? BTreeWalk.firstInnerLeaves - 1 : BTreeWalk.leaves - 1
-        // A janela em volta do ponteiro escolhido; o resto da página fica nas reticências.
+        // The window around the chosen pointer; the rest of the page goes into the ellipsis.
         let start = min(max(descended - 1, first), last - 3)
         return ViewThatFits(in: .horizontal) {
             innerBox(first: first, last: last, window: start...(start + 3))
@@ -226,7 +226,7 @@ private struct BTreeSearchStage: View {
             .accessibilityLabel(lang.t("\(count) more", "mais \(count)"))
     }
 
-    /// Uma separadora e a página para onde ela leva.
+    /// A separator and the page it leads to.
     private func pointer(_ key: String, page: Int, lit: Bool) -> some View {
         VStack(spacing: 2) {
             KeyChip(key, look: lit ? .lit : .plain)
@@ -238,7 +238,7 @@ private struct BTreeSearchStage: View {
     }
 
     private var leaf: some View {
-        let keys = BTreeWalk.keys(step.leaf), reached = reached(.leaf), table = EventosTable.shared
+        let keys = BTreeWalk.keys(step.leaf), reached = reached(.leaf), table = EventsTable.shared
         return VStack(spacing: 6) {
             Ribbon(count: BTreeWalk.leaves, tint: AccessInk.index, marks: self.reached(.inner) ? [.init(range: step.leaf..<(step.leaf + 1), tint: AccessInk.now)] : [])
                 .accessibilityHidden(true)
@@ -277,9 +277,9 @@ private struct BTreeSearchStage: View {
         return step.matches?.contains(id) ?? false
     }
 
-    /// As chaves que a folha mostra: as duas pontas do que serve e uma vizinha de cada lado.
+    /// The keys the leaf shows: both ends of what matches and one neighbor on each side.
     private func cells(_ keys: ClosedRange<Int>) -> [Cell] {
-        // Sem a chave, as da ponta onde ela estaria.
+        // Without the key, those at the end where it would be.
         let near = min(max(step.key, keys.lowerBound), keys.upperBound)
         let from = step.matches?.lowerBound ?? near, to = step.matches?.upperBound ?? near
         var shown = Set([keys.lowerBound, from - 1, from, to, to + 1, keys.upperBound].filter(keys.contains))
@@ -293,17 +293,17 @@ private struct BTreeSearchStage: View {
         return cells
     }
 
-    /// As páginas da tabela à vista: as da folha da vez por último.
+    /// The table pages in view: those of the current leaf last.
     private var shownPages: [Int] {
         guard let matches = step.matches, reached(.table) else { return [] }
         let ids = Array(matches).filter(self.matches)
-        return Array(Set(ids.map(EventosTable.shared.page))).sorted()
+        return Array(Set(ids.map(EventsTable.shared.page))).sorted()
     }
 
     private var table: some View {
-        let shared = EventosTable.shared, now = shownPages
-        // Uma página que ainda não foi lida guarda o lugar, para o desenho não mudar de altura.
-        let pages = step.heap.isEmpty ? [shared.page(min(max(step.key, 1), EventosTable.rows))] : step.heap
+        let shared = EventsTable.shared, now = shownPages
+        // A page not yet read holds its place, so the drawing doesn't change height.
+        let pages = step.heap.isEmpty ? [shared.page(min(max(step.key, 1), EventsTable.rows))] : step.heap
         return VStack(spacing: 6) {
             Ribbon(count: shared.pageCount, tint: AccessInk.table, marks: step.heap.map { .init(range: $0..<($0 + 1), tint: now.contains($0) ? AccessInk.now : AccessInk.kept) })
                 .accessibilityHidden(true)
@@ -318,7 +318,7 @@ private struct BTreeSearchStage: View {
         }
     }
 
-    /// As linhas aproveitadas de uma página, até este passo.
+    /// The rows used from a page, up to this step.
     private func lit(_ rows: ClosedRange<Int>) -> Set<Int> {
         let upTo = step.matches?.upperBound ?? step.key - 1
         let ids = switch walk.query {

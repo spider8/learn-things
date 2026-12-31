@@ -1,11 +1,11 @@
 import Foundation
 
-/// Uma árvore de tabela de brinquedo, com 4 linhas por folha e 3 chaves por página interna, que se divide
-/// e se junta com as regras dos checkpoints `insert` e `delete`. `ToyTreeTests` a confere com as peças de
-/// referência, numa página de 64 bytes em que cabem exatamente essas quantidades.
+/// A toy table tree, with 4 rows per leaf and 3 keys per interior page, which splits and merges by
+/// the rules of the `insert` and `delete` checkpoints. `ToyTreeTests` checks it against the
+/// reference pieces, on a 64-byte page that holds exactly these amounts.
 nonisolated struct ToyTree: Equatable, Sendable {
     struct Page: Equatable, Sendable {
-        /// Os rowids das linhas, numa folha; as chaves, numa página interna.
+        /// The rowids of the rows, in a leaf; the keys, in an interior page.
         var keys: [Int] = []
         var children: [Int] = []
         var isLeaf: Bool { children.isEmpty }
@@ -34,10 +34,11 @@ nonisolated struct ToyTree: Equatable, Sendable {
 
     var leaves: [Int] { levels.last! }
     var rows: [Int] { leaves.flatMap { pages[$0]!.keys } }
-    /// A parte das vagas das folhas que tem linha; uma folha que passou do limite conta como cheia.
+    /// The share of the leaf slots that have a row; a leaf that went over the limit counts as full.
     var fill: Double { min(Double(rows.count) / Double(leaves.count * Self.rowsPerLeaf), 1) }
 
-    /// Da raiz à folha onde a linha está ou estaria; em cada página interna, qual filho se segue.
+    /// From the root to the leaf where the row is or would be; in each interior page, which child
+    /// is followed.
     func path(to row: Int) -> [(page: Int, slot: Int)] {
         var out: [(page: Int, slot: Int)] = [], number = Self.root
         while true {
@@ -49,7 +50,8 @@ nonisolated struct ToyTree: Equatable, Sendable {
         }
     }
 
-    /// Células do mesmo tamanho: a esquerda vai até a que chega à metade, e a última fica à direita.
+    /// Cells of the same size: the left one goes up to the one that reaches half, and the last one
+    /// stays on the right.
     static func cut(_ cells: Int) -> Int { min((cells + 1) / 2, cells - 1) }
 
     mutating func allocate(_ page: Page) -> Int {
@@ -64,7 +66,7 @@ nonisolated struct ToyTree: Equatable, Sendable {
     }
 }
 
-/// Um passo de uma árvore que muda: como ela está e o que acabou de acontecer.
+/// A step of a tree that changes: how it is and what has just happened.
 nonisolated struct TreeFrame: Sendable {
     enum Event: Equatable, Sendable {
         case fits([Int])
@@ -85,21 +87,22 @@ nonisolated struct TreeFrame: Sendable {
     let tree: ToyTree
     let event: Event
     var fresh: Set<Int> = []
-    /// A página que passou do que cabe, e quantas células ficam à esquerda do corte.
+    /// The page that went over what fits, and how many cells stay to the left of the cut.
     var crowded: Int?
     var cut: Int?
-    /// Páginas novas para as quais o pai ainda não aponta.
+    /// New pages the parent doesn't point to yet.
     var waiting: Set<Int> = []
-    /// Uma linha de folha com a chave dela em cima, pronta para subir.
+    /// A leaf row with its key on top, ready to go up.
     var lifting: Int?
-    /// Chaves que acabaram de andar, e a linha da folha de onde a cópia saiu.
+    /// Keys that have just moved, and the leaf row the copy came from.
     var moved: Set<Int> = []
     var copiedFrom: Int?
 }
 
 nonisolated extension ToyTree {
-    /// Insere a linha e devolve os quadros da divisão, ou nenhum se ela coube.
-    /// - likeSQLite: a maior linha de todas não parte a folha cheia; ela abre uma folha nova sozinha.
+    /// Inserts the row and returns the frames of the split, or none if it fit.
+    /// - likeSQLite: the largest row of all doesn't split the full leaf; it opens a new leaf of its
+    ///   own.
     mutating func insert(_ row: Int, likeSQLite: Bool = false) -> [TreeFrame] {
         let path = path(to: row)
         let (leaf, slot) = path.last!
@@ -133,7 +136,7 @@ nonisolated extension ToyTree {
             return frames
         }
 
-        // Só a raiz enche nas figuras, e a chave do corte sobe em vez de ser copiada.
+        // Only the root fills up in the figures, and the key at the cut goes up instead of being copied.
         precondition(parent == Self.root)
         let middle = Self.cut(keys.count), children = pages[parent]!.children
         frames.append(TreeFrame(tree: self, event: .copied(key: key, to: parent, rising: keys[middle]), crowded: parent, cut: middle, moved: [key], copiedFrom: key))
@@ -144,7 +147,7 @@ nonisolated extension ToyTree {
         return frames
     }
 
-    /// Remove a linha e devolve os quadros do que se arruma, ou nenhum se a folha ainda tem linhas.
+    /// Removes the row and returns the frames of the cleanup, or none if the leaf still has rows.
     mutating func remove(_ row: Int) -> [TreeFrame] {
         var path = path(to: row)
         let leaf = path.removeLast().page
@@ -152,7 +155,7 @@ nonisolated extension ToyTree {
         guard pages[leaf]!.keys.isEmpty, let (parent, slot) = path.popLast() else { return [] }
         var frames = [TreeFrame(tree: self, event: .emptied(page: leaf, row: row))]
 
-        // Sai a célula que apontava para a folha; se ela era o filho da direita, sai a última célula.
+        // The cell that pointed to the leaf leaves; if it was the rightmost child, the last cell leaves.
         pages[parent]!.children.remove(at: slot)
         pages[parent]!.keys.remove(at: min(slot, pages[parent]!.keys.count - 1))
         release(leaf)
@@ -189,7 +192,7 @@ nonisolated extension ToyTree {
         return pages[above]!.keys.isEmpty ? frames + [shorten()] : frames
     }
 
-    /// Uma raiz com um filho só toma o lugar dele, e a árvore perde um nível.
+    /// A root with a single child takes its place, and the tree loses a level.
     private mutating func shorten() -> TreeFrame {
         let child = pages[Self.root]!.children[0]
         pages[Self.root] = pages[child]
@@ -198,13 +201,13 @@ nonisolated extension ToyTree {
     }
 }
 
-/// As histórias das figuras `tree-grows` e `tree-shrinks`.
+/// The stories of the `tree-grows` and `tree-shrinks` figures.
 nonisolated enum TreeStory: String, CaseIterable, Sendable {
     case ordered, likeSQLite, shuffled
 
     var rows: [Int] { self == .shuffled ? [9, 3, 14, 6, 1, 12, 16, 5, 10, 2, 15, 7, 13, 4, 11, 8] : Array(1...16) }
 
-    /// As linhas que cabem sem dividir entram juntas num quadro só.
+    /// The rows that fit without a split go in together in a single frame.
     var frames: [TreeFrame] {
         var tree = ToyTree(), out: [TreeFrame] = [], waiting: [Int] = [], before = tree
         func settle() {
@@ -240,7 +243,8 @@ nonisolated enum TreeStory: String, CaseIterable, Sendable {
         return out + [TreeFrame(tree: tree, event: .end)]
     }()
 
-    /// O exemplo do checkpoint `delete`: uma linha por folha, e a do 35 é a última da página do meio que sai.
+    /// The `delete` checkpoint's example: one row per leaf, and that of 35 is the last one of the
+    /// middle page to leave.
     static let lending: [TreeFrame] = {
         var tree = ToyTree(pages: [
             2: .init(keys: [30, 40], children: [3, 4, 5]),
@@ -252,7 +256,7 @@ nonisolated enum TreeStory: String, CaseIterable, Sendable {
 }
 
 private nonisolated extension ToyTree {
-    /// A árvore com a última linha de volta na folha que ela esvaziou: o quadro de antes de ela sair.
+    /// The tree with the last row back in the leaf it emptied: the frame from before it left.
     func restoring(_ row: Int) -> ToyTree {
         var tree = self
         let leaf = tree.leaves.first { tree.pages[$0]!.keys.isEmpty }!

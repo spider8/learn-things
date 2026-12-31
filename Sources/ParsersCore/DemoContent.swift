@@ -1,8 +1,8 @@
 import Foundation
 
-/// O texto fixo das demos do guia que não sai do motor: as classes de gramática, o filtro
-/// "minha situação" do comparativo e as três estratégias de erro do capítulo de produção. Fica em
-/// `demos.json`, mantido à mão nos dois idiomas com os mesmos ids.
+/// The fixed text of the guide's demos that doesn't come out of the engine: the grammar classes,
+/// the "my situation" filter of the comparison and the three error strategies of the production
+/// chapter. Lives in `demos.json`, maintained by hand in both languages with the same ids.
 public struct DemoContent: Decodable, Sendable {
     public let grammarClasses: GrammarClasses
     public let techniquePicks: TechniquePicks
@@ -14,8 +14,8 @@ public struct DemoContent: Decodable, Sendable {
     }
 }
 
-/// O mapa das classes de gramática: o que define cada uma e uma gramática que só cabe a
-/// partir dela. A região de cada classe no desenho fica na view, pelo `id`.
+/// The map of grammar classes: what defines each one and a grammar that only fits from it on. Each
+/// class's region in the drawing stays in the view, keyed by `id`.
 public struct GrammarClasses: Decodable, Sendable {
     public struct Class: Decodable, Sendable, Identifiable {
         public let id: String
@@ -26,6 +26,6 @@ public struct GrammarClasses: Decodable, Sendable {
 
     /// What VoiceOver reads for the map.
     public let label: String
-    /// Da região de fora para a de dentro, e a faixa de LL(1) por último, como no SVG.
+    /// From the outer region to the inner one, and the LL(1) band last, as in the SVG.
     public let classes: [Class]
 }

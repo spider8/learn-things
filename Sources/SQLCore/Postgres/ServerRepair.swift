@@ -1,21 +1,23 @@
 import Foundation
 
-/// O aluno é superusuário no servidor do curso, e pode deixá-lo num estado em que o app não entra mais: sem o banco
-/// `postgres`, com o papel do app renomeado ou sem LOGIN, com um `pg_hba.conf` que recusa todo mundo. Cada degrau do
-/// conserto pede mais que o anterior, e nenhum toca nos dados. O último recurso, `destroy`, só vem de um pedido.
+/// The learner is a superuser on the course server, and can leave it in a state where the app can't
+/// get in anymore: without the `postgres` database, with the app's role renamed or without LOGIN,
+/// with a `pg_hba.conf` that rejects everyone. Each step of the repair asks for more than the
+/// previous one, and none touches the data. The last resort, `destroy`, only happens on request.
 extension PostgresServer {
-    /// O banco em que o app entra para arrumar o servidor.
+    /// The database the app connects to in order to fix the server.
     static let home = "postgres"
 
-    /// A conexão com que o app arruma o servidor. Ela tem de abrir e poder gravar mesmo depois de um ALTER ROLE do
-    /// aluno no papel do app: SET de uma biblioteca que não existe, de `role` ou de `default_transaction_read_only`.
-    /// O que nem assim abre é consertado antes.
+    /// The connection the app uses to fix the server. It has to open and be able to write even
+    /// after the learner runs ALTER ROLE on the app's role: SET of a library that doesn't exist, of
+    /// `role` or of `default_transaction_read_only`. Whatever still prevents it from opening is
+    /// fixed first.
     func administrator(database: String = home) throws -> PGConnection {
         if let c = try? enter(database) { return c }
         return try repairing.withLock {
             let admin = try enterRepairing()
             guard database != Self.home else { return admin }
-            // Um banco que o DROP DATABASE deixou pela metade tem o limite em -2, e não volta.
+            // A database that DROP DATABASE left half-done has its limit at -2, and doesn't come back.
             try admin.execNow("UPDATE pg_database SET datallowconn = true WHERE datname = '\(database)' AND datconnlimit <> -2")
             return try enter(database)
         }
@@ -29,7 +31,8 @@ extension PostgresServer {
         ])
     }
 
-    /// Do mais leve ao mais pesado. A mensagem do servidor não escolhe o degrau: ela muda com o `lc_messages`.
+    /// From the lightest to the heaviest. The server's message doesn't pick the step: it changes
+    /// with `lc_messages`.
     private func enterRepairing() throws -> PGConnection {
         var problem: any Error
         do { return try enter(Self.home) } catch { problem = error }
@@ -42,22 +45,22 @@ extension PostgresServer {
         throw problem
     }
 
-    /// O papel do app e o banco `postgres` como o initdb os deixou. São os números que não mudam (10 e 5), e o acesso
-    /// é direto ao catálogo porque um papel não troca o próprio nome. Um comando por linha: é assim que o modo de
-    /// usuário único lê.
+    /// The app's role and the `postgres` database as initdb left them. These are the numbers that
+    /// don't change (10 and 5), and the access goes straight to the catalog because a role can't
+    /// rename itself. One command per line: that's how single-user mode reads them.
     private static let catalogRepair = [
         "UPDATE pg_authid SET rolname = 'postgres_' || oid WHERE rolname = 'postgres' AND oid <> 10",
         "UPDATE pg_authid SET rolname = 'postgres', rolsuper = true, rolcanlogin = true WHERE oid = 10",
         "UPDATE pg_database SET datname = 'postgres' WHERE oid = 5 AND NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = 'postgres')",
         "UPDATE pg_database SET datallowconn = true WHERE datname = 'postgres'",
-        // Falham quando ele existe, e é o que se quer. Os dois últimos são para quem apagou também os modelos do initdb:
-        // para entrar, serve a cópia de qualquer banco.
+        // These fail when it exists, which is what we want. The last two are for those who also
+        // dropped initdb's templates: to get in, a copy of any database will do.
         "CREATE DATABASE postgres TEMPLATE template0",
         "CREATE DATABASE postgres TEMPLATE template1",
         "CREATE DATABASE postgres TEMPLATE \(StoreDatabase.template) STRATEGY FILE_COPY",
     ]
 
-    /// Os bancos em que dá para entrar quando falta o `postgres`.
+    /// The databases we can connect to when `postgres` is missing.
     private static let otherDoors = ["template1", StoreDatabase.name, StoreDatabase.template, StoreDatabase.gradingName]
 
     private func repairFromInside() throws {
@@ -68,8 +71,8 @@ extension PostgresServer {
         }
     }
 
-    /// Sem ninguém que possa entrar, só o modo de usuário único, com o servidor parado: ele não confere papel, senha
-    /// nem ALLOW_CONNECTIONS.
+    /// With nobody able to log in, only single-user mode is left, with the server stopped: it
+    /// doesn't check role, password or ALLOW_CONNECTIONS.
     private func repairAlone() throws {
         try halt()
         for door in [Self.home, "template0"] + Self.otherDoors {
@@ -82,13 +85,14 @@ extension PostgresServer {
 
     private func repairConfiguration() throws {
         try halt()
-        // Um ALTER SYSTEM pode apontar o servidor para outros arquivos.
+        // An ALTER SYSTEM can point the server to other files.
         try clearSettings()
         _ = try renewConfiguration()
         try repairAlone()
     }
 
-    /// Os arquivos de configuração como o initdb os escreve: um `COPY … TO` alcança todos. Falso se já estavam assim.
+    /// The configuration files as initdb writes them: a `COPY … TO` can reach all of them. False if
+    /// they were already like that.
     func renewConfiguration() throws -> Bool {
         let fm = FileManager.default
         let fresh = dataDirectory.deletingLastPathComponent().appendingPathComponent("pgdata-\(UUID().uuidString)")
@@ -104,7 +108,7 @@ extension PostgresServer {
         return changed
     }
 
-    /// Esvazia o postgresql.auto.conf; os ajustes do app voltam em `configure`. Falso se só havia os dele.
+    /// Empties postgresql.auto.conf; the app's settings come back in `configure`. False if it only had those.
     @discardableResult
     func clearSettings() throws -> Bool {
         let file = dataDirectory.appendingPathComponent("postgresql.auto.conf")
@@ -116,10 +120,11 @@ extension PostgresServer {
         return true
     }
 
-    // MARK: O processo
+    // MARK: The process
 
-    /// O servidor desta pasta, se está no ar. O número gravado no `postmaster.pid` não basta: depois de uma queda de
-    /// energia ele pode ser de outro programa, que o `pg_ctl stop` encerraria. Quem trabalha nesta pasta é o servidor.
+    /// This folder's server, if it's running. The number written in `postmaster.pid` isn't enough:
+    /// after a power outage it may belong to another program, which `pg_ctl stop` would kill.
+    /// Whatever works in this folder is the server.
     var serverPID: pid_t? { livingServer(in: dataDirectory.appendingPathComponent("postmaster.pid")) }
 
     private func livingServer(in lock: URL) -> pid_t? {
@@ -137,13 +142,14 @@ extension PostgresServer {
         return String(cString: real)
     }
 
-    /// O PostgreSQL recusa subir se o número de uma trava antiga é hoje o de outro programa.
+    /// PostgreSQL refuses to start if the number in an old lock file now belongs to another program.
     func clearStaleLocks() {
         for lock in [dataDirectory.appendingPathComponent("postmaster.pid"), socketDirectory.appendingPathComponent(".s.PGSQL.\(port).lock")]
         where livingServer(in: lock) == nil { try? FileManager.default.removeItem(at: lock) }
     }
 
-    /// Para de verdade: o modo `fast` espera quem roda um programa de fora, como num `COPY … TO PROGRAM`.
+    /// Really stops it: `fast` mode waits for whoever is running an external program, as in a `COPY
+    /// … TO PROGRAM`.
     private func halt() throws {
         for mode in ["fast", "immediate"] where isRunning {
             _ = try? run("pg_ctl", ["stop", "-m", mode, "-w", "-t", "20", "-D", dataDirectory.path])
@@ -151,27 +157,27 @@ extension PostgresServer {
         guard !isRunning else { throw Failure.command("pg_ctl stop", logFile.path) }
     }
 
-    /// Para o servidor e sobe de novo: um parâmetro como `shared_buffers` só volta assim.
+    /// Stops the server and starts it again: a parameter like `shared_buffers` only reverts this way.
     func restart() throws {
         try halt()
         try launch()
     }
 
-    /// Apaga o cluster do curso; o próximo `start` cria outro. Perde tudo o que há no servidor.
+    /// Deletes the course cluster; the next `start` creates another. Everything on the server is lost.
     public func destroy() throws {
         try halt()
         try removeDataDirectory()
     }
 
-    /// A única pasta que o app apaga é a `pgdata` dele, com o servidor dela parado. Se ela for um atalho para outro
-    /// lugar, só o atalho sai.
+    /// The only folder the app deletes is its own `pgdata`, with that folder's server stopped. If
+    /// it's a link to somewhere else, only the link goes.
     func removeDataDirectory() throws {
         let folder = dataDirectory.standardizedFileURL
         let expected = socketDirectory.standardizedFileURL.deletingLastPathComponent().appendingPathComponent("pgdata")
         guard folder.path == expected.path, folder.pathComponents.count > 3, !isRunning else {
             throw Failure.command("rm", dataDirectory.path)
         }
-        // `fileExists` seguiria o atalho.
+        // `fileExists` would follow the link.
         guard (try? FileManager.default.attributesOfItem(atPath: folder.path)) != nil else { return }
         try FileManager.default.removeItem(at: folder)
     }

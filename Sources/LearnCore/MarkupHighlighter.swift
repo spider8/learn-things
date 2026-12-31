@@ -1,8 +1,8 @@
 import Foundation
 
-/// O realce de HTML, SVG e CSS dos exemplos das leituras: léxico e simples.
+/// The highlighting of HTML, SVG and CSS in the readings' examples: lexical and simple.
 public enum MarkupHighlighter {
-    /// `<tag atributo="valor">`, comentários, e o CSS de dentro de um `<style>`.
+    /// `<tag atributo="valor">`, comments, and the CSS inside a `<style>`.
     public static func markup(_ text: String) -> [HighlightSpan] {
         var spans: [HighlightSpan] = []
         let whole = text as NSString
@@ -28,7 +28,7 @@ public enum MarkupHighlighter {
         return spans
     }
 
-    /// O seletor, a propriedade antes de `:` e os valores.
+    /// The selector, the property before `:` and the values.
     public static func css(_ text: String) -> [HighlightSpan] {
         let roles: [HighlightKind] = [.comment, .string, .key, .number, .keyword, .punctuation]
         let pattern = #"(/\*[\s\S]*?(?:\*/|$))|("[^"]*"?|'[^']*'?)|([\w-]+)(?=\s*:[^{}]*(?:[;}]|$))|(#[0-9a-fA-F]{3,8}\b(?=[^{}]*\})|-?\d*\.?\d+(?:%|[a-z]+)?)|([.#]?[A-Za-z][\w-]*)(?=[^{}]*\{)|([{}:;,])"#

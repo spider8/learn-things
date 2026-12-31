@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// A ordenação com pouca memória: trechos em ordem, e uma ou mais passadas para juntá-los.
+/// Sorting with little memory: runs in order, and one or more passes to merge them.
 struct SortRunsFigure: View {
     @Environment(\.appLanguage) private var lang
     @State private var memory = SortRuns.Memory.little
@@ -65,13 +65,14 @@ struct SortRunsFigure: View {
     }
 }
 
-/// Os 24 valores em pé, com um vão entre um trecho e outro. Cada barra anda até o lugar dela na etapa seguinte.
+/// The 24 values standing, with a gap between one run and the next. Each bar moves to its place in
+/// the next step.
 private struct RunBars: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     @Environment(\.accessibilityReduceMotion) private var still
     let runs: [[Int]]
-    /// Com `LIMIT`, só estes ficam.
+    /// With `LIMIT`, only these remain.
     let kept: Set<Int>?
     let read: Int
 

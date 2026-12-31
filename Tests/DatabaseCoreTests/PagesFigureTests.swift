@@ -4,7 +4,7 @@ import Testing
 @testable import DatabaseCore
 @testable import DatabaseUI
 
-/// Os bytes desenhados na leitura `paginas` são os que o motor grava.
+/// The bytes drawn in the `paginas` reading are the ones the engine writes.
 
 private func database(_ commands: [String]) async throws -> PocketEngine {
     let engine = PocketEngine(sources: sources)

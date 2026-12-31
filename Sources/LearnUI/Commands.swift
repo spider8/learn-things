@@ -1,16 +1,16 @@
 import LearnCore
 import SwiftUI
 
-/// Um menu do curso aberto para a barra de menus do app, que o pede ao `CourseHost`
-/// (`screenMenu` e `courseMenus`). Sai do estado do curso, e não do foco: um valor de foco só chega
-/// à barra com o app na frente.
+/// An open course's menu for the app's menu bar, which asks `CourseHost` for it (`screenMenu` and
+/// `courseMenus`). It comes from the course state, not from focus: a focused value only reaches the
+/// bar with the app in front.
 public struct MenuContent {
     public struct Item {
         public let title: String
         public let shortcut: KeyboardShortcut?
         public let enabled: Bool
         public let action: @MainActor () -> Void
-        /// Um separador antes deste item.
+        /// A separator before this item.
         public let startsGroup: Bool
 
         public init(_ title: String, shortcut: KeyboardShortcut? = nil, enabled: Bool = true, startsGroup: Bool = false, action: @escaping @MainActor () -> Void) {
@@ -22,7 +22,7 @@ public struct MenuContent {
         }
     }
 
-    /// "Exercício", "Checkpoint", "Rascunho": o nome do menu.
+    /// "Exercise", "Checkpoint", "Playground": the menu's name.
     public let title: String
     public let items: [Item]
 
@@ -31,15 +31,16 @@ public struct MenuContent {
         self.items = items
     }
 
-    /// O menu enquanto uma leitura está aberta: só o Anterior e o Próximo, que o app põe. Sem um item
-    /// ⌘↩, o atalho continua do código do capítulo.
+    /// The menu while a reading is open: just Previous and Next, which the app adds. Without a ⌘↩
+    /// item, the shortcut still belongs to the chapter's code.
     public static func chapter(_ lang: AppLanguage) -> MenuContent {
         MenuContent(title: lang.t("Chapter", "Capítulo"), items: [])
     }
 
-    /// O item deste menu que faz o papel de `other`: o do mesmo atalho ou, sem atalho, o do mesmo nome.
-    /// O macOS só refaz os itens quando o menu abre, então o ⌘↩ apertado agora ainda pode ser o da
-    /// tela anterior: quem aperta executa o item de agora.
+    /// The item of this menu that plays the role of `other`: the one with the same shortcut or,
+    /// without a shortcut, the one with the same name. macOS only rebuilds the items when the menu
+    /// opens, so the ⌘↩ pressed now may still be the previous screen's: the press runs the current
+    /// item.
     public func current(_ other: Item) -> Item? {
         items.first { $0.enabled && (other.shortcut == nil ? $0.title == other.title : $0.shortcut == other.shortcut) }
     }
@@ -47,7 +48,7 @@ public struct MenuContent {
 
 public extension KeyboardShortcut {
     static let run = KeyboardShortcut(.return, modifiers: .command)
-    /// O ⌘. que interrompe, como no resto do macOS.
+    /// The ⌘. that stops, as in the rest of macOS.
     static let stop = KeyboardShortcut(".", modifiers: .command)
     static let previous = KeyboardShortcut("[", modifiers: .command)
     static let next = KeyboardShortcut("]", modifiers: .command)

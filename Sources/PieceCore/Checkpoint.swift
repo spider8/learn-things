@@ -1,55 +1,55 @@
 import Foundation
 import LearnCore
 
-/// Um checkpoint: uma peça para o aluno escrever, com enunciado, código inicial e testes.
-/// Cada um mora numa pasta própria dentro da pasta `checkpoints` de uma parte do curso.
+/// A checkpoint: a piece for the learner to write, with a statement, starter code and tests. Each
+/// one lives in its own folder inside the `checkpoints` folder of a course part.
 public struct Checkpoint: Identifiable, Hashable, Sendable {
-    /// O nome da pasta, que também nomeia o arquivo do aluno: `reassembler` → `reassembler.ts`.
-    /// Único entre as partes do curso.
+    /// The folder name, which also names the learner's file: `reassembler` → `reassembler.ts`.
+    /// Unique among the course parts.
     public let id: String
-    /// A parte do curso a que o checkpoint pertence, como o curso a chama ("tcp", "http").
+    /// The course part the checkpoint belongs to, as the course calls it ("tcp", "http").
     public let part: String
-    /// A ordem do checkpoint na parte, que é também o número do marcador no arquivo de referência.
+    /// The checkpoint's order in the part, which is also the number of the marker in the reference file.
     public let number: Int
-    /// "Checkpoint 3", "HTTP 3": o número com o nome que a parte dá às peças.
+    /// "Checkpoint 3", "HTTP 3": the number with the name the part gives its pieces.
     public let badge: String
     public let title: String
     public let concept: String
-    /// O papel da peça em poucas palavras, no mapa da Visão geral.
+    /// The piece's role in a few words, on the Overview map.
     public let role: String?
-    /// A leitura que explica a peça.
+    /// The reading that explains the piece.
     public let chapter: String?
-    /// Os nomes que o arquivo do aluno define e que trocam a referência.
+    /// The names that the learner's file defines and that replace the reference.
     public let pieces: [String]
-    /// O enunciado em Markdown: parágrafos separados por linha em branco, só código e negrito.
+    /// The statement in Markdown: paragraphs separated by a blank line, only code and bold.
     public let summary: String
     public let hints: [String]
-    /// A leitura do painel: o porquê da peça, antes do contrato.
+    /// The panel's reading: why the piece exists, before the contract.
     public let reading: Reading?
-    /// O desenho próprio do curso acima dos passos de um teste (a fita do Reassembler é `"tape"`);
-    /// sem ele, só os passos.
+    /// The course's own drawing above a test's steps (the Reassembler's tape is `"tape"`); without
+    /// it, only the steps.
     public let view: String?
     public let starter: String
-    /// Os testes em TypeScript, no formato do harness.
+    /// The tests in TypeScript, in the harness format.
     public let tests: String
-    /// A peça de referência: o trecho do checkpoint no arquivo de referência da parte.
+    /// The reference piece: the checkpoint's section in the part's reference file.
     public let solution: String
 
     public struct Reading: Hashable, Sendable, Decodable {
         public let title: String
-        /// Markdown, como o enunciado.
+        /// Markdown, like the statement.
         public let text: String
-        /// As regras de ouro da peça, uma frase cada.
+        /// The piece's golden rules, one sentence each.
         public let rules: [String]
     }
 
     public var fileName: String { id + ".ts" }
 
-    /// A rota da tela do checkpoint, a mesma da busca, dos marcadores e do `-route`.
+    /// The checkpoint screen's route, the same one used by search, bookmarks and `-route`.
     public static func route(_ id: String) -> String { "checkpoint:" + id }
 }
 
-/// Os checkpoints de uma parte, em ordem.
+/// A part's checkpoints, in order.
 public struct CheckpointBook: Sendable {
     public let checkpoints: [Checkpoint]
 
@@ -69,9 +69,10 @@ public struct CheckpointBook: Sendable {
         return checkpoints[i - 1]
     }
 
-    /// Lê os checkpoints de `folder`, uma pasta por checkpoint com `checkpoint.json`, `starter.ts`
-    /// e `tests.ts`. A solução de cada um é o trecho dele em `reference`, cortado pelos marcadores
-    /// `Checkpoint N`; `badge` é o nome que a parte dá às peças ("Checkpoint", "HTTP").
+    /// Reads the checkpoints in `folder`, one folder per checkpoint with `checkpoint.json`,
+    /// `starter.ts` and `tests.ts`. Each one's solution is its section in `reference`, cut by the
+    /// `Checkpoint N` markers; `badge` is the name the part gives its pieces ("Checkpoint",
+    /// "HTTP").
     public static func load(folder: URL, part: String, badge: String, reference: String, language: AppLanguage) throws -> CheckpointBook {
         let checkpoints = try ids(in: folder).map { id in
             let dir = folder.appendingPathComponent(id)
@@ -98,8 +99,8 @@ public struct CheckpointBook: Sendable {
         return CheckpointBook(checkpoints: checkpoints.sorted { $0.number < $1.number })
     }
 
-    /// Os checkpoints de uma pasta na ordem, só com o id e o título: lê o `checkpoint.json` de
-    /// cada um e nada mais, sem o arquivo de referência nem o sucrase.
+    /// A folder's checkpoints in order, with only the id and title: reads each one's
+    /// `checkpoint.json` and nothing else, without the reference file or sucrase.
     public static func items(in folder: URL) throws -> [CourseItem] {
         let headings = try ids(in: folder).map { id in
             let heading = try JSONDecoder().decode(Heading.self, from: Data(contentsOf: folder.appendingPathComponent(id).appendingPathComponent("checkpoint.json")))
@@ -108,8 +109,8 @@ public struct CheckpointBook: Sendable {
         return headings.sorted { $0.number < $1.number }.map(\.item)
     }
 
-    /// O que a busca global procura num checkpoint: o título, o conceito, o enunciado e a leitura
-    /// do painel. As dicas, os testes e a peça de referência ficam fora.
+    /// What global search looks through in a checkpoint: the title, the concept, the statement and
+    /// the panel reading. Hints, tests and the reference piece are left out.
     public static func searchDocuments(in folder: URL) throws -> [SearchDocument] {
         let briefs = try ids(in: folder).map { id in
             (id, try JSONDecoder().decode(Brief.self, from: Data(contentsOf: folder.appendingPathComponent(id).appendingPathComponent("checkpoint.json"))))
@@ -134,14 +135,14 @@ public struct CheckpointBook: Sendable {
         let reading: Reading?
     }
 
-    /// As pastas com um `checkpoint.json`; o nome da pasta é o id.
+    /// The folders with a `checkpoint.json`; the folder name is the id.
     private static func ids(in folder: URL) throws -> [String] {
         try FileManager.default.contentsOfDirectory(atPath: folder.path)
             .filter { FileManager.default.fileExists(atPath: folder.appendingPathComponent($0).appendingPathComponent("checkpoint.json").path) }
     }
 
-    /// O trecho entre `/* ---------- Checkpoint N ---------- */` e o próximo marcador, com os
-    /// comentários no idioma pedido: fica a linha `// en:` ou `// pt:`, sem a etiqueta.
+    /// The section between `/* ---------- Checkpoint N ---------- */` and the next marker, with the
+    /// comments in the requested language: the `// en:` or `// pt:` line stays, without the tag.
     static func section(of reference: String, checkpoint number: Int, language: AppLanguage) throws -> String {
         let marker = /\/\* -+ Checkpoint (\d+) -+ \*\/\n/
         let marks = reference.matches(of: marker)

@@ -19,25 +19,25 @@ enum QueryReadingsFigures: String, FigureGroup {
     }
 }
 
-/// A junção por hash da figura, um pedido da raiz por vez.
+/// The figure's hash join, one root request at a time.
 struct JoinSketch {
     struct Order: Equatable { let customer: Int, total: Int }
 
-    /// O que um pedido fez: quantas vezes chamou o `next()` de cada varredura, e a linha que subiu.
+    /// What a request did: how many times it called each scan's `next()`, and the row that came up.
     struct Call: Equatable {
         var customerCalls = 0
         var orderCalls = 0
-        /// Quantos clientes já tinham saído da varredura antes deste pedido.
+        /// How many customers had already left the scan before this request.
         var readBefore = 0
         var read = 0
-        /// A posição do pedido de compra que subiu.
+        /// The position of the order that came up.
         var order: Int?
     }
 
     static let customers = ["Ana", "Bruno", "Carla"]
     static let orders = [Order(customer: 1, total: 25), Order(customer: 3, total: 40), Order(customer: 1, total: 90)]
 
-    /// O `open()` e depois cada `next()`, até o que devolve nada.
+    /// The `open()` and then each `next()`, up to the one that returns nothing.
     static let calls: [Call] = {
         var calls = [Call(orderCalls: orders.count + 1)]
         var read = 0
@@ -60,7 +60,7 @@ struct JoinSketch {
     static func result(_ order: Int) -> String { "\(customers[orders[order].customer - 1]), \(orders[order].total)" }
 }
 
-/// A árvore do plano, com o que cada pedido da raiz faz descer e o que sobe em resposta.
+/// The plan tree, with what each root request sends down and what comes up in response.
 private struct OperatorTreeFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -103,7 +103,7 @@ private struct OperatorTreeFigure: View {
         }
     }
 
-    /// As linhas que já saíram da raiz; as que faltam guardam o lugar, sem aparecer.
+    /// The rows that have left the root; the remaining ones hold their place, without showing.
     private var results: some View {
         FlowLayout(spacing: 6) {
             FigureNote(step == 0 ? lang.t("no row out yet", "nenhuma linha saiu ainda") : lang.t("came out:", "saíram:"))
@@ -222,7 +222,7 @@ private struct RowChip: View {
     }
 }
 
-/// Do operador de cima aos dois de baixo; o lado que foi chamado fica aceso.
+/// From the operator above to the two below; the side that was called stays lit.
 private struct ForkLines: View {
     let left: Bool
     let right: Bool
@@ -246,7 +246,7 @@ private struct ForkBranch: Shape {
     let left: Bool
 
     func path(in rect: CGRect) -> Path {
-        // Dois pontos de afastamento: os dois lados não se cobrem na parte comum.
+        // Two points of offset: the two sides don't cover each other on the shared part.
         let start = rect.midX + (left ? -3 : 3), end = rect.minX + rect.width * (left ? 0.25 : 0.75)
         return Path { path in
             path.move(to: CGPoint(x: start, y: rect.minY + 1))
@@ -257,7 +257,7 @@ private struct ForkBranch: Shape {
     }
 }
 
-/// Os três valores de verdade do SQL; nulo é desconhecido.
+/// SQL's three truth values; nil is unknown.
 enum TruthTable {
     static let values: [Bool?] = [true, false, nil]
 
@@ -272,7 +272,7 @@ enum TruthTable {
     }
 }
 
-/// Quatro cidades, uma delas desconhecida, e o que cada condição responde.
+/// Four cities, one of them unknown, and what each condition answers.
 nonisolated enum CityFilter {
     static let cities: [String?] = ["Recife", "Natal", nil, "Olinda"]
     static let conditions = ["city = 'Recife'", "city <> 'Recife'", "NOT (city = 'Recife')", "city IS NULL"]
@@ -283,7 +283,7 @@ nonisolated enum CityFilter {
     }
 }
 
-/// AND e OR com os três valores; as células em que um lado é NULL ficam em destaque.
+/// AND and OR with the three values; the cells where one side is NULL are highlighted.
 private struct NullLogicFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -301,7 +301,7 @@ private struct NullLogicFigure: View {
         }
     }
 
-    /// O mesmo NULL numa consulta: a linha sem cidade não passa nem numa condição nem na contrária.
+    /// The same NULL in a query: the row without a city passes neither a condition nor its opposite.
     private var filter: some View {
         let condition = photographed.map { $0 % CityFilter.conditions.count } ?? chosen
         return FigureTile {
@@ -392,7 +392,7 @@ private struct NullLogicFigure: View {
     }
 }
 
-/// A consulta das etapas e o que cada uma devolve.
+/// The query of the stages and what each one returns.
 enum QuerySketch {
     static let table = "CREATE TABLE customer(id INTEGER PRIMARY KEY, name TEXT, city TEXT, age INTEGER) STRICT"
     static let index = "CREATE INDEX customer_age ON customer(age)"
@@ -406,8 +406,8 @@ enum QuerySketch {
     static let operators = ["Project(name)", "Filter(age > 30)", "IndexRange(customer_age, low 30)"]
 }
 
-/// O texto da consulta e o que cada etapa faz dele, uma por passo. A etapa que passou fica numa linha
-/// só, e cada nome guarda a sua cor até o fim.
+/// The query text and what each stage makes of it, one per step. A stage that has passed stays on a
+/// single line, and each name keeps its color to the end.
 private struct QueryStagesFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -520,7 +520,7 @@ private struct QueryStagesFigure: View {
             .overlay(shape.strokeBorder(tint.opacity(0.5)))
     }
 
-    /// O texto com cada nome na sua cor.
+    /// The text with each name in its color.
     private func colored(_ text: String) -> AttributedString {
         var out = AttributedString(text)
         for word in text.matches(of: /\w+/) {
@@ -540,7 +540,7 @@ private struct QueryStagesFigure: View {
             .background(Theme.fill, in: RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous))
     }
 
-    /// Uma etapa: aberta no passo dela, resumida depois, e só anunciada antes.
+    /// A stage: open on its step, summarized afterwards, and only announced before.
     private func stage(_ number: Int, _ piece: String, _ note: String, at step: Int, @ViewBuilder output: () -> some View, @ViewBuilder left: () -> some View) -> some View {
         HStack(alignment: .top, spacing: 12) {
             StageNumber(number: number + 1)
@@ -558,7 +558,7 @@ private struct QueryStagesFigure: View {
     }
 }
 
-/// As linhas da sqlite_schema, cada uma apontando para a página onde a árvore dela começa.
+/// The rows of sqlite_schema, each pointing to the page where its tree starts.
 private struct SchemaRowsFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale

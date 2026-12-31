@@ -3,8 +3,9 @@ import LearnCore
 import Testing
 @testable import SQLCore
 
-/// As transações do aluno dentro da que o app desfaz: o mesmo script tem de dar o mesmo numa conexão crua e no
-/// app, comando a comando. A leitura segue a gramática do PostgreSQL 18 (`TransactionStmt`, em gram.y).
+/// The learner's transactions inside the one the app rolls back: the same script has to give the
+/// same on a raw connection and in the app, command by command. The reading follows the PostgreSQL
+/// 18 grammar (`TransactionStmt`, in gram.y).
 struct TransactionCommandTests {
     @Test(arguments: [
         ("BEGIN", TransactionCommand.begin(TransactionModes())),
@@ -31,7 +32,7 @@ struct TransactionCommandTests {
         #expect(TransactionCommand(text) == command)
     }
 
-    /// Vão ao servidor como vieram, e quem dá o erro de sintaxe é ele.
+    /// They go to the server as they came, and the server is the one that raises the syntax error.
     @Test(arguments: ["BEGIN ISOLATION SERIALIZABLE", "BEGIN, READ ONLY", "BEGIN READ ONLY,", "COMMIT CHAIN", "COMMIT TO s", "ROLLBACK TO", "START", "SET TRANSACTION",
                       "SET TRANSACTION SNAPSHOT '00000003-0000001B-1'", "SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY", "PREPARE q AS SELECT 1", "ENDS", "SELECT 'COMMIT'"])
     func whatIsNotInTheGrammarIsNotRead(_ text: String) {
@@ -45,7 +46,7 @@ struct TransactionCommandTests {
         #expect(!SQLText.needsNoTx("CREATE INDEX ON t (a) -- CONCURRENTLY"))
     }
 
-    /// O laboratório pergunta isto antes de ler uma linha de dentro da sessão.
+    /// The lab asks this before reading a row from inside the session.
     @Test func theLabFollowsTheSession() {
         var trace = TransactionTrace()
         trace.follow("START /* x */ TRANSACTION ISOLATION LEVEL REPEATABLE READ; SHOW work_mem;")
@@ -62,18 +63,19 @@ struct TransactionCommandTests {
 extension DatabaseTests {
     private static let table = "tx_proof"
     private static let fill = "DROP TABLE IF EXISTS \(table); CREATE TABLE \(table) (id int PRIMARY KEY, v int); INSERT INTO \(table) VALUES (1, 10), (2, 20)"
-    /// O que o script deixou: as linhas, os modos da transação da vez, o que um SET mudou, e se há uma aberta.
+    /// What the script left behind: the rows, the modes of the current transaction, what a SET
+    /// changed, and whether one is open.
     private static let state = """
         SELECT id, v FROM \(table) ORDER BY id; SHOW transaction_isolation; SHOW transaction_read_only; SHOW work_mem; SHOW role;
         SELECT count(*) FROM pg_locks WHERE pid = pg_backend_pid() AND mode = 'SIReadLock'; COMMIT;
         """
 
-    /// Cada comando com o que ele respondeu: a etiqueta e as linhas, ou o erro.
+    /// Each command with what it answered: the tag and the rows, or the error.
     private static func answers(_ run: ScriptRun) -> [String] {
         run.statements.map { "\($0.sql) → " + ($0.error.map { "\($0.code ?? "") \($0.message)" } ?? "\($0.command) \($0.result?.rows ?? [])") } + run.notices
     }
 
-    /// Numa conexão crua, sem nada do app no meio.
+    /// On a raw connection, with nothing from the app in between.
     private static func raw(_ c: PGConnection, _ script: String, continues: Bool) -> [String] {
         var out: [String] = [], notices: [String] = []
         for statement in SQLText.split(script) {
@@ -95,7 +97,7 @@ extension DatabaseTests {
         "BEGIN; \(up) COMMIT;", "BEGIN WORK; \(up) COMMIT WORK;", "begin transaction; \(up) end;", "START TRANSACTION; \(up) END TRANSACTION AND NO CHAIN;",
         "BEGIN; \(up) ROLLBACK;", "BEGIN; \(up) ABORT;", "BEGIN; \(up) ABORT WORK; \(other)", "BEGIN; \(up) /* a /* b */ */ ROLLBACK /* c */ TRANSACTION; \(other)",
         "\(up) BEGIN; \(other) ROLLBACK; BEGIN; \(up) COMMIT; BEGIN; \(other) ABORT;",
-        // Os modos do BEGIN.
+        // BEGIN's modes.
         "BEGIN ISOLATION LEVEL SERIALIZABLE; SHOW transaction_isolation; SELECT * FROM tx_proof; \(state)",
         "BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY; SHOW transaction_isolation; SHOW transaction_read_only; COMMIT; \(up)",
         "START TRANSACTION ISOLATION /* qual */ LEVEL -- este\n SERIALIZABLE READ ONLY, DEFERRABLE; SHOW transaction_deferrable; SELECT 1; COMMIT; \(up)",
@@ -108,7 +110,7 @@ extension DatabaseTests {
         "BEGIN; SELECT 1; SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;", "BEGIN; SAVEPOINT s; SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;",
         "BEGIN; BEGIN ISOLATION LEVEL SERIALIZABLE; SHOW transaction_isolation; COMMIT;", "BEGIN; SELECT 1; START TRANSACTION ISOLATION LEVEL SERIALIZABLE;",
         "SET SESSION CHARACTERISTICS AS TRANSACTION ISOLATION LEVEL REPEATABLE READ; BEGIN; SHOW transaction_isolation; COMMIT;",
-        // Só leitura, também depois de algo gravado.
+        // Read only, also after something has been written.
         "BEGIN READ ONLY; SELECT 1; COMMIT; \(up)", "BEGIN READ ONLY; \(up)", "\(up) BEGIN READ ONLY; SHOW transaction_read_only; COMMIT; \(other)",
         "\(up) START TRANSACTION READ ONLY; \(other)", "\(up) BEGIN; \(other) SET TRANSACTION READ ONLY; SHOW transaction_read_only; COMMIT; \(up)",
         "BEGIN; \(up) SET TRANSACTION READ ONLY; SELECT 1; COMMIT; \(other)", "\(up) BEGIN READ ONLY; SET TRANSACTION READ WRITE; \(other) COMMIT;",
@@ -125,18 +127,19 @@ extension DatabaseTests {
         "BEGIN ISOLATION LEVEL SERIALIZABLE; \(up) COMMIT AND CHAIN; SHOW transaction_isolation; ROLLBACK;", "BEGIN ISOLATION LEVEL REPEATABLE READ; SELECT 1; COMMIT AND CHAIN; SHOW transaction_isolation; \(up) COMMIT;",
         "BEGIN; SET TRANSACTION ISOLATION LEVEL SERIALIZABLE; \(up) COMMIT AND CHAIN; SHOW transaction_isolation; COMMIT;",
         "COMMIT AND CHAIN;", "ROLLBACK AND CHAIN;", "\(up) END AND CHAIN;",
-        // Sem transação aberta, e com uma a mais.
+        // Without an open transaction, and with one too many.
         "COMMIT; ROLLBACK; END; ABORT;", "BEGIN; START TRANSACTION; \(up) COMMIT; COMMIT;",
-        // O que só dura até o COMMIT, e o que fica na sessão.
+        // What only lasts until COMMIT, and what stays in the session.
         "BEGIN; SET LOCAL work_mem = '1MB'; SHOW work_mem; COMMIT;", "BEGIN; SET LOCAL work_mem = '1MB'; \(up) COMMIT;", "BEGIN; SET work_mem = '2MB'; \(up) COMMIT; BEGIN; SET LOCAL work_mem = '1MB'; \(other) COMMIT;",
         "BEGIN; SET work_mem = '2MB'; COMMIT;", "BEGIN; SET work_mem = '2MB'; ROLLBACK;", "BEGIN; \(up) SET LOCAL work_mem = '1MB'; SET work_mem = '3MB'; COMMIT;",
         "BEGIN; SET LOCAL ROLE pg_read_all_data; SHOW role; COMMIT; \(up)",
-        // As duas fases, desligadas neste servidor, e o que não é da gramática.
+        // The two phases, turned off on this server, and what isn't in the grammar.
         "BEGIN; \(up) PREPARE TRANSACTION 'x';", "BEGIN; \(up) COMMIT PREPARED 'x';", "BEGIN; ROLLBACK PREPARED 'x';",
         "BEGIN; \(up) COMMIT TO s;", "BEGIN ISOLATION SERIALIZABLE;", "BEGIN; ROLLBACK CHAIN;",
     ]
 
-    /// Depois de um erro, só o ROLLBACK (ou a volta a um savepoint) tira a transação do estado de falha, e o COMMIT responde ROLLBACK.
+    /// After an error, only ROLLBACK (or going back to a savepoint) takes the transaction out of
+    /// the failed state, and COMMIT answers ROLLBACK.
     static let brokenScripts = [
         "BEGIN; \(up) SELECT 1/0; \(other) COMMIT; \(other)", "BEGIN; \(up) SELECT 1/0; ROLLBACK; \(other)", "BEGIN; \(up) SAVEPOINT s; SELECT 1/0; ROLLBACK WORK TO s; \(other) COMMIT;",
         "BEGIN; SELECT 1/0; BEGIN; SAVEPOINT a; COMMIT AND CHAIN; \(up) COMMIT;", "\(up) BEGIN; \(other) SELECT 1/0; END; \(up)", "\(up) BEGIN; \(other) SELECT 1/0; ABORT AND CHAIN; \(up) COMMIT;",
@@ -149,7 +152,8 @@ extension DatabaseTests {
         try await c.exec(Self.fill)
         _ = try await c.perform { c in try ScriptRunner.run(c, "SELECT 1", alwaysUndo: true) }
         var levels: [String] = []
-        // O crivo é o mesmo nas duas pontas: as linhas da tabela, os modos, os parâmetros e se sobrou uma aberta.
+        // The check is the same at both ends: the table rows, the modes, the parameters and whether
+        // one was left open.
         for (scripts, continues) in [(Self.transactionScripts, false), (Self.brokenScripts, true)] {
             for script in scripts {
                 let whole = script + "\n" + Self.state
@@ -163,7 +167,8 @@ extension DatabaseTests {
                 }
                 let before = try await c.perform { try Self.settings($0) }
                 let run = try await c.perform { c in try ScriptRunner.run(c, whole, alwaysUndo: true, continueOnError: continues) }
-                // Depois de gravar em outro nível, a transação do app não volta a READ COMMITTED, e o app o diz.
+                // After writing at another level, the app's transaction doesn't go back to READ
+                // COMMITTED, and the app says so.
                 let stuck = script.contains(/SERIALIZABLE|REPEATABLE|UNCOMMITTED/) && !run.unmetModes.isEmpty
                 func seen(_ all: [String]) -> [String] { stuck ? all.filter { !$0.hasPrefix("SHOW transaction_isolation →") && !$0.contains("SIReadLock") } : all }
                 #expect(seen(Self.answers(run)) == seen(expected), "\(script)")
@@ -183,8 +188,9 @@ extension DatabaseTests {
         try c.execNow("SELECT name, setting FROM pg_settings WHERE source = 'session' AND name NOT LIKE 'transaction%' UNION ALL SELECT 'role', current_setting('role') ORDER BY 1").result.rows
     }
 
-    /// Depois de uma gravação o nível da transação do app não muda mais: o resto do script vale, e a tela diz o que
-    /// ficou sem efeito. A cópia roda o mesmo script como ele foi escrito.
+    /// After a write the level of the app's transaction can't change anymore: the rest of the
+    /// script applies, and the screen says what had no effect. The copy runs the same script as
+    /// written.
     @Test(arguments: [
         ("CREATE TABLE new_one (a int); BEGIN ISOLATION LEVEL SERIALIZABLE; SELECT 1; COMMIT;", ["ISOLATION LEVEL SERIALIZABLE"]),
         ("CREATE TABLE new_one (a int); BEGIN; SET TRANSACTION ISOLATION LEVEL REPEATABLE READ; SELECT 1; COMMIT;", ["ISOLATION LEVEL REPEATABLE READ"]),
@@ -197,7 +203,7 @@ extension DatabaseTests {
         #expect(try await c.exec("SELECT to_regclass('new_one')").rows == [[nil]])
     }
 
-    /// O nível que a resposta pede no começo vale também quando o cenário grava antes dela.
+    /// The level the answer asks for at the start also applies when the scenario writes before it.
     @Test func theScenarioRunsAtTheLevelTheAnswerAsksFor() async throws {
         let c = try Self.grader(fresh: false)
         for start in ["BEGIN ISOLATION LEVEL SERIALIZABLE;", "START TRANSACTION; SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;", "SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;"] {
@@ -208,7 +214,8 @@ extension DatabaseTests {
         }
     }
 
-    /// O editor em "Gravar (COMMIT)": um BEGIN sem COMMIT é desfeito, e só se diz isso quando havia o que perder.
+    /// The editor in "Commit (COMMIT)": a BEGIN without COMMIT is rolled back, and that is only
+    /// said when there was something to lose.
     @Test(arguments: [
         ("BEGIN; UPDATE products SET stock = 7 WHERE id = 1;", true), ("BEGIN; UPDATE products SET stock = 7 WHERE id = 1; COMMIT AND CHAIN; UPDATE products SET stock = 8 WHERE id = 1;", true),
         ("BEGIN; UPDATE products SET stock = 7 WHERE id = 1; SELECT 1/0;", true), ("BEGIN; SELECT 1;", false), ("BEGIN; SELECT 1/0;", false),
@@ -223,7 +230,8 @@ extension DatabaseTests {
         try Self.shared.renewGradingCopy()
     }
 
-    /// A forma que o próprio capítulo ensina, e as outras da gramática, valem nos exercícios de SERIALIZABLE.
+    /// The form the chapter itself teaches, and the others in the grammar, are valid in the
+    /// SERIALIZABLE exercises.
     @Test(arguments: AppLanguage.allCases) func theLevelInTheBeginAnswersTheExercise(_ lang: AppLanguage) async throws {
         let guide = try Guide.load(from: ResourceLocator.content(lang))
         let locks = "SELECT locktype, relation::regclass::text AS relation FROM pg_locks WHERE pid = pg_backend_pid() AND mode = 'SIReadLock';"
@@ -246,8 +254,8 @@ extension DatabaseTests {
         }
     }
 
-    /// Pôr a solução entre BEGIN e COMMIT não a deixa errada: o que a transação segurava, como um lock ou um SET LOCAL, o
-    /// corretor ainda precisa ver.
+    /// Putting the solution between BEGIN and COMMIT doesn't make it wrong: what the transaction
+    /// held, such as a lock or a SET LOCAL, the grader still needs to see.
     @Test func aSolutionInItsOwnTransactionIsStillRight() async throws {
         let guide = try Guide.load(from: ResourceLocator.content(.pt))
         let answers = guide.chapters.flatMap { chapter in
@@ -268,7 +276,7 @@ extension DatabaseTests {
         #expect(failures.isEmpty, "\(failures.count) falhas:\n\(failures.joined(separator: "\n"))")
     }
 
-    /// O que a conferência avisa não é da resposta.
+    /// What the check reports doesn't belong to the answer.
     @Test func theGraderKeepsItsNoticesToItself() async throws {
         let guide = try Guide.load(from: ResourceLocator.content(.pt))
         func verdict(_ id: String, _ code: String?) async throws -> GuideVerdict {

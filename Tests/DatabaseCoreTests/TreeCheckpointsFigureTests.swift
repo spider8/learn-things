@@ -5,9 +5,9 @@ import Testing
 @testable import DatabaseCore
 @testable import DatabaseUI
 
-/// O que as figuras dos checkpoints da árvore mostram é o que as peças de referência fazem.
+/// What the figures of the tree checkpoints show is what the reference pieces do.
 
-/// Lê uma árvore das páginas: as chaves de cada interna e o rowid da primeira linha de cada folha.
+/// Reads a tree from the pages: each interior page's keys and the rowid of each leaf's first row.
 private let readTree = """
 const read = n => {
   const page = pager.page(n);
@@ -40,7 +40,7 @@ private func evaluate<T: Decodable & Sendable>(_ script: String, as type: T.Type
     return try JSONDecoder().decode(type, from: Data(try #require(output).utf8))
 }
 
-/// Uma folha por rowid, como no teste do checkpoint. O 35 é a folha que se esvazia.
+/// One leaf per rowid, as in the checkpoint test. 35 is the leaf that empties.
 @Test func lendingFigureMatchesDeleteRow() async throws {
     let trees = try await evaluate("""
     const leaf = id => fill(pager.allocate(), PageKind.TABLE_LEAF, [leafCell(id, encodeRecord([id]))], 0).number;

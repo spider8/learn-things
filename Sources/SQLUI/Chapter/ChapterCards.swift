@@ -3,8 +3,8 @@ import LearnCore
 import LearnUI
 import Observation
 
-/// O que os cartões de um capítulo já mostraram. A pilha da página é preguiçosa e refaz o cartão que
-/// sai da vista: guardado aqui, o veredito ainda está lá quando o aluno rola de volta.
+/// What a chapter's cards have already shown. The page's stack is lazy and remakes a card that
+/// scrolls out of view: kept here, the verdict is still there when the learner scrolls back.
 @MainActor
 @Observable
 final class ChapterCards {
@@ -25,19 +25,20 @@ final class ChapterCards {
         return new
     }
 
-    /// Entrar ou sair da revisão do dia começa o cartão de novo, sem a solução aberta, mesmo fora da vista.
+    /// Entering or leaving the day's review starts the card over, without the solution open, even
+    /// when out of view.
     func restart(_ id: String) {
         attempts[id]?.clear()
         attempts[id]?.showSolution = false
     }
 
-    /// O banco store foi restaurado: os resultados dos exemplos eram do que não existe mais.
+    /// The store database was restored: the examples' results came from what no longer exists.
     func forgetExamples() {
         for example in examples.values { example.output = nil }
     }
 }
 
-/// A última execução ou verificação de um exercício do guia.
+/// The last run or check of a guide exercise.
 @MainActor
 @Observable
 final class GuideAttempt {
@@ -45,9 +46,9 @@ final class GuideAttempt {
 
     var output: ScriptRun?
     var verdict: GuideVerdict?
-    /// Quantas vezes o aluno verificou.
+    /// How many times the learner has checked.
     var count = 0
-    /// O código da última verificação, que é o que o Explicar manda ao modelo.
+    /// The code of the last check, which is what Explain sends to the model.
     var checkedCode: String?
     var failure: PGError?
     var busy: Busy?
@@ -63,7 +64,7 @@ final class GuideAttempt {
     }
 }
 
-/// A última execução de um exemplo do capítulo.
+/// The last run of a chapter example.
 @MainActor
 @Observable
 final class ExampleRun {

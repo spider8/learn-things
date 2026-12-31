@@ -2,12 +2,12 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Um argumento como o programa o recebe.
+/// An argument as the program receives it.
 struct ArgBox: Identifiable, Equatable {
     let id: String
     var text: String
     var tint: Color
-    /// Some aos poucos: uma palavra vazia, um argumento já consumido.
+    /// Fades out: an empty word, a consumed argument.
     var faded: Bool
 
     init(_ text: String, id: String? = nil, tint: Color = ShellInk.argument, faded: Bool = false) {
@@ -17,20 +17,20 @@ struct ArgBox: Identifiable, Equatable {
         self.faded = faded
     }
 
-    /// Uma lista de textos, com o lugar de cada um como identidade.
+    /// A list of texts, with each one's position as identity.
     static func list(_ texts: [String], tint: Color = ShellInk.argument) -> [ArgBox] {
         texts.enumerated().map { ArgBox($1, id: String($0), tint: tint) }
     }
 }
 
-/// Uma lista de argumentos: uma caixa para cada um, com os espaços à vista e o número em cima. As caixas
-/// quebram a linha, e a contagem vem embaixo.
+/// An argument list: one box per argument, with spaces visible and the number on top. The boxes
+/// wrap, and the count comes below.
 struct ArgvBoxes: View {
     @Environment(\.appLanguage) private var lang
     let args: [ArgBox]
-    /// O número da primeira caixa; nulo não numera.
+    /// The number of the first box; nil means no numbering.
     var first: Int?
-    /// Como contar: "2 argumentos". Nulo não conta.
+    /// How to count: "2 argumentos". Nil means no count.
     var counts: Bool
     var alignment: HorizontalAlignment
 
@@ -68,7 +68,7 @@ struct ArgvBoxes: View {
     }
 }
 
-/// O texto de um argumento, com os espaços à vista. O vazio é uma caixa tracejada com a palavra.
+/// An argument's text, with spaces visible. The empty one is a dashed box with the word.
 struct ArgText: View {
     @Environment(\.textScale) private var scale
     @Environment(\.appLanguage) private var lang
@@ -93,7 +93,7 @@ struct ArgText: View {
         .opacity(arg.faded ? 0.45 : 1)
     }
 
-    /// Um ponto no meio no lugar de cada espaço, mais fraco que as letras.
+    /// A middle dot in place of each space, fainter than the letters.
     static func dotted(_ text: String) -> AttributedString {
         text.reduce(into: AttributedString()) { all, char in
             var piece = AttributedString(visibleGlyph(char))

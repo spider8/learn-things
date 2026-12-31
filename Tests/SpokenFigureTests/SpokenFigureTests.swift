@@ -22,7 +22,7 @@ import ShellCore
 @testable import SQLUI
 @testable import TCPUI
 
-/// O que o leitor de tela encontra numa figura, lido da árvore de acessibilidade da própria janela.
+/// What the screen reader finds in a figure, read from the window's own accessibility tree.
 struct Said {
     let role: NSAccessibility.Role
     let label: String
@@ -34,8 +34,8 @@ struct Said {
     var texts: [String] { [label, value, help] }
 }
 
-/// Todas as figuras de todos os cursos, na voz do leitor de tela. `TURNS=60` também mexe nos controles, e `SPOKEN=<pasta>`
-/// grava o que se ouviu, uma linha por elemento.
+/// Every figure of every course, in the screen reader's voice. `TURNS=60` also operates the
+/// controls, and `SPOKEN=<pasta>` writes what was heard, one line per element.
 @MainActor @Suite(.serialized) struct SpokenFigureTests {
     static let courses: [(id: String, figures: CourseFigures, code: (any CodeLanguage)?)] = [
         ("tcp", TCPFigures.all, nil), ("database", DatabaseFigures.all, nil), ("editor", EditorFigures.all, nil), ("browser", BrowserFigures.all, nil),
@@ -43,18 +43,19 @@ struct Said {
         ("sql", SQLFigures.all, nil),
     ]
 
-    /// Uma janela só para todos os cursos: abrir e fechar centenas delas derruba o processo.
+    /// A single window for all courses: opening and closing hundreds of them takes the process down.
     static let window = {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 800, height: 1200), styleMask: .borderless, backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         return window
     }()
 
-    /// Quanto a figura na janela passa da largura que recebeu.
+    /// How far the figure in the window goes past the width it got.
     static var spill: CGFloat = 0
 
-    /// Uma figura na janela dos testes, com a altura que ela pede, como na rolagem do capítulo. `WIDE=388`, `BIG=1.5` e
-    /// `LIGHT=1` mudam a largura, a letra e o tema das fotos.
+    /// A figure in the test window, at the height it asks for, as in the chapter's scroll view.
+    /// `WIDE=388`, `BIG=1.5` and `LIGHT=1` change the width, the type size and the theme of the
+    /// pictures.
     static func show(_ view: some View, _ language: AppLanguage, width: Double = 780) -> NSView {
         let env = ProcessInfo.processInfo.environment
         func number(_ name: String, _ usual: Double) -> Double { env[name].flatMap(Double.init) ?? usual }
@@ -69,7 +70,8 @@ struct Said {
         return host
     }
 
-    /// Espera a animação acabar: no meio dela a foto mostra dois textos, um por cima do outro.
+    /// Waits for the animation to finish: in the middle of it the picture shows two texts, one on
+    /// top of the other.
     static func photograph(_ view: NSView, _ path: String) {
         for _ in 0..<12 {
             view.layoutSubtreeIfNeeded()
@@ -97,7 +99,7 @@ struct Said {
         ProcessInfo.processInfo.environment["COURSE"]?.split(separator: ",").map(String.init).contains($0) ?? true
     })
     func figuresSpeakPlainly(course: String) throws {
-        // O SwiftUI só monta a árvore quando alguém a pede.
+        // SwiftUI only builds the tree when someone asks for it.
         _ = NSApplication.shared.perform(NSSelectorFromString("accessibilitySetValue:forAttribute:"), with: true as NSNumber, with: "AXEnhancedUserInterface")
         let env = ProcessInfo.processInfo.environment
         let turns = env["TURNS"].flatMap(Int.init) ?? 0, only = env["ONLY"]?.split(separator: ",").map(String.init)
@@ -124,22 +126,24 @@ struct Said {
         if let folder = env["SPOKEN"] { try heard.joined(separator: "\n").write(toFile: folder + "/\(course).tsv", atomically: true, encoding: .utf8) }
     }
 
-    /// Um botão apertado pela acessibilidade manda parar o laço de eventos em curso. Se for o do processo, os testes acabam
-    /// ali mesmo, com código 0 e sem dizer nada: aqui quem para é um laço de dentro.
+    /// A button pressed through accessibility tells the running event loop to stop. If it is the
+    /// process's loop, the tests end right there, with code 0 and without a word: here what stops
+    /// is an inner loop.
     static func insideRunLoop(_ body: @escaping () -> Void) {
         var done = false
         CFRunLoopPerformBlock(CFRunLoopGetMain(), CFRunLoopMode.defaultMode.rawValue) {
             body()
             done = true
-            // O aviso de que o prazo deste laço acabou foi gasto pelos de dentro: sem outro, ele dormia para sempre.
+            // The notice that this loop's deadline passed was consumed by the inner ones: without
+            // another, it slept forever.
             CFRunLoopWakeUp(CFRunLoopGetMain())
         }
         while !done { RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.01)) }
-        // O pedido de parada de um botão às vezes chega depois: que ainda encontre um laço daqui.
+        // A button's stop request sometimes arrives late: let it still find a loop from here.
         for _ in 0..<20 { RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.01)) }
     }
 
-    // MARK: O que está errado
+    // MARK: What is wrong
 
     private static let controls: Set<NSAccessibility.Role> = [.button, .radioButton, .radioGroup, .checkBox, .slider, .incrementor, .popUpButton, .menuButton, .textField, .textArea]
 
@@ -153,7 +157,8 @@ struct Said {
             if control, said.label.isEmpty { faults.append("no name: \(said.role.rawValue) \(said.value)") }
             if !control, visible.contains(said.label) { faults.append("says the note twice: \(said.label)") }
             for text in said.texts where !text.isEmpty && isNew(text) {
-                // O valor de um texto é o que está na tela, e ali a crase é código do Shell, do Go ou de um erro.
+                // A text's value is what is on screen, and there a backtick is code from Shell, Go
+                // or an error.
                 if text != said.value || said.role != .staticText, text.contains(/\*\*[^\s*][^*]*\*\*|`[^`]+`/), !text.hasPrefix("error") { faults.append("markup: \(text)") }
                 if text.contains(plurals) { faults.append("plural of 1: \(text)") }
             }
@@ -161,9 +166,9 @@ struct Said {
         }
     }
 
-    // MARK: O passeio
+    // MARK: The walk
 
-    /// Avança os passos até o fim. Com `turns`, aperta depois o controle menos usado e recomeça.
+    /// Advances the steps to the end. With `turns`, then presses the least used control and starts over.
     private static func walk(_ host: NSView, _ language: AppLanguage, turns: Int, _ hear: ([Said]) -> Void) {
         func listen() -> [Said] {
             host.layoutSubtreeIfNeeded()
@@ -175,7 +180,7 @@ struct Said {
         }
         let next = language.t("Next step", "Próximo passo")
         let player = [language.t("Play", "Reproduzir"), language.t("Pause", "Pausar"), language.t("Previous step", "Passo anterior"), language.t("Step", "Passo")]
-        // Os passos são os mesmos nas duas línguas: sem `TURNS`, só o português os percorre.
+        // The steps are the same in both languages: without `TURNS`, only Portuguese goes through them.
         let limit = turns > 0 || language == .pt ? 40 : 0
         var used: [Int: Int] = [:], left = turns, steps = 0
         _ = listen()
@@ -206,7 +211,7 @@ struct Said {
 
     static func read(_ node: Any) -> [Said] {
         let node = node as AnyObject
-        // Um `Text` com estilo devolve NSAttributedString onde o protocolo promete String.
+        // A styled `Text` returns NSAttributedString where the protocol promises String.
         func text(_ name: String) -> String {
             guard node.responds(to: Selector((name))), let found = node.perform(Selector((name)))?.takeUnretainedValue() else { return "" }
             return (found as? NSAttributedString)?.string ?? "\(found)"
@@ -216,7 +221,7 @@ struct Said {
             role: (node.accessibilityRole?() as NSAccessibility.Role?) ?? .unknown, label: label.isEmpty ? text("accessibilityTitle") : label,
             value: text("accessibilityValue"), help: text("accessibilityHelp"), enabled: node.isAccessibilityEnabled?() ?? true, node: node
         )
-        // As setas de um incrementador e as de uma barra de rolagem são do sistema, sem nome próprio.
+        // The arrows of a stepper and those of a scroll bar belong to the system, with no name of their own.
         return [said] + ([.incrementor, .scrollBar].contains(said.role) ? [] : node.accessibilityChildren?() ?? []).flatMap(read)
     }
 }

@@ -2,7 +2,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// A caixa de um elemento e a largura que ela pega do pai.
+/// An element's box and the width it takes from the parent.
 enum BoxFigures: String, FigureGroup {
     case boxModel = "box-model"
     case widthEquation = "width-equation"
@@ -19,10 +19,10 @@ enum BoxFigures: String, FigureGroup {
 
 // MARK: - As quatro camadas
 
-/// As medidas de uma caixa num eixo. O teste compara a caixa da borda com o motor.
+/// The measures of a box along one axis. The test compares the border box with the engine.
 struct BoxModelSketch {
     var width = 200.0, padding = 10.0, border = 5.0, margin = 16.0
-    /// `box-sizing: border-box`, que o motor do curso não tem.
+    /// `box-sizing: border-box`, which the course engine does not have.
     var borderBox = false
 
     var content: Double { borderBox ? max(0, width - 2 * (padding + border)) : width }
@@ -65,13 +65,13 @@ private struct BoxModelFigure: View {
         }
     }
 
-    /// A caixa e, embaixo dela, o corte da largura na mesma escala.
+    /// The box and, below it, the cross section of the width at the same scale.
     private func drawing(zoom k: CGFloat) -> some View {
         let full: CGFloat = 420
         let tall = CGFloat(BoxModelSketch.contentHeight) + 2 * (24 + 12 + 24)
         let bar = tall * k + 12
         let edges = [box.margin, box.border, box.padding].map { CGFloat($0) }
-        // De fora para dentro: margem, borda, preenchimento, conteúdo.
+        // From outside in: margin, border, padding, content.
         let rects = (0...3).map { level -> CGRect in
             let inset = edges.prefix(level).reduce(0, +)
             let size = CGSize(width: CGFloat(box.taken) - 2 * inset, height: CGFloat(BoxModelSketch.contentHeight) + 2 * (edges.reduce(0, +) - inset))
@@ -108,7 +108,8 @@ private struct BoxModelFigure: View {
 
     @ViewBuilder private func layers(_ rects: [CGRect], _ k: CGFloat) -> some View {
         if painted {
-            // Na tela a margem não tem cor, e o fundo passa por baixo da borda: tracejada, ela o deixa ver.
+            // On screen the margin has no color, and the background runs under the border: dashed,
+            // the border lets it show.
             Color.white.pinned(rects[0].insetBy(dx: -8, dy: -8))
             Rectangle().fill(Color(hex: 0xCFE3FF)).pinned(rects[1])
             Rectangle().inset(by: CGFloat(box.border) * k / 2)
@@ -132,7 +133,7 @@ private struct BoxModelFigure: View {
         }
     }
 
-    /// O nome da camada, em cima, quando a faixa dela tem altura para ele.
+    /// The layer name, on top, when its band is tall enough for it.
     @ViewBuilder private func band(_ name: String, _ color: Color, _ outer: CGRect, _ inner: CGRect) -> some View {
         if inner.minY - outer.minY >= 15 * scale.figureScale {
             PageLabel(name, color: color, size: 10.5, strong: true)
@@ -160,24 +161,25 @@ private struct BoxModelFigure: View {
     }
 }
 
-/// Um traço de cima a baixo do retângulo.
+/// A stroke from top to bottom of the rectangle.
 struct PageDash: Shape {
     func path(in rect: CGRect) -> Path {
         Path { $0.move(to: CGPoint(x: rect.midX, y: rect.minY)); $0.addLine(to: CGPoint(x: rect.midX, y: rect.maxY)) }
     }
 }
 
-// MARK: - A soma da largura
+// MARK: - The width sum
 
-/// A equação da largura de um bloco sem borda nem preenchimento: margem, largura e margem somam a largura do
-/// contêiner, e um dos termos cede. O teste compara `x` e a largura com o motor.
+/// The width equation of a block with no border or padding: margin, width and margin add up to the
+/// container width, and one of the terms gives way. The test compares `x` and the width with the
+/// engine.
 struct WidthEquation {
     enum Rule: CaseIterable { case auto, centered, pushed, fixed }
     enum Term { case left, width, right }
 
     static let container = 784.0
     var rule = Rule.centered
-    /// O `width` declarado; `Rule.auto` não o usa.
+    /// The declared `width`; `Rule.auto` does not use it.
     var asked = 300.0
 
     var width: Double { rule == .auto ? Self.container : asked }
@@ -192,12 +194,12 @@ struct WidthEquation {
         }
     }
 
-    /// Pela especificação, com restrição demais quem fecha a conta é a margem da direita.
+    /// By the specification, when over-constrained it is the right margin that makes the sum work out.
     var right: Double { Self.container - width - left }
 
     var overflows: Bool { free < 0 }
 
-    /// Quem foi recalculado para a soma fechar.
+    /// Which one was recalculated for the sum to work out.
     var yields: Set<Term> {
         switch rule {
         case .auto: [.width]
@@ -246,7 +248,7 @@ private struct WidthEquationFigure: View {
         let container = CGFloat(WidthEquation.container) * k
         let left = CGFloat(equation.left) * k, box = CGFloat(equation.width) * k, right = CGFloat(max(equation.right, 0)) * k
         let top: CGFloat = 24, height: CGFloat = 58
-        // O que está à vista fica no centro: o contêiner, ou a caixa que passou dele.
+        // What is in view stays in the center: the container, or the box that overflowed it.
         let shift = (1000 * k - max(container, box)) / 2
         return PageBoard(1000 * k, top + height + 46) {
             PageLabel(lang.t("the container's content", "o conteúdo do contêiner"), color: EngineInk.layout, strong: true).pinned(shift, 0)
@@ -259,7 +261,7 @@ private struct WidthEquationFigure: View {
                 .overlay(BoxInk.content.opacity(0.3))
                 .overlay(Rectangle().stroke(BoxInk.content, lineWidth: equation.yields.contains(.width) ? 2.5 : 1))
                 .pinned(CGRect(x: shift + left, y: top + 9, width: box, height: height - 18))
-            // O que passa da borda do contêiner.
+            // What goes past the container's edge.
             Rectangle().fill(Theme.fail.opacity(0.35))
                 .opacity(equation.overflows ? 1 : 0)
                 .pinned(CGRect(x: shift + container, y: top + 9, width: max(box - container, 0), height: height - 18))
@@ -309,16 +311,16 @@ private struct WidthEquationFigure: View {
     }
 }
 
-// MARK: - Larguras descem, alturas sobem
+// MARK: - Widths go down, heights go up
 
-/// `body` › `section` (20 px de preenchimento de cada lado) › `div` (metade) › `p`, numa janela que muda de
-/// largura. O teste compara cada caixa com o motor.
+/// `body` › `section` (20 px of padding on each side) › `div` (half) › `p`, in a window that
+/// changes width. The test compares each box with the engine.
 struct WidthsDown {
     static let names = ["html", "body", "section", "div", "p"]
     let window: Double
     let text: MeasuredText
 
-    /// A caixa da borda de cada elemento, na ordem de `names`.
+    /// The border box of each element, in the order of `names`.
     var widths: [Double] {
         let body = window - 16
         let half = ((body - 40) / 2 * 64).rounded(.down) / 64
@@ -328,7 +330,7 @@ struct WidthsDown {
     var lines: [MeasuredText.Line] { text.greedy(widths[4]) }
     static let lineHeight = 18.0
 
-    /// Só o `html` é mais alto que o filho: a margem de 8 do `body` fica em cima e embaixo dele.
+    /// Only `html` is taller than its child: the `body` margin of 8 stays above and below it.
     var heights: [Double] {
         let inside = Double(lines.count) * Self.lineHeight
         return [inside + 16, inside, inside, inside, inside]
@@ -368,7 +370,7 @@ private struct WidthsDownFigure: View {
     }
 }
 
-/// As caixas uma dentro da outra, em escala na largura. A borda de baixo de cada uma só se fecha na volta.
+/// The boxes one inside another, to scale in width. The bottom edge of each one only closes on the way back.
 private struct NestedBoxes: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -377,7 +379,7 @@ private struct NestedBoxes: View {
     let zoom: CGFloat
 
     private static let count = WidthsDown.names.count
-    /// A maior quantidade de linhas, na janela mais estreita.
+    /// The largest number of lines, in the narrowest window.
     private var most: Int { WidthsDown(window: 420, text: page.text).lines.count }
 
     var body: some View {
@@ -426,7 +428,7 @@ private struct NestedBoxes: View {
         }
     }
 
-    /// Do `p`, na volta, até a caixa que este passo fecha.
+    /// From the `p`, on the way back, up to the box this step closes.
     private func upward(_ origin: CGFloat, head: CGFloat, height: CGFloat) -> CGRect {
         let top = CGFloat(max(lit, 0)) * head + 4
         return CGRect(x: origin + CGFloat(page.window) * zoom + 6, y: top, width: 14, height: max(height - top - 24, 12))
@@ -436,7 +438,7 @@ private struct NestedBoxes: View {
     private func known(_ level: Int) -> Bool { level <= step }
     private func closing(_ level: Int) -> Bool { step >= 8 || (step >= 5 && level >= 9 - step) }
 
-    /// As palavras como traços: na escala do desenho as letras não se leriam.
+    /// The words as strokes: at the drawing's scale the letters would not be readable.
     private func words(_ line: MeasuredText.Line) -> some View {
         HStack(spacing: 3 * zoom + 1) {
             ForEach(line.range, id: \.self) { index in
@@ -451,7 +453,7 @@ private struct NestedBoxes: View {
     }
 }
 
-/// Uma caixa com a borda de baixo aberta: `open` em 1 deixa só as pontas dela.
+/// A box with the bottom edge open: `open` at 1 leaves only its ends.
 private struct NestedBox: Shape {
     var open: CGFloat
     var animatableData: CGFloat { get { open } set { open = newValue } }
@@ -469,7 +471,7 @@ private struct NestedBox: Shape {
     }
 }
 
-/// Uma seta vertical que ocupa o retângulo inteiro.
+/// A vertical arrow that fills the whole rectangle.
 struct PageArrow: Shape {
     var down = true
 

@@ -4,20 +4,21 @@ import Testing
 @testable import SQLCore
 @testable import SQLUI
 
-/// O aluno é superusuário no servidor do curso. De qualquer estado em que ele o deixe, o curso abre outra vez e o
-/// "Restaurar o banco store…" funciona. Num cluster à parte, com um banco pequeno: aqui ele é estragado de propósito.
+/// The learner is a superuser on the course server. From whatever state they leave it in, the
+/// course opens again and "Reset the store Database…" works. On a separate cluster, with a small
+/// database: here it is broken on purpose.
 extension DatabaseTests {
     struct Damage: Sendable, CustomTestStringConvertible {
         let testDescription: String
-        /// O que o Editor roda, em "Gravar", na conexão do banco store.
+        /// What the Editor runs, in "Gravar", on the store database connection.
         var loja: [String] = []
-        /// O que um cartão roda na cópia.
+        /// What a card runs on the copy.
         var copy: [String] = []
-        /// O que não passa pelo SQL: arquivos e processos.
+        /// What doesn't go through SQL: files and processes.
         var outside: (@Sendable (PostgresServer) throws -> Void)?
-        /// O que o curso diz ter desfeito ao abrir.
+        /// What the course says it undid on opening.
         var rescue: StoreDatabase.Rescue?
-        /// Se o que o aluno gravou no banco store continua lá depois de abrir.
+        /// Whether what the learner wrote to the store database is still there after opening.
         var keeps = true
 
         init(_ name: String, loja: [String] = [], copy: [String] = [], outside: (@Sendable (PostgresServer) throws -> Void)? = nil,
@@ -27,7 +28,7 @@ extension DatabaseTests {
         }
     }
 
-    /// Grava num arquivo da pasta de dados, como um `COPY … TO` alcança.
+    /// Writes to a file in the data folder, as a `COPY … TO` can.
     private static func overwrite(_ setting: String, _ text: String) -> String {
         "DO $$ BEGIN EXECUTE format('COPY (SELECT %L) TO %L', '\(text)', current_setting('\(setting)')); END $$"
     }
@@ -59,7 +60,7 @@ extension DatabaseTests {
         Damage("pg_hba.conf que recusa todo mundo", loja: [overwrite("hba_file", "local all all reject"), "SELECT pg_reload_conf()"]),
         Damage("pg_hba.conf que não se lê, com o servidor parado", loja: [overwrite("hba_file", "nada disso")]),
         Damage("postgresql.conf que não se lê", loja: [overwrite("config_file", "nothing disso = = 3")]),
-        // Pouco acima do limite: com 7000GB o servidor sobe, e o Mac inteiro para.
+        // Just above the limit: with 7000GB the server starts, and the whole Mac freezes.
         Damage("mais memória do que o Mac pode ceder", loja: ["ALTER SYSTEM SET shared_buffers = '\(PostgresServer.memoryLimit + 64)MB'"], rescue: .settings),
         Damage("mais memória, escrita no postgresql.conf", loja: [overwrite("config_file", "shared_buffers = \(PostgresServer.memoryLimit + 64)MB")]),
         Damage("um pouco mais de memória, que o Mac tem", loja: ["ALTER SYSTEM SET shared_buffers = '192MB'"]),
@@ -90,7 +91,7 @@ extension DatabaseTests {
         }),
     ]
 
-    /// Uma loja de três produtos, um papel e uma faixa de WAL, como a do capítulo 22.
+    /// A store with three products, a role and a WAL range, like chapter 22's.
     private static func small(_ folder: URL) throws -> StoreDatabase {
         let info = DatabaseInfo(bootstrap: "", seed: "CREATE TABLE products (id int PRIMARY KEY, name text); INSERT INTO products VALUES (1, 'a'), (2, 'b'), (3, 'c')", extensions: [],
                                 setups: ["c22": "CREATE TABLE range (lsn pg_lsn); SELECT pg_switch_wal(); INSERT INTO range SELECT pg_current_wal_lsn()", "c27": "DROP ROLE IF EXISTS c27_ana; CREATE ROLE c27_ana"],
@@ -116,7 +117,8 @@ extension DatabaseTests {
         try store.connect("teste").execNow("SELECT to_regclass('\(table)') IS NOT NULL").result.rows == [["t"]]
     }
 
-    /// Quem usava a versão 0.7.0 tem os três bancos com os nomes de antes; um `loja` que o aluno criou depois fica.
+    /// Whoever used version 0.7.0 has the three databases under the old names; a `loja` the learner
+    /// created later stays.
     @Test func theDatabasesOfTheOldNamesAreReplaced() throws {
         _ = Self.shared
         let store = try Self.small(Self.repairFolder)
@@ -140,9 +142,9 @@ extension DatabaseTests {
         try store.server.administrator().execNow("DROP DATABASE loja")
     }
 
-    /// Cada estado duas vezes: fechar e abrir o curso, e restaurar com ele aberto.
+    /// Each state twice: closing and opening the course, and restoring with it open.
     @Test(.timeLimit(.minutes(2)), arguments: damages) func theCourseOpensAndResetsFromAnyState(_ damage: Damage) throws {
-        // A trava dos outros processos de teste vem com o servidor deles.
+        // The lock against other test processes comes with their server.
         _ = Self.shared
         let store = try Self.small(Self.repairFolder)
         defer { store.server.stop() }
@@ -151,7 +153,7 @@ extension DatabaseTests {
         try store.connect("teste").execNow("CREATE TABLE from_student (id int)")
 
         try Self.damage(store, damage)
-        // Fechar o app para o servidor.
+        // Quitting the app stops the server.
         store.server.stop()
         let opened = try Self.small(Self.repairFolder).prepare()
         #expect(opened.failures.isEmpty)
@@ -169,12 +171,13 @@ extension DatabaseTests {
         #expect(left == course, "\(Set(left.items).symmetricDifference(course.items).map { $0.undo ?? $0.redo ?? "" })")
         #expect(try store.connect("teste").execNow("SHOW shared_buffers").result.rows == [["128MB"]])
         #expect(try store.connectToGrade("teste").execNow("SELECT count(*) FROM products").result.rows == [["3"]])
-        // O CREATE DATABASE do aluno também volta a ser o do começo.
+        // The learner's CREATE DATABASE also goes back to how it was at the start.
         try store.connect("teste").execNow("CREATE DATABASE new_one")
         #expect(try store.connect("teste", database: "new_one").execNow("SELECT to_regclass('leftover') IS NULL, to_regnamespace('public') IS NOT NULL").result.rows == [["t", "t"]])
     }
 
-    /// O que nenhum comando conserta: abrir diz por quê e não apaga nada, e só o pedido do aluno refaz o cluster.
+    /// What no command can fix: opening says why and deletes nothing, and only the learner's
+    /// request remakes the cluster.
     @MainActor @Test(.timeLimit(.minutes(2))) func aBrokenClusterIsMadeAgainOnlyWhenAsked() async throws {
         _ = Self.shared
         let folder = Self.repairFolder
@@ -215,7 +218,7 @@ extension DatabaseTests {
         #expect(PostgresServer.reason(in: "") == nil)
     }
 
-    /// Um cartão que apaga o banco `postgres` não estraga o seguinte.
+    /// A card that drops the `postgres` database doesn't break the next one.
     @MainActor @Test func theNextCardRunsAfterOneThatDroppedPostgres() async throws {
         _ = Self.shared
         let store = try Self.small(Self.repairFolder)
@@ -226,11 +229,12 @@ extension DatabaseTests {
             #expect(try await db.grade { try ScriptRunner.run($0, "COMMIT; DROP DATABASE postgres; VACUUM products;").error } == nil)
         }
         #expect(try await db.grade { try $0.execNow("SELECT count(*) FROM products").result.rows } == [["3"]])
-        // A troca da cópia segue em segundo plano, e derrubaria as conexões do próximo teste nesta mesma pasta.
+        // The copy swap goes on in the background, and would drop the connections of the next test
+        // in this same folder.
         await db.gradingQueue?.value
     }
 
-    /// Depois de uma queda de energia, o número no `postmaster.pid` pode ser o de outro programa.
+    /// After a power failure, the number in `postmaster.pid` may belong to another program.
     @Test func anotherProgramWithTheOldNumberIsLeftAlone() throws {
         _ = Self.shared
         let store = try Self.small(Self.repairFolder)
@@ -253,7 +257,7 @@ extension DatabaseTests {
         #expect(other.isRunning)
     }
 
-    /// O app só apaga a `pgdata` dele, parada; de um atalho, só o atalho.
+    /// The app only deletes its own `pgdata`, when stopped; of a shortcut, only the shortcut.
     @Test func onlyTheCoursesOwnFolderIsEverDeleted() throws {
         let fm = FileManager.default
         let place = fm.temporaryDirectory.appendingPathComponent("sql-destroy-\(UUID().uuidString)")

@@ -17,7 +17,7 @@ enum CongestionFigures: String, FigureGroup {
     }
 }
 
-/// O que cada cor quer dizer nas três figuras.
+/// What each color means in the three figures.
 private enum CongestionInk {
     static let window = SegmentPalette.color(.data)
     static let threshold = SegmentPalette.color(.arp)
@@ -28,7 +28,7 @@ private enum CongestionInk {
 
 // MARK: bottleneck-queue
 
-/// O enlace mais lento do caminho com `window` segmentos no ar: o que cabe, o que espera e o que se perde.
+/// The path's slowest link with `window` segments in flight: what fits, what waits and what gets lost.
 private struct BottleneckFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -58,7 +58,8 @@ private struct BottleneckFigure: View {
         .frame(maxWidth: 560 * s)
     }
 
-    /// Os dois sentidos do caminho com dez vagas cada, a fila na entrada e o que não coube nela.
+    /// The two directions of the path with ten slots each, the queue at the entrance and what
+    /// didn't fit in it.
     private func pipe(_ load: Bottleneck.Load, side: CGFloat) -> some View {
         let s = scale.figureScale, side = side * s, half = path.capacity / 2
         return HStack(spacing: 10 * s) {
@@ -203,11 +204,11 @@ private struct SawtoothFigure: View {
         let top = max(Double(trace.rounds.map(\.window).max() ?? 1), brim) * 1.12, seen = Array(trace.rounds.prefix(now + 1))
         return PlotArea(x: 0...Double(Self.count), y: 0...top, xTicks: [0, 10, 20, 30, 40], yTicks: path.queue >= 4 ? [0, full, brim] : [0, brim],
                         xTitle: lang.t("round trips", "idas e voltas"), yTitle: lang.t("segments in the air", "segmentos no ar"), height: 190, gutter: 22) { plot in
-            // O que passa do caminho fica na fila: a faixa entre as duas linhas.
+            // What exceeds the path stays in the queue: the band between the two lines.
             plot.area([(0, brim), (Double(Self.count), brim)], down: [(0, full), (Double(Self.count), full)]).fill(CongestionInk.queue.opacity(0.13))
             plot.line([(0, full), (Double(Self.count), full)]).stroke(CongestionInk.queue.opacity(0.7), lineWidth: 1)
             plot.line([(0, brim), (Double(Self.count), brim)]).stroke(CongestionInk.lost.opacity(0.7), lineWidth: 1)
-            // Entre as duas primeiras perdas do exemplo: à direita ele cruzaria a marca da terceira.
+            // Between the example's first two losses: to the right it would cross the third one's mark.
             tag(lang.t("above, dropped", "acima, descarta")).position(x: plot(14, 0).x, y: plot(0, brim).y - 8 * s)
             Path { drawn in
                 for (index, round) in seen.enumerated() {
@@ -239,7 +240,7 @@ private struct SawtoothFigure: View {
 
     private func factor(_ value: Double) -> String { value.formatted(.number.precision(.fractionLength(0...2)).locale(lang.locale)) }
 
-    /// Quanto do que o caminho podia levar foi levado.
+    /// How much of what the path could carry was carried.
     private func share(_ trace: RenoTrace) -> String {
         let sent = trace.rounds.reduce(0) { $0 + $1.load.delivered }
         return (Double(sent) / Double(trace.rounds.count * path.capacity)).formatted(.percent.precision(.fractionLength(0)).locale(lang.locale))
@@ -336,7 +337,7 @@ private struct FairnessFigure: View {
         }
     }
 
-    /// O ponto de partida, que se arrasta para qualquer divisão que caiba no enlace.
+    /// The starting point, which can be dragged to any split that fits in the link.
     private func handle(_ plot: PlotScale) -> some View {
         let s = scale.figureScale, at = plot(start.x, start.y)
         return ZStack {

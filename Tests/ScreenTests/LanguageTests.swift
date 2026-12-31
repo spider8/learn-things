@@ -6,9 +6,11 @@ import TestWindows
 import Testing
 @testable import SQLUI
 
-/// Trocar o idioma com a leitura aberta dá a mesma tela que abri-la nele e mexer nas mesmas figuras. A página não é
-/// refeita: um texto que uma figura guarde num `@State` ficaria no idioma de antes, e uma figura cujo id mude com o
-/// idioma voltaria ao começo. As linhas da página também têm de ter os mesmos nomes, ou a leitura não fica no lugar.
+/// Switching language with the reading open gives the same screen as opening it in that language
+/// and operating the same figures. The page isn't rebuilt: a text a figure keeps in a `@State`
+/// would stay in the previous language, and a figure whose id changes with the language would go
+/// back to the start. The page lines must also have the same names, or the reading doesn't stay in
+/// place.
 @Suite(.serialized) struct LanguageTests {
     @Test(.timeLimit(.minutes(20)), arguments: ScreenTests.ids)
     func switchingLanguageGivesThePageOfTheOtherOne(_ course: String) async throws {
@@ -82,7 +84,8 @@ import Testing
 
         var rows: [String] { page.map { markers($0).map(\.row).sorted() } ?? [] }
 
-        /// Os controles das figuras que o aluno mexe sem sair da página: as opções e a seta do próximo passo.
+        /// The figure controls the learner operates without leaving the page: the options and the
+        /// next step arrow.
         var controls: [AnyObject] {
             let next = shown.language.t("Next step", "Próximo passo")
             return page.map { ChapterWalk.read($0) }?.filter {
@@ -104,8 +107,9 @@ import Testing
         Watchdog.shared.pet()
     }
 
-    /// Aperta nas duas telas, uma vez cada, os controles que a página tinha ao abrir. Um seletor que não cabe num idioma
-    /// vira menu, e aí não há o mesmo controle dos dois lados.
+    /// Presses on both screens, once each, the controls the page had on opening. A picker that
+    /// doesn't fit in one language becomes a menu, and then there isn't the same control on both
+    /// sides.
     private static func moveFigures(_ screens: [Screen]) -> Int {
         var moved = 0
         for i in 0..<screens[0].controls.count {
@@ -146,7 +150,8 @@ import Testing
             changing.settle(24)
             fresh.settle(24)
             looked += 1
-            // O SQL só monta as linhas à vista, e um texto mais curto deixa ver mais uma: lá quem confere é o `guidesHaveTheSameShape`.
+            // SQL only builds the rows in view, and a shorter text lets one more show: there
+            // `guidesHaveTheSameShape` does the checking.
             if id != "sql", before != fresh.rows { say("LINHAS \(place.route): \(Set(before).symmetricDifference(fresh.rows).sorted().prefix(8))") }
             let expected = Set(fresh.words)
             if expected.isEmpty { say("LINHAS \(place.route): a página não abriu") }

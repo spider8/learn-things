@@ -1,15 +1,15 @@
 import Foundation
 import LearnCore
 
-// O que as figuras do HTTP mostram sobre bytes: onde cada parte começa e acaba. Os testes conferem
-// cada conta contra as peças de referência em http.ts ou contra o HTTPMessage.
+// What the HTTP figures show about bytes: where each part starts and ends. The tests check each
+// computation against the reference pieces in http.ts or against HTTPMessage.
 
-/// O pedido de `GET /` da rede de bolso, entregue em pedaços ao molde de todas as peças: chegou,
-/// a peça tenta, e diz quantos bytes usou.
+/// The pocket network's `GET /` request, delivered in chunks to the mold of all the pieces: it
+/// arrived, the piece tries, and says how many bytes it used.
 public enum RequestFeed {
     public static let request = "GET / HTTP/1.1\r\nHost: 192.168.7.10\r\nUser-Agent: ana/1.0\r\nAccept: */*\r\n\r\n"
 
-    /// As linhas do pedido, cada uma com o CRLF dela, em posições de byte.
+    /// The request's lines, each with its CRLF, in byte positions.
     public static let lines: [Range<Int>] = {
         var ranges: [Range<Int>] = [], start = 0
         let bytes = Array(request.utf8)
@@ -21,18 +21,18 @@ public enum RequestFeed {
     }()
 
     public struct Step: Equatable, Sendable {
-        /// Quantos bytes já chegaram, desde o começo do pedido.
+        /// How many bytes have arrived, since the start of the request.
         public let arrived: Int
-        /// Quantos já foram usados, contando este passo.
+        /// How many have been used, counting this step.
         public let consumed: Int
-        /// O que a chamada deste passo usou; nulo quando o passo é só a chegada de um pedaço.
+        /// What this step's call used; nil when the step is only the arrival of a chunk.
         public let used: Int?
-        /// Quantos bytes o pedaço que acabou de chegar trouxe.
+        /// How many bytes the chunk that just arrived brought.
         public let brought: Int
     }
 
-    /// - cuts: posições em que a rede corta o fluxo, entre 1 e o tamanho menos 1.
-    /// - merged: a chegada e a primeira chamada num passo só, para o caso de um byte por vez.
+    /// - cuts: positions where the network cuts the stream, between 1 and the size minus 1.
+    /// - merged: the arrival and the first call in a single step, for the one-byte-at-a-time case.
     public static func steps(cuts: Set<Int>, merged: Bool = false) -> [Step] {
         let total = request.utf8.count
         var steps: [Step] = [], arrived = 0, consumed = 0
@@ -44,7 +44,7 @@ public enum RequestFeed {
             while consumed < total {
                 let line = lines.first { $0.lowerBound == consumed }!
                 let used = line.upperBound <= arrived ? line.count : 0
-                // Buffer vazio: não há por que chamar a peça de novo.
+                // Empty buffer: no reason to call the piece again.
                 if used == 0, consumed == arrived { break }
                 consumed += used
                 steps.append(Step(arrived: arrived, consumed: consumed, used: used, brought: first && merged ? brought : 0))
@@ -56,7 +56,7 @@ public enum RequestFeed {
     }
 }
 
-/// Os três `send` da comparação entre TCP e UDP, e o que cada `recv` devolve.
+/// The three `send` calls of the TCP and UDP comparison, and what each `recv` returns.
 public enum SocketReads {
     public static let sends = ["AAA", "BB", "CCCCCC"]
 
@@ -64,17 +64,17 @@ public enum SocketReads {
 
     public struct Read: Equatable, Sendable {
         public let bytes: String
-        /// O que o `recv` pequeno demais jogou fora (só no UDP).
+        /// What the too-small `recv` threw away (UDP only).
         public let cut: String
     }
 
-    /// O TCP retransmite e reordena antes de entregar: o acidente não muda nada.
+    /// TCP retransmits and reorders before delivering: the mishap changes nothing.
     public static func tcp(size: Int) -> [Read] {
         let all = Array(sends.joined())
         return stride(from: 0, to: all.count, by: size).map { Read(bytes: String(all[$0..<min($0 + size, all.count)]), cut: "") }
     }
 
-    /// Cada `recv` tira um datagrama inteiro da fila; o que não couber nele se perde.
+    /// Each `recv` takes a whole datagram off the queue; what doesn't fit in it is lost.
     public static func udp(size: Int, _ mishap: Mishap) -> [Read] {
         let arrived = switch mishap {
         case .none: sends
@@ -85,7 +85,7 @@ public enum SocketReads {
     }
 }
 
-/// Onde o corpo acaba, pela ordem da RFC 9112, seção 6.3.
+/// Where the body ends, following the order of RFC 9112, section 6.3.
 public struct BodyLength: Hashable, Sendable {
     public enum Length: CaseIterable, Sendable { case none, five, conflicting, malformed }
     public enum Answer: CaseIterable, Sendable { case ok, noContent, notModified, toHead }
@@ -105,17 +105,17 @@ public struct BodyLength: Hashable, Sendable {
         self.length = length
     }
 
-    /// As perguntas feitas, na ordem, com a resposta de cada uma, e onde elas levam.
+    /// The questions asked, in order, with each one's answer, and where they lead.
     public var path: (asked: [(question: Question, yes: Bool)], verdict: Verdict) {
         var asked: [(Question, Bool)] = []
         func ask(_ question: Question, _ yes: Bool) -> Bool {
             asked.append((question, yes))
             return yes
         }
-        // Só uma resposta pode ser das que nunca têm corpo.
+        // Only a response can be one of those that never have a body.
         if ask(.neverHasBody, isResponse && answer != .ok) { return (asked, .noBody) }
         if ask(.chunked, chunked) {
-            // Num pedido, os dois juntos são recusados; numa resposta, vale o Transfer-Encoding.
+            // In a request, the two together are rejected; in a response, Transfer-Encoding wins.
             return (asked, !isResponse && length != .none ? .refuse : .untilZeroChunk)
         }
         if ask(.length, length != .none) {
@@ -126,7 +126,7 @@ public struct BodyLength: Hashable, Sendable {
         return (asked, endsByClosing ? .untilClose : .noBody)
     }
 
-    /// As linhas de campo que o aluno ligou, como elas vão no fio.
+    /// The field lines the learner switched on, as they go on the wire.
     public var fields: [String] {
         let lengths = switch length {
         case .none: [String]()
@@ -138,22 +138,23 @@ public struct BodyLength: Hashable, Sendable {
     }
 }
 
-/// Os bytes de um pedido contrabandeado na conexão entre o proxy e o servidor, com o pedido seguinte
-/// atrás, e o que cada leitor entende deles.
+/// The bytes of a smuggled request on the connection between the proxy and the server, with the
+/// next request behind, and what each reader makes of them.
 public struct Smuggling: Hashable, Sendable {
     public enum Attack: CaseIterable, Sendable {
-        /// `Content-Length` e `Transfer-Encoding` juntos.
+        /// `Content-Length` and `Transfer-Encoding` together.
         case bothFields
-        /// Um espaço antes dos dois-pontos: `Content-Length : 24`.
+        /// A space before the colon: `Content-Length : 24`.
         case spaceBeforeColon
     }
 
-    /// De que campo o leitor tira o tamanho do corpo; com o espaço, se ele aceita ou ignora o campo.
+    /// Which field the reader takes the body size from; with the space, whether it accepts or
+    /// ignores the field.
     public enum Reader: CaseIterable, Sendable { case contentLength, other }
 
     public enum Role: Equatable, Sendable { case head, body, smuggled, next, refused }
 
-    /// Um trecho do fluxo numa leitura: de que pedido é e que papel tem.
+    /// A span of the stream in one reading: which request it belongs to and what role it has.
     public struct Span: Equatable, Sendable {
         public let role: Role
         public let range: Range<Int>
@@ -163,7 +164,7 @@ public struct Smuggling: Hashable, Sendable {
 
     public init(_ attack: Attack) { self.attack = attack }
 
-    /// As linhas do fluxo. A última do ataque não tem CRLF: o pedido seguinte cola nela.
+    /// The stream's lines. The attack's last one has no CRLF: the next request sticks to it.
     public var lines: [String] {
         let smuggled = ["GET /admin HTTP/1.1\r\n", "X: "]
         let head = switch attack {
@@ -173,14 +174,14 @@ public struct Smuggling: Hashable, Sendable {
         return head + smuggled + Self.next
     }
 
-    /// O pedido de bia, que o proxy manda em seguida pela mesma conexão.
+    /// bia's request, which the proxy then sends on the same connection.
     public static let next = ["GET / HTTP/1.1\r\n", "Host: web\r\n", "\r\n"]
 
     public var stream: String { lines.joined() }
     private var headEnd: Int { lines[...lines.firstIndex(of: "\r\n")!].joined().utf8.count }
     private var attackEnd: Int { stream.utf8.count - Self.next.joined().utf8.count }
 
-    /// Onde o corpo do primeiro pedido acaba para este leitor.
+    /// Where the first request's body ends for this reader.
     public func bodyEnd(_ reader: Reader) -> Int {
         switch (attack, reader) {
         case (.bothFields, .contentLength): headEnd + 29
@@ -192,7 +193,7 @@ public struct Smuggling: Hashable, Sendable {
 
     public func spans(_ reader: Reader, strict: Bool) -> [Span] {
         let total = stream.utf8.count
-        // Quem recusa o ambíguo responde 400 e fecha: nada depois dos cabeçalhos é lido.
+        // Whoever rejects the ambiguous one answers 400 and closes: nothing after the headers is read.
         if strict { return [Span(role: .head, range: 0..<headEnd), Span(role: .refused, range: headEnd..<total)] }
         let end = bodyEnd(reader)
         let body = end > headEnd ? [Span(role: .body, range: headEnd..<end)] : []
@@ -201,7 +202,7 @@ public struct Smuggling: Hashable, Sendable {
     }
 }
 
-/// O mesmo corpo de 12 bytes mandado dos três jeitos, e o que o cliente conclui quando a conexão cai.
+/// The same 12-byte body sent in the three ways, and what the client concludes when the connection drops.
 public enum ResponseTape: CaseIterable, Sendable {
     case contentLength, chunked, untilClose
 
@@ -209,11 +210,11 @@ public enum ResponseTape: CaseIterable, Sendable {
 
     public enum Verdict: Equatable, Sendable {
         case complete
-        /// Faltam bytes, e o cliente sabe quantos.
+        /// Bytes are missing, and the client knows how many.
         case short(got: Int, of: Int)
-        /// Falta o pedaço zero; quantos bytes, o cliente não sabe.
+        /// The zero chunk is missing; how many bytes, the client doesn't know.
         case unfinished
-        /// O cliente dá por completa uma resposta que não chegou inteira.
+        /// The client takes as complete a response that didn't arrive whole.
         case deceived(got: Int)
     }
 
@@ -225,7 +226,7 @@ public enum ResponseTape: CaseIterable, Sendable {
         }
     }
 
-    /// Os bytes depois da linha vazia, em trechos: os do corpo e os que só marcam tamanho.
+    /// The bytes after the empty line, in spans: the body's and those that only mark size.
     public var parts: [(bytes: String, isBody: Bool)] {
         switch self {
         case .contentLength, .untilClose: [(Self.body, true)]
@@ -235,7 +236,7 @@ public enum ResponseTape: CaseIterable, Sendable {
 
     public var wire: String { parts.map(\.bytes).joined() }
 
-    /// Quantos bytes do fio tinham chegado quando o corpo ia em `got` bytes; com `whole`, todos.
+    /// How many bytes of the wire had arrived when the body was at `got` bytes; with `whole`, all of them.
     public func arrived(got: Int, whole: Bool) -> Int {
         if whole { return wire.utf8.count }
         var wire = 0, body = 0
@@ -262,41 +263,41 @@ public enum ResponseTape: CaseIterable, Sendable {
     }
 }
 
-/// O que um corpo em chunked põe no fio para cada pedaço que a aplicação escreve.
+/// What a chunked body puts on the wire for each piece the application writes.
 public struct ChunkTape: Equatable, Sendable {
     public struct Chunk: Equatable, Identifiable, Sendable {
         public let id: Int
         public let size: Int
-        /// O cliente já tinha parado de ler: um pedaço de tamanho zero veio antes.
+        /// The client had already stopped reading: a zero-size chunk came before.
         public let orphan: Bool
 
         public var hex: String { String(size, radix: 16) }
-        /// Tamanho, CRLF, dados e CRLF.
+        /// Size, CRLF, data and CRLF.
         public var wire: Int { hex.utf8.count + 2 + size + 2 }
     }
 
     public let chunks: [Chunk]
     public let ended: Bool
 
-    /// - ended: a aplicação chamou `end()`, que escreve o pedaço zero e a linha vazia.
+    /// - ended: the application called `end()`, which writes the zero chunk and the empty line.
     public init(_ sizes: [Int], ended: Bool) {
         let zero = sizes.firstIndex(of: 0)
         chunks = sizes.enumerated().map { i, size in Chunk(id: i, size: size, orphan: zero.map { i > $0 } ?? false) }
         self.ended = ended
     }
 
-    /// Quantos bytes de corpo o cliente recebeu, e se ele já deu a resposta por completa.
+    /// How many body bytes the client received, and whether it already took the response as complete.
     public var received: Int { chunks.filter { !$0.orphan }.reduce(0) { $0 + $1.size } }
     public var clientDone: Bool { ended || chunks.contains { $0.size == 0 } }
     public var wire: Int { chunks.reduce(0) { $0 + $1.wire } + (ended ? 5 : 0) }
 }
 
-/// Dois pedidos pequenos no mesmo fluxo, cortado num ponto: o que sai do buffer em cada pedaço.
+/// Two small requests on the same stream, cut at one point: what leaves the buffer on each chunk.
 public enum PersistentFeed {
     public static let requests = ["/a", "/b"].map { "GET \($0) HTTP/1.1\r\nHost: web\r\n\r\n" }
     public static let stream = requests.joined()
 
-    /// Onde cada pedido acaba no fluxo.
+    /// Where each request ends in the stream.
     public static var ends: [Int] {
         var total = 0
         return requests.map { total += $0.utf8.count; return total }
@@ -304,11 +305,11 @@ public enum PersistentFeed {
 
     public struct Step: Equatable, Sendable {
         public let arrived: Int
-        /// Até onde o buffer já foi cortado.
+        /// How far the buffer has been cut.
         public let consumed: Int
-        /// Quantos pedidos já foram respondidos.
+        /// How many requests have been answered.
         public let answered: Int
-        /// Este passo é uma chegada; senão, é um pedido que sai do buffer.
+        /// This step is an arrival; otherwise, it is a request leaving the buffer.
         public let isArrival: Bool
     }
 

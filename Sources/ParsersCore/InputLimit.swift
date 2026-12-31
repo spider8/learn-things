@@ -1,8 +1,8 @@
 import LearnCore
 
-/// Até quantos caracteres um diagrama do guia aceita no campo de entrada. Os exemplos do guia
-/// têm de 5 a 21; os limites deixam espaço para brincar e impedem que uma colagem grande
-/// trave o curso montando milhares de passos, cada um com a pilha e as árvores inteiras.
+/// The maximum number of characters a guide diagram accepts in its input field. The guide's
+/// examples have 5 to 21; the limits leave room to play and keep a large paste from freezing the
+/// course by building thousands of steps, each with the whole stack and trees.
 public struct InputLimit: Sendable, Hashable {
     public let maxLength: Int
 
@@ -10,15 +10,15 @@ public struct InputLimit: Sendable, Hashable {
         self.maxLength = maxLength
     }
 
-    /// Os passo a passo (descida recursiva, LL(1), LR e o laço do Pratt): cada passo guarda a
-    /// pilha e as árvores do momento.
+    /// The step-by-step ones (recursive descent, LL(1), LR and Pratt's loop): each step keeps the
+    /// stack and trees of the moment.
     public static let stepByStep = InputLimit(maxLength: 60)
-    /// O laboratório de precedência monta uma árvore só.
+    /// The precedence lab builds just one tree.
     public static let prattLab = InputLimit(maxLength: 100)
 
     public func admits(_ source: String) -> Bool { source.count <= maxLength }
 
-    /// A mensagem para uma entrada que passou do limite; nil quando ela cabe.
+    /// The message for an input past the limit; nil when it fits.
     public func violation(_ source: String, language: AppLanguage) -> String? {
         guard !admits(source) else { return nil }
         return language.t(
@@ -27,7 +27,8 @@ public struct InputLimit: Sendable, Hashable {
         )
     }
 
-    /// Roda `body` com a entrada se ela cabe; senão nem chama, e a falha traz a mensagem.
+    /// Runs `body` with the input if it fits; otherwise doesn't even call it, and the failure
+    /// carries the message.
     public func run<T>(_ source: String, language: AppLanguage, _ body: (String) throws -> T) -> Result<T, GuideEngineError> {
         if let violation = violation(source, language: language) {
             return .failure(GuideEngineError(message: violation))

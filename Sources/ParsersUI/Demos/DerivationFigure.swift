@@ -3,7 +3,8 @@ import LearnUI
 import ParsersCore
 import SwiftUI
 
-/// A derivação de `1 + 2 * 3` numa ordem fixa ou na que o aluno quiser: a lista de formas muda, a árvore não.
+/// The derivation of `1 + 2 * 3` in a fixed order or in whatever order the learner wants: the list
+/// of forms changes, the tree doesn't.
 struct DerivationFigure: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -46,7 +47,7 @@ struct DerivationFigure: View {
         .onChange(of: order) { step = 0; picked = nil }
     }
 
-    /// Uma linha por forma sentencial, com o símbolo que vai ser trocado marcado.
+    /// One line per sentential form, with the symbol about to be replaced marked.
     private func history(_ derivation: Derivation, slots: Int) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             ForEach(0..<max(slots, derivation.moves.count + 1), id: \.self) { i in
@@ -83,7 +84,7 @@ struct DerivationFigure: View {
             : app.t("The rightmost nonterminal is <code>\(rule.lhs)</code>. Replace it using <code>\(rule.text)</code>.", "O não-terminal mais à direita é <code>\(rule.lhs)</code>. Troca por <code>\(rule.text)</code>.")
     }
 
-    // MARK: Eu escolho
+    // MARK: I choose
 
     private var lostMessage: String {
         app.t("No choice from here reaches <code>1 + 2 * 3</code>. Undo and try the other production.", "Daqui nenhuma escolha chega a <code>1 + 2 * 3</code>. Desfaça e tente a outra produção.")

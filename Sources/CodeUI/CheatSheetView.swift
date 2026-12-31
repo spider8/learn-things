@@ -3,8 +3,8 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// A folha de cola de um bloco ```` ```cola ````: os comandos numa coluna, em código e
-/// selecionáveis, e o que fazem na outra.
+/// The cheat sheet of a ```` ```cola ```` block: the commands in one column, as selectable code,
+/// and what they do in the other.
 struct CheatSheetView: View {
     @Environment(\.searchHighlight) private var highlight
     let sheet: CheatSheet
@@ -25,13 +25,14 @@ struct CheatSheetView: View {
         .overlay(RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous).strokeBorder(Theme.hairline))
     }
 
-    /// Cada comando é um texto: dois da mesma linha não se copiam juntos, e um não se parte enquanto
-    /// cabe na linha de baixo. Sem realce: são pedaços (`-k2,2`, `[a-z]`), e o bash leria a opção
-    /// ou a regex do começo da linha como o nome de um programa.
+    /// Each command is one text: two on the same line aren't copied together, and one doesn't split
+    /// as long as it fits on the line below. No highlighting: they are fragments (`-k2,2`,
+    /// `[a-z]`), and bash would read the option or regex at the start of the line as the name of a
+    /// program.
     private func commands(_ commands: [String]) -> FlexCell {
         let font = NSFont.monospacedSystemFont(ofSize: codeSize, weight: .regular)
         return FlexCell(minWidth: commands.map { FlexColumns.longestWord($0, font: font) }.max() ?? 0) {
-            // Inteiro: com fração, a soma das larguras arredonda e a última peça pula de linha.
+            // Whole: with a fraction, the sum of the widths rounds and the last piece jumps to the next line.
             FlowLayout(spacing: codeSize.rounded()) {
                 ForEach(Array(commands.enumerated()), id: \.offset) { _, command in
                     Text(AttributedString(command).highlighting(highlight))

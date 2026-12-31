@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Uma fileira que quebra linha quando acaba a largura. Ocupa só a largura da linha mais comprida, e
-/// quem a contém decide se ela fica no começo ou no centro.
+/// A row that wraps when the width runs out. It takes only the width of the longest line, and its
+/// container decides whether it goes at the start or in the center.
 public struct FlowLayout: Layout {
     public var spacing: CGFloat
     public var centered: Bool
@@ -31,16 +31,17 @@ public struct FlowLayout: Layout {
         }
     }
 
-    /// As linhas da figura. Uma peça mais larga que a linha inteira ganha a largura da linha, e o
-    /// texto dela corta em vez de passar da borda.
+    /// The figure's lines. A piece wider than the whole line gets the line's width, and its text
+    /// truncates instead of going past the edge.
     private func arrange(_ subviews: Subviews, width: CGFloat) -> [(items: [(Int, CGSize)], width: CGFloat, height: CGFloat)] {
         var rows: [(items: [(Int, CGSize)], width: CGFloat, height: CGFloat)] = []
         var items: [(Int, CGSize)] = [], x: CGFloat = 0, height: CGFloat = 0
         for (index, view) in subviews.enumerated() {
             var size = view.sizeThatFits(.unspecified)
             if size.width > width { size = view.sizeThatFits(ProposedViewSize(width: width, height: nil)) }
-            // A folga cobre o arredondamento: a largura que a própria fileira pediu volta como largura dada, e
-            // sem ela a última peça às vezes desce para uma linha sem altura reservada.
+            // The slack covers rounding: the width the row itself asked for comes back as the given
+            // width, and without it the last piece sometimes drops to a line with no reserved
+            // height.
             if !items.isEmpty, x + size.width > width + 0.5 {
                 rows.append((items, x - spacing, height))
                 items = []

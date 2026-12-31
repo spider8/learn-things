@@ -12,7 +12,7 @@ enum CameraFigures: String, FigureGroup {
         }
     }
 
-    /// Onde a linha do olho até o ponto fura o vidro, contado a partir do eixo.
+    /// Where the line from the eye to the point pierces the glass, counted from the axis.
     nonisolated static func glassOffset(x: Double, focal: Double, depth: Double) -> Double { focal * x / depth }
 }
 
@@ -21,7 +21,8 @@ private enum TriangleInk {
     static let large = TokenPalette.keyword
 }
 
-/// A cena vista de cima: o olho, o vidro e o ponto, com os dois triângulos e a proporção entre eles.
+/// The scene seen from above: the eye, the glass and the point, with the two triangles and the
+/// ratio between them.
 private struct SimilarTrianglesFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -76,11 +77,11 @@ private struct SimilarTrianglesFigure: View {
         .pointerStyle(grabbed ? .grabActive : .grabIdle)
     }
 
-    // Para os lados a escala é maior que para a frente, senão os triângulos virariam riscos;
-    // a proporção entre eles não muda com isso.
+    // Sideways the scale is larger than forward, otherwise the triangles would turn into slivers;
+    // the ratio between them doesn't change with it.
     private func at(_ side: Double, _ ahead: Double) -> CGPoint { CGPoint(x: 182 + side * 1.1, y: 248 - ahead * 0.26) }
 
-    /// O ponto não vai aonde o furo sairia do desenho.
+    /// The point doesn't go where the pierce point would leave the drawing.
     private func drag(_ spot: CGPoint) {
         grabbed = true
         depth = min(800, max(50, ((248 - spot.y) / 0.26 / 50).rounded() * 50))
@@ -121,7 +122,7 @@ private struct SimilarTrianglesFigure: View {
 
     private func draw(_ pen: FigurePen, _ x: Double, _ depth: Double) {
         let offset = CameraFigures.glassOffset(x: x, focal: focal, depth: depth)
-        // As medidas do eixo ficam do lado oposto ao do ponto.
+        // The axis measurements sit on the side opposite the point's.
         let side = x < 0 ? -1.0 : 1.0
         let hole = at(offset, focal), point = at(x, depth), eye = at(0, 0)
         func triangle(_ across: Double, _ ahead: Double, _ ink: Color) { pen.fill([eye, at(0, ahead), at(across, ahead)], ink.opacity(0.18)) }
@@ -129,7 +130,7 @@ private struct SimilarTrianglesFigure: View {
             let near = CGPoint(x: eye.x - away * side, y: eye.y), far = CGPoint(x: near.x, y: at(0, ahead).y)
             pen.line([near, far], ink)
             for end in [near, far] { pen.line([CGPoint(x: end.x - 4, y: end.y), CGPoint(x: end.x + 4, y: end.y)], ink) }
-            // A linha do vidro passaria por dentro do texto.
+            // The glass line would run through the text.
             let glass = at(0, focal).y, middle = (near.y + far.y) / 2, height = lines.count > 1 && abs(middle - glass) < 22 ? glass - 24 : middle
             for (i, line) in lines.enumerated() {
                 pen.text(line, CGPoint(x: near.x - 7 * side, y: height + (Double(i) - Double(lines.count - 1) / 2) * 15), ink, anchor: side > 0 ? .trailing : .leading, strong: true)
@@ -149,9 +150,9 @@ private struct SimilarTrianglesFigure: View {
         pen.dot(point, TriangleInk.large, radius: 6)
         pen.text(lang.t("eye", "olho"), CGPoint(x: eye.x, y: eye.y + 6), Theme.text, anchor: .top)
         pen.text(lang.t("point", "ponto"), CGPoint(x: point.x + 10 * side, y: point.y), Theme.text, anchor: side > 0 ? .leading : .trailing)
-        // No vidro as duas linhas de texto se encontrariam: ali fica só a do vidro.
+        // At the glass the two lines of text would meet: there only the glass one stays.
         if abs(x) >= 40, abs(depth - focal) > 60 { pen.text("x = " + lang.number(x, 0), CGPoint(x: at(x / 2, 0).x, y: point.y - 5), TriangleInk.large, anchor: .bottom, strong: true) }
-        // Com o ponto antes do vidro, embaixo dele está o triângulo: o texto sobe e corre para dentro.
+        // With the point before the glass, the triangle is below it: the text moves up and runs inward.
         let before = depth < focal, label = CGPoint(x: before ? hole.x : hole.x + 10 * side, y: hole.y + (before ? -36 : 5))
         let anchor = (side > 0) == before ? UnitPoint.topTrailing : .topLeading
         pen.text(lang.t("offset", "afastamento"), label, TriangleInk.small, anchor: anchor, strong: true)

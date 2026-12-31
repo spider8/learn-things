@@ -3,8 +3,8 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// As previsões de um curso de programação na revisão do dia, fora do curso. O programa não
-/// roda aqui: a resposta certa já foi conferida nos testes do pacote contra a ferramenta.
+/// A programming course's predictions in the day's review, outside the course. The program doesn't
+/// run here: the right answer was already checked against the tool in the package tests.
 @MainActor
 final class PredictionDeck: ReviewDeck {
     private let spec: CourseSpec
@@ -27,7 +27,7 @@ final class PredictionDeck: ReviewDeck {
     }
 }
 
-/// O programa, a pergunta e as respostas possíveis; depois da escolha, a certa e o porquê.
+/// The program, the question, and the possible answers; after the choice, the right one and why.
 private struct PredictionReviewCard: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -42,7 +42,7 @@ private struct PredictionReviewCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             MarkdownText(text: exercise.summary, size: 15)
-            // O programa e as respostas lado a lado quando ele cabe inteiro em metade do cartão.
+            // The program and the answers side by side when it fits whole in half of the card.
             let layout = programWidth <= (cardWidth - 20) / 2
                 ? AnyLayout(HStackLayout(alignment: .top, spacing: 20)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 14))
             layout {

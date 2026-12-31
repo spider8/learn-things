@@ -1,6 +1,7 @@
 #!/bin/bash
-# Publica o site (build/site) na branch gh-pages do learn-things, de onde o GitHub Pages o serve:
-# https://spider8.github.io/learn-things/. A branch só tem o site gerado e é refeita a cada envio.
+# Publishes the site (build/site) to the gh-pages branch of learn-things, from which GitHub Pages
+# serves it: https://spider8.github.io/learn-things/. The branch only has the generated site and is
+# remade on each push.
 #   tools/site/publish.sh
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -19,7 +20,7 @@ git -C "$WORK" add -A
 git -C "$WORK" commit -q -m "Build the site from learn-things $SOURCE" -m "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
 git -C "$WORK" push -q --force "git@github.com:$REPO.git" gh-pages
 
-# Na primeira vez, liga o Pages na branch.
+# The first time, turns on Pages for the branch.
 gh api "repos/$REPO/pages" >/dev/null 2>&1 \
   || gh api -X POST "repos/$REPO/pages" -f 'source[branch]=gh-pages' -f 'source[path]=/' >/dev/null
 echo "https://spider8.github.io/learn-things/"

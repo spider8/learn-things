@@ -4,7 +4,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Os parâmetros de tipo: quem entra na restrição, e de onde sai o tipo que falta.
+/// Type parameters: what fits the constraint, and where the missing type comes from.
 enum GenericFigures: String, FigureGroup {
     case typeSet = "type-set"
     case typeInference = "type-inference"
@@ -17,7 +17,7 @@ enum GenericFigures: String, FigureGroup {
     }
 }
 
-// MARK: O conjunto de tipos
+// MARK: The type set
 
 private struct TypeSetFigure: View {
     typealias Sample = ConstraintSketch.Sample
@@ -100,7 +100,7 @@ private struct TypeSetFigure: View {
     }
 }
 
-// MARK: A dedução
+// MARK: Inference
 
 private struct TypeInferenceFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -117,7 +117,7 @@ private struct TypeInferenceFigure: View {
 }
 
 private struct InferenceSteps: View {
-    /// O tipo escrito na função, o que veio na chamada, e o que cada letra passa a valer.
+    /// The type written in the function, what came in the call, and what each letter stands for.
     private struct Match {
         let parameter: String
         let argument: String
@@ -203,7 +203,7 @@ private struct InferenceSteps: View {
         .accessibilityValue(filled ? letter.value : lang.t("unknown", "desconhecido"))
     }
 
-    // MARK: Os três casos
+    // MARK: The three cases
 
     private var matches: [Match] {
         switch example {

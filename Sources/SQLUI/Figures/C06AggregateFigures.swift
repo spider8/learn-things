@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Capítulo 6: agregação.
+/// Chapter 6: aggregation.
 enum C06AggregateFigures: String, FigureGroup {
     case state = "aggregate-state"
     case margins = "rollup-margins"
@@ -20,7 +20,7 @@ enum C06AggregateFigures: String, FigureGroup {
     }
 }
 
-/// Seis agregados sobre a mesma coluna: a caixa de cada um depois de cada linha.
+/// Six aggregates over the same column: each one's box after each row.
 private struct AggregateStateFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -44,7 +44,7 @@ private struct AggregateStateFigure: View {
         }
     }
 
-    /// A coluna `x`, deitada, com a linha da vez acesa.
+    /// Column `x`, laid flat, with the current row highlighted.
     private func column(_ sketch: AggregateSketch, _ step: Int) -> some View {
         HStack(spacing: 6) {
             FigureTitle("x", color: RowInk.left, mono: true)
@@ -105,7 +105,7 @@ private struct AggregateStateFigure: View {
     }
 }
 
-/// Uma planilha com margens. Cada forma de agrupar acende as células e as margens que calcula.
+/// A spreadsheet with margins. Each way of grouping highlights the cells and margins it computes.
 private struct RollupMarginsFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -193,7 +193,7 @@ private struct RollupMarginsFigure: View {
         }
     }
 
-    /// A linha do resultado que sai da célula escolhida.
+    /// The result row that comes out of the chosen cell.
     private func row(_ sketch: RollupSketch) -> some View {
         let level = RollupSketch.level(month: picked.month, method: picked.method), on = sketch.levels.contains(level)
         let amount = RollupSketch.amount(month: picked.month, method: picked.method)
@@ -231,7 +231,7 @@ private struct RollupMarginsFigure: View {
     }
 }
 
-/// Os salários de um departamento em ordem, e o ponto que cada percentil escolhe.
+/// A department's salaries in order, and the point each percentile picks.
 private struct PercentileFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -249,7 +249,8 @@ private struct PercentileFigure: View {
                     .accessibilityValue(p(sketch))
             }
             chart(sketch)
-            // Com letra grande as três não cabem lado a lado, e o nome da função quebrava na última letra.
+            // With large text the three don't fit side by side, and the function name broke at the
+            // last letter.
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .top, spacing: 10) { percentiles(sketch); mean }
                 VStack(spacing: 10) {
@@ -294,7 +295,7 @@ private struct PercentileFigure: View {
                         .frame(width: step - 3)
                         .position(x: x(Double(i)), y: height + foot / 2)
                 }
-                // A linha que liga o topo dos dois vizinhos é onde o `cont` anda.
+                // The line joining the tops of the two neighbors is where `cont` walks.
                 Path { path in
                     path.move(to: CGPoint(x: x(0), y: y(Double(PercentileSketch.salaries[0]))))
                     for i in 1..<PercentileSketch.salaries.count { path.addLine(to: CGPoint(x: x(Double(i)), y: y(Double(PercentileSketch.salaries[i])))) }
@@ -329,7 +330,7 @@ private struct PercentileFigure: View {
     private func ordinal(_ n: Int) -> String { n == 1 ? "st" : n == 2 ? "nd" : n == 3 ? "rd" : "th" }
 }
 
-/// As mesmas linhas num `HashAggregate` e num `GroupAggregate`: quantas caixas ficam abertas.
+/// The same rows in a `HashAggregate` and in a `GroupAggregate`: how many boxes stay open.
 struct HashOrSortedFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale

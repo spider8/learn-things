@@ -2,8 +2,8 @@ import LearnUI
 import PieceUI
 import SwiftUI
 
-/// Um nó de uma árvore que muda. A `OutlineTree` desenha uma árvore pronta; esta põe e tira nós com
-/// animação, traceja o que ninguém escreveu, apaga o que saiu de cena e deixa clicar.
+/// A node of a tree that changes. `OutlineTree` draws a finished tree; this one adds and removes
+/// nodes with animation, dashes what nobody wrote, dims what has left the scene and lets you click.
 struct DomNode: Identifiable {
     let id: Int
     let depth: Int
@@ -20,7 +20,7 @@ struct DomTree<Beside: View>: View {
     let tap: ((Int) -> Void)?
     let beside: (DomNode) -> Beside
 
-    /// - tap: o que um clique num nó faz. - beside: o que vai ao lado da ficha dele.
+    /// - tap: what a click on a node does. - beside: what goes next to its chip.
     init(_ nodes: [DomNode], tap: ((Int) -> Void)? = nil, @ViewBuilder beside: @escaping (DomNode) -> Beside) {
         self.nodes = nodes
         self.tap = tap
@@ -99,7 +99,7 @@ private struct DomRail: Shape {
     }
 }
 
-/// Um trecho de código numa ficha: um token, uma tag, uma declaração.
+/// A snippet of code in a chip: a token, a tag, a declaration.
 struct CodeChip: View {
     @Environment(\.textScale) private var scale
     let text: String
@@ -122,7 +122,7 @@ struct CodeChip: View {
             .font(Theme.scaled(12, scale: scale, maxFactor: 1.4, weight: strong ? .bold : .medium, design: .monospaced))
             .foregroundStyle(lit ? Theme.text : Theme.secondary)
             .lineLimit(3)
-            // Uma etiqueta curta não tem onde quebrar: apertada, um `b` cortado parecia outra letra.
+            // A short label has nowhere to break: squeezed, a cut-off `b` looked like another letter.
             .fixedSize(horizontal: text.count <= 8, vertical: false)
             .padding(.horizontal, 7)
             .padding(.vertical, 3.5)
@@ -131,7 +131,7 @@ struct CodeChip: View {
     }
 }
 
-/// O nome de uma parte da figura, em cima dela.
+/// The name of a part of the figure, above it.
 struct PartLabel: View {
     @Environment(\.textScale) private var scale
     let text: String

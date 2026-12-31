@@ -1,20 +1,20 @@
 import Foundation
 
-/// Uma página, a cópia que o navegador guardou e o servidor, com um relógio que só anda quando o
-/// aluno manda. Os tamanhos são os dos textos que passariam no fio.
+/// A page, the copy the browser stored and the server, with a clock that only moves when the
+/// learner says so. The sizes are those of the texts that would go on the wire.
 public struct CacheWalk: Equatable, Sendable {
     public enum Outcome: Equatable, Sendable {
-        /// A cópia ainda vale: nada saiu do computador.
+        /// The copy is still valid: nothing left the computer.
         case fresh
-        /// Venceu, o navegador perguntou, e ela continua igual.
+        /// It expired, the browser asked, and it is still the same.
         case notModified
-        /// Não havia cópia, ou ela mudou: veio inteira.
+        /// There was no copy, or it changed: it came whole.
         case downloaded
     }
 
     public struct Copy: Equatable, Sendable {
         public let version: Int
-        /// Em que segundo ela foi guardada ou confirmada pela última vez.
+        /// At which second it was last stored or confirmed.
         public var since: Int
     }
 
@@ -25,13 +25,13 @@ public struct CacheWalk: Equatable, Sendable {
     public private(set) var version = 1
     public private(set) var copy: Copy?
     public private(set) var last: Outcome?
-    /// A versão que o último pedido citou no `If-None-Match`; nula se ele não levou nenhuma.
+    /// The version the last request cited in `If-None-Match`; nil if it carried none.
     public private(set) var cited: Int?
 
     public init() {}
 
     public var age: Int? { copy.map { clock - $0.since } }
-    /// Fresca é a que tem idade menor que o prazo (RFC 9111, seção 4.2).
+    /// Fresh means its age is less than the lifetime (RFC 9111, section 4.2).
     public var isFresh: Bool { age.map { $0 < Self.maxAge } ?? false }
 
     public mutating func wait(_ seconds: Int) { clock += seconds }
@@ -50,12 +50,12 @@ public struct CacheWalk: Equatable, Sendable {
         }
     }
 
-    /// - known: a versão que o navegador já tem; com ela o pedido é condicional.
+    /// - known: the version the browser already has; with it the request is conditional.
     public static func request(known: Int?) -> String {
         "GET /app.css HTTP/1.1\r\nHost: web\r\n" + (known.map { "If-None-Match: \"v\($0)\"\r\n" } ?? "") + "\r\n"
     }
 
-    /// Os cabeçalhos da resposta; o corpo de um 200 vem depois deles.
+    /// The response headers; the body of a 200 comes after them.
     public static func response(_ outcome: Outcome, version: Int) -> String {
         let shared = "ETag: \"v\(version)\"\r\nCache-Control: max-age=\(maxAge)\r\n"
         return outcome == .notModified
@@ -63,7 +63,7 @@ public struct CacheWalk: Equatable, Sendable {
             : "HTTP/1.1 200 OK\r\n\(shared)Content-Type: text/css\r\nContent-Length: \(bodySize)\r\n\r\n"
     }
 
-    /// Quantos bytes voltaram do servidor na última pergunta.
+    /// How many bytes came back from the server on the last request.
     public var received: Int {
         switch last {
         case .none, .fresh: 0

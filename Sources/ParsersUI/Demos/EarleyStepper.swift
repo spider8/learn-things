@@ -3,8 +3,8 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// "Quem estava esperando?": o Earley item por item. Cada coluna é um conjunto; a cor de um item é
-/// a operação que o pôs ali, e as linhas ligam o item novo aos dois que o deram.
+/// "Who was waiting?": Earley item by item. Each column is a set; an item's color is the operation
+/// that put it there, and the lines connect the new item to the two that produced it.
 struct EarleyStepper: View {
     typealias Place = EarleyTrace.Place
 
@@ -89,7 +89,7 @@ struct EarleyStepper: View {
         }
     }
 
-    // MARK: - Os conjuntos
+    // MARK: - The sets
 
     private var isStacked: Bool { room < 560 }
 
@@ -110,7 +110,7 @@ struct EarleyStepper: View {
                     ForEach(trace.sets.indices, id: \.self) { k in
                         VStack(alignment: .leading, spacing: 5) {
                             header(trace, k, step)
-                            // Os que ainda não entraram seguram a altura: a coluna não cresce a cada passo.
+                            // The ones not yet added hold the height: the column doesn't grow at each step.
                             ZStack(alignment: .topLeading) {
                                 VStack(alignment: .leading, spacing: 5) { items(trace, k, trace.steps.count) }.hidden()
                                 VStack(alignment: .leading, spacing: 5) { items(trace, k, step) }
@@ -184,9 +184,10 @@ struct EarleyStepper: View {
             .transition(.opacity)
     }
 
-    // MARK: - A pergunta e o que um item afirma
+    // MARK: - The question and what an item states
 
-    /// No passo que volta à origem, clicar responde à pergunta; nos outros, lê o item por extenso.
+    /// On the step that goes back to the origin, clicking answers the question; on the others, it
+    /// reads the item in full.
     private func note(_ trace: EarleyTrace, _ step: Int) -> some View {
         let now = trace.steps[step]
         var text = now.kind == .lookBack && !now.waiting.isEmpty
@@ -234,9 +235,9 @@ struct EarleyStepper: View {
         return text
     }
 
-    // MARK: - O tamanho dos conjuntos
+    // MARK: - The size of the sets
 
-    /// Itens por conjunto nas duas gramáticas da soma, sobre a mesma entrada.
+    /// Items per set in the two sum grammars, over the same input.
     private func sizes(_ trace: EarleyTrace, _ step: Int) -> some View {
         let other: EarleyTrace? = switch grammar {
         case .ambiguous: self.trace(.unambiguous)
@@ -286,7 +287,7 @@ private struct SetFrame: ViewModifier {
     }
 }
 
-/// Um item: a produção com o ponto e, na ponta, o conjunto em que ela começou.
+/// An item: the production with the dot and, at the end, the set where it started.
 private struct EarleyChip: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale

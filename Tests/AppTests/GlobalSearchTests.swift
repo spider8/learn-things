@@ -3,7 +3,7 @@ import LearnCore
 import Testing
 @testable import LearnThings
 
-/// O ⌘K de verdade, com o índice de todos os cursos.
+/// The real ⌘K, with the index of all the courses.
 @MainActor struct GlobalSearchTests {
     private func search() throws -> GlobalSearch {
         GlobalSearch(defaults: try #require(UserDefaults(suiteName: NSTemporaryDirectory() + "busca-\(UUID().uuidString)")))
@@ -17,7 +17,7 @@ import Testing
         return search.hits.first?.document.title
     }
 
-    /// O item do menu passava o idioma de quando o menu foi desenhado, e a busca ficava uma troca atrás.
+    /// The menu item passed the language from when the menu was drawn, and search stayed one switch behind.
     @Test(.timeLimit(.minutes(2))) func theSearchFollowsTheLanguage() async throws {
         let search = try search()
         for language in [AppLanguage.pt, .en, .pt] {
@@ -28,7 +28,7 @@ import Testing
             #expect(!search.isPresented)
             search.query = ""
         }
-        // Com o painel aberto, a troca vale na hora.
+        // With the panel open, the switch applies right away.
         search.toggle()
         search.setLanguage(.en)
         #expect(try await title(search, for: "Overview") == "Overview")

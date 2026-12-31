@@ -13,7 +13,7 @@ enum BoxFigures: String, FigureGroup {
     }
 }
 
-/// A `box(2, 3, 5)` do texto: os oito cantos aos pares, ou a ordem em que uma face os lista.
+/// The text's `box(2, 3, 5)`: the eight corners in pairs, or the order in which a face lists them.
 private struct BoxCornersFigure: View {
     enum Mode { case pairs, direction }
 
@@ -30,7 +30,7 @@ private struct BoxCornersFigure: View {
 
     private var vertices: [[Double]] { FigureMath.boxVertices(2, 3, mode == .pairs ? height : 5) }
 
-    /// A lista da face como o aluno a deixou, e a área com sinal dela na tela.
+    /// The face's list as the learner left it, and its signed area on screen.
     private func ring(_ face: Int) -> [Int] {
         let ring = FigureMath.boxFaces[face]
         return reversed && face == self.face ? ring.reversed() : ring
@@ -52,7 +52,7 @@ private struct BoxCornersFigure: View {
         }
     }
 
-    // MARK: A caixa
+    // MARK: The box
 
     private var scene: some View {
         let label = mode == .pairs
@@ -90,7 +90,8 @@ private struct BoxCornersFigure: View {
         for (i, p) in points.enumerated() {
             let isTop = i > 3, ink = mode == .direction ? (ring(face).contains(i) ? tint(area(face)) : Theme.secondary) : isTop ? topInk : baseInk
             pen.dot(p, ink, radius: mode == .pairs && i % 4 == corner ? 6 : 4)
-            // Cantos que caem no mesmo lugar, na altura zero ou de cima, dividem o nome, como no projetor.
+            // Corners that land in the same place, at height zero or the top one, share the name,
+            // as in the projector.
             let together = points.indices.filter { hypot(points[$0].x - p.x, points[$0].y - p.y) < Self.apart }
             guard together.first == i else { continue }
             let way = freeSide(together, points), shared = together.count > 1
@@ -98,10 +99,11 @@ private struct BoxCornersFigure: View {
         }
     }
 
-    /// Mais perto que isto, os números de dois cantos se cobririam.
+    /// Closer than this, two corners' numbers would overlap.
     private static let apart: CGFloat = 8
 
-    /// O meio do maior vão entre as arestas que saem dos cantos: ali o nome não cai em cima de traço nenhum.
+    /// The middle of the largest gap between the edges leaving the corners: there the name doesn't
+    /// land on any line.
     private func freeSide(_ corners: [Int], _ points: [CGPoint]) -> CGPoint {
         let ends = corners.flatMap { i -> [CGPoint] in
             let base = i / 4 * 4
@@ -117,10 +119,10 @@ private struct BoxCornersFigure: View {
         return CGPoint(x: cos(middle), y: sin(middle))
     }
 
-    // MARK: O painel
+    // MARK: The panel
 
     @ViewBuilder private var panel: some View {
-        // Os dois painéis ocupam o mesmo lugar, para a caixa não pular ao trocar de assunto.
+        // The two panels take the same place, so the box doesn't jump when the subject changes.
         ZStack {
             pairs.opacity(mode == .pairs ? 1 : 0).allowsHitTesting(mode == .pairs).accessibilityHidden(mode != .pairs)
             faces.opacity(mode == .direction ? 1 : 0).allowsHitTesting(mode == .direction).accessibilityHidden(mode != .direction)

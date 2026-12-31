@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// O mesmo corte nas três numerações: quem entra em "os N primeiros".
+/// The same cut under the three numberings: who makes it into "the first N".
 struct RankingTiesFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -64,7 +64,7 @@ struct RankingTiesFigure: View {
             .accessibilityValue(passes ? lang.t("passes", "passa") : lang.t("stays out", "fica de fora"))
     }
 
-    /// Quantos do último grupo de empate o `row_number` deixou de fora.
+    /// How many of the last tie group `row_number` left out.
     private func note(_ n: Int) -> String {
         let last = RankSketch.board[n - 1].points
         let left = RankSketch.board.indices.filter { $0 >= n && RankSketch.board[$0].points == last }.count
@@ -76,7 +76,7 @@ struct RankingTiesFigure: View {
     }
 }
 
-/// As seis linhas se espremem no resumo, ou o resumo vai para o lado de cada uma.
+/// The six rows squeeze into the summary, or the summary goes beside each one.
 struct WindowVersusGroupFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale

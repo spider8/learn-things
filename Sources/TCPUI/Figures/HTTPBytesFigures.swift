@@ -4,7 +4,7 @@ import PieceUI
 import SwiftUI
 import TCPCore
 
-/// As figuras de texto e bytes em "Bytes, HTTP/2 e HTTP/3".
+/// The text and bytes figures in "Bytes, HTTP/2, and HTTP/3".
 enum HTTPBytesFigures: String, FigureGroup {
     case utf8 = "utf8-bytes"
     case png = "png-signature"
@@ -21,12 +21,12 @@ private let lineEnd = HTTPInk.lineEnd
 
 private func hex(_ byte: UInt8) -> String { (byte < 16 ? "0" : "") + String(byte, radix: 16, uppercase: true) }
 
-/// O que o aluno digita, ponto de código por ponto de código, com os bits de cada byte.
+/// What the learner types, code point by code point, with each byte's bits.
 private struct UTF8Figure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     @State private var typed: String?
-    /// As contas são do texto inteiro; as fichas, só das primeiras letras.
+    /// The counts are for the whole text; the chips, only for the first letters.
     private static let limit = 12
 
     var body: some View {
@@ -107,13 +107,13 @@ private struct UTF8Figure: View {
     }
 }
 
-/// Os estragos que a assinatura do PNG denuncia, cada um em trechos: como era e como chega.
+/// The damage the PNG signature reveals, each in parts: how it was and how it arrives.
 enum PNGDamage: CaseIterable {
     case eighthBit, toUnix, toWindows
 
     static let signature: [UInt8] = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]
 
-    /// O campo da assinatura que muda, em posições dela.
+    /// The signature field that changes, in positions within it.
     var target: Range<Int> {
         switch self {
         case .eighthBit: 0..<1
@@ -135,7 +135,7 @@ enum PNGDamage: CaseIterable {
     }
 }
 
-/// A assinatura por partes e, embaixo, como ela chega depois de cada conversão.
+/// The signature in parts and, below, how it arrives after each conversion.
 private struct PNGFigure: View {
     @Environment(\.appLanguage) private var lang
     @State private var damage = PNGDamage.toUnix

@@ -13,7 +13,7 @@ enum ClockFigures: String, FigureGroup {
     }
 }
 
-/// Três jeitos de fazer um ponto andar 120 por segundo, e onde cada um o põe depois de `frames` quadros.
+/// Three ways to make a point move 120 per second, and where each one puts it after `frames` frames.
 nonisolated enum MotionRule: CaseIterable, Hashable {
     case perFrame, timesDelta, fromClock
 
@@ -25,17 +25,18 @@ nonisolated enum MotionRule: CaseIterable, Hashable {
         }
     }
 
-    /// Quantas posições alguém teve de guardar para poder voltar ao começo.
+    /// How many positions someone had to keep to be able to get back to the start.
     func stored(frames: Int) -> Int { self == .fromClock ? 0 : frames }
 }
 
-/// O mesmo segundo em duas telas. A de cima desenha 60 quadros, e a outra, os que o aluno escolher.
+/// The same second on two screens. The top one draws 60 frames, and the other, however many the
+/// learner chooses.
 private struct FrameOrClockFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.figureAccent) private var accent
     @State private var rule = MotionRule.perFrame
     @State private var rate = 120
-    /// O instante, em trinta avos de segundo.
+    /// The instant, in thirtieths of a second.
     @State private var tick = 15
 
     private var rates: [Int] { [60, rate] }
@@ -93,7 +94,7 @@ private struct FrameOrClockFigure: View {
             let y = Double(row) * 100, drawn = frames(rate), x = rule.position(frames: drawn, rate: rate), ink = row == 0 ? TokenPalette.number : accent
             pen.text(lang.t("\(rate) frames per second", "\(rate) quadros por segundo"), CGPoint(x: left, y: y + 9), ink, anchor: .leading, strong: true)
             pen.text("x = " + lang.number(x, 1), CGPoint(x: left + width, y: y + 9), Theme.text, anchor: .trailing, strong: true)
-            // Os instantes em que esta tela desenha: acesos os que já passaram.
+            // The instants at which this screen draws: the ones already past are lit.
             for frame in 1...rate {
                 let at = left + width * Double(frame) / Double(rate)
                 pen.line([CGPoint(x: at, y: y + 22), CGPoint(x: at, y: y + 32)], frame <= drawn ? ink : Theme.tertiary.opacity(0.35), width: rate == 120 ? 1 : 1.4)

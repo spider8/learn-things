@@ -1,7 +1,7 @@
 import Foundation
 import LearnCore
 
-/// O realce do EBNF e dos valores dos testes; o do TypeScript é o `TypeScriptHighlighter`.
+/// Highlighting for EBNF and test values; the TypeScript one is `TypeScriptHighlighter`.
 public enum Highlighter {
     // MARK: EBNF
 
@@ -49,13 +49,13 @@ public enum Highlighter {
         return spans
     }
 
-    // MARK: Valores formatados (saídas esperadas e obtidas)
+    // MARK: Formatted values (expected and actual outputs)
 
     public static func value(_ text: String) -> [HighlightSpan] {
         TypeScriptHighlighter.highlight(text, keysBeforeColon: true)
     }
 
-    // MARK: Classes de caractere
+    // MARK: Character classes
 
     static func isDigit(_ c: UInt16) -> Bool { c >= 0x30 && c <= 0x39 }
 

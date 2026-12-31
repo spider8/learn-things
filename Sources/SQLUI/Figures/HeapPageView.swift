@@ -3,15 +3,16 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Uma página de heap aberta: os line pointers no alto, o espaço livre, as versões subindo do fundo e o `t_ctid` como
-/// seta. A cor é a da linha (`id`), e a mesma no índice que aponta para ela.
+/// An open heap page: the line pointers at the top, the free space, the versions rising from the
+/// bottom and `t_ctid` as an arrow. The color is the row's (`id`), and the same in the index that
+/// points to it.
 struct HeapPageView: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     let page: HeapPage
-    /// A página do passo anterior: o que mudou desde ela fica aceso.
+    /// The previous step's page: what changed since then stays highlighted.
     var before: HeapPage?
-    /// Quantos line pointers e quantas versões cabem no desenho, para a altura não mudar entre os passos.
+    /// How many line pointers and versions fit in the drawing, so the height doesn't change between steps.
     var slots = 7
 
     static let width: CGFloat = 340
@@ -53,7 +54,7 @@ struct HeapPageView: View {
         .accessibilityLabel(spoken)
     }
 
-    // MARK: Line pointers e espaço livre
+    // MARK: Line pointers and free space
 
     private func pointer(_ number: Int) -> some View {
         let s = scale.figureScale, shape = RoundedRectangle(cornerRadius: Theme.chipRadius, style: .continuous)
@@ -87,13 +88,13 @@ struct HeapPageView: View {
         }
     }
 
-    /// Um line pointer muda quando passa a levar a outro lugar, e não quando a versão ganha `xmax`.
+    /// A line pointer changes when it starts leading somewhere else, not when the version gains an `xmax`.
     private func sameTarget(_ a: HeapPage.Pointer, _ b: HeapPage.Pointer?) -> Bool {
         if case .normal(let x) = a, case .normal(let y)? = b { return x.offset == y.offset && x.id == y.id }
         return a == b
     }
 
-    /// O vão entre os line pointers e as versões. Ele encolhe e cresce com o `upper`.
+    /// The gap between the line pointers and the versions. It shrinks and grows with `upper`.
     private var freeSpace: some View {
         ZStack {
             Text(lang.t("\(lang.number(page.free)) bytes free", "\(lang.number(page.free)) bytes livres"))
@@ -120,7 +121,7 @@ struct HeapPageView: View {
             .overlay(alignment: side == .top ? .top : .bottom) { Rectangle().fill(Theme.tertiary.opacity(0.6)).frame(height: 1) }
     }
 
-    // MARK: Versões
+    // MARK: Versions
 
     private func tuple(_ pointer: Int, _ version: HeapPage.Version) -> some View {
         let s = scale.figureScale, tint = Self.tint(of: version.row), dead = version.xmax != 0
@@ -168,7 +169,7 @@ struct HeapPageView: View {
         let lane: Int
     }
 
-    /// Uma seta por `t_ctid` que aponta para outra versão. As que se cruzam ficam em raias diferentes.
+    /// One arrow per `t_ctid` that points to another version. Those that cross go in different lanes.
     private var links: [Link] {
         var links: [Link] = []
         for (pointer, version) in page.versions where version.next != pointer {
@@ -204,13 +205,14 @@ struct HeapPageView: View {
     }
 }
 
-/// A folha de um índice: a chave e o line pointer para onde ela aponta.
+/// An index leaf: the key and the line pointer it points to.
 struct HeapIndexView: View {
     @Environment(\.textScale) private var scale
     let title: String
     let entries: [HeapPage.Entry]
     var before: [HeapPage.Entry]?
-    /// As entradas em coluna, ou lado a lado quando a figura é estreita. `slots` guarda a altura da coluna.
+    /// The entries in a column, or side by side when the figure is narrow. `slots` reserves the
+    /// column's height.
     var column = true
     var slots = 7
 
@@ -245,7 +247,8 @@ struct HeapIndexView: View {
     }
 }
 
-/// A seta da versão velha para a nova: sai pela direita, desce ou sobe pela raia e volta.
+/// The arrow from the old version to the new: it leaves on the right, goes down or up the lane and
+/// comes back.
 private struct VersionArc: Shape {
     var from: CGFloat
     var to: CGFloat
@@ -259,7 +262,7 @@ private struct VersionArc: Shape {
     func path(in rect: CGRect) -> Path {
         Path { path in
             let down: CGFloat = to > from ? 1 : -1, radius = min(6, abs(to - from) / 2)
-            // A saída e a chegada ficam fora do meio: a versão do meio de uma cadeia tem as duas.
+            // The departure and arrival are off center: the middle version of a chain has both.
             let start = from + 4 * down, end = to - 4 * down
             path.move(to: CGPoint(x: 1, y: start))
             path.addLine(to: CGPoint(x: depth - radius, y: start))

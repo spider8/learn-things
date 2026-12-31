@@ -6,7 +6,7 @@ import Testing
 @testable import DatabaseCore
 @testable import DatabaseUI
 
-/// As figuras dos checkpoints da consulta mostram o que o motor de referência faz.
+/// The figures of the query checkpoints show what the reference engine does.
 
 @Test func schemaFigureShowsWhatTheEngineStores() async throws {
     let engine = PocketEngine(sources: sources)
@@ -69,7 +69,8 @@ import Testing
         """, as: [Shot].self)
     let steps = PullRun.steps
     #expect(steps.dropFirst().map(\.calls) == shots.map(\.calls))
-    // Enquanto o Sort enche, a linha que chegou é a última guardada; depois, a última que saiu.
+    // While the Sort fills up, the row that arrived is the last one stored; afterwards, the last
+    // one that left.
     let arrived = zip(steps, steps.dropFirst()).map { before, after in
         after.held.count > before.held.count ? after.held.last : after.out.count > before.out.count ? after.out.last : nil
     }
@@ -77,7 +78,7 @@ import Testing
     #expect(steps.last?.held.map { PullRun.scores[$0] } == [6])
 }
 
-/// Roda um JavaScript num contexto com o motor de referência e decodifica o JSON que ele devolve.
+/// Runs some JavaScript in a context with the reference engine and decodes the JSON it returns.
 private func evaluate<T: Decodable & Sendable>(_ script: String, as type: T.Type) async throws -> T {
     let output = await engine.pieces.perform { () -> String? in
         guard let ctx = JSContext(virtualMachine: JSVirtualMachine()) else { return nil }

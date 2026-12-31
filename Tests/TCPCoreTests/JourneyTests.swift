@@ -3,14 +3,15 @@ import Testing
 @testable import TCPCore
 @testable import TCPUI
 
-/// O percurso dos 24 bytes: cada passo mexe num envelope só, e o TTL é o dos quadros da rede.
+/// The journey of the 24 bytes: each step touches one envelope only, and the TTL is that of the
+/// network's frames.
 @MainActor @Test func theJourneyOpensAndClosesOneEnvelopeAtATime() {
     let journey = LayerStop.journey
     for (before, after) in zip(journey, journey.dropFirst()) {
         if before.machine == after.machine {
             #expect(abs(before.wraps - after.wraps) == 1 && abs(before.layer.rawValue - after.layer.rawValue) == 1)
         } else {
-            // Entre máquinas, só pelo fio: Ethernet com Ethernet, e o quadro não muda.
+            // Between machines, only over the wire: Ethernet to Ethernet, and the frame doesn't change.
             #expect(before.layer == .ethernet && after.layer == .ethernet && before.wraps == 3 && after.wraps == 3 && before.ttl == after.ttl)
         }
     }
@@ -23,7 +24,7 @@ import Testing
     for lang in AppLanguage.allCases { #expect(LayerStop.notes(lang).count == journey.count) }
 }
 
-/// Toque em qualquer campo, dos dois lados de r1: o texto tem de citar o valor que está nos bytes.
+/// Tap or click any field, on both sides of r1: the text has to cite the value that is in the bytes.
 @MainActor @Test(arguments: AppLanguage.allCases)
 func everyHeaderFieldTellsItsValue(lang: AppLanguage) {
     let first = SYNFrame(afterRouter: false), second = SYNFrame(afterRouter: true)

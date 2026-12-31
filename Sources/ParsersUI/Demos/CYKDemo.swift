@@ -3,8 +3,8 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// "Uma célula por trecho": a tabela do CYK em triângulo. O passo preenche uma célula, e a lista ao
-/// lado mostra os cortes que ela tentou; escolher um corte acende as duas células de onde ele vem.
+/// "One cell per span": the CYK table as a triangle. A step fills one cell, and the list next to it
+/// shows the splits it tried; choosing a split highlights the two cells it comes from.
 struct CYKDemo: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -45,7 +45,7 @@ struct CYKDemo: View {
         }
     }
 
-    // MARK: - O triângulo
+    // MARK: - The triangle
 
     private func triangle(_ table: CYKTable, _ order: [CYKTable.Cell], _ step: Int) -> some View {
         let count = table.words.count
@@ -120,7 +120,7 @@ struct CYKDemo: View {
         .accessibilityValue(!isFilled ? app.t("not filled yet", "ainda vazia") : symbols.isEmpty ? app.t("no symbol", "nenhum símbolo") : symbols.joined(separator: ", "))
     }
 
-    // MARK: - Os cortes
+    // MARK: - The splits
 
     private func cuts(_ table: CYKTable, _ cell: CYKTable.Cell) -> some View {
         let cuts = table.cuts(of: cell)
@@ -134,7 +134,7 @@ struct CYKDemo: View {
             }
             ForEach(Array(cuts.enumerated()), id: \.offset) { i, cut in row(table, cut, isPicked: picked == i) { picked = picked == i ? nil : i } }
         }
-        // A célula do topo tem um corte por token menos um: o painel já nasce com a altura dela.
+        // The top cell has one split per token minus one: the panel starts at its height.
         .frame(minHeight: (50 + CGFloat(table.words.count - 1) * 30) * scale, alignment: .top)
     }
 

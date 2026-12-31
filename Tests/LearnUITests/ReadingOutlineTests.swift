@@ -15,7 +15,7 @@ import Testing
         #expect(ReadingPlace.current(of: headings) == "Dois")
         place.mark("Dois", passed: false)
         #expect(ReadingPlace.current(of: headings) == "Um")
-        // Outra leitura aberta não herda a seção desta.
+        // Another open reading doesn't inherit this one's section.
         ReadingPlace.Open.shared.place = ReadingPlace()
         #expect(ReadingPlace.current(of: headings) == nil)
     }

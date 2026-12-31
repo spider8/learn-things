@@ -3,8 +3,8 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// "Uma célula por pergunta": as regras `expr` e `term` por posição da entrada. A linha que liga as
-/// células abertas é a pilha de chamadas; a memória enche a célula, e sem ela a mesma célula roda de novo.
+/// "One cell per question": the `expr` and `term` rules by input position. The line linking the
+/// open cells is the call stack; memory fills the cell, and without it the same cell runs again.
 struct PackratMemoTable: View {
     typealias Cell = PackratTrace.Cell
 
@@ -59,9 +59,9 @@ struct PackratMemoTable: View {
         }
     }
 
-    // MARK: - As alternativas de expr
+    // MARK: - The alternatives of expr
 
-    /// Em qual alternativa está o `expr` mais de dentro.
+    /// Which alternative the innermost `expr` is in.
     private func alternatives(_ step: PackratTrace.Step) -> some View {
         let current = step.frames.last { $0.cell.rule == .expr }
         return FlowLayout(spacing: 6, centered: true) {
@@ -90,7 +90,7 @@ struct PackratMemoTable: View {
         .accessibilityElement(children: .combine)
     }
 
-    // MARK: - A tabela
+    // MARK: - The table
 
     private func grid(_ trace: PackratTrace, step: Int) -> some View {
         let columns = trace.tokens.count + 1
@@ -168,7 +168,7 @@ struct PackratMemoTable: View {
         return answered.contains(cell) && usesMemory ? .stored : .idle
     }
 
-    // MARK: - Contadores e quem perguntou
+    // MARK: - Counters and who asked
 
     @ViewBuilder
     private func summary(_ trace: PackratTrace, step: Int) -> some View {
@@ -212,7 +212,7 @@ private struct MemoCell: View {
     let cell: PackratTrace.Cell
     let look: Look
     let runs: Int
-    /// nil enquanto não há resposta guardada; dentro, nil quando a resposta é que não casa.
+    /// nil while there's no stored answer; inside, nil when the answer is that it doesn't match.
     let answer: Int??
     let isPicked: Bool
     let pick: () -> Void

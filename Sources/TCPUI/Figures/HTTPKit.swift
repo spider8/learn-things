@@ -2,19 +2,19 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-// As peças que as figuras do HTTP dividem: as cores por papel, a fita de bytes e os controles.
+// What the HTTP figures share: the colors by role, the byte tape and the controls.
 
-/// Uma cor por papel, a mesma em todas as figuras do HTTP.
+/// One color per role, the same in all the HTTP figures.
 enum HTTPInk {
     static let startLine = TokenPalette.identifier
     static let field = TokenPalette.type
-    /// O CR LF que fecha uma linha, e o que mais só marca tamanho.
+    /// The CR LF that closes a line, and whatever else only marks size.
     static let lineEnd = TokenPalette.number
     static let body = TokenPalette.string
-    /// O que chegou e ainda espera.
+    /// What has arrived and is still waiting.
     static let waiting = Theme.warn
 
-    /// Os três fluxos do HTTP/2: html, css e imagem.
+    /// The three HTTP/2 streams: html, css and image.
     static func stream(_ id: Int) -> Color {
         switch id {
         case 1: TokenPalette.identifier
@@ -24,30 +24,30 @@ enum HTTPInk {
     }
 }
 
-/// Como um byte aparece na fita.
+/// How a byte appears on the tape.
 struct WireInk: Equatable {
     var tint: Color?
-    /// Forte é o byte já resolvido; fraco, o que só tem a cor.
+    /// Strong is a byte already resolved; weak, one that only has the color.
     var strong = false
-    /// Um byte que ainda não chegou, ou que ninguém leu.
+    /// A byte that hasn't arrived yet, or that nobody has read.
     var faint = false
 }
 
-/// Uma linha de bytes legíveis, um caractere por byte. CR e LF aparecem como teclas, e um corte abre a
-/// fita naquele ponto.
+/// A line of readable bytes, one character per byte. CR and LF show as keys, and a cut opens the
+/// tape at that point.
 struct WireLine: View {
     @Environment(\.textScale) private var scale
     let bytes: String
-    /// A posição do primeiro byte desta linha no fluxo.
+    /// The position of this line's first byte in the stream.
     var start = 0
     var cuts: Set<Int> = []
     var ink: (Int) -> WireInk
-    /// Recebe a borda mais perto do clique.
+    /// Receives the edge closest to the click.
     var onCut: ((Int) -> Void)?
 
     var body: some View {
         FlowLayout(spacing: 0) {
-            // Por escalar, e não por caractere: `\r\n` é um caractere só em Swift.
+            // By scalar, not by character: `\r\n` is a single character in Swift.
             ForEach(Array(bytes.unicodeScalars.enumerated()), id: \.offset) { i, scalar in
                 cell(scalar, at: start + i)
             }
@@ -90,7 +90,7 @@ struct WireLine: View {
     }
 }
 
-/// Um controle com o nome e o valor dele.
+/// A control with its name and value.
 struct HTTPSlider: View {
     @Environment(\.textScale) private var scale
     let label: String
@@ -98,11 +98,11 @@ struct HTTPSlider: View {
     let range: ClosedRange<Int>
     var step = 1
     let text: String
-    /// O maior texto que o valor pode ter, para a régua não mudar de largura.
+    /// The longest text the value can have, so the slider doesn't change width.
     var widest: String?
 
     var body: some View {
-        // Com letra grande o nome sobe para cima da régua: numa linha só ele alargava o capítulo.
+        // With large text the name moves above the slider: on a single line it widened the chapter.
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 10) { name; ruler; amount }
             VStack(alignment: .leading, spacing: 4) {
@@ -135,7 +135,7 @@ struct HTTPSlider: View {
     }
 }
 
-/// Um controle com o nome na frente.
+/// A control with its name in front.
 struct LabeledControl<Control: View>: View {
     @Environment(\.textScale) private var scale
     let label: String
@@ -152,7 +152,7 @@ struct LabeledControl<Control: View>: View {
     }
 }
 
-/// O que uma cor quer dizer, em palavras.
+/// What a color means, in words.
 struct InkKey: View {
     @Environment(\.textScale) private var scale
     let name: String
@@ -172,7 +172,7 @@ struct InkKey: View {
     }
 }
 
-/// Um veredito curto, com o símbolo dizendo o mesmo que a cor.
+/// A short verdict, with the symbol saying the same as the color.
 struct Verdict: View {
     @Environment(\.textScale) private var scale
     let symbol: String
@@ -192,7 +192,7 @@ struct Verdict: View {
 }
 
 extension View {
-    /// A caixa de um painel pequeno, tingida pelo papel do que está dentro.
+    /// A small panel's box, tinted by the role of what is inside.
     func inkBox(_ tint: Color, lit: Bool = true) -> some View {
         let shape = RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous)
         return background(tint.opacity(lit ? 0.12 : 0.04), in: shape)

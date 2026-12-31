@@ -3,7 +3,8 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// A agenda da sala 1 como uma régua: o que uma leitura com trava prende em cada banco, e quem quer marcar no meio.
+/// Room 1's schedule as a ruler: what a locking read holds in each database, and who wants to book
+/// in the middle.
 struct GapFigure: View {
     @Environment(\.appLanguage) private var lang
     @State private var engine = GapStory.Engine.innodb

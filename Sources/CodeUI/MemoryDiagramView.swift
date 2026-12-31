@@ -3,20 +3,21 @@ import LearnUI
 import SwiftUI
 import CodeCore
 
-/// O desenho de um bloco ```` ```memoria ```` de um capítulo: cada passo com a pilha à esquerda,
-/// o heap à direita e as setas dos ponteiros por cima.
+/// The drawing of a chapter's ```` ```memoria ```` block: each step with the stack on the left, the
+/// heap on the right, and the pointer arrows on top.
 struct MemoryDiagramView: View {
     let diagram: MemoryDiagram
     let size: CGFloat
-    /// A largura do cartão num capítulo; ele só cresce além dela com o que o desenho pede. Sem ela,
-    /// o cartão ocupa a largura que houver.
+    /// The card's width in a chapter; it only grows beyond it with what the drawing asks for.
+    /// Without it, the card takes whatever width there is.
     var minimumWidth: CGFloat?
 
     private var showsHeap: Bool { diagram.steps.contains { !$0.heap.isEmpty } }
 
     var body: some View {
-        // O maior desenho que cabe, com o antes e o depois lado a lado primeiro. Reduzir vem antes
-        // de rolar, e a rolagem só aparece com um texto longo no heap e a coluna estreita.
+        // The largest drawing that fits, with before and after side by side first. Shrinking comes
+        // before scrolling, and scrolling only appears with a long text in the heap and a narrow
+        // column.
         ViewThatFits(in: .horizontal) {
             if diagram.steps.count > 1 {
                 sized(sideBySide(zoom: 1.2))
@@ -32,12 +33,13 @@ struct MemoryDiagramView: View {
         .card(radius: Theme.innerRadius)
     }
 
-    /// Com a letra do app aumentada ainda há o que encolher antes de rolar: até o tamanho que o desenho
-    /// tem com a letra normal. Rolando, a coluna estreita mostrava a pilha e escondia o heap.
+    /// With the app's type size increased there is still something to shrink before scrolling: down
+    /// to the size the drawing has with normal type. Scrolling, the narrow column showed the stack
+    /// and hid the heap.
     private var smaller: [CGFloat] { [0.76, 0.66, 0.59, 0.5, 0.45].filter { size * $0 >= 15 } }
 
-    /// O `wideBlock` fica em cada opção, e não em volta do `ViewThatFits`, que responde com a largura
-    /// da primeira.
+    /// The `wideBlock` goes on each option, not around the `ViewThatFits`, which answers with the
+    /// width of the first.
     @ViewBuilder private func sized(_ content: some View) -> some View {
         if let minimumWidth {
             content.wideBlock(minimum: minimumWidth)
@@ -69,8 +71,8 @@ struct MemoryDiagramView: View {
     }
 }
 
-/// Os retângulos de quem aponta (o ponto no valor) e de quem é apontado (a linha da variável ou
-/// o bloco do heap), para as setas.
+/// The rectangles of what points (the dot in the value) and of what is pointed at (the variable's
+/// row or the heap block), for the arrows.
 private struct Anchors: PreferenceKey {
     static let defaultValue: [String: Anchor<CGRect>] = [:]
     static func reduce(value: inout [String: Anchor<CGRect>], nextValue: () -> [String: Anchor<CGRect>]) {
@@ -78,18 +80,18 @@ private struct Anchors: PreferenceKey {
     }
 }
 
-/// A memória num ponto do programa: a pilha, o heap e as setas.
+/// The memory at one point of the program: the stack, the heap, and the arrows.
 struct MemoryStepView: View {
     @Environment(\.appLanguage) private var lang
     let step: MemoryDiagram.Step
     let size: CGFloat
     let showsHeap: Bool
     var scrolls = false
-    /// O que acabou de mudar: `quadro.variável` ou o id de um bloco do heap.
+    /// What just changed: `quadro.variável` or the id of a heap block.
     var lit: Set<String> = []
 
     private var mono: CGFloat { max(size * 0.76, Theme.minimumSize) }
-    /// Os espaços do desenho crescem com o texto dele.
+    /// The drawing's spacing grows with its text.
     private var zoom: CGFloat { mono / 13 }
 
     var body: some View {
@@ -127,8 +129,8 @@ struct MemoryStepView: View {
                 .fixedSize()
             }
         }
-        // A volta da seta que sai e chega na pilha. Um `Spacer` aqui somaria os 64 pt de
-        // espaçamento a todo desenho, que encolhia ou rolava com espaço de sobra.
+        // The loop of the arrow that leaves from and arrives at the stack. A `Spacer` here would
+        // add the 64 pt of spacing to every drawing, which shrank or scrolled with room to spare.
         .padding(.trailing, showsHeap ? 0 : 28 * zoom)
         .frame(maxWidth: .infinity, alignment: .leading)
         .overlayPreferenceValue(Anchors.self) { anchors in
@@ -136,7 +138,7 @@ struct MemoryStepView: View {
         }
     }
 
-    // MARK: Pilha
+    // MARK: Stack
 
     private func frame(_ frame: MemoryDiagram.Frame) -> some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -161,7 +163,8 @@ struct MemoryStepView: View {
             Text(slot.name)
                 .foregroundStyle(moved ? Theme.secondary : Theme.text)
                 .strikethrough(moved, color: Theme.secondary)
-                // Um arredondamento da largura do quadro partia "String" em "Strin" e "g": nada na linha quebra.
+                // A rounding of the frame's width split "String" into "Strin" and "g": nothing on
+                // the row wraps.
                 .fixedSize()
             Spacer(minLength: 0)
             switch slot.value {
@@ -186,8 +189,8 @@ struct MemoryStepView: View {
         .padding(.horizontal, 10 * zoom)
         .padding(.vertical, 6 * zoom)
         .background(lit.contains("\(frame.name).\(slot.name)") ? Theme.link.opacity(0.2) : .clear)
-        // transform, e não anchorPreference: este soma ao ponto de dentro da linha; o outro
-        // substituiria o valor dos filhos, e a seta perderia o começo.
+        // transform, not anchorPreference: this one adds to the dot inside the row; the other would
+        // replace the children's value, and the arrow would lose its start.
         .transformAnchorPreference(key: Anchors.self, value: .bounds) { $0["dst:\(frame.name).\(slot.name)"] = $1 }
     }
 
@@ -237,7 +240,7 @@ struct MemoryStepView: View {
         .transformAnchorPreference(key: Anchors.self, value: .bounds) { $0["dst:\(block.id)"] = $1 }
     }
 
-    // MARK: Setas
+    // MARK: Arrows
 
     private func arrows(_ anchors: [String: Anchor<CGRect>], _ proxy: GeometryProxy) -> some View {
         let links: [(id: String, arrow: MemoryArrow, dangling: Bool)] = step.frames.flatMap { frame in
@@ -282,7 +285,7 @@ struct MemoryStepView: View {
         return parts.joined(separator: ". ")
     }
 
-    /// `a[4]` é lido como "a, a partir da célula 5", contando do um como se fala.
+    /// `a[4]` is read as "a, from cell 5 on", counting from one as people speak.
     private static func spoken(_ target: String, _ lang: AppLanguage) -> String {
         guard let open = target.firstIndex(of: "["), let index = Int(target[target.index(after: open)...].dropLast()) else {
             return target
@@ -291,10 +294,10 @@ struct MemoryStepView: View {
     }
 }
 
-/// Do ponto ao alvo. Num bloco do heap, a seta chega pela esquerda; numa célula, por baixo, para
-/// mostrar que o ponteiro começa no meio do bloco. Na pilha, ela sai pela direita do quadro, faz a
-/// volta e chega pela direita da linha apontada, na metade de baixo: no meio ela cairia no ponto de
-/// onde a seta da própria linha sai.
+/// From the dot to the target. On a heap block, the arrow arrives from the left; on a cell, from
+/// below, to show that the pointer starts in the middle of the block. On the stack, it leaves from
+/// the right of the frame, loops around, and arrives from the right of the pointed-at row, in its
+/// lower half: in the middle it would land on the dot that the row's own arrow leaves from.
 private struct MemoryArrow: Shape {
     enum Target { case block, cell, stack }
 
@@ -303,7 +306,7 @@ private struct MemoryArrow: Shape {
     let kind: Target
     let zoom: CGFloat
 
-    /// A mesma seta anda até o alvo novo quando o ponteiro muda de um passo para o outro.
+    /// The same arrow moves to the new target when the pointer changes from one step to the other.
     var animatableData: AnimatablePair<CGRect.AnimatableData, CGRect.AnimatableData> {
         get { AnimatablePair(from.animatableData, to.animatableData) }
         set {
@@ -317,7 +320,7 @@ private struct MemoryArrow: Shape {
         var path = Path()
         path.move(to: start)
         let end: CGPoint
-        // O sentido em que a seta anda ao chegar, para desenhar a ponta.
+        // The direction the arrow is moving in as it arrives, for drawing the head.
         let direction: CGVector
         switch kind {
         case .stack:
@@ -336,7 +339,7 @@ private struct MemoryArrow: Shape {
             path.addCurve(to: end, control1: CGPoint(x: start.x + dx, y: start.y), control2: CGPoint(x: end.x - dx, y: end.y))
             direction = CGVector(dx: 1, dy: 0)
         }
-        // A ponta: duas linhas curtas abrindo para trás de onde a seta chega.
+        // The head: two short lines opening backwards from where the arrow arrives.
         let size = 6 * zoom
         let back = CGPoint(x: end.x - direction.dx * size, y: end.y - direction.dy * size)
         let side = CGVector(dx: -direction.dy * size * 0.7, dy: direction.dx * size * 0.7)

@@ -3,7 +3,7 @@ import LearnUI
 import PieceUI
 import SwiftUI
 
-/// As figuras dos valores: a herança, o `em` que se multiplica e o corte em 1/64.
+/// The value figures: inheritance, the `em` that multiplies, and the cut at 1/64.
 enum ValueFigures: String, FigureGroup {
     case inheritOrInitial = "inherit-or-initial"
     case emCompounds = "em-compounds"
@@ -18,16 +18,16 @@ enum ValueFigures: String, FigureGroup {
     }
 }
 
-/// Um número curto, com a vírgula ou o ponto do idioma: `12,8`, `187`.
+/// A short number, with the language's decimal comma or point: `12,8`, `187`.
 func shortNumber(_ value: Double, _ lang: AppLanguage, digits: Int = 2) -> String {
     let text = String(format: "%.\(digits)f", value)
     let trimmed = text.contains(".") ? String(text.reversed().drop { $0 == "0" }.drop { $0 == "." }.reversed()) : text
     return trimmed.replacing(".", with: lang.t(".", ","))
 }
 
-// MARK: - Herdar ou recomeçar
+// MARK: - Inherit or start over
 
-/// Quatro elementos, cada um dentro do outro, e o que cada um declara. `nil` é nada declarado.
+/// Four elements, each inside the other, and what each one declares. `nil` is nothing declared.
 nonisolated struct InheritSketch: Hashable, Sendable {
     enum Source: Sendable { case declared, inherited, initial }
     enum Gift: Hashable, CaseIterable, Sendable { case navy, crimson, margin, inheritMargin, nothing
@@ -53,7 +53,7 @@ nonisolated struct InheritSketch: Hashable, Sendable {
     static let colors: [String: UInt32] = ["black": 0x000000, "navy": 0x000080, "crimson": 0xDC143C]
 
     var color: [String?] = [nil, "navy", nil, nil]
-    /// 24 é `24px`; -1, a palavra `inherit`.
+    /// 24 is `24px`; -1, the word `inherit`.
     var margin: [Int?] = [nil, 24, nil, nil]
     var marginInherits = false
 
@@ -80,7 +80,7 @@ nonisolated struct InheritSketch: Hashable, Sendable {
         return out
     }
 
-    /// O `style` de cada elemento, para o teste montar a mesma página.
+    /// Each element's `style`, for the test to build the same page.
     func style(_ node: Int) -> String {
         var parts: [String] = []
         if let color = color[node] { parts.append("color: \(color)") }
@@ -176,7 +176,7 @@ private struct InheritFigure: View {
         }
     }
 
-    /// As caixas uma dentro da outra, cada uma afastada pela margem dela.
+    /// The boxes one inside the other, each set in by its margin.
     private func page(_ computed: [InheritSketch.Computed]) -> some View {
         let s = scale.figureScale
         let shape = RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous)
@@ -186,7 +186,7 @@ private struct InheritFigure: View {
             VStack(alignment: .leading, spacing: 6) {
                 ForEach(computed.indices, id: \.self) { i in
                     HStack(spacing: 0) {
-                        // Cada faixa é a margem de um nível: juntas, dizem onde a caixa começa.
+                        // Each band is the margin of one level: together, they say where the box starts.
                         ForEach(0...i, id: \.self) { level in
                             Rectangle()
                                 .fill(level == i ? EngineInk.css.opacity(0.35) : Color.black.opacity(0.07))
@@ -213,16 +213,16 @@ private struct InheritFigure: View {
     }
 }
 
-// MARK: - O em que se multiplica
+// MARK: - The em that multiplies
 
-/// `font-size` em três níveis, cada um filho do anterior, dentro de um `body` de 16px.
+/// `font-size` on three levels, each a child of the previous one, inside a 16px `body`.
 nonisolated struct EmSketch: Hashable, Sendable {
     enum Unit: String, CaseIterable, Sendable { case em, percent = "%", rem }
     static let root = 16.0
     static let tags = ["div", "p", "span"]
 
     var unit = Unit.em
-    /// Em décimos: 15 é 1,5.
+    /// In tenths: 15 is 1.5.
     var tenths = 15
     var onlyFirst = false
 
@@ -264,7 +264,7 @@ private struct EmFigure: View {
         .motionSafeAnimation(.snappy(duration: 0.3), value: sketch)
     }
 
-    /// O nível -1 é o `body`, que não declara nada: é de onde a conta parte.
+    /// Level -1 is the `body`, which declares nothing: it is where the arithmetic starts.
     private func level(_ i: Int) -> some View {
         let s = scale.figureScale
         let sizes = [EmSketch.root] + sketch.sizes
@@ -293,7 +293,7 @@ private struct EmFigure: View {
     }
 }
 
-/// Um controle deslizante com o nome e o valor em cima dele.
+/// A slider with its name and value above it.
 struct LabeledSlider: View {
     @Environment(\.textScale) private var scale
     let name: String
@@ -319,9 +319,9 @@ struct LabeledSlider: View {
     }
 }
 
-// MARK: - O 1/64
+// MARK: - The 1/64
 
-/// O corte do motor: todo comprimento cai no 1/64 de baixo.
+/// The engine's cut: every length drops to the 1/64 below.
 nonisolated enum SixtyFourths {
     static func cut(_ value: Double) -> Double { (value * 64).rounded(.towardZero) / 64 }
 }
@@ -366,7 +366,8 @@ private struct SixtyFourthsFigure: View {
     }
 }
 
-/// Um pedaço da reta com um traço a cada 1/64. O ponto se arrasta, e o valor guardado cai no traço de baixo.
+/// A stretch of the number line with a tick every 1/64. The point can be dragged, and the stored
+/// value drops to the tick below.
 private struct Ruler: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -379,7 +380,7 @@ private struct Ruler: View {
     var body: some View {
         let s = scale.figureScale
         GeometryReader { proxy in
-            // Metade do maior rótulo, para ele ficar em cima da bolinha também nas pontas.
+            // Half of the largest label, so that it stays above the dot even at the ends.
             let inset = 36 * s
             let width = proxy.size.width - inset * 2
             let unit = width / CGFloat(ticks)
@@ -398,7 +399,7 @@ private struct Ruler: View {
                     }
                 }
                 .stroke(Theme.secondary, lineWidth: 1)
-                // A sobra: o que se perde entre o traço e o valor.
+                // The leftover: what is lost between the tick and the value.
                 Rectangle().fill(Theme.warn.opacity(0.5))
                     .frame(width: max(at(value) - at(kept), 0), height: 12 * s)
                     .offset(x: at(kept), y: base - 12 * s)

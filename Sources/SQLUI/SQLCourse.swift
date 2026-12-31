@@ -4,7 +4,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// O curso de SQL dentro do Learn Things.
+/// The SQL course inside Learn Things.
 public enum SQLCourse {
     public static let entry = CourseEntry(id: .sql, open: { language, route, launch, study in
         UnavailableCourseHost.open(.sql, language: language) { try SQLHost(language: language, route: route, launch: launch, study: study) }
@@ -27,7 +27,7 @@ public enum SQLCourse {
         return [overview] + chapters + practice + tools
     }
 
-    /// Os exercícios da prática, e os exercícios e as perguntas do guia na ordem dos capítulos.
+    /// The practice exercises, then the guide's exercises and questions in chapter order.
     static func items(_ language: AppLanguage) -> [StudyItem] {
         let content = ResourceLocator.content(language)
         let practice = ((try? ExerciseBook.items(from: content)) ?? []).map {
@@ -47,10 +47,10 @@ public enum SQLCourse {
         return practice + chapters
     }
 
-    /// Os exercícios com corretor e as perguntas do guia, do arquivo único dos dois idiomas. Um
-    /// exercício sem corretor (`check: none`) marcado como feito não entra: não há como errar.
-    /// Só os exercícios do guia marcam `sawSolution` apenas antes de resolver; nos da prática ele
-    /// conta como dicas.
+    /// The exercises with a grader and the guide's questions, from the single file for both
+    /// languages. An exercise without a grader (`check: none`) marked as done doesn't count:
+    /// there's no way to get it wrong. Only guide exercises mark `sawSolution` only before solving;
+    /// in practice ones it counts like hints.
     static func seed(progressFile: URL) -> [StudySeed] {
         guard let guide = try? Guide.load(from: ResourceLocator.content(.pt)) else { return [] }
         let exercises = guide.chapters.flatMap(\.exercises)
@@ -70,9 +70,9 @@ public enum SQLCourse {
         return solved + quizzes
     }
 
-    /// Exercícios da prática resolvidos e, numa segunda conta, os dos capítulos (resolvidos ou
-    /// marcados como feitos), as mesmas duas da barra lateral do curso. O próximo é o primeiro da
-    /// prática ainda não resolvido.
+    /// Practice exercises solved and, as a second count, the chapter ones (solved or marked as
+    /// done), the same two as the course sidebar. The next one is the first unsolved practice
+    /// exercise.
     static func summary(_ language: AppLanguage) -> CourseSummary {
         let unit = language.t("practice exercises", "exercícios de prática")
         let content = ResourceLocator.content(language)
@@ -94,7 +94,7 @@ final class SQLHost: CourseHost {
     let course = CourseID.sql
     let app: CourseModel
     let navigator: Navigator
-    /// Liga o servidor quando a tela aparece. Os testes de tela dispensam.
+    /// Starts the server when the screen appears. UI tests skip it.
     let startsServer: Bool
 
     init(app: CourseModel, navigator: Navigator, startsServer: Bool) {
@@ -108,12 +108,12 @@ final class SQLHost: CourseHost {
         let app = try CourseModel(language: language, launchTest: launch.test, study: study)
         let requested = route.flatMap(Route.init(key:))
         let saved = app.progress.state.lastRoute.flatMap(Route.init(key:))
-        // Uma rota para um capítulo ou exercício que não existe mais abriria uma tela em branco.
+        // A route to a chapter or exercise that no longer exists would open a blank screen.
         let navigator = Navigator(start: [requested, saved].compactMap { $0 }.first(where: app.has) ?? .overview, goReplacesAnchor: true)
-        // `-anchor c01-3` (seção) ou `-anchor c01-e3` (exemplo, exercício, pergunta) rola o capítulo
-        // aberto por `-route` até lá.
+        // `-anchor c01-3` (section) or `-anchor c01-e3` (example, exercise, question) scrolls the
+        // chapter opened by `-route` to it.
         navigator.anchor = launch.anchor
-        // `-scenario write-skew` abre o laboratório de concorrência nesse roteiro; `free`, no modo livre.
+        // `-scenario write-skew` opens the concurrency lab on that script; `free`, in free mode.
         let lab = app.concurrencyLab
         if launch.scenario == "free" { lab.mode = .free }
         if let scenario = lab.scenarios.first(where: { $0.id == launch.scenario }) { lab.scenario = scenario }
@@ -134,8 +134,8 @@ final class SQLHost: CourseHost {
     func setLanguage(_ language: AppLanguage) { app.setLanguage(language) }
     func requestReset() { app.confirmingProgressReset = true }
 
-    /// Um exercício da prática abre na tela dele; um exercício ou uma pergunta do guia (`c03-e2`,
-    /// `c03-q1`) abre o capítulo rolado até ele.
+    /// A practice exercise opens on its own screen; a guide exercise or question (`c03-e2`,
+    /// `c03-q1`) opens the chapter scrolled to it.
     func reveal(item: String) {
         if app.book.exercises.contains(where: { $0.id == item }) {
             navigator.go(.exercise(item))
@@ -217,7 +217,7 @@ final class SQLHost: CourseHost {
         return MenuContent(title: lang.t("Database", "Banco"), items: items)
     }
 
-    /// ⌥⌘← e ⌥⌘→: capítulo a capítulo no guia, exercício a exercício no playground.
+    /// ⌥⌘← and ⌥⌘→: chapter by chapter in the guide, exercise by exercise in the playground.
     private func step(_ delta: Int) {
         if let next = neighbor(delta) { navigator.go(next) }
     }
@@ -236,8 +236,7 @@ final class SQLHost: CourseHost {
             + app.catalog.tools.items.map { item in HelpItem(item.title) { [navigator] in navigator.go(item.route) } }
     }
 
-    /// O laboratório de concorrência desfaz o que as sessões A e B mudaram em loja, e o servidor
-    /// para.
+    /// The concurrency lab undoes what sessions A and B changed in loja, and the server stops.
     func prepareToQuit() async {
         await app.concurrencyLab.finish()
         await app.db.shutdown()

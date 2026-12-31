@@ -12,17 +12,17 @@ enum ArrayFigures: String, FigureGroup {
     }
 }
 
-/// Um array do bash: casas numeradas, com buracos. O teste roda os sete comandos e compara os quatro valores.
+/// A bash array: numbered slots, with gaps. The test runs the seven commands and compares the four values.
 nonisolated struct ArraySketch: Sendable {
     struct State: Equatable, Sendable {
         let command: String
         let cells: [Int: String]
-        /// As casas em que o comando mexeu.
+        /// The slots the command touched.
         let touched: Set<Int>
 
         var count: Int { cells.count }
         var indexes: String { cells.keys.sorted().map(String.init).joined(separator: " ") }
-        /// O item na posição tamanho menos um: vazio se ali há um buraco.
+        /// The item at position length minus one: empty if there is a gap there.
         var byLength: String { cells[count - 1] ?? "" }
         var last: String { cells[cells.keys.max() ?? 0] ?? "" }
     }

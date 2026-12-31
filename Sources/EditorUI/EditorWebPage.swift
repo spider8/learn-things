@@ -1,10 +1,11 @@
 import LearnCore
 import WebKit
 
-/// A página do editor num `WKWebView`. É do laboratório, e não da tela: sair do Editor de bolso e
-/// voltar encontra o mesmo texto, o mesmo desfazer e os mesmos registros. As teclas vão direto para a
-/// página; as com Command ela deixa passar, e os menus do app seguem funcionando. A página fala com o
-/// app por `webkit.messageHandlers.editor`, e o app com ela por `evaluateJavaScript`.
+/// The editor page in a `WKWebView`. It belongs to the lab, not to the screen: leaving the pocket
+/// editor and coming back finds the same text, the same undo and the same registers. Keys go
+/// straight to the page; those with Command it lets through, and the app's menus keep working. The
+/// page talks to the app through `webkit.messageHandlers.editor`, and the app to it through
+/// `evaluateJavaScript`.
 @MainActor
 final class EditorWebPage: NSObject, WKNavigationDelegate {
     let view: WKWebView
@@ -40,12 +41,13 @@ final class EditorWebPage: NSObject, WKNavigationDelegate {
         view.evaluateJavaScript(js, completionHandler: nil)
     }
 
-    /// O texto de agora. O pedido entra na fila da página já nesta chamada, antes do que vier depois.
+    /// The current text. The request joins the page's queue already in this call, before whatever
+    /// comes after.
     func text(_ done: @escaping (String?) -> Void) {
         view.evaluateJavaScript("__page.content()") { value, _ in done(value as? String) }
     }
 
-    /// O editor inteiro (texto, cursor, desfazer, registrador), para o `__page.restore`.
+    /// The whole editor (text, cursor, undo, register), for `__page.restore`.
     func session(_ done: @escaping (String?) -> Void) {
         view.evaluateJavaScript("__page.save()") { value, _ in done(value as? String) }
     }
@@ -63,12 +65,12 @@ final class EditorWebPage: NSObject, WKNavigationDelegate {
         focus()
     }
 
-    /// A página não sai de si mesma: um link que o aluno escreva não leva o laboratório embora.
+    /// The page doesn't navigate away from itself: a link the learner writes doesn't take the lab away.
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
         action.navigationType == .other ? .allow : .cancel
     }
 
-    /// O `WKUserContentController` segura o handler com força; o proxy evita o ciclo com a página.
+    /// `WKUserContentController` holds the handler strongly; the proxy avoids the cycle with the page.
     private final class MessageProxy: NSObject, WKScriptMessageHandler {
         weak var target: EditorWebPage?
 

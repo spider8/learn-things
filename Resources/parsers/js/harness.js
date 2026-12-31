@@ -1,4 +1,4 @@
-/* ===== Harness: executa parse() por teste, num escopo novo a cada vez ===== */
+/* ===== Harness: runs parse() for each test, in a new scope each time ===== */
 function __errInfo(e) {
   if (e instanceof __Fatal) return { kind: 'fatal', fatal: e.kind, message: e.message, rule: e.rule || null };
   if (e instanceof ParseError || (e && e.name === 'ParseError')) {
@@ -70,7 +70,7 @@ self.onmessage = (ev) => {
     const res = { type: 'run', ok: r.ok, ms: r.ms, logs: __rt.logs, names: __rt.names, events: __rt.events, truncated: __rt.truncated };
     if (r.ok) { res.got = __fmt(r.value, true); res.value = r.value; }
     else res.err = __errInfo(r.err);
-    /* o valor bruto só vai junto se puder ser clonado (funções e afins não podem) */
+    /* the raw value only goes along if it can be cloned (functions and the like cannot) */
     try { self.postMessage(res); }
     catch (e) { delete res.value; self.postMessage(res); }
   }

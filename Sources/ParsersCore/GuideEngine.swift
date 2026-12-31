@@ -2,16 +2,15 @@ import Foundation
 import LearnCore
 import JavaScriptCore
 
-/// Roda o motor dos diagramas do guia (Resources/js/guide-engine.js) e devolve os resultados
-/// como valores Swift. As chamadas são síncronas e levam menos de um milissegundo com as
-/// entradas do guia; mesmo assim, cada uma tem um prazo (o watchdog para o JavaScript que
-/// passar dele) e o resultado fica guardado, para o redesenho de um diagrama não refazer o
-/// trabalho.
+/// Runs the engine of the guide's diagrams (Resources/js/guide-engine.js) and returns the results
+/// as Swift values. Calls are synchronous and take less than a millisecond with the guide's inputs;
+/// even so, each one has a deadline (the watchdog stops JavaScript that goes past it) and the
+/// result is stored, so redrawing a diagram doesn't redo the work.
 @MainActor
 public final class GuideEngine {
     private let context: JSContext
     private let watchdog: Watchdog
-    /// O prazo de cada avaliação, em segundos.
+    /// The deadline of each evaluation, in seconds.
     public let timeLimit: TimeInterval
 
     public private(set) var language: AppLanguage
@@ -22,10 +21,10 @@ public final class GuideEngine {
         let expression: String
     }
 
-    // Falhas também ficam guardadas: uma entrada que estoura o prazo não pode estourá-lo de
-    // novo a cada redesenho.
+    // Failures are stored too: an input that blows the deadline can't blow it again on every
+    // redraw.
     private let results = BoundedCache<ResultKey, Result<Any, GuideEngineError>>(capacity: 128)
-    /// Quantas vezes o JavaScript rodou de fato; os testes conferem o cache por aqui.
+    /// How many times the JavaScript actually ran; the tests check the cache through this.
     private(set) var evaluations = 0
     private var armedLimit: TimeInterval?
 
@@ -51,16 +50,16 @@ public final class GuideEngine {
 
     private var defined: Set<String> = []
 
-    /// Instala funções JS extras uma vez só. Cada diagrama traz a sua ponte num arquivo
-    /// `GuideEngine+Algo.swift` e chama isto antes de `evaluate`.
+    /// Installs extra JS functions only once. Each diagram brings its bridge in a
+    /// `GuideEngine+Algo.swift` file and calls this before `evaluate`.
     public func define(_ script: String) {
         guard defined.insert(script).inserted else { return }
         context.evaluateScript(script)
     }
 
-    /// Avalia uma expressão JS e decodifica o resultado. A expressão pode usar `Engine` e os
-    /// auxiliares da ponte (`__try`, `__lexed`). O resultado, ou a falha, fica guardado por
-    /// idioma e expressão: a mesma pergunta não roda o JavaScript de novo.
+    /// Evaluates a JS expression and decodes the result. The expression can use `Engine` and the
+    /// bridge's helpers (`__try`, `__lexed`). The result, or the failure, is stored by language and
+    /// expression: the same question doesn't run the JavaScript again.
     public func evaluate<T: Decodable>(_ expression: String, as: T.Type = T.self, timeLimit: TimeInterval? = nil) throws -> T {
         let key = ResultKey(type: ObjectIdentifier(T.self), language: language, expression: expression)
         let result = results.value(for: key) {
@@ -75,8 +74,8 @@ public final class GuideEngine {
         evaluations += 1
         var failure: String?
         context.exceptionHandler = { _, exception in failure = exception?.toString() }
-        // O prazo do JavaScriptCore vale para cada entrada na máquina virtual: basta armar de
-        // novo quando ele muda ou depois de disparar.
+        // JavaScriptCore's deadline applies to each entry into the virtual machine: it is enough to
+        // arm it again when it changes or after it fires.
         if timeLimit != armedLimit || watchdog.fired {
             watchdog.arm(seconds: timeLimit)
             armedLimit = timeLimit
@@ -91,8 +90,8 @@ public final class GuideEngine {
         return try JSONDecoder().decode(T.self, from: data)
     }
 
-    /// Um valor Swift como literal JS.
-    /// Chaves em ordem, para o mesmo valor dar sempre a mesma expressão e achar o cache.
+    /// A Swift value as a JS literal.
+    /// Keys are sorted, so the same value always gives the same expression and hits the cache.
     public static func literal(_ value: some Encodable) -> String {
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
@@ -115,8 +114,8 @@ public final class GuideEngine {
         try evaluate("__trace(Engine.lex(\(Self.literal(source))), (t) => Engine.rdTrace(t))")
     }
 
-    // Árvores viram objetos com um id estável por nó: o mesmo nó tem o mesmo id em todos os
-    // passos de um rastro, e é assim que a interface sabe qual nó acabou de nascer.
+    // Trees become objects with a stable id per node: the same node has the same id in every step
+    // of a trace, and that is how the interface knows which node was just born.
     private static let bridge = """
     const __ids = new WeakMap();
     let __nextId = 1;
@@ -180,7 +179,7 @@ public struct GuideToken: Decodable, Sendable, Hashable {
     public let start: Int
     public let end: Int
 
-    /// Como o original mostra o fim da entrada.
+    /// How the original shows the end of input.
     public var display: String { type == .eof ? "$" : text }
 
     /// Short category label beneath a token chip.
@@ -199,7 +198,7 @@ public struct GuideToken: Decodable, Sendable, Hashable {
 
 public struct GuideParseError: Decodable, Sendable, Hashable {
     public let message: String
-    /// Posição na entrada, em caracteres; nil quando o erro não aponta um token.
+    /// Position in the input, in characters; nil when the error doesn't point to a token.
     public let at: Int?
 
     public init(message: String, at: Int?) {
@@ -208,7 +207,7 @@ public struct GuideParseError: Decodable, Sendable, Hashable {
     }
 }
 
-/// Um nó das árvores que o motor monta. `kind` dá a cor: num, id, op, punct, nt, err, eof.
+/// A node of the trees the engine builds. `kind` gives the color: num, id, op, punct, nt, err, eof.
 public struct GuideTree: Decodable, Sendable, Hashable, Identifiable {
     public let id: Int
     public let label: String
@@ -231,7 +230,7 @@ public struct GuideTree: Decodable, Sendable, Hashable, Identifiable {
         self.children = children
     }
 
-    /// A árvore em texto, para o leitor de tela: cada nó seguido dos filhos entre parênteses.
+    /// The tree as text, for the screen reader: each node followed by its children in parentheses.
     public var outline: String {
         let name = [tag, label].compactMap { $0 }.joined(separator: " ")
         return children.isEmpty ? name : name + " (" + children.map(\.outline).joined(separator: ", ") + ")"
@@ -240,7 +239,7 @@ public struct GuideTree: Decodable, Sendable, Hashable, Identifiable {
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(Int.self, forKey: .id)
-        // O motor às vezes guarda números no rótulo.
+        // The engine sometimes stores numbers in the label.
         if let s = try? c.decode(String.self, forKey: .label) { label = s }
         else {
             let n = try c.decode(Double.self, forKey: .label)
@@ -256,7 +255,7 @@ public struct GuideTree: Decodable, Sendable, Hashable, Identifiable {
     public var nodeCount: Int { 1 + children.reduce(0) { $0 + $1.nodeCount } }
 }
 
-/// Nível (1 a 5) e associatividade de cada operador binário do laboratório de Pratt.
+/// Level (1 to 5) and associativity of each binary operator in the Pratt lab.
 public struct OperatorTable: Sendable, Hashable {
     public struct Entry: Codable, Sendable, Hashable {
         public var lvl: Int
@@ -276,7 +275,7 @@ public struct OperatorTable: Sendable, Hashable {
         "^": Entry(lvl: 3, assoc: "R"),
     ])
 
-    /// As forças à esquerda e à direita, como `bpOf` do motor.
+    /// The left and right binding powers, like the engine's `bpOf`.
     public func bindingPower(_ op: String) -> (left: Int, right: Int)? {
         guard let e = entries[op] else { return nil }
         return e.isLeft ? (e.lvl * 10, e.lvl * 10 + 1) : (e.lvl * 10 + 1, e.lvl * 10)
@@ -293,14 +292,14 @@ public struct PrattRun: Decodable, Sendable {
     public let log: [LogLine]
     public let tree: GuideTree?
     public let parenthesized: String?
-    /// O valor já formatado; nil quando a expressão tem nomes ou não dá um número finito.
+    /// The value already formatted; nil when the expression has names or doesn't give a finite number.
     public let value: String?
-    /// Por que uma expressão só de números ficou sem valor: divisão por zero ou um número grande demais.
+    /// Why an expression of only numbers ended up with no value: division by zero or a number too large.
     public let valueNote: String?
     public let error: GuideParseError?
 }
 
-/// Um rastro passo a passo: os tokens da entrada e os passos que o motor registrou.
+/// A step-by-step trace: the input tokens and the steps the engine recorded.
 public struct StepTrace<Step: Decodable & Sendable>: Decodable, Sendable {
     public let tokens: [GuideToken]
     public let steps: [Step]
@@ -319,7 +318,7 @@ public enum StepKind: String, Decodable, Sendable {
 
 public struct RecursiveDescentStep: Decodable, Sendable {
     public let type: StepKind
-    /// HTML curto, com <code>.
+    /// Short HTML, with <code>.
     public let msg: String
     public let pos: Int
     public let stack: [String]

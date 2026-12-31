@@ -1,7 +1,7 @@
 import LearnUI
 import SwiftUI
 
-/// Capítulo 32: o mundo analítico.
+/// Chapter 32: the analytics world.
 enum C32Figures: String, FigureGroup {
     case star = "star-walk"
     case versions = "scd-versions"

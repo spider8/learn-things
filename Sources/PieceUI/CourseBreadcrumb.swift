@@ -2,7 +2,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// O `PathBar` dos cursos de peças, que têm os mesmos botões em cada tipo de tela.
+/// The `PathBar` of the piece courses, which have the same buttons on every kind of screen.
 package struct CourseBreadcrumb: View {
     package enum Screen {
         case checkpoint, reading, other
@@ -10,14 +10,14 @@ package struct CourseBreadcrumb: View {
 
     @Environment(\.appLanguage) private var language
     let section: String
-    /// Vai antes do título quando a seção não cabe ("Pilha", "HTTP").
+    /// Goes before the title when the section doesn't fit ("Pilha", "HTTP").
     var shortSection: String?
     let title: String
     var counter: String?
     let screen: Screen
-    /// A de `CoursePart.path`.
+    /// That of `CoursePart.path`.
     let width: CGFloat
-    /// A rota: cada tela mede o caminho de novo.
+    /// The route: each screen measures the path again.
     let key: String
 
     package init(section: String, shortSection: String? = nil, title: String, counter: String? = nil,

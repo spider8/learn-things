@@ -14,9 +14,9 @@ enum ConditionFigures: String, FigureGroup {
     }
 }
 
-// MARK: O que o [ recebe
+// MARK: What [ receives
 
-/// O `[` decide pelo número de argumentos. O teste roda os vinte casos, com o código e a queixa.
+/// `[` decides by the number of arguments. The test runs the twenty cases, with the code and the complaint.
 nonisolated struct BracketSketch: Sendable {
     enum Form: String, CaseIterable, Sendable {
         case bareEqual = "[ $r = sim ]", quotedEqual = "[ \"$r\" = sim ]", double = "[[ $r = sim ]]", bareLength = "[ -n $r ]", quotedLength = "[ -n \"$r\" ]"
@@ -30,7 +30,7 @@ nonisolated struct BracketSketch: Sendable {
     static func values(_ lang: AppLanguage) -> [String] { ["", yes(lang), lang.t("yes or no", "sim ou não"), "*"] }
     static let files = ["a.txt", "b.txt", "c.txt"]
 
-    /// Os argumentos do `[`, sem o `]`. No `[[ ]]`, os três lados da comparação.
+    /// The arguments of `[`, without `]`. In `[[ ]]`, the three parts of the comparison.
     let args: [String]
     let status: Int
     let complaint: String?
@@ -83,10 +83,10 @@ private struct BracketFigure: View {
         .moves(value)
     }
 
-    /// Verdadeiro para uma variável vazia: a pergunta era "tem texto?".
+    /// True for an empty variable: the question was "is there text?".
     private var isWrong: Bool { form == .bareLength && value == 0 }
 
-    /// A regra do POSIX, com a da vez acesa.
+    /// The POSIX rule, with the current one highlighted.
     private func rules(_ sketch: BracketSketch) -> some View {
         let rules = [("0", lang.t("false", "falso")), ("1", lang.t("not empty?", "não é vazio?")), ("2", lang.t("operator, value", "operador e valor")), ("3", lang.t("comparison", "comparação")), ("4+", lang.t("error", "erro"))]
         return FlowLayout(spacing: 4) {
@@ -114,12 +114,12 @@ private struct BracketFigure: View {
 
 // MARK: A && B || C
 
-/// Quem roda em `A && B || C` e no `if` com `else`. O teste roda os oito casos.
+/// Who runs in `A && B || C` and in an `if` with `else`. The test runs the eight cases.
 nonisolated struct ChainSketch: Sendable {
     let a: Bool, b: Bool
     var chain: [Bool] { [true, a, !(a && b)] }
     var branch: [Bool] { [true, a, !a] }
-    /// O `C` é um `echo`, e dá certo.
+    /// `C` is an `echo`, and succeeds.
     var chainStatus: Int { 0 }
     var branchStatus: Int { a && !b ? 1 : 0 }
 }

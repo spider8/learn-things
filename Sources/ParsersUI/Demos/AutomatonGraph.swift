@@ -2,19 +2,20 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-// O desenho de um autômato: estados ligados por arestas curvas com a ponta na borda do estado e o símbolo num
-// vão da linha. O lexer, os itens LR e a pilha usam o mesmo.
+// An automaton's drawing: states linked by curved edges with the tip on the state's border and the
+// symbol in a gap in the line. The lexer, the LR items and the stack use the same one.
 
-/// Onde passa uma aresta: a curva entre os dois estados, cortada nas bordas deles e aberta em volta do rótulo.
+/// Where an edge goes: the curve between the two states, cut at their borders and opened around the label.
 struct EdgeCurve: Equatable {
     let points: [CGPoint]
     private(set) var label: CGPoint
-    /// O ponto e a direção da ponta.
+    /// The tip's point and direction.
     let tip: CGPoint
     let angle: Double
 
-    /// - bend: quanto o meio da curva se afasta da reta, para a esquerda de quem anda nela (na tela, para cima
-    ///   quando ela vai para a direita).
+    /// - bend: how far the middle of the curve moves away from the straight line, to the left of
+    ///   someone walking along it (on screen, upward
+    ///   when it goes to the right).
     init(from: CGRect, to: CGRect, bend: CGFloat, round: Bool, labelAt: CGFloat) {
         let a = CGPoint(x: from.midX, y: from.midY), b = CGPoint(x: to.midX, y: to.midY)
         let length = max(hypot(b.x - a.x, b.y - a.y), 1)
@@ -29,7 +30,7 @@ struct EdgeCurve: Equatable {
         }
     }
 
-    /// Um laço que sai do estado na direção `loop` e volta a ele. O rótulo fica do lado de fora.
+    /// A loop that leaves the state in the `loop` direction and returns to it. The label sits on the outside.
     init(around rect: CGRect, loop: Angle, reach: CGFloat, round: Bool, text: CGSize) {
         let center = CGPoint(x: rect.midX, y: rect.midY)
         func out(_ turn: Double) -> CGPoint {
@@ -67,7 +68,7 @@ struct EdgeCurve: Equatable {
         return dx * dx + dy * dy <= 1
     }
 
-    /// A linha, com o vão do rótulo, até pouco antes da ponta.
+    /// The line, with the label gap, up to just before the tip.
     func path(gap: CGSize) -> Path {
         let hole = CGRect(x: label.x - gap.width / 2, y: label.y - gap.height / 2, width: gap.width, height: gap.height)
         var path = Path(), drawing = false
@@ -106,13 +107,13 @@ struct GraphEdge: Identifiable {
     let to: Int
     let label: String
     var bend: CGFloat = 0
-    /// Para onde sai o laço de um estado nele mesmo.
+    /// Which way a state's loop onto itself points.
     var loop: Angle = .degrees(-90)
     var labelAt: CGFloat = 0.5
     var color: Color = Theme.text
     var look = Look.plain
 
-    /// O que identifica a aresta quando o rótulo muda com ela à vista.
+    /// What identifies the edge when the label changes while it's visible.
     var key: String?
 
     var textSize: CGSize { CGSize(width: CGFloat(label.count) * 7.4 + 7, height: 16) }
@@ -120,17 +121,17 @@ struct GraphEdge: Identifiable {
     var id: String { key ?? "\(from) \(label) \(to)" }
 }
 
-/// Um autômato desenhado no tamanho natural `size`, vezes `zoom`.
+/// An automaton drawn at natural size `size`, times `zoom`.
 struct AutomatonGraph<Content: View>: View {
     @Environment(\.accessibilityReduceMotion) private var still
     let nodes: [GraphNode]
     let edges: [GraphEdge]
     var zoom: CGFloat = 1
-    /// O estado em que a máquina está: um halo que anda de um para outro, encostado no contorno. Um anel
-    /// solto pareceria o contorno duplo de um estado final.
+    /// The state the machine is in: a halo that moves from one to another, hugging the outline. A
+    /// detached ring would look like a final state's double outline.
     var active: Int?
     var activeColor = Theme.link
-    /// O estado inicial ganha a seta de entrada.
+    /// The initial state gets the entry arrow.
     var entry: Int? = 0
     @ViewBuilder let content: (GraphNode) -> Content
 
@@ -181,7 +182,7 @@ struct AutomatonGraph<Content: View>: View {
         .accessibilityHidden(true)
     }
 
-    /// Uma aresta. Ao nascer, a linha cresce da origem ao destino.
+    /// An edge. When it appears, the line grows from the source to the destination.
     private struct EdgeView: View {
         let edge: GraphEdge
         let curve: EdgeCurve
@@ -217,7 +218,7 @@ struct AutomatonGraph<Content: View>: View {
     }
 }
 
-/// Um estado redondo; o final tem o contorno duplo e o nome da regra que ele reconhece.
+/// A round state; a final one has a double outline and the name of the rule it recognizes.
 struct StateDisc: View {
     let name: String
     var rule: String?

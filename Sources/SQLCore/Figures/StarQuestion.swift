@@ -1,4 +1,4 @@
-/// Uma pergunta ao star schema do capítulo 32: por que agrupar e o que contar.
+/// A question to the star schema of chapter 32: what to group by and what to count.
 package struct StarQuestion: Hashable, Sendable {
     package enum Dimension: CaseIterable, Sendable {
         case date, product, customer

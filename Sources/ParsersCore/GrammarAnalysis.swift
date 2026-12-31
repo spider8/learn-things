@@ -1,41 +1,41 @@
 import Foundation
 import LearnCore
 
-/// O que dá para saber de uma gramática EBNF sem gerar o parser.
+/// What can be known about an EBNF grammar without generating the parser.
 public struct GrammarAnalysis: Sendable {
     public let rules: [GrammarRule]
-    /// Regras que podem começar por si mesmas, direta ou indiretamente.
+    /// Rules that can start with themselves, directly or indirectly.
     public let leftRecursive: [String]
-    /// As chamadas que a descida faz sem ler nada, da primeira regra até uma se repetir:
-    /// `[expr, expr]`, ou `[expr, term, term]`. Vazio quando ela não entra em laço logo no início.
+    /// The calls descent makes without reading anything, from the first rule until one repeats:
+    /// `[expr, expr]`, or `[expr, term, term]`. Empty when it doesn't loop right at the start.
     public let descentLoop: [String]
-    /// Não terminais usados e nunca definidos.
+    /// Nonterminals used and never defined.
     public let undefined: [String]
-    /// Regras definidas e nunca alcançadas a partir da primeira.
+    /// Rules defined and never reached from the first one.
     public let unreachable: [String]
     public let nullable: Set<String>
-    /// Nomes com mais de uma regra.
+    /// Names with more than one rule.
     public let duplicated: [String]
-    /// Regras com um `{ x }` em que `x` pode não ler nada: o laço da descida gira sem avançar.
+    /// Rules with a `{ x }` where `x` may read nothing: the descent loop spins without advancing.
     public let emptyLoops: [String]
-    /// Regras ambíguas com certeza: a regra pode começar e pode terminar nela mesma, como em
-    /// `expr = expr "+" expr | number`, e a mesma entrada ganha duas árvores. Não acha toda
-    /// ambiguidade, porque isso nenhum programa consegue.
+    /// Rules that are certainly ambiguous: the rule can start and can end with itself, as in `expr
+    /// = expr "+" expr | number`, and the same input gets two trees. It doesn't find every
+    /// ambiguity, because no program can.
     public let ambiguous: [String]
-    /// Regras sem um caso que termine, como `a = "(" a ")"`: nenhum texto finito as satisfaz.
+    /// Rules with no case that terminates, such as `a = "(" a ")"`: no finite text satisfies them.
     public let endless: [String]
-    /// Regras com uma faixa impossível: de trás para a frente, ou com um limite que não é um caractere.
+    /// Rules with an impossible range: backwards, or with a bound that isn't a character.
     public let badRanges: [String]
-    /// Regras com uma alternativa que outra da mesma escolha já cobre inteira: repetida, ou um
-    /// caractere de uma faixa vizinha.
+    /// Rules with an alternative that another in the same choice already covers entirely: repeated,
+    /// or a character from a neighboring range.
     public let coveredAlternatives: [String]
 
-    /// As regras com recursão à esquerda escritas com repetição: `e = e "+" t | t` vira
-    /// `e = t { "+" t }`. Só as que começam por si mesmas e deixam de ser recursivas com a troca.
+    /// The left-recursive rules written with repetition: `e = e "+" t | t` becomes `e = t { "+" t
+    /// }`. Only those that start with themselves and stop being recursive with the change.
     public let withRepetition: [GrammarRule]
 
-    /// Quantos avisos a tela mostra: um por tipo de problema, com os nomes das regras juntos. Uma
-    /// gramática sem regras conta como um.
+    /// How many warnings the screen shows: one per kind of problem, with the rule names together. A
+    /// grammar with no rules counts as one.
     public var problemCount: Int {
         if rules.isEmpty { return 1 }
         return [leftRecursive, undefined, unreachable, duplicated, emptyLoops, ambiguous, endless, badRanges, coveredAlternatives].count { !$0.isEmpty }
@@ -50,7 +50,7 @@ public struct GrammarAnalysis: Sendable {
         self.duplicated = duplicated
         let defined = Set(names)
 
-        // Anuláveis por ponto fixo: uma regra é anulável se o lado direito pode não ler nada.
+        // Nullables by fixed point: a rule is nullable if the right-hand side can read nothing.
         var nullable = Set<String>()
         var changed = true
         while changed {
@@ -62,8 +62,8 @@ public struct GrammarAnalysis: Sendable {
         }
         self.nullable = nullable
 
-        // A → B quando B pode aparecer na ponta esquerda de A. Recursão à esquerda é A
-        // alcançar a si mesma nesse grafo.
+        // A → B when B can appear at the left end of A. Left recursion is A reaching itself in this
+        // graph.
         var edges: [String: Set<String>] = [:]
         for rule in rules { edges[rule.name, default: []].formUnion(Self.leftmost(rule.expr, nullable).names) }
         func reaches(_ from: String, _ target: String) -> Bool {
@@ -77,7 +77,7 @@ public struct GrammarAnalysis: Sendable {
         let leftRecursive = names.filter { reaches($0, $0) }
         self.leftRecursive = leftRecursive
 
-        /// O caminho mais curto de `from` até uma de `targets`, com pelo menos uma chamada.
+        /// The shortest path from `from` to one of `targets`, with at least one call.
         func calls(from: String, to targets: [String]) -> [String]? {
             var paths = [[from]], seen = Set<String>()
             while !paths.isEmpty {
@@ -112,8 +112,8 @@ public struct GrammarAnalysis: Sendable {
         let looping = Set(rules.filter { Self.repeatsNothing($0.expr, nullable) }.map(\.name))
         emptyLoops = names.filter(looping.contains)
 
-        // Uma regra que não termina em nenhum texto não tem árvore nenhuma. Os nomes sem regra
-        // contam como tokens.
+        // A rule that doesn't terminate in any text has no tree at all. Names with no rule count as
+        // tokens.
         var productive = Set(used).subtracting(defined)
         changed = true
         while changed {
@@ -150,7 +150,7 @@ public struct GrammarAnalysis: Sendable {
                 for alt in alts {
                     if case .sequence(let items) = alt, items.first == .nonterminal(rule.name) {
                         let tail = items.count == 2 ? items[1] : .sequence(Array(items.dropFirst()))
-                        // Uma cauda que pode ser vazia viraria um laço que gira sem avançar.
+                        // A tail that can be empty would become a loop that spins without advancing.
                         if Self.leftmost(tail, nullable).nullable { return nil }
                         tails.append(tail)
                     } else if Self.leftmost(alt, nullable).names.contains(where: { $0 == rule.name || reaches($0, rule.name) }) {
@@ -180,7 +180,7 @@ public struct GrammarAnalysis: Sendable {
         }
     }
 
-    /// A expressão, ou alguma de dentro dela, passa em `check`.
+    /// The expression, or one inside it, passes `check`.
     private static func contains(_ expr: GrammarExpr, where check: (GrammarExpr) -> Bool) -> Bool {
         if check(expr) { return true }
         return switch expr {
@@ -190,12 +190,13 @@ public struct GrammarAnalysis: Sendable {
         }
     }
 
-    /// Na ordem dos códigos, que é a da faixa. A de `String` normaliza os acentos.
+    /// In code point order, which is the range's. `String`'s order normalizes accents.
     private static func inOrder(_ a: String, _ b: String) -> Bool {
         !b.unicodeScalars.lexicographicallyPrecedes(a.unicodeScalars)
     }
 
-    /// Tudo o que `other` lê, `expr` também lê. Só diz sim quando dá para ver sem expandir as regras.
+    /// Everything `other` reads, `expr` reads too. It only says yes when that can be seen without
+    /// expanding the rules.
     private static func covers(_ expr: GrammarExpr, _ other: GrammarExpr) -> Bool {
         if expr == other { return true }
         guard case .range(let from, let to) = expr, from.count == 1, to.count == 1 else { return false }
@@ -215,7 +216,7 @@ public struct GrammarAnalysis: Sendable {
         }
     }
 
-    /// O primeiro (ou o último) símbolo de alguma alternativa é a regra `name`.
+    /// The first (or last) symbol of some alternative is the rule `name`.
     private static func edge(_ expr: GrammarExpr, is name: String, last: Bool) -> Bool {
         switch expr {
         case .terminal, .range, .special: false
@@ -252,8 +253,7 @@ public struct GrammarAnalysis: Sendable {
     }
 }
 
-/// A gramática da calculadora que a bancada analisa, do jeito que se escreve primeiro:
-/// com recursão à esquerda.
+/// The calculator grammar the bench analyzes, the way one writes it first: with left recursion.
 public enum CalcGrammar {
     public static let fileName = "calc.gram"
 

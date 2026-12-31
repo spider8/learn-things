@@ -4,22 +4,22 @@ import LearnUI
 import Observation
 import CodeCore
 
-/// O que fica salvo de cada exercício.
+/// What is saved for each exercise.
 struct ExerciseProgress: Codable, Equatable {
-    /// O código do aluno; sem ele, vale o código inicial.
+    /// The learner's code; without it, the starter code applies.
     var code: String?
     var solved = false
     var passed = 0
     var total = 0
     var hintsShown = 0
     var sawSolution = false
-    /// Nos exercícios de previsão, o `id` da opção respondida.
+    /// In prediction exercises, the `id` of the option answered.
     var prediction: String?
-    /// O que o aluno escreveu refazendo o exercício na revisão, enquanto ela não tem resultado.
+    /// What the learner wrote redoing the exercise in review, while it has no result.
     var review: ReviewDraft?
 
-    /// O conceito do exercício conta o que há para descobrir ("a variável do laço é nova a cada
-    /// volta"): só aparece depois que o aluno respondeu.
+    /// The exercise's concept tells what there is to discover ("the loop variable is new on every
+    /// iteration"): it only shows after the learner has answered.
     var showsConcept: Bool { solved || sawSolution || prediction != nil }
 
     init() {}
@@ -40,27 +40,28 @@ struct ExerciseProgress: Codable, Equatable {
 struct SavedState: Codable {
     var exercises: [String: ExerciseProgress] = [:]
     var lastRoute: String?
-    /// Os capítulos lidos até o fim.
+    /// The chapters read to the end.
     var chapters: Set<String> = []
-    /// O código do Rascunho; no Shell, também a entrada padrão e os argumentos dele.
+    /// The Playground's code; in Shell, also its standard input and arguments.
     var playground: String?
     var playgroundInput: String?
     var playgroundArguments: String?
-    /// O projeto inteiro do Rascunho do Rust (vários arquivos, stdin, Cargo), guardado como veio:
-    /// só o Rascunho do Rust sabe ler.
+    /// The whole project of the Rust Playground (several files, stdin, Cargo), stored as it came:
+    /// only the Rust Playground can read it.
     var playgroundWorkspace: JSONValue?
-    /// O Rascunho que o outro idioma tinha na última troca que o trouxe para cá, resumido: se ele continua assim lá,
-    /// ninguém mexeu, e na volta o de lá acompanha o daqui.
+    /// The Playground the other language had at the last switch that brought it here, digested: if
+    /// it is still like that there, nobody touched it, and on the way back the one there follows
+    /// the one here.
     var playgroundCarried: String?
-    /// O aluno confirmou que o que tinha escrito no Rascunho dava lugar a um exemplo: ele vale como escolha dele, e o
-    /// código do outro idioma não o cobre.
+    /// The learner confirmed that what they had written in the Playground gave way to an example:
+    /// it counts as their choice, and the other language's code doesn't cover it.
     var playgroundChosen: Bool?
     var hasEnglishNames = true
 
     init() {}
 
-    /// Campo que falta no arquivo fica com o valor padrão: o progresso de uma versão anterior
-    /// do app continua valendo quando o estado ganha campos novos.
+    /// A field missing from the file gets the default value: progress from an earlier version of
+    /// the app remains valid when the state gains new fields.
     init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         exercises = try c.decodeIfPresent([String: ExerciseProgress].self, forKey: .exercises) ?? [:]
@@ -98,7 +99,7 @@ extension SavedState: BilingualProgress {
             for id in Set(exercises.keys).union(newValue.items.keys) {
                 let new = newValue.items[id] ?? .init()
                 var entry = exercises[id] ?? ExerciseProgress()
-                // Zerado no outro idioma: a contagem de testes daqui também recomeça.
+                // Reset in the other language: the test count here starts over too.
                 if entry.solved, !new.solved { (entry.passed, entry.total) = (0, 0) }
                 entry.solved = new.solved
                 entry.hintsShown = new.hintsShown
@@ -111,9 +112,9 @@ extension SavedState: BilingualProgress {
     }
 }
 
-/// Progresso em ~/Library/Application Support/LearnThings/<curso>/, um arquivo por idioma: o
-/// código do aluno é escrito sobre o arquivo inicial daquele idioma, com os nomes dele. O que foi
-/// resolvido e lido vale nos dois (`SharedProgress`).
+/// Progress in ~/Library/Application Support/LearnThings/<curso>/, one file per language: the
+/// learner's code is written over that language's starter file, with its names. What was solved and
+/// read counts in both (`SharedProgress`).
 @MainActor
 @Observable
 package final class ProgressStore {
@@ -129,7 +130,7 @@ package final class ProgressStore {
         ProgressFile<SavedState>.url(for: course, language: language)
     }
 
-    /// Troca de arquivo na troca de idioma, gravando antes o que estava pendente no anterior.
+    /// Switches file on a language switch, first writing what was pending in the previous one.
     func switchFile(to next: URL) {
         guard next != file.url else { return }
         file.move(to: next)
@@ -186,7 +187,7 @@ package final class ProgressStore {
         }
     }
 
-    /// O projeto do Rascunho do Rust.
+    /// The Rust Playground's project.
     package func setPlaygroundWorkspace(_ workspace: JSONValue?) {
         guard workspace != state.playgroundWorkspace else { return }
         state.playgroundWorkspace = workspace

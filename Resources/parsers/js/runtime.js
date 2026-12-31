@@ -1,4 +1,4 @@
-/* ===== Runtime do playground (roda dentro de um Web Worker) ===== */
+/* ===== Playground runtime (runs inside a Web Worker) ===== */
 const __URL = (typeof self !== 'undefined' && self.location && self.location.href) || '';
 const __rt = {
   cur: null, curId: 0, fatal: null, calls: 0, depth: 0,
@@ -17,7 +17,7 @@ class __Fatal extends Error {
   constructor(kind, message) { super(message); this.name = 'Fatal'; this.kind = kind; }
 }
 
-/* Ganchos usados pela biblioteca (Scanner/TokenStream/ParseError, em scanner.ts). */
+/* Hooks used by the library (Scanner/TokenStream/ParseError, in scanner.ts). */
 function __track(c) { __rt.cur = c; return ++__rt.curId; }
 function __cursorPos() { return __rt.cur ? __rt.cur.__a() : undefined; }
 
@@ -46,7 +46,7 @@ const __console = (() => {
   };
 })();
 
-/* Texto curto de um valor para a árvore de chamadas: para de formatar ao estourar o orçamento. */
+/* Short text of a value for the call tree: stops formatting when the budget runs out. */
 function __brief(v, max) {
   let out = '';
   const go = (x, d) => {
@@ -88,7 +88,7 @@ function __briefArgs(args) {
   }
   return out;
 }
-/* Linha do código do usuário de onde partiu a chamada atual (0 se não for do código dele). */
+/* Line of the user's code where the current call came from (0 if it is not from their code). */
 function __callLine() {
   const st = String(new Error().stack || '');
   let from = 0;
@@ -116,7 +116,7 @@ function __argKey(args) {
   return k;
 }
 
-/* Envolve uma regra: detecta recursão à esquerda, limita profundidade e grava o trace. */
+/* Wraps a rule: detects left recursion, limits depth and records the trace. */
 function __wrap(name, fn) {
   if (typeof fn !== 'function' || fn.__w) return fn;
   let id = __rt.nameIdx.get(name);
@@ -187,7 +187,7 @@ function __wrap(name, fn) {
   return w;
 }
 
-/* Linha do código do usuário a partir da pilha de um erro. */
+/* Line of the user's code from an error's stack. */
 function __line(e) {
   const st = e && e.stack ? String(e.stack) : '';
   for (const raw of st.split('\n')) {

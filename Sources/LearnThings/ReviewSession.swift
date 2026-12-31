@@ -1,18 +1,18 @@
 import LearnCore
 import Observation
 
-/// Uma revisão do dia: a fila tirada quando ela começou e o que o aluno respondeu.
+/// A day's review: the queue taken when it started and what the learner answered.
 @MainActor
 @Observable
 final class ReviewSession {
     let day: StudyDay
     let items: [ReviewRef]
     private(set) var index = 0
-    /// A resposta ao item à mostra, até passar ao próximo.
+    /// The answer to the item on display, until moving to the next.
     private(set) var choice: String?
-    /// As respostas do dia, com as de uma revisão de hoje que esta continua.
+    /// The day's answers, including those of a review from today that this one continues.
     private(set) var outcomes: [(ref: ReviewRef, outcome: ReviewOutcome)]
-    /// Os que o aluno deixou para depois: continuam na revisão de hoje.
+    /// The ones the learner left for later: they stay in today's review.
     private(set) var skipped = 0
 
     init(day: StudyDay, items: [ReviewRef], continuing earlier: ReviewSession? = nil) {
@@ -23,7 +23,7 @@ final class ReviewSession {
 
     var current: ReviewRef? { index < items.count ? items[index] : nil }
     var finished: Bool { index >= items.count }
-    /// Os certos, com dicas ou não.
+    /// The right ones, with or without hints.
     var rightCount: Int { outcomes.count { $0.outcome != .wrong } }
     var missed: [ReviewRef] { outcomes.filter { $0.outcome == .wrong }.map(\.ref) }
 

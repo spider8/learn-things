@@ -5,30 +5,30 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-// O que as figuras das ferramentas de texto dividem: a cor de cada papel, o trilho de texto com trechos
-// acesos, os controles e a saída do comando.
+// What the text tool figures share: each role's color, the text rail with highlighted spans, the
+// controls and the command output.
 
-/// Uma cor por papel nas figuras dos guias. O papel também vai escrito no desenho.
+/// One color per role in the guide figures. The role is also written in the drawing.
 enum ToolInk {
     static let program = TokenPalette.identifier
     static let argument = TokenPalette.type
-    /// O trecho que um padrão achou.
+    /// The span a pattern found.
     static let hit = TokenPalette.op
-    /// O que o comando compara: a chave do `sort`, do `join` e do `uniq`.
+    /// What the command compares: the key of `sort`, `join` and `uniq`.
     static let key = TokenPalette.number
-    /// O que o passo está olhando.
+    /// What the step is looking at.
     static let now = Theme.warn
-    /// O que o programa guarda de uma linha para a outra.
+    /// What the program keeps from one line to the next.
     static let kept = TokenPalette.keyword
     static let goesOut = Theme.pass
     static let lost = Theme.fail
 
     private static let cycle = [TokenPalette.identifier, TokenPalette.string, TokenPalette.number, TokenPalette.keyword, TokenPalette.type, TokenPalette.op]
-    /// Peças vizinhas de uma mesma linha, cada uma com o número dela.
+    /// Neighboring parts of the same line, each with its own number.
     static func part(_ index: Int) -> Color { cycle[((index % cycle.count) + cycle.count) % cycle.count] }
 }
 
-/// Dado ou código curto, numa linha só.
+/// Data or short code, on a single line.
 struct ToolText: View {
     @Environment(\.textScale) private var scale
     let text: String
@@ -51,7 +51,7 @@ struct ToolText: View {
     }
 }
 
-/// O papel de uma parte do desenho.
+/// The role of a part of the drawing.
 struct ToolLabel: View {
     @Environment(\.textScale) private var scale
     let text: String
@@ -73,7 +73,7 @@ struct ToolLabel: View {
     }
 }
 
-/// O comando que a figura está mostrando, colorido como nos exemplos.
+/// The command the figure is showing, colored as in the examples.
 struct ToolCommand: View {
     @Environment(\.textScale) private var scale
     @Environment(\.codeLanguage) private var language
@@ -95,7 +95,7 @@ struct ToolCommand: View {
     }
 }
 
-/// Uma opção de comando que liga e desliga.
+/// A command option that toggles on and off.
 struct ToolOption: View {
     @Environment(\.textScale) private var scale
     let label: String
@@ -117,7 +117,7 @@ struct ToolOption: View {
     }
 }
 
-/// O campo em que o aluno põe o exemplo dele.
+/// The field where the learner puts their own example.
 struct ToolField: View {
     @Environment(\.textScale) private var scale
     let label: String
@@ -150,7 +150,7 @@ struct ToolField: View {
     }
 }
 
-/// O texto de uma figura: um dos exemplos, que muda com o idioma, ou o que o aluno digitou.
+/// A figure's text: one of the examples, which changes with the language, or what the learner typed.
 enum SampleText: Equatable {
     case sample(Int)
     case typed(String)
@@ -163,7 +163,7 @@ enum SampleText: Equatable {
     }
 }
 
-/// Um texto para a figura: um dos exemplos, ou o que for digitado.
+/// A text for the figure: one of the examples, or whatever is typed.
 struct ToolSample: View {
     @Environment(\.appLanguage) private var lang
     let label: String
@@ -188,7 +188,7 @@ struct ToolSample: View {
     }
 }
 
-/// O traço entre duas peças. Anda junto quando elas mudam de lugar.
+/// The stroke between two pieces. It moves along when they change place.
 struct Wire: Shape {
     var from: CGPoint
     var to: CGPoint
@@ -206,13 +206,13 @@ struct Wire: Shape {
     }
 }
 
-/// O que o comando imprime, linha a linha, com o código de saída. As linhas que passam de `rows` viram uma conta.
+/// What the command prints, line by line, with the exit code. Lines beyond `rows` turn into a count.
 struct ToolOutput: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     let title: String
     let lines: [String]
-    /// Quantas linhas ficam reservadas, para a figura não mudar de altura.
+    /// How many lines are reserved, so the figure doesn't change height.
     var rows: Int
     var status: Int?
 
@@ -256,7 +256,7 @@ struct ToolOutput: View {
     }
 }
 
-/// O código de saída, com a cor e a palavra.
+/// The exit code, with the color and the word.
 struct ToolStatus: View {
     @Environment(\.appLanguage) private var lang
     let status: Int
@@ -274,9 +274,9 @@ struct ToolStatus: View {
     }
 }
 
-// MARK: Lugar
+// MARK: Place
 
-/// Desenha sabendo a largura que a figura tem.
+/// Draws knowing the figure's width.
 struct MeasuredWidth<Content: View>: View {
     @State private var width: CGFloat = 0
     @ViewBuilder let content: (CGFloat) -> Content
@@ -299,7 +299,7 @@ private struct Spot: LayoutValueKey {
     static let defaultValue = Value()
 }
 
-/// Uma área fixa em que cada peça diz onde fica, com `spot`. Trocar o lugar leva a peça até lá.
+/// A fixed area where each piece says where it goes, with `spot`. Changing the place moves the piece there.
 struct SpotBoard: Layout {
     let size: CGSize
 
@@ -316,20 +316,20 @@ struct SpotBoard: Layout {
 }
 
 extension View {
-    /// - anchor: o ponto da peça que cai em `x`, `y`.
+    /// - anchor: the point of the piece that lands on `x`, `y`.
     func spot(_ x: CGFloat, _ y: CGFloat, _ anchor: UnitPoint = .topLeading) -> some View {
         layoutValue(key: Spot.self, value: .init(x: x, y: y, anchor: anchor))
     }
 
-    /// Ocupa o retângulo inteiro.
+    /// Fills the whole rectangle.
     func spot(_ rect: CGRect) -> some View {
         frame(width: max(rect.width, 0), height: max(rect.height, 0)).spot(rect.minX, rect.minY)
     }
 
-    /// Anima a troca, a menos que o aluno tenha pedido menos movimento.
+    /// Animates the change, unless the learner has asked for reduced motion.
     func glides(_ value: some Equatable) -> some View { modifier(Glides(value: value)) }
 
-    /// A caixa de uma peça na cor do papel dela.
+    /// A piece's box in its role color.
     func toolBox(_ tint: Color, lit: Bool = true, dashed: Bool = false, radius: CGFloat = Theme.rowRadius) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         return background(tint.opacity(lit ? 0.17 : 0.05), in: shape)
@@ -344,10 +344,11 @@ private struct Glides<Value: Equatable>: ViewModifier {
     func body(content: Content) -> some View { content.animation(still ? nil : .smooth(duration: 0.4), value: value) }
 }
 
-// MARK: Trilho de texto
+// MARK: Text rail
 
-/// Uma linha de texto com trechos acesos e um cursor. Cada caractere ocupa a mesma largura, então um trecho que
-/// muda de tamanho anda até o lugar novo. O que não cabe desce para outra linha, ou é cortado se `clips`.
+/// A line of text with highlighted spans and a cursor. Each character takes the same width, so a
+/// span that changes size moves to its new place. What doesn't fit goes to another line, or is cut
+/// if `clips`.
 struct TextRail: View {
     struct Mark: Identifiable, Equatable {
         let id: Int
@@ -360,16 +361,16 @@ struct TextRail: View {
     @Environment(\.textScale) private var scale
     let text: [Character]
     var marks: [Mark]
-    /// Entre que caracteres a leitura está.
+    /// Between which characters the reading is.
     var cursor: Int?
     let width: CGFloat
     var size: CGFloat
-    /// Os espaços viram um ponto no meio.
+    /// Spaces become a middle dot.
     var showsSpaces: Bool
-    /// O que está fora dos trechos fica apagado.
+    /// What is outside the spans is faded.
     var faint: Bool
     var clips: Bool
-    /// Guarda a linha dos rótulos e a do cursor mesmo quando não há nenhum.
+    /// Reserves the label line and the cursor line even when there are none.
     var hasLabels: Bool
     var hasCursor: Bool
 
@@ -389,8 +390,8 @@ struct TextRail: View {
 
     private var font: CGFloat { max(size * scale.figureScale, Theme.minimumSize) }
 
-    /// De que caractere parte uma linha cortada em `per` letras: do começo, ou de onde o trecho ainda aparece, com um pouco
-    /// do que vem depois. O caractere da partida vira reticências.
+    /// Which character a line cut at `per` letters starts from: the beginning, or wherever the span
+    /// still shows, with a bit of what comes after. The starting character becomes an ellipsis.
     nonisolated static func start(of mark: Range<Int>?, in count: Int, per: Int) -> Int {
         guard count > per, let mark, mark.upperBound >= per else { return 0 }
         return max(0, min(mark.upperBound + 4 - per, mark.lowerBound - 1, count - per))
@@ -430,7 +431,7 @@ struct TextRail: View {
                     .spot(0, step * CGFloat(row) + above + tall / 2, .leading)
             }
             if let cursor {
-                // O fim da linha fica na mesma fileira do último caractere.
+                // The end of the line stays on the same row as the last character.
                 let row = min(cursor / per, rows - 1)
                 VStack(spacing: 0) {
                     Image(systemName: "arrowtriangle.down.fill").font(.system(size: font * 0.6)).foregroundStyle(ToolInk.now)

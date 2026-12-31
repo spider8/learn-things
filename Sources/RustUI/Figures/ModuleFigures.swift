@@ -3,18 +3,18 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// A figura de "Módulos".
+/// The figure of "Modules".
 enum ModuleFigures: String, FigureGroup {
     case tree = "module-tree"
 
     var body: some View { ModuleTreeFigure() }
 }
 
-/// Os módulos do restaurante e quem enxerga o quê, pela regra: um item privado é visto do módulo que o
-/// declara e dos que estão dentro dele. O teste compara com o rustc.
+/// The restaurant's modules and who sees what, by the rule: a private item is visible from the
+/// module that declares it and from those inside it. The test compares with rustc.
 nonisolated struct ModuleMap {
     struct Item: Hashable {
-        /// Do crate até o item: `["restaurante", "salao", "mesas"]`.
+        /// From the crate to the item: `["restaurante", "salao", "mesas"]`.
         let path: [String]
         let isPublic: Bool
         let isModule: Bool
@@ -24,9 +24,9 @@ nonisolated struct ModuleMap {
     }
 
     enum Sight: Equatable {
-        /// Como se escreve dali, e a partir da raiz.
+        /// How it is written from there, and starting from the root.
         case visible(short: String, full: String)
-        /// O primeiro item do caminho que não abre.
+        /// The first item on the path that doesn't open.
         case blocked(Item)
     }
 
@@ -46,7 +46,7 @@ nonisolated struct ModuleMap {
     }
 
     var functions: [Item] { items.filter { !$0.isModule } }
-    /// Os módulos de onde se pode olhar; a lista vazia é a raiz.
+    /// The modules one can look from; the empty list is the root.
     var viewers: [[String]] { [[]] + items.filter(\.isModule).map(\.path) }
 
     func sight(of item: Item, from module: [String]) -> Sight {
@@ -117,7 +117,7 @@ private struct ModuleTreeFigure: View {
         Image(systemName: name).font(Theme.scaled(10.5, scale: scale, maxFactor: 1.4, weight: .semibold)).foregroundStyle(tint).accessibilityHidden(true)
     }
 
-    /// Um módulo com o que há dentro; sem item, o crate.
+    /// A module with what it contains; with no item, the crate.
     private func box(_ item: ModuleMap.Item?, @ViewBuilder content: () -> some View) -> some View {
         let here = (item?.path ?? []) == module
         return VStack(alignment: .leading, spacing: 9) {

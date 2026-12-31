@@ -3,17 +3,17 @@ import JavaScriptCore
 import LearnCore
 import PieceCore
 
-/// Uma rodada do laboratório Dois processos: uma pasta temporária com um banco no modo WAL, este
-/// motor ligado aos arquivos dela como um processo, e o `/usr/bin/sqlite3` como o outro. Os passos
-/// rodam um de cada vez, na ordem; voltar um passo é começar outra rodada e repetir os anteriores,
-/// e a mesma lista de passos dá sempre o mesmo resultado.
+/// One run of the Two processes lab: a temporary folder with a database in WAL mode, this engine
+/// attached to its files as one process, and `/usr/bin/sqlite3` as the other. The steps run one at
+/// a time, in order; going back a step is starting another run and repeating the earlier ones, and
+/// the same list of steps always gives the same result.
 public final class ProcessSession: @unchecked Sendable {
     public let folder: URL
     public let database: URL
     public let version: String
-    /// Uma peça do aluno não carregou, e este motor roda com a referência.
+    /// A learner's piece didn't load, and this engine runs with the reference.
     public let refused: CompileError?
-    /// O pid do sqlite3 enquanto ele roda; `nil` depois que ele sai.
+    /// The pid of sqlite3 while it runs; `nil` after it exits.
     public var sqlitePID: Int32? { shell.ended ? nil : shell.pid }
     private let engine: PocketEngine
     private let files: SharedFiles
@@ -42,8 +42,8 @@ public final class ProcessSession: @unchecked Sendable {
         self.language = language
     }
 
-    /// Grava o banco de `setup` numa pasta nova e abre os dois processos nele: este motor primeiro
-    /// (ele zera o `-shm` e refaz o índice), depois o sqlite3.
+    /// Writes the database of `setup` in a new folder and opens the two processes on it: this
+    /// engine first (it zeroes the `-shm` and rebuilds the index), then sqlite3.
     public static func start(sources: DatabaseSources, setup: [String], mine: [MinePiece], language: AppLanguage) async throws -> ProcessSession {
         let engine = PocketEngine(sources: sources)
         var refused: CompileError?
@@ -79,7 +79,7 @@ public final class ProcessSession: @unchecked Sendable {
         }
     }
 
-    /// Roda um passo no processo dele e lê os arquivos depois.
+    /// Runs a step in its process and reads the files afterwards.
     public func run(_ step: ProcessStep) async -> ProcessRecord {
         let output: ProcessOutput
         switch step.who {
@@ -100,7 +100,7 @@ public final class ProcessSession: @unchecked Sendable {
         return ProcessRecord(step: step, output: output, state: await state())
     }
 
-    /// O `-shm` e o `-wal` agora, com as travas de cada processo.
+    /// The `-shm` and the `-wal` now, with each process's locks.
     public func state() async -> SharedState? {
         guard var state = await engine.processState() else { return nil }
         let files = files
@@ -110,8 +110,8 @@ public final class ProcessSession: @unchecked Sendable {
         return state
     }
 
-    /// Fecha o sqlite3 (ele não apaga o log: este processo ainda segura a trava SHARED do banco),
-    /// depois este motor, e apaga a pasta.
+    /// Closes sqlite3 (it doesn't delete the log: this process still holds the database's SHARED
+    /// lock), then this engine, and deletes the folder.
     public func close() async {
         shell.close()
         await engine.detach(files)
@@ -121,8 +121,8 @@ public final class ProcessSession: @unchecked Sendable {
 }
 
 extension PocketEngine {
-    /// Liga o motor aos arquivos de `files` como um processo entre outros (`__proc` no
-    /// `processes.ts`). Devolve o problema, se houver.
+    /// Attaches the engine to the files in `files` as one process among others (`__proc` in
+    /// `processes.ts`). Returns the problem, if any.
     func attach(_ files: SharedFiles, language: AppLanguage) async -> String? {
         await pieces.perform {
             guard let ctx = self.context, let watchdog = self.watchdog else { return language.t("the database is not open", "o banco não está aberto") }
@@ -150,7 +150,7 @@ extension PocketEngine {
             if watchdog.fired || ctx.exception != nil {
                 let error = ctx.exception.map { EngineErrors.text("\($0)", in: language) }
                 ctx.exception = nil
-                // Uma peça que não terminou pode ter deixado uma trava: começa de novo do zero.
+                // A piece that didn't finish may have left a lock behind: start again from scratch.
                 self.process("close", in: ctx)
                 self.process("open", in: ctx, [Self.cachePages])
                 ctx.exception = nil

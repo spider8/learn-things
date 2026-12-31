@@ -2,9 +2,9 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-// O que as figuras do curso dividem.
+// What the course's figures share.
 
-/// A letra de uma sessão, na cor que ela tem nos laboratórios.
+/// A session's letter, in the color it has in the labs.
 struct SessionBadge: View {
     @Environment(\.textScale) private var scale
     let session: String
@@ -22,7 +22,7 @@ struct SessionBadge: View {
     }
 }
 
-/// SQL curto dentro de uma figura, com as cores do editor.
+/// Short SQL inside a figure, with the editor's colors.
 struct FigureSQL: View {
     @Environment(\.textScale) private var scale
     let code: String
@@ -39,8 +39,8 @@ struct FigureSQL: View {
     }
 }
 
-/// A raia de uma sessão numa linha do tempo que desce: um traço cheio enquanto a transação está
-/// aberta, listrado enquanto ela espera, e um ponto no comando.
+/// A session's lane on a timeline that goes down: a solid line while the transaction is open,
+/// striped while it waits, and a dot at the command.
 struct SessionRail: View {
     enum Track: Equatable { case closed, open, waiting }
 
@@ -78,7 +78,7 @@ struct SessionRail: View {
     }
 }
 
-/// Listras na diagonal: espera, espaço perdido, o que está parado.
+/// Diagonal stripes: waiting, wasted space, what is stopped.
 struct Stripes: View {
     let tint: Color
     var spacing: CGFloat = 5

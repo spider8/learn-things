@@ -3,13 +3,14 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// O painel da busca global, flutuando no alto da janela: o campo, e embaixo os resultados ou,
-/// com o campo vazio, as últimas buscas. ↑ e ↓ andam pela lista, Return abre, Esc fecha.
+/// The global search panel, floating at the top of the window: the field, and below it the results
+/// or, with the field empty, the recent searches. ↑ and ↓ move through the list, Return opens, Esc
+/// closes.
 struct SearchPanel: View {
     @Environment(Library.self) private var library
     @FocusState private var focused: Bool
     @State private var arrows: Any?
-    /// O tamanho da janela, de onde sai quanto do painel cabe sem rolar.
+    /// The window size, which determines how much of the panel fits without scrolling.
     let window: CGSize
 
     private var search: GlobalSearch { library.search }
@@ -51,13 +52,13 @@ struct SearchPanel: View {
             footer
         }
         .frame(width: min(max(window.width * 0.36, 640), 800))
-        // O vidro sozinho deixa o título da página atravessar o campo.
+        // Glass alone lets the page title show through the field.
         .background(Color(nsColor: .windowBackgroundColor).opacity(0.85), in: shape)
         .glassEffect(.regular, in: shape)
         .shadow(color: .black.opacity(0.18), radius: 24, y: 10)
         .onAppear {
             focused = true
-            // O editor do campo de texto gasta ↑ e ↓ antes do `onKeyPress` chegar a vê-los.
+            // The text field's editor consumes ↑ and ↓ before `onKeyPress` gets to see them.
             arrows = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
                 switch event.keyCode {
                 case 126: search.move(-1); return nil
@@ -133,8 +134,8 @@ struct SearchPanel: View {
     }
 }
 
-/// As linhas do painel: as buscas recentes ou os resultados. Recebe tudo por valor, para que cada
-/// tecla que muda os resultados ou a seleção chegue às linhas.
+/// The panel rows: the recent searches or the results. It takes everything by value, so that each
+/// key that changes the results or the selection reaches the rows.
 private struct SearchRows: View {
     let header: String?
     let recents: [String]
@@ -223,12 +224,12 @@ private struct SearchHitRow: View {
 
     private var place: String {
         let kind = hit.document.kind
-        // O título de um curso já é o nome dele.
+        // A course's title is already its name.
         if kind == .course { return kind.label(lang) }
         return ([hit.course.title(lang)] + [hit.document.place].compactMap { $0 }).joined(separator: " · ")
     }
 
-    /// O trecho com as palavras da busca em negrito.
+    /// The passage with the search words in bold.
     private var snippet: AttributedString {
         var text = AttributedString(hit.snippet)
         for mark in hit.marks {

@@ -5,10 +5,10 @@ import PieceCore
 import Testing
 import WebKit
 
-/// A página do Navegador de bolso num WebKit de verdade: o que ela faz com a rolagem, com o que se
-/// digita na barra e numa janela estreita não aparece sem layout.
+/// The pocket browser page in a real WebKit: what it does with scrolling, with what gets typed in
+/// the toolbar and in a narrow window doesn't show up without layout.
 @MainActor @Suite(.serialized, .timeLimit(.minutes(1))) struct PocketPageTests {
-    // Um motor só daqui: a fila do compartilhado fica ocupada com os testes das peças.
+    // An engine just for this: the shared one's queue is busy with the piece tests.
     private let engine = BrowserEngine(sources: sources)
 
     private func open(width: CGFloat, mine: [MinePiece] = [], verdict: String = "Igual ao WebKit") async throws -> WKWebView {
@@ -34,7 +34,7 @@ import WebKit
         _ = try await view.evaluateJavaScript(script + "; 0")
     }
 
-    /// O título da página aberta, no lado do WebKit, com a comparação terminada.
+    /// The open page's title, on the WebKit side, with the comparison finished.
     private func expectPage(_ view: WKWebView, _ name: String, at location: SourceLocation = #_sourceLocation) async throws {
         let html = try #require(try BrowserSources.site(from: resources, language: .pt)[name])
         let title = try #require(html.firstMatch(of: /<title>(.*?)<\/title>/)?.output.1)
@@ -55,7 +55,7 @@ import WebKit
         try await run(view, "__page.forward()")
         try await expectPage(view, "css.html")
         try await expect(view, "window.scrollY", "90")
-        // Uma visita nova começa do topo, mesmo no lugar de uma entrada que tinha posição.
+        // A new visit starts at the top, even in the place of an entry that had a scroll position.
         try await run(view, "__page.back()")
         try await expectPage(view, "index.html")
         try await run(view, "__page.open('html5.html')")
@@ -67,7 +67,7 @@ import WebKit
         let view = try await open(width: 900)
         for (typed, page) in [("example.com", "offline.html"), ("pocket.test/css.html", "css.html"), ("example.com:8080/a", "offline.html"),
                               ("html5.html", "html5.html"), ("nada.html", "not-found.html"), ("/index.html", "index.html")] {
-            // Um nome de página vale ao lado da aberta: cada caso começa na capa.
+            // A page name is relative to the open one: each case starts at the cover.
             try await run(view, "__page.home()")
             try await expectPage(view, "index.html")
             try await run(view, "__page.open('\(typed)')")
@@ -75,7 +75,8 @@ import WebKit
         }
     }
 
-    /// Com as doze soluções a página sai igual: o prazo nos laços não muda o que as peças fazem.
+    /// With all twelve solutions the page comes out the same: the deadline on loops doesn't change
+    /// what the pieces do.
     @Test func theWholeEngineRunsWithTimedLoops() async throws {
         let mine = allCheckpoints(.pt).map { MinePiece(file: SourceFile(name: $0.id, code: $0.solution), names: $0.pieces, title: $0.title) }
         let view = try await open(width: 900, mine: mine)
@@ -83,21 +84,21 @@ import WebKit
         try await expectPage(view, "torture.html")
     }
 
-    /// Um laço sem fim travava a página, e nem a Referência voltava.
+    /// An endless loop used to freeze the page, and not even Reference came back.
     @Test func anEndlessLoopStopsAndNamesThePiece() async throws {
         let stuck = MinePiece(file: SourceFile(name: "blocks", code: "function layoutBlock() { while (true) {} }"), names: ["layoutBlock"], title: "Blocos")
         let view = try await open(width: 900, mine: [stuck], verdict: "Não desenhou")
         try await expect(view, "document.getElementById('crash').textContent.startsWith('A peça Blocos ficou mais de 3 segundos num laço')", "true")
     }
 
-    /// Só o teste de clique não termina: a página desenhada fica, e o laço é cortado também na comparação.
+    /// Only the hit test never finishes: the drawn page stays, and the loop is cut off in the comparison too.
     @Test func anEndlessHitTestLeavesThePageUp() async throws {
         let stuck = MinePiece(file: SourceFile(name: "hitTest", code: "function hitTest() { for (;;) {} }"), names: ["hitTest"], title: "Teste de clique")
         let view = try await open(width: 900, mine: [stuck], verdict: "Uma peça parou")
         try await expect(view, "document.getElementById('canvas').height > 200", "true")
     }
 
-    /// O clique numa árvore do painel escolhe o elemento e o traz para a vista.
+    /// A click on a tree in the panel chooses the element and scrolls it into view.
     @Test func choosingFromTheTreeMarksTheElement() async throws {
         let view = try await open(width: 900)
         try await run(view, "const all = [...document.getElementById('frame').contentDocument.querySelectorAll('body p')]; var path = []; for (let n = all[all.length - 1]; n.parentElement; n = n.parentElement) path.unshift([...n.parentElement.children].indexOf(n)); __page.choose(path.join('.'))")

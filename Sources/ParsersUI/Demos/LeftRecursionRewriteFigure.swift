@@ -3,8 +3,8 @@ import LearnUI
 import ParsersCore
 import SwiftUI
 
-/// `A → A α | β` virando `A → β A'` e `A' → α A' | ε`: as mesmas fichas mudam de lugar, e embaixo a árvore muda
-/// de lado.
+/// `A → A α | β` turning into `A → β A'` and `A' → α A' | ε`: the same cards change places, and
+/// below the tree switches sides.
 struct LeftRecursionRewriteFigure: View {
     enum Example: String, CaseIterable {
         case sum = "E → E + T | T", product = "T → T * F | F", both = "E → E + T | E - T | T"
@@ -49,7 +49,7 @@ struct LeftRecursionRewriteFigure: View {
     }
 }
 
-/// Uma das regras, partida em α e β, e as árvores dos dois lados.
+/// One of the rules, split into α and β, and the trees of both sides.
 private struct Study {
     let name: String
     let beta: String
@@ -76,7 +76,7 @@ private struct Study {
     ]
 }
 
-/// As fichas da regra. Cada uma tem um lugar antes e outro depois; o passo só escolhe qual.
+/// The rule's cards. Each has a place before and another after; the step only picks which.
 private struct RewriteBoard: View {
     @Environment(\.textScale) private var scale
     let study: Study
@@ -87,18 +87,18 @@ private struct RewriteBoard: View {
     private struct Piece: Identifiable {
         let id: String
         let text: String
-        /// O que a ficha passa a dizer depois de mudar de lugar.
+        /// What the card says after changing places.
         var later: String?
         let role: Role
         var before: CGPoint?
         var after: CGPoint?
-        /// O passo em que vai para o lugar novo, ou aparece nele.
+        /// The step at which it goes to the new place, or appears there.
         var moves = 2
     }
 
     private static func width(_ text: String) -> CGFloat { CGFloat(text.count) * 9.7 + (["→", "|"].contains(text) ? 2 : 14) }
 
-    /// Põe as fichas de uma linha em sequência e devolve o centro de cada uma.
+    /// Places a line's cards in sequence and returns the center of each.
     private static func line(_ texts: [String], y: CGFloat) -> [CGPoint] {
         var x: CGFloat = 0
         return texts.map { text in
@@ -136,7 +136,7 @@ private struct RewriteBoard: View {
 
     var body: some View {
         let pieces = pieces
-        // No passo em que só β saiu, o resto da regra antiga desce para a linha de baixo, à espera.
+        // At the step where only β has left, the rest of the old rule drops to the line below, waiting.
         let width = pieces.flatMap { [$0.before, $0.after].compactMap { $0?.x } }.max()! + 26
         FitDiagram(natural: CGSize(width: width, height: 108), readable: 0.8, upTo: scale * 1.3) { zoom in
             ZStack(alignment: .topLeading) {

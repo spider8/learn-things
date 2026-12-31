@@ -5,15 +5,15 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-// Os controles e os textos que as figuras do curso dividem: código solto, escolha entre trechos,
-// deslizante com nome e valor, e o desenho ao lado do programa.
+// The controls and texts the course's figures share: loose code, a choice between snippets, a
+// slider with name and value, and the drawing beside the program.
 
-/// Um trecho de Go colorido, sem número de linha: a chamada viva de uma figura.
+/// A colored Go snippet, without line numbers: a figure's live call.
 struct GoSnippet: View {
     @Environment(\.textScale) private var scale
     let code: String
     var size: CGFloat = 12.5
-    /// Os trechos mais compridos que podem aparecer no mesmo lugar.
+    /// The longest snippets that can appear in the same place.
     var reserving: [String] = []
 
     var body: some View {
@@ -45,7 +45,7 @@ struct GoSnippet: View {
     }
 }
 
-/// A escolha entre trechos de código ou frases curtas, em fichas que quebram linha.
+/// The choice between code snippets or short sentences, in chips that wrap.
 struct SnippetChoice<Value: Hashable>: View {
     @Environment(\.textScale) private var scale
     @Environment(\.figureAccent) private var accent
@@ -74,7 +74,7 @@ struct SnippetChoice<Value: Hashable>: View {
     }
 }
 
-/// Um deslizante com o nome e o valor, na cor do que ele muda.
+/// A slider with the name and value, in the color of what it changes.
 struct GoKnob: View {
     @Environment(\.textScale) private var scale
     let label: String
@@ -101,7 +101,7 @@ struct GoKnob: View {
     }
 }
 
-/// O programa com a linha da vez e, ao lado ou embaixo, o desenho do que ela faz e a saída.
+/// The program with the current line and, beside or below, the drawing of what it does and the output.
 struct SketchStage: View {
     @Environment(\.textScale) private var scale
     let program: String
@@ -111,7 +111,7 @@ struct SketchStage: View {
     let size: CGSize
     let spoken: String
     var output: String?
-    /// As saídas dos outros passos: a caixa já nasce do tamanho da maior.
+    /// The other steps' outputs: the box starts out at the size of the largest.
     var outputs: [String] = []
 
     var body: some View {
@@ -132,7 +132,7 @@ struct SketchStage: View {
 }
 
 extension AppLanguage {
-    /// Um número com o separador de milhar do idioma do curso, e não o da região do Mac.
+    /// A number with the thousands separator of the course language, not of the Mac's region.
     func number(_ n: Int) -> String {
         let digits = String(abs(n))
         let grouped = digits.enumerated().reduce(into: "") { text, digit in

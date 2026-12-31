@@ -7,7 +7,7 @@ import Testing
 @testable import ParsersCore
 @testable import ParsersUI
 
-/// As figuras do guia de Parsers, desenhadas como o capítulo as desenha.
+/// The figures of the Parsers guide, drawn as the chapter draws them.
 @MainActor struct ParsersFigureTests {
     private static func demos(_ language: AppLanguage) throws -> [GuideDemo] {
         try Guide.load(from: ParsersCore.ResourceLocator.directory(for: language)).chapters.flatMap(\.blocks).compactMap {
@@ -20,7 +20,7 @@ import Testing
         return try CourseModel(language: language, launch: LaunchOptions(defaults: defaults), study: .none(.parsers))
     }
 
-    /// O nome aparece na lista "Para mexer" do inspetor; sem ele, apareceria o id.
+    /// The name shows up in the inspector's "Interactive" list; without it, the id would show.
     @Test(arguments: AppLanguage.allCases)
     func everyFigureHasAName(_ language: AppLanguage) throws {
         let demos = try Self.demos(language)
@@ -30,7 +30,8 @@ import Testing
         }
     }
 
-    /// Com `FIGURES=<pasta>`, grava as fotos. `ONLY=<ids>` escolhe as figuras, e `STEPS=<n,n>`, os passos.
+    /// With `FIGURES=<pasta>`, saves the pictures. `ONLY=<ids>` picks the figures, and
+    /// `STEPS=<n,n>` the steps.
     @Test(.enabled(if: ProcessInfo.processInfo.environment["FIGURES"] != nil))
     func photographFigures() async throws {
         let environment = ProcessInfo.processInfo.environment
@@ -53,7 +54,7 @@ import Testing
         }
     }
 
-    /// Com `FIGURES=<pasta>`, as tabelas de "O que devolver" na largura do painel, em `exemplos-<id>`.
+    /// With `FIGURES=<pasta>`, the "What to return" tables at panel width, in `exemplos-<id>`.
     @Test(.enabled(if: ProcessInfo.processInfo.environment["FIGURES"] != nil))
     func photographExampleTables() async throws {
         let folder = URL(fileURLWithPath: ProcessInfo.processInfo.environment["FIGURES"]!)

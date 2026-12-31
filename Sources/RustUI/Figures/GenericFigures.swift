@@ -3,7 +3,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// As figuras de "Genéricos e traits".
+/// The figures of "Generics and traits".
 enum GenericFigures: String, FigureGroup {
     case copies = "monomorphization"
     case convert = "question-from"
@@ -16,15 +16,15 @@ enum GenericFigures: String, FigureGroup {
     }
 }
 
-// MARK: - Uma cópia por tipo
+// MARK: - One copy per type
 
-/// As chamadas de uma função genérica e as cópias que o compilador gera. O teste procura as cópias no
-/// executável.
+/// The calls of a generic function and the copies the compiler generates. The test looks for the
+/// copies in the executable.
 nonisolated struct GenericCopies {
     struct Call {
         let argument: String
         let type: String
-        /// Os bytes de um item da lista.
+        /// The bytes of one item in the list.
         let size: Int
         let result: String
     }
@@ -142,14 +142,14 @@ private struct CopiesFigure: View {
     }
 }
 
-// MARK: - O ? passa por From
+// MARK: - The ? goes through From
 
-/// O que o `?` faz com o erro, conforme o tipo de erro que a função devolve.
+/// What `?` does with the error, depending on the error type the function returns.
 nonisolated struct ErrorConversion {
     enum Target: CaseIterable { case same, own, any }
 
     let target: Target
-    /// Há um `impl From<ParseIntError>` para o erro do programa.
+    /// There is an `impl From<ParseIntError>` for the program's error.
     let hasImpl: Bool
 
     var own: String { "AgeError" }
@@ -187,7 +187,7 @@ nonisolated struct ErrorConversion {
         """
     }
 
-    /// O que o `Err` leva depois da conversão.
+    /// What the `Err` carries after the conversion.
     var result: String {
         switch target {
         case .same, .any: "ParseIntError"

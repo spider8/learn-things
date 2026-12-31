@@ -2,20 +2,21 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Três caixas posicionadas, com C dentro de A e B irmã de A, que vem depois. O teste compara as 60 combinações com
-/// a ordem que o WebKit deu a `document.elementsFromPoint` onde as três se cobrem.
+/// Three positioned boxes, with C inside A and B a sibling of A, coming after it. The test compares
+/// the 60 combinations with the order WebKit gave to `document.elementsFromPoint` where the three
+/// overlap.
 struct StackingSketch {
     enum Sheet: String { case a = "A", b = "B", c = "C" }
 
-    /// `nil` é `auto`.
+    /// `nil` is `auto`.
     var a: Int? = 1
     var b = 2
     var c: Int? = 9999
 
-    /// Um `z-index` diferente de `auto` numa caixa posicionada fecha um contexto de empilhamento.
+    /// A `z-index` other than `auto` on a positioned box establishes a stacking context.
     var isContext: Bool { a != nil }
 
-    /// De trás para a frente. Num contexto, C fica logo acima de A e vai aonde A for.
+    /// From back to front. In a context, C sits right above A and goes wherever A goes.
     var order: [Sheet] {
         guard let a else { return (c ?? 0) > b ? [.a, .b, .c] : [.a, .c, .b] }
         return b >= a ? [.a, .c, .b] : [.b, .a, .c]
@@ -104,7 +105,7 @@ private extension StackingSketch.Sheet {
         }
     }
 
-    /// O lugar na página.
+    /// The place on the page.
     var rect: CGRect {
         switch self {
         case .a: CGRect(x: 0, y: 0, width: 100, height: 90)
@@ -113,7 +114,7 @@ private extension StackingSketch.Sheet {
         }
     }
 
-    /// Onde o nome aparece sem que outra caixa possa cobri-lo.
+    /// Where the name shows so that no other box can cover it.
     var corner: UnitPoint { self == .b ? .bottomTrailing : .topLeading }
 }
 
@@ -140,7 +141,8 @@ private struct StackedFlat: View {
     }
 }
 
-/// As mesmas caixas vistas de lado, cada uma na altura em que é pintada, e o contexto de A em volta do que é dele.
+/// The same boxes seen from the side, each at the height where it is painted, and A's context
+/// around what belongs to it.
 private struct StackedSheets: View {
     @Environment(\.appLanguage) private var lang
     let sketch: StackingSketch
@@ -180,7 +182,7 @@ private struct StackedSheets: View {
         }
     }
 
-    /// Da página para o desenho: a profundidade inclina para a direita, e cada nível sobe.
+    /// From the page to the drawing: depth slants to the right, and each level goes up.
     enum Slant {
         static func x(_ x: CGFloat, _ y: CGFloat, _ zoom: CGFloat) -> CGFloat { (12 + x + (124 - y) * 0.42) * zoom }
         static func y(_ y: CGFloat, _ level: CGFloat, _ zoom: CGFloat) -> CGFloat { (112 + y * 0.42 - level * gap) * zoom }
@@ -202,7 +204,7 @@ private struct StackedSheets: View {
         }
     }
 
-    /// A silhueta de um prisma da base de A até um nível acima dela.
+    /// The silhouette of a prism from A's base up to one level above it.
     private struct ContextHull: Shape {
         var low: CGFloat
         var high: CGFloat

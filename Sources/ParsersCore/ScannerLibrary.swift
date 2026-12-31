@@ -1,9 +1,9 @@
 import Foundation
 import LearnCore
 
-/// O guia da biblioteca do playground (Scanner, TokenStream, ParseError). As tabelas vêm de
-/// library.json, extraído por tools/parsers/extract-playground.mjs; o texto da página em volta
-/// delas, de library-page.json, mantido à mão nos dois idiomas.
+/// The guide to the playground's library (Scanner, TokenStream, ParseError). The tables come from
+/// library.json, extracted by tools/parsers/extract-playground.mjs; the page text around them, from
+/// library-page.json, maintained by hand in both languages.
 public struct ScannerLibrary: Sendable {
     public struct Pick: Decodable, Sendable {
         public let grammar: String
@@ -19,10 +19,10 @@ public struct ScannerLibrary: Sendable {
     }
 
     public struct Method: Decodable, Sendable {
-        /// "Scanner.check", a mesma chave do índice do código-fonte.
+        /// "Scanner.check", the same key as the source code index.
         public let key: String
         public let signature: String
-        /// olha, consome, consome se casar, consome ou lança, lança, cria.
+        /// peeks, consumes, consumes if matched, consumes or throws, throws, creates.
         public let kind: String
         public let what: String
         public let returns: String
@@ -59,10 +59,10 @@ public struct ScannerLibrary: Sendable {
     }
 }
 
-/// O texto da página da Biblioteca: títulos das seções, parágrafos, a tabela de resumo e as
-/// notas sobre o editor. Tudo em HTML curto, como o resto do guia.
+/// The text of the Library page: section titles, paragraphs, the summary table and the notes about
+/// the editor. All in short HTML, like the rest of the guide.
 public struct LibraryPage: Decodable, Sendable {
-    /// As seções na ordem da página; o valor bruto é a âncora de `-anchor` e do índice.
+    /// The sections in page order; the raw value is the anchor for `-anchor` and for the index.
     public enum Section: String, CaseIterable, Identifiable, Sendable, Decodable, CodingKeyRepresentable {
         case ebnf, summary, pick, lab, mistakes, scanner, tokenStream, editor
         public var id: String { rawValue }
@@ -73,7 +73,7 @@ public struct LibraryPage: Decodable, Sendable {
         public let rows: [[String]]
     }
 
-    /// Um título por seção; faltar um é erro de leitura, e não uma seção sem título.
+    /// One title per section; a missing one is a read error, not a section without a title.
     public struct Titles: Decodable, Sendable {
         private let byID: [Section: String]
 
@@ -107,14 +107,14 @@ public struct LibraryPage: Decodable, Sendable {
     public let editorNotes: [Note]
 }
 
-/// Índice do scanner.ts: cada classe, método, tipo e função auxiliar com as linhas que ocupa,
-/// comentário de documentação incluído. É o que o botão "ver código" mostra.
+/// Index of scanner.ts: each class, method, type and helper function with the lines it occupies,
+/// documentation comment included. It is what the "view code" button shows.
 public struct LibrarySource: Sendable {
     public struct Item: Sendable, Identifiable {
         public let key: String
         public let label: String
         public let group: String
-        /// Linhas, contadas de 1, do comentário até a chave que fecha.
+        /// Lines, counted from 1, from the comment to the closing brace.
         public let lines: ClosedRange<Int>
         public let isHeader: Bool
         public var id: String { key }
@@ -168,7 +168,7 @@ public struct LibrarySource: Sendable {
 
     public func item(_ key: String) -> Item? { items.first { $0.key == key } }
 
-    /// O trecho de uma chave, ou nil se ela não existe no arquivo.
+    /// A key's snippet, or nil if it doesn't exist in the file.
     public func excerpt(_ key: String) -> String? {
         guard let item = item(key) else { return nil }
         let lines = text.components(separatedBy: "\n")
@@ -176,8 +176,8 @@ public struct LibrarySource: Sendable {
     }
 }
 
-/// O laboratório do cursor: aplica os métodos do Scanner num texto e registra o que cada um
-/// devolve e se o cursor andou. Mesma lógica do laboratório do playground original.
+/// The cursor lab: applies the Scanner methods to a text and records what each one returns and
+/// whether the cursor moved. Same logic as the original playground's lab.
 public struct CursorLab: Sendable {
     public enum Operation: String, CaseIterable, Sendable {
         case peek, check, match, expect, next, skipWs, expectEnd
@@ -187,12 +187,12 @@ public struct CursorLab: Sendable {
 
     public enum Highlight: Sendable, Equatable { case look, eat }
 
-    /// Um erro que o Scanner lançaria. O laboratório guarda o erro e não a frase: o registro
-    /// segue o idioma do app, mesmo o que foi escrito antes de uma troca.
+    /// An error the Scanner would throw. The lab stores the error, not the sentence: the log
+    /// follows the app's language, even what was written before a switch.
     public enum Failure: Error, Equatable {
         case invalidPattern
         case unexpectedEnd
-        /// `expect` sem casar; `found` vazio é o fim da entrada.
+        /// `expect` without a match; an empty `found` is the end of input.
         case expected(String, found: String, at: Int)
         case expectedEnd(found: String, at: Int)
 
@@ -220,8 +220,8 @@ public struct CursorLab: Sendable {
     public struct Entry: Sendable, Equatable, Identifiable {
         public let id: Int
         public let call: String
-        /// O valor devolvido, escrito como no JavaScript (`"-"`, `null`), ou o erro; nil no método
-        /// que não devolve nada.
+        /// The returned value, written as in JavaScript (`"-"`, `null`), or the error; nil for a
+        /// method that returns nothing.
         let outcome: Result<String?, Failure>
         public let from: Int
         public let to: Int
@@ -240,7 +240,7 @@ public struct CursorLab: Sendable {
 
     public var source: String { didSet { reset() } }
     public private(set) var pos = 0
-    /// Faixa em caracteres que o último check/match/expect casou.
+    /// Range in characters that the last check/match/expect matched.
     public private(set) var highlight: (range: Range<Int>, kind: Highlight)?
     public private(set) var log: [Entry] = []
     private var nextID = 0
@@ -319,7 +319,7 @@ public struct CursorLab: Sendable {
         "\"" + s.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") + "\""
     }
 
-    /// Um texto literal ou um /RegExp/flags, como o campo Padrão do laboratório aceita.
+    /// A literal text or a /RegExp/flags, as the lab's Pattern field accepts.
     struct Pattern {
         let literal: String?
         let regex: NSRegularExpression?
@@ -342,7 +342,7 @@ public struct CursorLab: Sendable {
             }
         }
 
-        /// O que casa começando exatamente em `pos`, como uma RegExp grudenta (flag y).
+        /// What matches starting exactly at `pos`, like a sticky RegExp (y flag).
         func match(in chars: [Character], at pos: Int) -> String? {
             let rest = String(chars[min(pos, chars.count)...])
             if let literal {

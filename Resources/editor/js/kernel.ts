@@ -1,20 +1,21 @@
-/* O que vem pronto no editor de bolso: as posições, o andar de caractere em caractere do Vim, o
-   documento que junta um buffer e o índice de linhas, e o laço que leva cada tecla às peças. As
-   peças (pieces.ts) rodam em cima disto, e o Editor as recebe num objeto P: nos testes, a peça do
-   aluno e as outras de referência; no laboratório, as que o aluno escolheu. */
+/* What comes ready-made in the pocket editor: the positions, Vim's character-by-character stepping,
+   the document that joins a buffer and the line index, and the loop that takes each key to the
+   pieces. The pieces (pieces.ts) run on top of this, and Editor receives them in an object P: in
+   the tests, the learner's piece and the other reference ones; in the lab, the ones the learner
+   chose. */
 
-/* Linha e coluna, contando de 0. A coluna conta unidades UTF-16 do JavaScript. */
+/* Row and column, counting from 0. The column counts JavaScript UTF-16 units. */
 type Pos = { row: number; col: number };
 
 type Kind = 'exclusive' | 'inclusive' | 'linewise';
 
-/* O que um movimento devolve: aonde o cursor vai, de que tipo é o trecho que ele cobre, a coluna
-   desejada depois dele, e se deu certo. Um movimento que falha (ok: false) pode ter andado um
-   pouco antes de falhar, como o Vim: o cursor vai para `to` e o operador é cancelado. */
+/* What a motion returns: where the cursor goes, what kind of range it covers, the desired column
+   after it, and whether it succeeded. A motion that fails (ok: false) may have moved a little
+   before failing, like Vim: the cursor goes to `to` and the operator is canceled. */
 type Motion = { to: Pos; kind: Kind; want: number; ok: boolean };
 
-/* O que o editor sabe na hora de mover: a tecla do movimento, a contagem (null quando não há), a
-   coluna desejada, o operador pendente, o caractere de f/t e a última busca de f/t, para ; e ,. */
+/* What the editor knows when moving: the motion key, the count (null when there is none), the
+   desired column, the pending operator, the f/t character and the last f/t search, for ; and ,. */
 type MotionContext = {
   key: string;
   count: number | null;
@@ -24,16 +25,16 @@ type MotionContext = {
   last: { key: string; ch: string } | null;
 };
 
-/* Um trecho para um operador: caracteres de start até end (end fica de fora), ou linhas inteiras
-   de first até last. `start` é onde o cursor vai depois de um y. */
+/* A range for an operator: characters from start to end (end excluded), or whole lines from first
+   to last. `start` is where the cursor goes after a y. */
 type Range =
   | { kind: 'chars'; start: Pos; end: Pos }
   | { kind: 'lines'; first: number; last: number; start: Pos };
 
 type Register = { text: string; linewise: boolean };
 
-/* Um comando do modo Normal, já lido: contagem, operador, movimento (ou objeto de texto) com o
-   caractere de f/t, ou uma ação que não é movimento (i, p, u...). */
+/* A Normal mode command, already read: count, operator, motion (or text object) with the f/t
+   character, or an action that is not a motion (i, p, u...). */
 type Command = {
   count: number | null;
   op: string | null;
@@ -48,7 +49,7 @@ type Parsed =
   | { status: 'invalid' }
   | { status: 'done'; command: Command };
 
-/* O contrato das três estruturas da parte 1. */
+/* The contract of the three structures of part 1. */
 interface TextBuffer {
   readonly length: number;
   slice(from: number, to: number): string;
@@ -70,8 +71,8 @@ function isBlank(ch: string): boolean {
   return ch === ' ' || ch === '\t';
 }
 
-/* ---------- O documento ----------
-   Um buffer da parte 1 e o índice de linhas, mudando juntos. O resto do editor só fala com ele. */
+/* ---------- The document ----------
+   A part 1 buffer and the line index, changing together. The rest of the editor only talks to it. */
 
 class Doc {
   buffer: TextBuffer;
@@ -139,8 +140,8 @@ class Doc {
     this.cache.clear();
   }
 
-  /* Troca o texto inteiro mexendo só no meio que mudou, como o desfazer precisa: o começo e o fim
-     iguais ficam onde estão, e a piece table não perde a história. */
+  /* Replaces the whole text touching only the middle that changed, as undo needs: the equal start
+     and end stay where they are, and the piece table does not lose its history. */
   replaceAll(text: string): void {
     const old = this.text();
     let a = 0;
@@ -167,14 +168,16 @@ class Doc {
   }
 }
 
-/* ---------- Andar caractere por caractere ----------
-   O inc() e o dec() do Vim (misc2.c). O cursor pode parar na posição depois do último caractere de
-   uma linha, a "posição do NUL": é ali que o Vim descobre que a linha acabou.
+/* ---------- Stepping character by character ----------
+   Vim's inc() and dec() (misc2.c). The cursor can stop at the position after the last character of
+   a line, the "NUL position": that is where Vim finds out the line ended.
 
-   inc(): 0 andou na linha; 2 andou e caiu na posição do NUL; 1 pulou para a linha seguinte;
-          -1 já estava no fim do arquivo.
-   dec(): 0 voltou na linha; 1 voltou para a posição do NUL da linha anterior; -1 já estava no
-          começo do arquivo. */
+   inc(): 0 moved within the line; 2 moved and landed on the NUL position; 1 jumped to the next
+   line;
+          -1 was already at the end of the file.
+   dec(): 0 moved back within the line; 1 moved back to the NUL position of the previous line; -1
+   was already
+          at the start of the file. */
 
 class Walker {
   row: number;
@@ -194,7 +197,7 @@ class Walker {
     this.col = p.col;
   }
 
-  /* O caractere sob o cursor, ou '' na posição do NUL. */
+  /* The character under the cursor, or '' at the NUL position. */
   char(): string {
     return this.doc.line(this.row)[this.col] ?? '';
   }
@@ -226,7 +229,7 @@ class Walker {
     return -1;
   }
 
-  /* Como inc() e dec(), mas sem parar na posição do NUL de uma linha que tem texto. */
+  /* Like inc() and dec(), but without stopping at the NUL position of a line that has text. */
   incl(): number {
     let r = this.inc();
     if (r >= 1 && this.col > 0) r = this.inc();
@@ -239,22 +242,22 @@ class Walker {
     return r;
   }
 
-  /* Um para a esquerda ou para a direita sem sair da linha; false se não deu. */
+  /* One to the left or right without leaving the line; false if it could not. */
   left(): boolean {
     if (this.col === 0) return false;
     this.col--;
     return true;
   }
 
-  /* Só brancos antes do cursor na linha (o inindent do Vim). */
+  /* Only blanks before the cursor on the line (Vim's inindent). */
   inIndent(extra = 0): boolean {
     return this.doc.firstNonBlank(this.row) >= this.col + extra;
   }
 }
 
-/* O movimento de dd, cc e yy, que o Vim chama de _: `count` linhas a partir da do cursor, por
-   linha. O cursor vai para o primeiro não branco da última, menos no y, que não mexe nele. Vem
-   pronto: o leitor de comandos devolve `_` quando o operador é digitado duas vezes. */
+/* The motion of dd, cc and yy, which Vim calls _: `count` lines starting from the cursor's,
+   linewise. The cursor goes to the first non-blank of the last one, except with y, which does not
+   move it. It comes ready-made: the command reader returns `_` when the operator is typed twice. */
 function lineMotion(doc: Doc, pos: Pos, m: MotionContext): Motion | null {
   const n = m.count ?? 1;
   const last = doc.lineCount() - 1;
@@ -266,14 +269,14 @@ function lineMotion(doc: Doc, pos: Pos, m: MotionContext): Motion | null {
   return { to: { row, col }, kind: 'linewise', want: col, ok: true };
 }
 
-/* ---------- O editor ----------
-   O laço: cada tecla entra por key(), e as peças decidem o que ela faz. */
+/* ---------- The editor ----------
+   The loop: each key comes in through key(), and the pieces decide what it does. */
 
 type Mode = 'normal' | 'insert' | 'command';
 
 type Change = { command: Command; typed: string[] };
 
-/* Uma tecla e o que o editor sabia depois dela: o que o laboratório mostra na fita. */
+/* A key and what the editor knew after it: what the lab shows on the tape. */
 type TraceEntry = {
   key: string;
   mode: Mode;
@@ -303,13 +306,14 @@ class Editor {
   message = '';
   beeped = false;
   modified = false;
-  /* O texto do último :w, ou o da abertura: voltar a ele com u ou Ctrl-R apaga o [+], como no Vim. */
+  /* The text of the last :w, or the one at opening: going back to it with u or Ctrl-R clears the
+     [+], as in Vim. */
   savedText: string;
   trace: TraceEntry[] = [];
-  /* Chamado por :w com o texto do arquivo; devolve uma mensagem de erro ou null. */
+  /* Called by :w with the file text; returns an error message or null. */
   onWrite: ((content: string) => string | null) | null = null;
   onQuit: (() => void) | null = null;
-  /* As mensagens da linha de status, como as do Vim em inglês. A página as troca pelas do idioma dela. */
+  /* The status line messages, like Vim's in English. The page swaps them for those of its language. */
   say = {
     unknown: (line: string) => `E492: Not an editor command: ${line}`,
     written: (lines: number) => `${lines}L written`,
@@ -322,7 +326,7 @@ class Editor {
     typed: string[];
     before: string;
     cursor: Pos;
-    /* O texto mudou no caminho, ainda que no fim fique igual: o Vim guarda essa mudança também. */
+    /* The text changed along the way, even if it ends up the same: Vim keeps that change too. */
     touched: boolean;
   } | null = null;
 
@@ -334,7 +338,7 @@ class Editor {
     this.history = new P.History();
   }
 
-  /* O arquivo como ficaria gravado. */
+  /* The file as it would be written. */
   content(): string {
     return this.P.saveText(this.doc.text(), this.finalNewline);
   }
@@ -345,7 +349,7 @@ class Editor {
     return out;
   }
 
-  /* Uma sequência na notação do Vim: "d2w", "cwazul<Esc>". */
+  /* A sequence in Vim notation: "d2w", "cwazul<Esc>". */
   send(notation: string): void {
     for (const k of this.P.parseKeys(notation)) this.key(k);
   }
@@ -396,20 +400,21 @@ class Editor {
       return;
     }
 
-    // Onde a mudança começa, que o u devolve: o menor entre o cursor e o fim do movimento.
+    // Where the change starts, which u returns to: the lesser of the cursor and the end of the motion.
     let saved: Pos;
     let range: Range | null;
     if (isTextObject(cmd.motion!)) {
       const object = this.P.textObject(this.doc, this.cursor, cmd.motion!, cmd.count ?? 1);
       if (!object?.ok) {
-        // Sem objeto, o cursor fica onde a busca parou, e a coluna dele passa a ser a desejada.
+        // Without an object, the cursor stays where the search stopped, and its column becomes the
+        // desired one.
         if (object) this.cursor = this.clampNormal(object.to);
         this.want = this.cursor.col;
         return this.beep();
       }
       saved = before(object.to, object.start) ? object.to : object.start;
-      // O operador trabalha a partir do começo do objeto, mesmo num vazio: ci( em f() digita entre os
-      // parênteses, esteja o cursor onde estiver.
+      // The operator works from the start of the object, even an empty one: ci( in f() types
+      // between the parentheses, wherever the cursor is.
       this.cursor = object.start;
       range = this.P.operatorRange(this.doc, object.start, { to: object.to, kind: object.kind, want: this.want, ok: true }, cmd.op);
     } else {
@@ -419,8 +424,8 @@ class Editor {
       range = this.P.operatorRange(this.doc, this.cursor, m, cmd.op);
     }
     if (!range) {
-      // Região vazia (dh na coluna 0): o d não muda o texto, mas deixa um passo no desfazer, como
-      // no Vim; o y guarda o texto vazio e o c só entra no modo Inserção.
+      // Empty region (dh at column 0): d does not change the text, but leaves a step in undo, as in
+      // Vim; y stores the empty text and c only enters Insert mode.
       if (cmd.op === 'y') this.register = { text: '', linewise: false };
       if (cmd.op === 'd') this.changed(cmd, [], textBefore, saved, true);
       if (cmd.op === 'c') {
@@ -430,8 +435,8 @@ class Editor {
       return;
     }
     this.lastRange = range;
-    // O cc de várias linhas apaga primeiro as de baixo, com o cursor na segunda: é dali que o Vim
-    // começa a lembrar a mudança.
+    // A multi-line cc first deletes the lines below, with the cursor on the second: that is where
+    // Vim starts remembering the change from.
     if (cmd.op === 'c' && range.kind === 'lines' && range.last > range.first) saved = { row: saved.row + 1, col: saved.col };
 
     const result = this.P.applyOperator(this.doc, cmd.op, range);
@@ -447,7 +452,7 @@ class Editor {
     if (cmd.op !== 'y') this.changed(cmd, [], textBefore, saved, result.register !== null);
   }
 
-  /* Chama a peça do movimento. Um movimento que falha apita, e o cursor fica onde ele parou. */
+  /* Calls the motion piece. A motion that fails beeps, and the cursor stays where it stopped. */
   private motion(cmd: Command): Motion | null {
     const key = cmd.motion!;
     const ctx: MotionContext = { key, count: cmd.count, want: this.want, op: cmd.op, arg: cmd.arg, last: this.lastFind };
@@ -477,7 +482,7 @@ class Editor {
     if (INSERT_ACTIONS.includes(a)) {
       this.cursor = this.P.startInsert(this.doc, this.cursor, a);
       this.mode = 'insert';
-      // O o e o O guardam a linha de onde saíram; os outros, o lugar onde o texto vai entrar.
+      // o and O keep the line they left from; the others, the place where the text will go in.
       const saved = a === 'o' || a === 'O' ? cursorBefore : this.cursor;
       this.insertRun = { command: cmd, count, typed: [], before: textBefore, cursor: saved, touched: false };
       return;
@@ -504,8 +509,8 @@ class Editor {
         return;
       case '.':
         if (!this.lastChange) return this.beep();
-        // Se o comando falha (ci" numa linha sem aspas), o que foi digitado depois dele não vale: as
-        // teclas que sobram seriam lidas como comandos. A última mudança fica como estava.
+        // If the command fails (ci" on a line without quotes), what was typed after it does not
+        // count: the remaining keys would be read as commands. The last change stays as it was.
         for (const k of this.P.dotKeys(this.lastChange, cmd.count)) {
           this.key(k);
           if (this.beeped) return;
@@ -519,7 +524,7 @@ class Editor {
     }
   }
 
-  /* Uma mudança completa: vai para o histórico do desfazer e vira a última mudança do ponto. */
+  /* A complete change: goes into the undo history and becomes the dot's last change. */
   private changed(cmd: Command, typed: string[], textBefore: string, cursorBefore: Pos, always = false): void {
     const after = this.doc.text();
     if (always || after !== textBefore) {
@@ -538,7 +543,7 @@ class Editor {
       if (this.doc.length !== length) run.touched = true;
       return;
     }
-    // O 3 de "3ia<Esc>": o texto digitado entra mais duas vezes.
+    // The 3 of "3ia<Esc>": the typed text goes in two more times.
     for (let i = 1; i < run.count; i++) {
       if (run.command.action === 'o' || run.command.action === 'O') {
         this.cursor = this.P.startInsert(this.doc, this.cursor, run.command.action);
@@ -593,15 +598,15 @@ class Editor {
   }
 }
 
-/* Onde o Vim põe o cursor depois de u e Ctrl-R (u_undoredo, em undo.c). `from` é o texto antes do
-   passo, `to` o texto depois, `saved` onde o cursor estava quando a mudança começou. */
+/* Where Vim puts the cursor after u and Ctrl-R (u_undoredo, in undo.c). `from` is the text before
+   the step, `to` the text after, `saved` where the cursor was when the change began. */
 function undoCursor(from: string[], to: string[], saved: Pos, cursor: Pos): Pos {
   let top = 0;
   while (top < from.length && top < to.length && from[top] === to[top]) top++;
   let tail = 0;
   while (tail < from.length - top && tail < to.length - top && from[from.length - 1 - tail] === to[to.length - 1 - tail]) tail++;
-  // Linhas iguais deixam a troca ambígua ("a", "a" virando "a"): ela sobe até perto do cursor
-  // salvo, onde o Vim a registrou.
+  // Equal lines make the change ambiguous ("a", "a" becoming "a"): it moves up to near the saved
+  // cursor, where Vim recorded it.
   const removed = from.length - top - tail;
   const added = to.length - top - tail;
   const block = removed > 0 ? from : to;
@@ -610,11 +615,11 @@ function undoCursor(from: string[], to: string[], saved: Pos, cursor: Pos): Pos 
     top--;
     tail++;
   }
-  // Uma mudança que não mudou nada (x numa linha vazia) devolve o cursor para onde ele estava.
+  // A change that changed nothing (x on an empty line) returns the cursor to where it was.
   if (removed === 0 && added === 0) return saved;
 
-  // Se o cursor salvo cai no trecho trocado (ou na linha logo antes ou depois), ele volta para lá;
-  // senão o cursor vai para a primeira linha trocada.
+  // If the saved cursor falls in the replaced passage (or on the line right before or after it), it
+  // goes back there; otherwise the cursor goes to the first replaced line.
   let row: number;
   let col = cursor.col;
   if (saved.row >= top - 1 && saved.row <= top + added) {
@@ -624,7 +629,7 @@ function undoCursor(from: string[], to: string[], saved: Pos, cursor: Pos): Pos 
     row = top;
   }
   row = Math.min(row, to.length - 1);
-  // Uma linha só de diferença é o caso do o: o cursor volta para a linha de onde ele saiu.
+  // A difference of only one line is the case of o: the cursor goes back to the line it left from.
   if (saved.row + 1 === row && row > 0) row--;
   if (saved.row === row) return { row, col: saved.col };
   const line = to[row];

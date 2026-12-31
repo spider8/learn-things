@@ -6,12 +6,12 @@ import Testing
 @testable import DatabaseCore
 @testable import DatabaseUI
 
-/// As figuras das leituras da parte 5: os textos do esquema, os bytes e as afinidades que elas
-/// mostram são os que o motor de referência dá.
+/// The figures of the part 5 readings: the schema texts, the bytes and the affinities they show are
+/// what the reference engine gives.
 
 private typealias Figures = CloserReadingsFigures
 
-/// Roda os comandos num arquivo novo e devolve o esquema e o resultado do último.
+/// Runs the statements on a new file and returns the schema and the last one's result.
 private func run(_ statements: [String]) async throws -> (schema: [SchemaEntry], last: CommandResult) {
     let engine = PocketEngine(sources: sources)
     _ = await engine.open(bytes: nil, mine: [], language: .en)
@@ -24,7 +24,7 @@ private func run(_ statements: [String]) async throws -> (schema: [SchemaEntry],
     return (try #require(await engine.overview()).schema, try #require(last))
 }
 
-/// Avalia uma expressão com as peças de referência e decodifica o JSON dela.
+/// Evaluates an expression with the reference pieces and decodes its JSON.
 private func evaluate<T: Decodable & Sendable>(_ expression: String, as type: T.Type) async throws -> T {
     let output = await engine.pieces.perform { () -> String? in
         guard let ctx = JSContext(virtualMachine: JSVirtualMachine()) else { return nil }

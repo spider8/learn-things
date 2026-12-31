@@ -2,35 +2,35 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// A cor de cada papel, a mesma em todas as figuras do curso.
+/// The color of each role, the same in every figure of the course.
 enum GoInk {
-    /// Um número, um elemento, o que uma variável guarda.
+    /// A number, an element, what a variable holds.
     static let value = TokenPalette.type
     static let text = TokenPalette.string
     static let type = TokenPalette.keyword
     static let function = TokenPalette.identifier
     static let pointer = Theme.link
-    /// O que ficou para depois: os `defer`.
+    /// What was left for later: the `defer`s.
     static let later = TokenPalette.keyword
-    /// O que acabou de mudar, ou o que o passo olha.
+    /// What just changed, or what the step is looking at.
     static let now = Theme.warn
-    /// Uma runa, pela quantidade de bytes que ocupa.
+    /// A rune, by the number of bytes it takes.
     static func rune(_ size: Int) -> Color { [value, type, text, function][min(max(size, 1), 4) - 1] }
-    /// Lugar vazio, sobra, o que ninguém usa.
+    /// Empty space, leftover, what nobody uses.
     static let spare = Theme.tertiary
 }
 
-/// Um desenho em medidas próprias: caixas, células, fios e textos com lugar marcado. O `id` atravessa os
-/// passos de uma figura, e o que muda de lugar é a mesma forma andando.
+/// A drawing in its own units: boxes, cells, wires and texts with set places. The `id` carries
+/// across a figure's steps, and what changes place is the same shape moving.
 struct Sketch {
     enum Look {
         case plain
-        /// É dele que o passo fala.
+        /// The one the step is talking about.
         case lit
         case dim
-        /// Um lugar vazio.
+        /// An empty place.
         case hollow
-        /// Ninguém mais aponta para ele: à espera do coletor.
+        /// Nothing else points to it: waiting for the collector.
         case lost
         case wrong
         case right
@@ -42,7 +42,7 @@ struct Sketch {
         var tint = GoInk.spare
         var look = Look.plain
         var title = ""
-        /// O nome é código, e não uma palavra.
+        /// The name is code, not a word.
         var mono = true
         var titleTint: Color?
     }
@@ -55,14 +55,15 @@ struct Sketch {
         var look = Look.plain
         var size: CGFloat = 13
         var mono = true
-        /// Quanto ele espera para andar, quando vários andam um depois do outro.
+        /// How long it waits before moving, when several move one after another.
         var delay = 0.0
         var alignment = Alignment.center
     }
 
     struct Wire: Identifiable {
-        /// Reto; saindo e chegando de lado; de cima para baixo; descendo reto e virando no fim; indo reto de lado
-        /// e virando no fim; ou dando a volta pela direita, para sair e chegar do mesmo lado.
+        /// Straight; leaving and arriving sideways; top to bottom; going straight down and turning
+        /// at the end; going straight sideways and turning at the end; or looping around the right,
+        /// to leave and arrive on the same side.
         enum Bend { case straight, across, down, drop, corner, around }
         let id: String
         var from: CGPoint
@@ -71,7 +72,7 @@ struct Sketch {
         var look = Look.plain
         var bend = Bend.straight
         var tip = true
-        /// Uma bolinha onde o fio nasce, para um ponteiro que sai de dentro de uma célula.
+        /// A small dot where the wire starts, for a pointer that comes out of a cell.
         var tail = false
     }
 
@@ -92,11 +93,11 @@ struct Sketch {
     var labels: [Label] = []
 }
 
-/// O desenho no tamanho pedido. Um texto não encolhe abaixo de 10 pt.
+/// The drawing at the requested size. Text doesn't shrink below 10 pt.
 struct SketchView: View {
     @Environment(\.accessibilityReduceMotion) private var still
     let sketch: Sketch
-    /// O tamanho do desenho, o mesmo em todos os passos: a figura não pula de altura.
+    /// The drawing's size, the same at every step: the figure doesn't jump in height.
     let size: CGSize
     var zoom: CGFloat = 1
     let spoken: String
@@ -189,7 +190,7 @@ struct SketchView: View {
     }
 }
 
-/// O desenho do tamanho da coluna, até `growth` vezes o original.
+/// The drawing sized to the column, up to `growth` times the original.
 struct FittedSketch: View {
     @Environment(\.textScale) private var scale
     let sketch: Sketch
@@ -204,7 +205,7 @@ struct FittedSketch: View {
     }
 }
 
-/// Desenha sabendo a largura que a figura tem.
+/// Draws knowing the figure's width.
 struct MeasuredWidth<Content: View>: View {
     @State private var width: CGFloat = 0
     @ViewBuilder let content: (CGFloat) -> Content
@@ -217,7 +218,7 @@ struct MeasuredWidth<Content: View>: View {
     }
 }
 
-// MARK: - O quadro
+// MARK: - The board
 
 private struct Pin: LayoutValueKey {
     struct Value: Equatable {
@@ -229,13 +230,13 @@ private struct Pin: LayoutValueKey {
 }
 
 extension View {
-    /// O ponto `anchor` da peça cai em `point` do quadro.
+    /// The piece's `anchor` point lands on `point` of the board.
     func pinned(_ point: CGPoint, _ anchor: UnitPoint = .topLeading) -> some View {
         layoutValue(key: Pin.self, value: .init(point: point, anchor: anchor))
     }
 }
 
-/// Uma área de tamanho fixo em que cada peça diz o lugar dela.
+/// A fixed-size area in which each piece states its place.
 struct PinBoard: Layout {
     let size: CGSize
 
@@ -249,7 +250,7 @@ struct PinBoard: Layout {
     }
 }
 
-/// Um fio com a ponta de seta; as pontas andam junto com o que elas ligam.
+/// A wire with an arrowhead; the ends move along with what they connect.
 private struct WirePath: Shape {
     var from: CGPoint
     var to: CGPoint
@@ -271,7 +272,7 @@ private struct WirePath: Shape {
         return Path { path in
             if tail { path.addEllipse(in: CGRect(x: a.x - 1.5 * zoom, y: a.y - 1.5 * zoom, width: 3 * zoom, height: 3 * zoom)) }
             path.move(to: a)
-            // O ponto de onde a curva chega diz para onde a ponta aponta.
+            // The point the curve arrives from says where the head points.
             var before = a
             switch bend {
             case .straight: path.addLine(to: b)
@@ -312,7 +313,7 @@ private struct WirePath: Shape {
 }
 
 extension View {
-    /// Anima a troca de um valor da figura, ou não, com Reduzir Movimento ligado.
+    /// Animates a change of a figure value, or not, with Reduce Motion on.
     func glides(_ value: some Equatable, over seconds: Double = 0.45) -> some View { modifier(Glide(value: value, seconds: seconds)) }
 }
 
@@ -324,7 +325,7 @@ private struct Glide<Value: Equatable>: ViewModifier {
     func body(content: Content) -> some View { content.animation(still ? nil : .smooth(duration: seconds), value: value) }
 }
 
-/// Riscos na diagonal: bytes que ninguém usa.
+/// Diagonal stripes: bytes nobody uses.
 struct Stripes: Shape {
     var gap: CGFloat = 6
 

@@ -2,8 +2,8 @@ import CodeCore
 import Foundation
 import LearnCore
 
-/// O curso de Rust para o motor comum: arquivos `.rs`, testes num módulo `tests.rs`, o realce
-/// e o glossário de erros do rustc.
+/// The Rust course for the common engine: `.rs` files, tests in a `tests.rs` module, highlighting
+/// and the rustc error glossary.
 public struct RustLanguage: CodeLanguage {
     public init() {}
 
@@ -34,7 +34,7 @@ public struct RustLanguage: CodeLanguage {
 
     public func heading(for diagnostic: Diagnostic, in language: AppLanguage) -> String {
         switch diagnostic.level {
-        // Em inglês, as mesmas palavras que o rustc escreve no terminal.
+        // In English, the same words rustc writes in the terminal.
         case .error: diagnostic.code.map { language.t("error[\($0)]", "erro[\($0)]") } ?? language.t("error", "erro")
         case .warning: language.t("warning", "aviso")
         case .note: language.t("note", "nota")
@@ -53,9 +53,9 @@ public struct RustLanguage: CodeLanguage {
         if let found = await RustToolchain.locate() { .found(found) } else { .missing(outdated: nil) }
     }
 
-    // MARK: Testes
+    // MARK: Tests
 
-    /// Os `#[test]` de um módulo de testes, com o comentário `///` logo acima como título.
+    /// The `#[test]`s of a test module, with the `///` comment just above as title.
     public static func parseTests(_ tests: String) -> [TestCase] {
         var out: [TestCase] = []
         var doc: [String] = []
@@ -82,23 +82,23 @@ public struct RustLanguage: CodeLanguage {
         return out
     }
 
-    /// O módulo de testes, no arquivo `tests.rs`.
+    /// The test module, in the `tests.rs` file.
     static let testModule = "tests"
 
     public func testFile(for exercise: Exercise) -> String? { Self.testModule + ".rs" }
 
-    // MARK: Exemplos
+    // MARK: Examples
 
-    /// Um programa que começa com `// rustc --test` é uma suíte de testes, compilada com
-    /// `rustc --test`, e não um programa com `fn main`.
+    /// A program that starts with `// rustc --test` is a test suite, compiled with `rustc --test`,
+    /// not a program with `fn main`.
     public static func usesTestHarness(_ code: String) -> Bool {
         code.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).first == "// rustc --test"
     }
 
-    /// Um bloco de código de capítulo, como no livro do Rust: `rust` roda, `compile_fail` (ou um
-    /// código de erro como `E0382`) mostra o erro, `should_panic` espera um pânico, `ignore` e
-    /// outras linguagens só aparecem. Linhas com `# ` na frente compilam, mas não aparecem; sem
-    /// `fn main`, o bloco vira o corpo de uma.
+    /// A chapter code block, as in the Rust book: `rust` runs, `compile_fail` (or an error code
+    /// like `E0382`) shows the error, `should_panic` expects a panic, `ignore` and other languages
+    /// are only shown. Lines starting with `# ` compile but aren't shown; without `fn main`, the
+    /// block becomes the body of one.
     public func example(info: String, body: String) -> CodeExample {
         let tags = CodeExample.tags(info).map { $0.lowercased() }
         let language = tags.first ?? ""
@@ -119,8 +119,8 @@ public struct RustLanguage: CodeLanguage {
             return line
         }.joined(separator: "\n")
         let complete = Self.usesTestHarness(code) || code.contains("fn main")
-        // O `fn main() {` fica numa linha só dele, e não na mesma do código como no Go: o rustc
-        // mostra a linha inteira no desenho do erro, e o cabeçalho apareceria ali.
+        // The `fn main() {` goes on a line of its own, not on the same one as the code as in Go:
+        // rustc shows the whole line in the error's drawing, and the header would show up there.
         let shown = CodeExample.visibleLines(lines, hidden: Self.isHidden)
         return CodeExample(
             mode: mode,
@@ -136,8 +136,8 @@ public struct RustLanguage: CodeLanguage {
         )
     }
 
-    /// O corpo de um exemplo recuado como dentro de um `fn main`. A continuação de um texto entre
-    /// aspas de várias linhas fica onde está: os espaços entrariam no texto.
+    /// An example's body indented as inside a `fn main`. The continuation of a multi-line quoted
+    /// text stays where it is: the spaces would end up in the text.
     private func indented(_ code: String) -> String {
         let texts = highlight(code).filter { $0.kind == .string }.map(\.range)
         var start = 0
@@ -148,9 +148,9 @@ public struct RustLanguage: CodeLanguage {
         }.joined(separator: "\n")
     }
 
-    /// Os erros e o pânico de um exemplo vistos como estão no bloco: a linha conta só as linhas
-    /// que aparecem, sem o `fn main() {` que o app pôs em cima e sem as escondidas. No desenho
-    /// do rustc mudam os números de `main.rs`; os de outros arquivos ficam.
+    /// An example's errors and panic seen as they are in the block: the line counts only the lines
+    /// shown, without the `fn main() {` the app put on top and without the hidden ones. In rustc's
+    /// drawing the `main.rs` numbers change; those of other files stay.
     static func localize(_ outcome: RunOutcome, of example: CodeExample) -> RunOutcome {
         let shownLine = example.shownLine
         guard !shownLine.isEmpty else { return outcome }
@@ -159,8 +159,8 @@ public struct RustLanguage: CodeLanguage {
             guard line >= 1, line <= shownLine.count else { return nil }
             return shownLine[line - 1].map { $0 + 1 }
         }
-        // Um erro numa linha que o bloco não mostra fica sem linha: o número dela apontaria
-        // outra, das que aparecem.
+        // An error on a line the block doesn't show is left without a line: its number would point
+        // to another one, among those shown.
         let diagnostics = outcome.diagnostics.map { d -> Diagnostic in
             guard d.file == file, let line = d.line else { return d }
             let place = shown(line)
@@ -175,9 +175,9 @@ public struct RustLanguage: CodeLanguage {
         return RunOutcome(diagnostics: diagnostics, process: outcome.process, compileTime: outcome.compileTime, panic: panic)
     }
 
-    /// Troca os números de linha de `file` no texto do rustc: o `--> main.rs:3:5` e a margem
-    /// (`3 |`). Uma linha que o bloco não mostra fica sem número. O número novo
-    /// nunca é maior que o antigo, e ocupa a mesma largura, para a margem continuar alinhada.
+    /// Replaces `file`'s line numbers in rustc's text: the `--> main.rs:3:5` and the margin (`3
+    /// |`). A line the block doesn't show gets no number. The new number is never larger than the
+    /// old one, and takes the same width, so the margin stays aligned.
     static func renumber(_ rendered: String, in file: String, with shown: (Int) -> Int?) -> String {
         var inFile = false
         return rendered.split(separator: "\n", omittingEmptySubsequences: false).map { line -> String in

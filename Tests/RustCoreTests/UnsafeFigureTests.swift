@@ -4,7 +4,7 @@ import Testing
 @testable import RustUI
 
 @Suite(.enabled(if: toolchain != nil)) struct MacroFigureTests {
-    /// O código gerado que a figura mostra constrói o mesmo mapa que a macro do capítulo.
+    /// The generated code the figure shows builds the same map as the chapter's macro.
     @Test func theExpansionIsWhatTheMacroWrites() async throws {
         let calls = (0...3).flatMap { count in [false, true].map { MapCall(count: count, trailing: $0) } }
         let checks = calls.map { call in
@@ -38,7 +38,7 @@ import Testing
 }
 
 @Suite(.enabled(if: toolchain != nil)) struct UnsafeFigureTests {
-    /// `dividir_mut` do capítulo com cada `meio`, com e sem o `assert!`, em Depuração e em Release.
+    /// The chapter's `dividir_mut` with each `meio`, with and without the `assert!`, in Debug and in Release.
     @Test(arguments: [false, true]) func splitCutAnswersLikeTheFunction(_ release: Bool) async throws {
         let program = """
         #![allow(unused)]
@@ -78,7 +78,7 @@ import Testing
         #expect(printed == expected)
     }
 
-    /// O programa do capítulo com duas `&mut` para o mesmo lugar dá os dois resultados que o texto diz.
+    /// The chapter's program with two `&mut` to the same place gives the two results the text says.
     @Test(arguments: AppLanguage.allCases) func twoMutableReferencesChangeTheAnswerInRelease(_ lang: AppLanguage) async throws {
         let chapter = try #require(courses[lang]?.chapter(id: "unsafe"))
         let program = try #require(RustLanguage().examples(in: chapter.text).first { $0.source.contains("&raw mut n") })

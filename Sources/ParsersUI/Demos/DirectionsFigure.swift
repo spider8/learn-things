@@ -3,7 +3,7 @@ import LearnUI
 import ParsersCore
 import SwiftUI
 
-/// A mesma entrada lida de cima para baixo e de baixo para cima, token a token: o que cada lado já decidiu.
+/// The same input read top-down and bottom-up, token by token: what each side has already decided.
 struct DirectionsFigure: View {
     enum Example { case run, expression }
 
@@ -57,7 +57,7 @@ struct DirectionsFigure: View {
     private func side(_ race: ParserDirections, _ side: ParserDirections.Side, _ current: Int, top: Bool) -> some View {
         let stuck = top && race.blockedAt != nil
         let position = stuck ? 0 : current
-        // O LL olha os k tokens à frente; o LR, um só.
+        // LL looks at the k tokens ahead; LR, at just one.
         let seen = position..<min(position + (top && example == .run ? window : 1), race.tokens.count)
         return DemoPanel {
             PanelLabel(

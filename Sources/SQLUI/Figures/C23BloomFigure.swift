@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Os 64 bits de um bloom filter e os três que uma chave pede.
+/// The 64 bits of a bloom filter and the three a key asks for.
 struct BloomFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale

@@ -5,16 +5,16 @@ import PieceUI
 import SwiftUI
 import TCPCore
 
-/// O que o tema do TCP tem de seu; o comum está no `Theme` do LearnUI.
+/// What is specific to the TCP theme; the shared part is in LearnUI's `Theme`.
 extension Theme {
-    /// A marca da rede de bolso no topo da barra lateral.
+    /// The pocket network's brand at the top of the sidebar.
     static let brand = CourseID.tcp.color
     static let panelRaised = Color.adaptive(dark: 0x2A2A2D, light: 0xF2F2F7)
-    /// Trilho opaco de barras e medidores, por baixo da parte preenchida.
+    /// Opaque track of bars and meters, under the filled part.
     static let track = Theme.progressTrack
 }
 
-/// O palco da rede: azul-noite compartilhado com grade.
+/// The network's stage: shared night blue with a grid.
 enum Stage {
     static let background = Theme.stageBackground
     static let border = Theme.stageBorder
@@ -27,7 +27,7 @@ enum Stage {
     static let address = Color(hex: 0xC3CBE6)
 }
 
-/// Uma cor por família de quadro, a mesma na rede, na lista e no inspector.
+/// One color per frame family, the same in the network, the list and the inspector.
 enum SegmentPalette {
     static func color(_ tag: FrameTag) -> Color {
         switch tag {
@@ -45,8 +45,8 @@ enum SegmentPalette {
 }
 
 extension View {
-    /// O palco azul-noite da rede. Fica escuro nas duas aparências, e o que está dentro dele
-    /// resolve as cores do tema como no modo escuro.
+    /// The network's night-blue stage. It stays dark in both appearances, and what is inside it
+    /// resolves theme colors as in dark mode.
     func stage(radius: CGFloat = Theme.cardRadius) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         return environment(\.colorScheme, .dark)

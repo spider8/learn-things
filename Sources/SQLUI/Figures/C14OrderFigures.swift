@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Capítulo 14: a ordem das colunas de um índice composto, vista como o trecho que a consulta lê.
+/// Chapter 14: the column order of a composite index, seen as the range the query reads.
 enum C14OrderFigures: String, FigureGroup {
     case compositeIndexOrder = "composite-index-order"
 
@@ -67,18 +67,18 @@ private struct CompositeIndexFigure: View {
     }
 }
 
-/// Um índice: as colunas, a tira de entradas com o trecho lido, esse trecho de perto e o que ele custou.
+/// An index: the columns, the strip of entries with the range read, that range up close and what it cost.
 private struct ReadingCard: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     let reading: CompositeIndex.Reading
     let query: CompositeIndex.Query
 
-    private static let count = EventosTable.rows
+    private static let count = EventsTable.rows
 
     private var font: Font { Theme.scaled(11, scale: scale, maxFactor: 1.4) }
     private var byKind: Bool { reading.columns[0] == "type" }
-    /// O trecho contínuo que é curto demais para se ver na tira inteira.
+    /// The continuous range that is too short to be seen on the whole strip.
     private var close: Range<Int>? { reading.read.count == 1 && reading.entries < Self.count / 5 ? reading.read[0] : nil }
 
     var body: some View {
@@ -109,7 +109,7 @@ private struct ReadingCard: View {
         }
     }
 
-    /// As 200 mil entradas, com os grupos da primeira coluna e onde cada descida pousou.
+    /// The 200 thousand entries, with the first column's groups and where each descent landed.
     private var strip: some View {
         VStack(spacing: 2) {
             labels(above: true)
@@ -136,7 +136,7 @@ private struct ReadingCard: View {
         }
     }
 
-    /// `compra` e `erro` são estreitos: um nome fica em cima e o outro embaixo.
+    /// `compra` and `erro` are narrow: one name goes above and the other below.
     private func labels(above: Bool) -> some View {
         ZStack(alignment: .leading) {
             Text(verbatim: " ").font(font)
@@ -159,7 +159,7 @@ private struct ReadingCard: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    /// As linhas que abrem o trecho lido até a largura toda.
+    /// The lines that open the range read out to the full width.
     private var lens: some View {
         Canvas { context, size in
             guard let close else { return }

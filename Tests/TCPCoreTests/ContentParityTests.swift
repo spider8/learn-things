@@ -5,8 +5,8 @@ import Testing
 import PieceCore
 import LearnCore
 
-/// O curso existe em inglês e em português: os dois lados precisam ter as mesmas peças, os
-/// mesmos testes e os mesmos capítulos, e nenhum pode ter sobrado no idioma do outro.
+/// The course exists in English and Portuguese: both sides need the same pieces, the same tests and
+/// the same chapters, and none may have leftovers in the other's language.
 
 private let resources = StackSources.resourceDirectory
 private let sources = try! StackSources.load(from: resources)
@@ -16,28 +16,28 @@ private let pt = try! CheckpointBook.load(from: resources, sources: sources, lan
 private func pieces(_ part: Part, _ language: AppLanguage) -> [Checkpoint] {
     try! CheckpointBook.load(from: resources, sources: sources, part: part, language: language).checkpoints
 }
-/// As partes juntas, na mesma ordem nos dois idiomas.
+/// The parts together, in the same order in both languages.
 private let allEN = Part.allCases.flatMap { pieces($0, .en) }
 private let allPT = Part.allCases.flatMap { pieces($0, .pt) }
 
-/// Os textos das telas que não são checkpoint nem capítulo.
+/// The screen texts that are neither checkpoint nor chapter.
 private let screenFiles = ["challenges.json", "scenarios.json", "screens.json"]
 
 private func chapters(_ language: AppLanguage) throws -> [Reading] {
     try Part.allCases.flatMap { try Reading.loadAll(from: resources, part: $0, language: language) }
 }
 
-/// Acentos do português e palavras que não aparecem em inglês técnico.
+/// Portuguese accents and words that don't show up in technical English.
 private var portuguese: Regex<(Substring, Substring?)> { /[ãõçáéíóúâêôàÃÕÇÁÉÍÓÚÂÊÔ]|\b(não|uma|que|para|dos|das|você|está|são|mas|pelo|pela|quando|então|ainda|depois|antes|isso|esta|este)\b/
     .ignoresCase() }
-/// Palavras de função do inglês, que não aparecem em prosa portuguesa.
+/// English function words, which don't show up in Portuguese prose.
 private var english: Regex<(Substring, Substring)> { /\b(the|and|with|which|when|is|are|of|this|that|you|your)\b/ }
 
 private func prose(_ markdown: String) -> String {
     markdown
         .replacing(/```[\s\S]*?```/, with: "")
         .replacing(/`[^`]*`/, with: "")
-        .replacing(/\*[^*\s][^*]*\*/, with: "") // termos em itálico, como *additive increase*
+        .replacing(/\*[^*\s][^*]*\*/, with: "") // terms in italics, such as *additive increase*
 }
 
 private func withoutComments(_ code: String) -> String {
@@ -106,7 +106,7 @@ func everyTestExistsInBothLanguages(id: String) async throws {
     }
 }
 
-/// Todo cenário do motor tem nome e resumo, como cenário ou como desafio, e nenhum texto sobra.
+/// Every engine scenario has a name and a summary, as a scenario or as a challenge, and no text is left over.
 @Test func everyEngineScenarioHasItsText() async throws {
     let engine = await runner.pieces.perform {
         try? [("stack", sources.stack), ("http", sources.http), ("net", sources.net)].map { try runner.pieces.compiled(PieceScript(name: $0, source: $1)) }
@@ -124,7 +124,7 @@ func everyTestExistsInBothLanguages(id: String) async throws {
     }
 }
 
-/// Sem os arquivos, a carga lança um erro, que o curso mostra como conteúdo faltando.
+/// Without the files, loading throws an error, which the course shows as missing content.
 @Test func missingScreenTextsThrow() throws {
     let empty = FileManager.default.temporaryDirectory.appendingPathComponent("tcp-no-content-\(UUID().uuidString)")
     #expect(throws: (any Error).self) { try Challenge.loadAll(from: empty, language: .en) }
@@ -165,7 +165,7 @@ func everyTestExistsInBothLanguages(id: String) async throws {
                 texts.append((dir + name, try file(.en, dir + name)))
             }
         }
-        // As peças opcionais são dos capítulos do TCP: a parte não tem leituras.
+        // The optional pieces belong to the TCP chapters: the part has no readings.
         guard kind != .beyond else { continue }
         let readings = resources.appendingPathComponent(AppLanguage.en.rawValue).appendingPathComponent(part + "readings").path
         for name in try FileManager.default.contentsOfDirectory(atPath: readings) {
@@ -222,7 +222,8 @@ func everyTestExistsInBothLanguages(id: String) async throws {
     }
 }
 
-/// Cada `t("inglês", "português")` do código: o inglês sem português, o português sem inglês.
+/// Each `t("english", "português")` in the code: the English without Portuguese, the Portuguese
+/// without English.
 @Test func interfaceStringsAreInTheirLanguage() throws {
     let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
     let pair = /[.\s(]t\(\s*"((?:[^"\\]|\\.)*)"\s*,\s*"((?:[^"\\]|\\.)*)"\s*\)/

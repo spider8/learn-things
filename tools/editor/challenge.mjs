@@ -1,5 +1,5 @@
-// Confere o desafio final do Editor de bolso: cada passo, somado aos anteriores, roda no Vim deste
-// Mac e na referência, e a linha perguntada tem de ser a resposta certa nos dois.
+// Checks the final challenge of the pocket Editor: each step, added to the previous ones, runs in
+// this Mac's Vim and in the reference, and the line asked for has to be the right answer in both.
 
 import { readFileSync } from 'node:fs';
 import { chunks, engine, runCase } from './engine.mjs';
@@ -13,7 +13,7 @@ for (const [lang, challenge] of Object.entries(data)) {
   let keys = '';
   for (const step of challenge.steps) {
     keys += step.keys;
-    // O Vim não tem piece table: essa resposta quem confere é o teste do Swift, na referência.
+    // Vim has no piece table: that answer is checked by the Swift test, on the reference.
     if (step.asks === 'pieces') continue;
     const c = { lines, row: 0, col: 0, keys };
     const ref = runCase(ctx, c).lines[step.row - 1];

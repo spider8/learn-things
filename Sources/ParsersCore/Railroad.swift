@@ -2,8 +2,8 @@ import CoreGraphics
 import Foundation
 import LearnCore
 
-/// Um passo de traçado. `turn` é um quarto de círculo até `to`, que começa na direção em
-/// que o traço vinha (horizontal ou vertical) e termina na outra.
+/// A drawing step. `turn` is a quarter circle to `to`, which starts in the direction the stroke was
+/// coming (horizontal or vertical) and ends in the other one.
 public enum RailroadStep: Hashable, Sendable {
     case move(CGPoint)
     case line(CGPoint)
@@ -17,17 +17,17 @@ public struct RailroadBox: Hashable, Sendable {
     public let rect: CGRect
 }
 
-/// Um diagrama de sintaxe pronto para desenhar.
+/// A syntax diagram ready to draw.
 public struct RailroadDiagram: Sendable {
     public let size: CGSize
     public let strokes: [[RailroadStep]]
     public let boxes: [RailroadBox]
-    /// Setas que indicam o sentido de volta das repetições.
+    /// Arrows showing the return direction of repetitions.
     public let arrows: [[CGPoint]]
 }
 
-/// Monta diagramas de sintaxe no mesmo desenho do playground: caixas arredondadas para
-/// terminais, retângulos para não terminais, trilhos com curvas de raio fixo.
+/// Builds syntax diagrams with the same drawing as the playground: rounded boxes for terminals,
+/// rectangles for nonterminals, rails with fixed-radius curves.
 public enum Railroad {
     static let radius: CGFloat = 10
     static let boxHeight: CGFloat = 26
@@ -35,15 +35,15 @@ public enum Railroad {
     static let verticalSpace: CGFloat = 10
     static let paddingX: CGFloat = 11
     static let gap: CGFloat = 12
-    /// Largura de um caractere da fonte monoespaçada de 12 pt.
+    /// Width of a character in the 12 pt monospaced font.
     public static let charWidth: CGFloat = 7.3
 
-    /// Quebra em linhas o que passa de `maxWidth`, também dentro de alternativas, opcionais e
-    /// repetições. Só um nome ou terminal maior que o espaço ainda sai mais largo.
+    /// Breaks into lines what goes past `maxWidth`, also inside alternatives, optionals and
+    /// repetitions. Only a name or terminal bigger than the space still comes out wider.
     public static func diagram(for expr: GrammarExpr, maxWidth: CGFloat = 640) -> RailroadDiagram {
         let ml: CGFloat = 20, mr: CGFloat = 20, mt: CGFloat = 10, mb: CGFloat = 12
         let limit = maxWidth - ml - mr
-        // Na regra inteira a última linha pode sair embaixo, sem voltar à altura da entrada.
+        // In the whole rule the last line may come out below, without going back to the entry height.
         let layout = if case .sequence(let items) = expr, node(expr).width > limit {
             wrap(items, limit: limit - 2 * radius)
         } else {
@@ -51,7 +51,7 @@ public enum Railroad {
         }
         var out = Canvas()
         let x = ml, y = mt + layout.up, ye = y + layout.exitY
-        // Começo: duas barras e o trilho de entrada.
+        // Start: two bars and the entry rail.
         out.stroke([.move(CGPoint(x: x - 12, y: y - 7)), .line(CGPoint(x: x - 12, y: y + 7))])
         out.stroke([.move(CGPoint(x: x - 7, y: y - 7)), .line(CGPoint(x: x - 7, y: y + 7))])
         out.stroke([.move(CGPoint(x: x - 7, y: y)), .line(CGPoint(x: x, y: y))])
@@ -75,7 +75,7 @@ public enum Railroad {
         mutating func stroke(_ s: [RailroadStep]) { strokes.append(s) }
     }
 
-    /// Caminho com curvas: cada curva alterna entre sair na horizontal e na vertical.
+    /// A path with curves: each curve alternates between leaving horizontally and vertically.
     struct Pen {
         var steps: [RailroadStep] = []
         var at: CGPoint
@@ -124,8 +124,8 @@ public enum Railroad {
         }
     }
 
-    /// Um item de sequência, ou a lista `x { "," x }`: um laço só, com o separador na volta. Desenhar o
-    /// `x` duas vezes dobraria a largura.
+    /// A sequence item, or the list `x { "," x }`: a single loop, with the separator on the way
+    /// back. Drawing `x` twice would double the width.
     enum Piece {
         case one(GrammarExpr)
         case list(GrammarExpr, separator: GrammarExpr)
@@ -151,7 +151,7 @@ public enum Railroad {
         }
     }
 
-    /// Uma sequência em linhas de até `limit`, uma embaixo da outra.
+    /// A sequence in lines of up to `limit`, one below the other.
     static func wrap(_ items: [GrammarExpr], limit: CGFloat) -> Node {
         var rows: [[Node]] = [[]]
         var width: CGFloat = 0
@@ -168,7 +168,8 @@ public enum Railroad {
         return rows.count > 1 ? stack(rows.map(sequence)) : sequence(rows[0])
     }
 
-    /// Dentro de outra peça o trilho sai na altura em que entrou: quem sai embaixo sobe à direita.
+    /// Inside another piece the rail leaves at the height it entered: one that leaves below goes up
+    /// on the right.
     static func rising(_ item: Node) -> Node {
         guard item.exitY > 0 else { return item }
         let r = radius
@@ -263,7 +264,7 @@ public enum Railroad {
         }
     }
 
-    /// `back` é o que se lê na volta, à direita da seta.
+    /// `back` is what is read on the way back, to the right of the arrow.
     static func more(_ item: Node, back: Node? = nil) -> Node {
         let r = radius
         let arrowSpace: CGFloat = 20

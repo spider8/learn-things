@@ -1,7 +1,7 @@
 import LearnUI
 import SwiftUI
 
-/// Capítulo 27: segurança.
+/// Chapter 27: security.
 enum C27Figures: String, FigureGroup {
     case rowSecurity = "rls-rows"
     case privilege = "privilege-path"

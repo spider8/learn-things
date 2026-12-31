@@ -1,11 +1,11 @@
 import Foundation
 
-/// Onde ficam linhas, palavras e pares num texto. As posições são as do `NSString`, como no editor.
+/// Where lines, words and pairs are in a text. Positions are `NSString` ones, as in the editor.
 struct VimBuffer {
     let s: NSString
-    /// Onde a última linha acaba: o fim do texto, ou a quebra final, que só fecha a linha dela.
+    /// Where the last line ends: the end of the text, or the final break, which only closes its line.
     let end: Int
-    /// Sem `endsInBreak`, depois do último `\n` há mais uma linha, vazia.
+    /// Without `endsInBreak`, after the last `\n` there is one more line, empty.
     init(_ s: NSString, endsInBreak: Bool = false) {
         self.s = s
         end = endsInBreak && s.hasSuffix("\n") ? s.length - 1 : s.length
@@ -18,14 +18,14 @@ struct VimBuffer {
     func isBreak(_ i: Int) -> Bool { at(i) == Self.newline }
     func isBlank(_ i: Int) -> Bool { at(i) == 32 || at(i) == 9 }
 
-    // MARK: linhas
+    // MARK: lines
 
     func lineStart(_ i: Int) -> Int {
         var j = min(i, end)
         while j > 0, !isBreak(j - 1) { j -= 1 }
         return j
     }
-    /// A posição da quebra, ou o fim do texto.
+    /// The position of the break, or the end of the text.
     func lineEnd(_ i: Int) -> Int {
         var j = min(i, end)
         while j < end, !isBreak(j) { j += 1 }
@@ -46,7 +46,7 @@ struct VimBuffer {
         while j < f, isBlank(j) { j += 1 }
         return s.substring(with: NSRange(location: a, length: j - a))
     }
-    /// O último caractere da linha, onde o cursor do modo Normal para.
+    /// The last character of the line, where the Normal mode cursor stops.
     func lastInLine(_ i: Int) -> Int { let c = lineStart(i), f = lineEnd(i); return f > c ? before(f) : c }
     func line(_ number: Int) -> Int {
         var j = 0
@@ -54,7 +54,7 @@ struct VimBuffer {
         return j
     }
     var lineCount: Int { var n = 1, j = 0; while let k = nextLine(j) { n += 1; j = k }; return n }
-    /// O começo da linha `n` abaixo (ou acima), parando na última; `nil` se já não há nenhuma.
+    /// The start of the line `n` below (or above), stopping at the last one; `nil` if there is none left.
     func skipLines(_ i: Int, _ n: Int) -> Int? {
         let a = lineStart(i)
         var j = a
@@ -62,15 +62,15 @@ struct VimBuffer {
         return n != 0 && j == a ? nil : j
     }
 
-    // MARK: caracteres
+    // MARK: characters
 
-    /// Um emoji ou uma letra com acento separado ocupa mais de uma posição e conta como um.
+    /// An emoji or a letter with a separate accent takes more than one position and counts as one.
     func after(_ i: Int) -> Int { i < end ? NSMaxRange(s.rangeOfComposedCharacterSequence(at: i)) : end }
     func before(_ i: Int) -> Int { i > 0 ? s.rangeOfComposedCharacterSequence(at: i - 1).location : 0 }
     func characterStart(_ i: Int) -> Int { i < end ? s.rangeOfComposedCharacterSequence(at: max(0, i)).location : end }
 
-    /// A coluna que se vê, com a tabulação de quatro em quatro. O cursor do modo Normal fica na
-    /// ponta direita de uma tabulação.
+    /// The visible column, with tabs every four. The Normal mode cursor sits at the right end of a
+    /// tab.
     func column(_ i: Int, atTabEnd: Bool = false) -> Int {
         if atTabEnd, at(i) == 9 { return (column(i) / 4 + 1) * 4 - 1 }
         var j = lineStart(i), c = 0
@@ -88,7 +88,7 @@ struct VimBuffer {
         return j
     }
 
-    // MARK: palavras
+    // MARK: words
 
     enum Kind { case blank, word, symbol }
     func kind(_ i: Int, _ big: Bool) -> Kind {
@@ -96,8 +96,8 @@ struct VimBuffer {
         if big { return .word }
         return Unicode.Scalar(c).map(Self.wordCharacters.contains) ?? false ? .word : .symbol
     }
-    // O vim anda por palavras um caractere de cada vez, e o fim de cada linha conta como uma casa.
-    // As quatro funções abaixo param nos mesmos lugares que as dele.
+    // vim moves through words one character at a time, and the end of each line counts as a cell.
+    // The four functions below stop in the same places as vim's.
 
     private enum Step { case sameLine, lineEnd, otherLine, finished }
     private func atEdge(_ i: Int) -> Bool { i >= end || isBreak(i) }
@@ -114,13 +114,13 @@ struct VimBuffer {
         i = other ? i - 1 : before(i)
         return other ? .otherLine : .sameLine
     }
-    /// Passa por quem é desta classe; verdadeiro se o texto acabou antes.
+    /// Skips over what is of this class; true if the text ran out first.
     private func skip(_ i: inout Int, _ c: Kind, _ big: Bool, _ advance: (inout Int) -> Step) -> Bool {
         while kind(i, big) == c { if advance(&i) == .finished { return true } }
         return false
     }
 
-    /// `w`. Com `stopsAtLine`, usado pelos operadores, a última palavra não passa do fim da linha.
+    /// `w`. With `stopsAtLine`, used by operators, the last word doesn't go past the end of the line.
     func nextWord(_ start: Int, _ count: Int, _ big: Bool, stopsAtLine: Bool) -> Int {
         var i = start
         for remaining in (0..<count).reversed() {
@@ -141,7 +141,7 @@ struct VimBuffer {
         }
         return i
     }
-    /// `b`. Só falha quando uma das palavras da contagem começaria antes do texto.
+    /// `b`. Only fails when one of the words in the count would start before the text.
     func previousWord(_ start: Int, _ count: Int, _ big: Bool) -> (position: Int, found: Bool) {
         var i = start
         words: for _ in 0..<count {
@@ -155,7 +155,7 @@ struct VimBuffer {
         }
         return (i, true)
     }
-    /// `e`, e o `w` de `cw`. `staying`: quem já está no fim da palavra fica.
+    /// `e`, and the `w` of `cw`. `staying`: a cursor already at the end of the word stays.
     func wordEnd(_ start: Int, _ count: Int, _ big: Bool, staying: Bool = false, stopsAtEmpty: Bool = false) -> (position: Int, found: Bool) {
         var i = start, staying = staying
         words: for _ in 0..<count {
@@ -176,7 +176,7 @@ struct VimBuffer {
         return (i, true)
     }
     private func beforeEnd(_ i: Int) -> Int { atColumnZero(i) ? i : before(i) }
-    /// `ge`. Quando o texto acaba antes da contagem, o cursor fica onde chegou.
+    /// `ge`. When the text runs out before the count, the cursor stays where it got to.
     func previousWordEnd(_ start: Int, _ count: Int, _ big: Bool) -> (position: Int, found: Bool) {
         var i = start
         for _ in 0..<count {
@@ -194,7 +194,7 @@ struct VimBuffer {
         while !atColumnZero(i), kind(before(i), big) == c { i = before(i) }
         return i
     }
-    /// `iw` e `aw`: o começo e o último caractere, que pode ficar antes do começo numa linha vazia.
+    /// `iw` and `aw`: the start and the last character, which can be before the start on an empty line.
     private func wholeWord(_ start: Int, _ big: Bool, _ around: Bool, _ count: Int) -> Span {
         func stepBack(_ i: inout Int) {
             if atColumnZero(i) { if backward(&i) == .otherLine, !atColumnZero(i) { _ = backward(&i) } } else { i = before(i) }
@@ -209,14 +209,14 @@ struct VimBuffer {
             stepBack(&b)
             wantsBlank = around
         }
-        // A contagem pode parar no começo de uma linha, e aí a quebra antes dela fica de fora.
+        // The count can stop at the start of a line, and then the break before it is left out.
         var stopsAtLineStart = false
         for left in (1..<max(1, count)).reversed() {
             stopsAtLineStart = false
             var p = forward(&b)
             if p == .otherLine || p == .lineEnd, !atColumnZero(b) { p = forward(&b) }
             if p == .finished { return Span(start: a, stop: b, found: false) }
-            // `aw` leva a palavra e o branco depois dela, ou o branco e a palavra depois dele.
+            // `aw` takes the word and the blank after it, or the blank and the word after it.
             if around != (kind(b, big) == .blank) {
                 b = nextWord(b, 1, big, stopsAtLine: true)
                 if b >= end, left > 1 { return Span(start: a, stop: b, found: false) }
@@ -228,7 +228,7 @@ struct VimBuffer {
                 b = e.position
             }
         }
-        // Sem espaço depois, leva o de antes, menos quando ele é o recuo da linha.
+        // With no space after, it takes the one before, except when that is the line's indent.
         if wantsBlank, stopsAtLineStart || kind(b, big) != .blank, !atColumnZero(a) {
             let j = startInLine(before(a), big)
             if kind(j, big) == .blank, !atColumnZero(j) { a = j }
@@ -238,13 +238,13 @@ struct VimBuffer {
         return Span(start: min(a, b), stop: atEdge(last) ? last : after(last), last: last)
     }
 
-    // MARK: parágrafos
+    // MARK: paragraphs
 
-    /// Só brancos antes desta posição na linha dela.
+    /// Only blanks before this position on its line.
     func inIndent(_ i: Int) -> Bool { var j = lineStart(i); while j < i, isBlank(j) { j += 1 }; return j == i }
 
-    /// `{` e `}`: a linha vazia depois do parágrafo, ou a ponta do texto. `nil` quando o texto acaba
-    /// antes da contagem.
+    /// `{` and `}`: the empty line after the paragraph, or the end of the text. `nil` when the text
+    /// runs out before the count.
     func paragraph(from i: Int, _ count: Int, forward: Bool) -> Int? {
         var j = lineStart(i)
         for remaining in (0..<count).reversed() {
@@ -260,7 +260,7 @@ struct VimBuffer {
         return j
     }
 
-    // MARK: pares
+    // MARK: pairs
 
     private static let pairs: [(unichar, unichar)] = ["()", "[]", "{}", "<>"].map { let a = Array($0.utf16); return (a[0], a[1]) }
 
@@ -274,7 +274,7 @@ struct VimBuffer {
         }
         return nil
     }
-    /// `%`: o primeiro par na linha, do cursor em diante, e quem casa com ele.
+    /// `%`: the first pair on the line, from the cursor on, and its match.
     func matchingPair(_ i: Int) -> Int? {
         let f = lineEnd(i)
         var j = i
@@ -289,15 +289,16 @@ struct VimBuffer {
         return nil
     }
 
-    // MARK: objetos de texto
+    // MARK: text objects
 
     struct Span {
         var start: Int, stop: Int, linewise = false
-        /// Onde o cursor do modo visual para; sem ele, no caractere antes de `stop`.
+        /// Where the visual mode cursor stops; without it, on the character before `stop`.
         var last: Int?
-        /// O fim seria o começo de uma linha: com só branco antes do objeto, ele leva as linhas inteiras.
+        /// The end would be the start of a line: with only blanks before the object, it takes the
+        /// whole lines.
         var stopsAtLineStart = false
-        /// Falso quando o texto acabou antes da contagem: `stop` é onde a procura parou.
+        /// False when the text ran out before the count: `stop` is where the search stopped.
         var found = true
     }
 
@@ -328,7 +329,8 @@ struct VimBuffer {
         }
         if at(opening) != pair.0 {
             if let j = climb(opening - 1) { opening = j } else {
-                // Fora de qualquer par, vale o próximo, como no vim 9.1, e a contagem entra nos de dentro dele.
+                // Outside any pair, the next one counts, as in vim 9.1, and the count goes into the
+                // ones inside it.
                 var depth = 0, left = max(1, count)
                 while opening < end {
                     if at(opening) == pair.1 { depth += 1 } else if at(opening) == pair.0 {
@@ -343,7 +345,7 @@ struct VimBuffer {
         if climbs { for _ in 1..<max(1, count) { guard let j = climb(opening - 1) else { return nil }; opening = j } }
         guard let closing = match(opening, pair.0, pair.1, forward: true), closing >= i || count > 1 else { return nil }
         if around { return Span(start: opening, stop: closing + 1) }
-        // Um bloco aberto em várias linhas perde as linhas de dentro, e as chaves ficam onde estão.
+        // A block opened across several lines loses the inner lines, and the braces stay where they are.
         let a = lineStart(closing)
         let start = isBreak(opening + 1) ? opening + 2 : opening + 1
         if a > start, inIndent(closing) { return Span(start: start, stop: a - 1, linewise: inIndent(start)) }
@@ -369,7 +371,8 @@ struct VimBuffer {
 
     private func isBlankLine(_ i: Int) -> Bool { var j = lineStart(i); let f = lineEnd(i); while j < f, isBlank(j) { j += 1 }; return j == f }
 
-    /// `ip` conta os parágrafos e os brancos entre eles um a um; `ap` leva cada parágrafo com os brancos depois dele.
+    /// `ip` counts paragraphs and the blanks between them one by one; `ap` takes each paragraph
+    /// with the blanks after it.
     private func paragraph(_ i: Int, _ around: Bool, _ count: Int) -> Span? {
         let blank = isBlankLine(i)
         var start = lineStart(i)
@@ -383,7 +386,7 @@ struct VimBuffer {
         }
         _ = advance(blank)
         if around {
-            // Do branco, o primeiro parágrafo é o de baixo; do texto, é ele mesmo.
+            // From a blank, the first paragraph is the one below; from text, it is that one.
             if !blank { _ = advance(true); left -= 1 }
             while left > 0 {
                 guard advance(false) else { return nil }

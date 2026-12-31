@@ -1,8 +1,8 @@
 import LearnCore
 
-/// O modo pânico do capítulo de produção na gramática do exercício `panico`: `let nome = expr;` e
-/// `print expr;`. O conjunto de sincronização é escolhido por quem usa; com `;`, `let` e `print`
-/// os erros são os da solução do exercício, e o teste compara os dois.
+/// The panic mode of the production chapter on the grammar of the `panico` exercise: `let nome =
+/// expr;` and `print expr;`. The synchronization set is chosen by the user; with `;`, `let` and
+/// `print` the errors are those of the exercise's solution, and the test compares the two.
 public struct PanicModeTrace: Sendable {
     public struct Token: Sendable, Hashable {
         public enum Kind: Sendable { case number, name, keyword, symbol }
@@ -11,22 +11,22 @@ public struct PanicModeTrace: Sendable {
         public let start: Int
     }
 
-    /// O que aconteceu com cada token até um passo.
+    /// What happened to each token up to a step.
     public enum Fate: Sendable, Hashable { case waiting, read, wrong, discarded }
 
     public struct Step: Sendable {
         public enum Kind: Sendable { case start, statement, error, discard, sync, done }
         public let kind: Kind
         public let fates: [Fate]
-        /// O próximo token; `tokens.count` no fim.
+        /// The next token; `tokens.count` at the end.
         public let position: Int
         public let good: Int
         public let errors: Int
-        /// HTML curto, com <code>.
+        /// Short HTML, with <code>.
         public let message: String
     }
 
-    /// Uma instrução que passou na análise.
+    /// A statement that parsed.
     public struct Statement: Sendable, Hashable {
         public let range: Range<Int>
         public let declares: String?
@@ -38,10 +38,10 @@ public struct PanicModeTrace: Sendable {
     public let tokens: [Token]
     public private(set) var steps: [Step] = []
     public private(set) var statements: [Statement] = []
-    /// As posições dos erros, em caracteres.
+    /// The positions of the errors, in characters.
     public private(set) var errors: [Int] = []
 
-    /// Os nomes usados sem declaração que tenha sobrevivido: o erro que a etapa seguinte acusaria.
+    /// The names used without a declaration that survived: the error the next stage would report.
     public var undeclared: [String] {
         var known: Set<String> = []
         var missing: [String] = []
@@ -111,7 +111,7 @@ public struct PanicModeTrace: Sendable {
         }
     }
 
-    // MARK: - A gramática
+    // MARK: - The grammar
 
     private mutating func statement() throws -> String? {
         if match("let") {
@@ -155,7 +155,7 @@ public struct PanicModeTrace: Sendable {
         guard match(text) else { throw Problem(expected: code(text)) }
     }
 
-    // MARK: - Lexer e texto
+    // MARK: - Lexer and text
 
     private static func lex(_ source: String) -> [Token] {
         var tokens: [Token] = []

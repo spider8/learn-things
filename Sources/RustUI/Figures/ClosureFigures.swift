@@ -3,7 +3,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// O que uma closure guarda, e quem puxa os itens de um iterador.
+/// What a closure keeps, and who pulls the items of an iterator.
 enum ClosureFigures: String, FigureGroup {
     case capture = "closure-capture"
     case pull = "iterator-pull"
@@ -16,14 +16,14 @@ enum ClosureFigures: String, FigureGroup {
     }
 }
 
-// MARK: A closure é uma struct
+// MARK: A closure is a struct
 
-/// Cinco closures sobre as mesmas duas variáveis: o campo que cada uma guarda e como pode ser chamada.
+/// Five closures over the same two variables: the field each one keeps and how it can be called.
 nonisolated enum Capture: String, CaseIterable, Sendable {
     case nothing, reads, changes, consumes, moves
 
     enum Field: Sendable { case shared, exclusive, owned }
-    /// Do mais exigente ao menos: quem é `Fn` serve também de `FnMut` e de `FnOnce`.
+    /// From the most demanding to the least: whatever is `Fn` also works as `FnMut` and `FnOnce`.
     enum Call: Int, CaseIterable, Sendable {
         case fn, fnMut, fnOnce
         var name: String { ["Fn", "FnMut", "FnOnce"][rawValue] }
@@ -48,7 +48,7 @@ nonisolated enum Capture: String, CaseIterable, Sendable {
         }
     }
 
-    /// Em 64 bits: uma referência são 8 bytes, e um `String`, 24.
+    /// On 64 bits: a reference is 8 bytes, and a `String`, 24.
     var bytes: Int {
         switch field {
         case nil: 0
@@ -142,7 +142,7 @@ private struct CaptureFigure: View {
         row(name, value: value).linkEnd("field")
     }
 
-    /// As três traits, da que mais exige da closure à que menos exige.
+    /// The three traits, from the one that demands the most of the closure to the one that demands the least.
     private var calls: some View {
         HStack(alignment: .top, spacing: 8) {
             ForEach(Capture.Call.allCases, id: \.self) { call in
@@ -187,24 +187,24 @@ private struct CaptureFigure: View {
     }
 }
 
-// MARK: Quem puxa os itens
+// MARK: Who pulls the items
 
-/// `v.iter().filter(par).map(x * 10).take(2).collect()` sobre 1 a 6, um pedido de cada vez, e o mesmo
-/// com um laço para cada etapa.
+/// `v.iter().filter(par).map(x * 10).take(2).collect()` over 1 to 6, one request at a time, and the
+/// same with one loop for each stage.
 nonisolated struct PullRun: Sendable {
     enum Mode: String, CaseIterable, Sendable { case lazy, eager }
     enum Station: Int, CaseIterable, Sendable { case iter, filter, map, take, collect }
 
     struct Step: Sendable {
-        /// O pedido que sobe, de quem pede a quem responde.
+        /// The request going up, from the one asking to the one answering.
         var ask: (from: Station, to: Station)?
-        /// O item que está andando e onde ele está.
+        /// The item that is moving and where it is.
         var item: (value: Int, at: Station, rejected: Bool)?
-        /// Quantos itens da origem já saíram.
+        /// How many items of the source have already left.
         var visited = 0
         var filtered = 0
         var mapped = 0
-        /// Só no jeito de um laço por etapa: a lista que cada um monta.
+        /// Only in the one-loop-per-stage version: the list each one builds.
         var lists: [Station: [Int]] = [:]
         var result: [Int] = []
         let note: String
@@ -216,7 +216,7 @@ nonisolated struct PullRun: Sendable {
     static func changes(_ x: Int) -> Int { x * 10 }
 
     let steps: [Step]
-    /// As chamadas às closures, na ordem.
+    /// The calls to the closures, in order.
     let calls: [String]
 
     init(_ mode: Mode, _ lang: AppLanguage) {
@@ -308,7 +308,7 @@ private struct PullStage: View {
             .frame(width: 108 * s, alignment: .leading)
             HStack(spacing: 4) { content(station) }
                 .frame(width: 160 * s, height: 30 * s, alignment: station == .iter || station == .collect ? .leading : .center)
-                // A seta do pedido passa pelo meio desta coluna.
+                // The request arrow goes through the middle of this column.
                 .background { Color.clear.frame(width: 2, height: 26 * s).linkEnd("slot\(station.rawValue)") }
             Mono(count(station) ?? "", size: 11.5, color: Theme.secondary).contentTransition(.numericText())
                 .frame(width: 34 * s, alignment: .trailing)

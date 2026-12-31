@@ -1,26 +1,26 @@
 import LearnCore
 
-/// A mesma entrada lida de cima para baixo e de baixo para cima, sincronizadas pelo token: o que cada lado já
-/// decidiu depois de consumir `consumed` tokens e olhar o seguinte.
+/// The same input read top-down and bottom-up, synchronized by token: what each side has decided
+/// after consuming `consumed` tokens and looking at the next one.
 public struct ParserDirections: Sendable {
     public struct Side: Sendable {
-        /// De cima para baixo, a árvore com o prometido em tracejado; de baixo para cima, os pedaços prontos.
+        /// Top-down, the tree with what is promised dashed; bottom-up, the finished pieces.
         public let trees: [GuideTree]
-        /// Em cima, as regras abertas, da raiz para baixo; embaixo, os símbolos na pilha.
+        /// Top, the open rules, from the root down; bottom, the symbols on the stack.
         public let stack: [(symbol: String, kind: String)]
-        /// Os nós decididos exatamente neste momento.
+        /// The nodes decided exactly at this moment.
         public let fresh: Set<Int>
     }
 
     public let tokens: [(symbol: String, text: String)]
-    /// O momento em que o lado de cima trava; `nil` se ele chega ao fim.
+    /// The moment the top-down side gets stuck; `nil` if it reaches the end.
     public let blockedAt: Int?
-    /// As produções entre as quais o lado de cima não consegue escolher.
+    /// The productions the top-down side can't choose between.
     public let candidates: [ProductionRule]
     private let topTree: GuideTree
     private let bottomTree: GuideTree
 
-    /// `aaac` e `aaad`: quem é a raiz só se sabe na última letra. `k` é quantos tokens o LL enxerga.
+    /// `aaac` and `aaad`: the root is only known at the last letter. `k` is how many tokens LL sees.
     public init(run count: Int, last: String, lookahead k: Int) {
         let grammar = ContextFreeGrammar.decidedAtTheEnd
         tokens = Array(repeating: ("a", "a"), count: count) + [(last, last)]
@@ -33,13 +33,13 @@ public struct ParserDirections: Sendable {
         bottomTree = tree
     }
 
-    /// `1 + 2 * 3`: em cima, a gramática com repetição; embaixo, a recursiva à esquerda.
+    /// `1 + 2 * 3`: top, the grammar with repetition; bottom, the left-recursive one.
     public init(expression source: String, concrete: GuideTree) {
         tokens = arithmeticTokens(source)
         blockedAt = nil
         candidates = []
         topTree = concrete
-        // Os mesmos nomes dos dois lados, para se ver que só a ordem muda.
+        // The same names on both sides, to show that only the order changes.
         let names = ["E": "expr", "T": "term", "F": "factor"]
         func renamed(_ tree: GuideTree) -> GuideTree {
             GuideTree(id: tree.id, label: names[tree.label] ?? tree.label, kind: tree.kind, children: tree.children.map(renamed))
@@ -47,7 +47,7 @@ public struct ParserDirections: Sendable {
         bottomTree = renamed(LRTable(.expression, method: .slr).tree(of: tokens)!)
     }
 
-    /// De 0 (nada lido) até o fim da entrada.
+    /// From 0 (nothing read) to the end of input.
     public var moments: Int { tokens.count + 1 }
 
     public func top(_ consumed: Int) -> Side {
@@ -88,7 +88,7 @@ public struct ParserDirections: Sendable {
         return Side(trees: roots, stack: roots.map { (symbol: $0.label, kind: $0.kind) }, fresh: fresh)
     }
 
-    /// As duas árvores prontas, para reservar o espaço.
+    /// The two finished trees, to reserve the space.
     public var finished: [[GuideTree]] { [[topTree], [bottomTree]] }
 }
 
@@ -97,8 +97,9 @@ extension GuideTree {
 }
 
 extension ContextFreeGrammar {
-    /// FIRST com `k` tokens: os começos, de até `k` terminais, do que a sequência pode gerar. Para em `k` porque
-    /// cada volta só acrescenta começos novos, e eles são finitos.
+    /// FIRST with `k` tokens: the beginnings, of up to `k` terminals, of what the sequence can
+    /// generate. It stops at `k` because each round only adds new beginnings, and there are
+    /// finitely many.
     public func beginnings(of sequence: [String], upTo k: Int) -> Set<[String]> {
         var known: [String: Set<[String]>] = [:]
         func combine(_ parts: [String]) -> Set<[String]> {
@@ -120,7 +121,7 @@ extension ContextFreeGrammar {
 }
 
 extension LRTable {
-    /// A árvore de derivação de uma entrada, por uma tabela sem conflitos; `nil` se há erro.
+    /// An input's derivation tree, by a table with no conflicts; `nil` if there is an error.
     public func tree(of tokens: [(symbol: String, text: String)]) -> GuideTree? {
         var states = [0], trees: [GuideTree] = [], at = 0, ids = 0
         func node(_ label: String, _ kind: String, _ children: [GuideTree] = []) -> GuideTree {
@@ -149,15 +150,15 @@ extension LRTable {
     }
 }
 
-/// A soma escrita de três jeitos em descida recursiva, com a pilha de chamadas a cada passo.
+/// The sum written three ways in recursive descent, with the call stack at each step.
 public enum LeftRecursion {
     public enum Form: String, CaseIterable, Sendable { case literal, loop, flipped }
 
     public struct Frame: Sendable, Hashable, Identifiable {
         public let id: Int
-        /// O token em que o cursor estava na entrada da chamada.
+        /// The token the cursor was on at the call's entry.
         public let at: Int
-        /// O que a chamada já montou.
+        /// What the call has built so far.
         public var left: String?
     }
 
@@ -169,7 +170,7 @@ public enum LeftRecursion {
         public let result: String?
     }
 
-    /// Onde a figura para de empilhar a versão literal; o JavaScript de verdade vai a cerca de dez mil.
+    /// Where the figure stops stacking the literal version; real JavaScript goes to about ten thousand.
     public static let limit = 12
 
     public static func trace(_ form: Form, _ tokens: [String]) -> [Step] {
@@ -221,7 +222,7 @@ public enum LeftRecursion {
         return steps
     }
 
-    /// O valor de `a op b op c` com os parênteses que a forma põe.
+    /// The value of `a op b op c` with the parentheses the form implies.
     public static func value(_ form: Form, _ tokens: [String]) -> Int? {
         let numbers = tokens.compactMap(Int.init), signs = tokens.filter { Int($0) == nil }
         func apply(_ sign: String, _ a: Int, _ b: Int) -> Int { sign == "+" ? a + b : a - b }

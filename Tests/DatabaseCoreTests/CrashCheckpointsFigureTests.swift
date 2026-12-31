@@ -6,12 +6,12 @@ import Testing
 @testable import DatabaseCore
 @testable import DatabaseUI
 
-/// As figuras dos checkpoints da queda: o que elas mostram do log é o que as peças de referência fazem.
+/// The figures of the crash checkpoints: what they show of the log is what the reference pieces do.
 
 private typealias Figures = CrashCheckpointsFigures
 
-/// Roda um JavaScript com as peças de referência; `append(páginas, tamanho)` grava uma transação em `wal`,
-/// com o número do quadro em todos os bytes de cada página.
+/// Runs some JavaScript with the reference pieces; `append(páginas, tamanho)` writes a transaction
+/// to `wal`, with the frame number in every byte of each page.
 private func evaluate<T: Decodable & Sendable>(_ script: String, as type: T.Type) async throws -> T {
     let output = await engine.pieces.perform { () -> String? in
         guard let ctx = JSContext(virtualMachine: JSVirtualMachine()) else { return nil }
@@ -43,7 +43,7 @@ func checkpointFigureCopiesLikeTheEngine(limit: Int) async throws {
     #expect(writes == Set(log.pages).sorted().compactMap { page in log.newest(page, upTo: limit).map { [page, $0] } })
 }
 
-/// Cada quadro inteiro, rasgado ou com o sal de um log anterior, em todas as combinações.
+/// Each frame whole, torn or with the salt of an earlier log, in every combination.
 @Test func recoveryFigureStopsWhereTheEngineDoes() async throws {
     typealias Health = Figures.SampleLog.Health
     let log = Figures.SampleLog.crashed

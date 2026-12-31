@@ -2,18 +2,19 @@ import AppKit
 import LearnCore
 import SwiftUI
 
-/// O tipo de tela de um `AdaptiveSplit`: as do mesmo tipo dividem o lugar do divisor, nos dez cursos.
+/// An `AdaptiveSplit`'s screen type: those of the same type share the divider position, across the
+/// ten courses.
 public enum SplitScreen: String {
     case exercise, prediction, playground, playgroundInput, queryEditor
 
-    /// Sem ponto: o `@AppStorage` não vê mudar uma chave com ponto.
+    /// No dot: `@AppStorage` doesn't see a key with a dot change.
     func key(side: Bool) -> String { "split-\(rawValue)-\(side ? "side" : "stacked")" }
 }
 
-/// Quanto do comprimento de um `AdaptiveSplit` vai para a primeira parte.
+/// How much of an `AdaptiveSplit`'s length goes to the first part.
 public struct SplitShare {
     private let fraction: CGFloat
-    /// O comprimento de que a primeira parte precisa; `fraction` vira o teto.
+    /// The length the first part needs; `fraction` becomes the ceiling.
     private let ideal: CGFloat?
     let minFirst: CGFloat
     let minSecond: CGFloat
@@ -31,12 +32,13 @@ public struct SplitShare {
     }
 }
 
-/// O editor e o que ele produz, com um divisor arrastável: um embaixo do outro ou, quando a largura
-/// sobra (ou a altura falta), lado a lado. As duas partes são as mesmas nas duas formas, então
-/// alargar a janela não perde o cursor nem a rolagem do editor.
+/// The editor and what it produces, with a draggable divider: one below the other or, when there is
+/// width to spare (or height is lacking), side by side. The two parts are the same in both forms,
+/// so widening the window doesn't lose the editor's cursor or scroll.
 ///
-/// O divisor fica onde o aluno o deixa, em toda tela do mesmo tipo e de qualquer curso, como a barra lateral e o
-/// painel. Duplo clique nele volta à proporção padrão, que é de cada tela.
+/// The divider stays where the learner leaves it, on every screen of the same type and of any
+/// course, like the sidebar and the panel. Double-clicking it goes back to the default proportion,
+/// which is each screen's own.
 public struct AdaptiveSplit<First: View, Second: View>: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.textScale) private var scale
@@ -46,7 +48,7 @@ public struct AdaptiveSplit<First: View, Second: View>: View {
     private let sideBySide: SplitShare
     private let first: First
     private let second: Second
-    /// Frações do comprimento; `nil` é a proporção padrão.
+    /// Fractions of the length; `nil` is the default proportion.
     @AppStorage private var savedStacked: Double?
     @AppStorage private var savedSide: Double?
     @State private var dragged: CGFloat?
@@ -56,9 +58,9 @@ public struct AdaptiveSplit<First: View, Second: View>: View {
 
     private let dividerSize: CGFloat = 9
 
-    /// - screen: o tipo de tela que divide o mesmo lugar do divisor.
-    /// - sideBySideFrom: a largura, na escala 1 do texto, em que as partes ficam lado a lado; 0 as
-    ///   deixa sempre assim, e `nil`, nunca.
+    /// - screen: the screen type that shares the same divider position.
+    /// - sideBySideFrom: the width, at text scale 1, at which the parts go side by side; 0 always
+    ///   keeps them that way, and `nil`, never.
     public init(
         _ screen: SplitScreen,
         sideBySideFrom: CGFloat? = 1500,
@@ -106,7 +108,7 @@ public struct AdaptiveSplit<First: View, Second: View>: View {
         if side { savedSide = fraction.map(Double.init) } else { savedStacked = fraction.map(Double.init) }
     }
 
-    /// Numa janela baixa e larga, empilhar deixa cada parte com poucas linhas e sobra ao lado.
+    /// In a short, wide window, stacking leaves each part with few lines and spare room at the side.
     private func isSideBySide(_ size: CGSize) -> Bool {
         guard let sideBySideFrom else { return false }
         let threshold = sideBySideFrom * min(scale, 1.3)

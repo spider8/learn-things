@@ -1,16 +1,16 @@
-/// Um texto de data e hora que entra por uma sessão, é gravado e sai por outra.
+/// A date and time text that comes in through one session, is stored, and goes out through another.
 package struct InstantSketch: Sendable {
     package enum Literal: String, CaseIterable, Sendable { case minusThree = "2025-06-01 10:00-03", zulu = "2025-06-01 10:00Z", bare = "2025-06-01 10:00" }
     package enum Zone: String, CaseIterable, Sendable {
         case saoPaulo = "America/Sao_Paulo", utc = "UTC", tokyo = "Asia/Tokyo"
-        /// Horas à frente do UTC em junho de 2025.
+        /// Hours ahead of UTC in June 2025.
         package var hours: Int { self == .saoPaulo ? -3 : self == .tokyo ? 9 : 0 }
     }
 
     package let literal: Literal
     package let writer: Zone
     package let reader: Zone
-    /// `timestamptz`, ou `timestamp` sem fuso.
+    /// `timestamptz`, or `timestamp` without time zone.
     package let absolute: Bool
 
     package init(_ literal: Literal, writer: Zone, reader: Zone, absolute: Bool) {
@@ -20,11 +20,11 @@ package struct InstantSketch: Sendable {
         self.absolute = absolute
     }
 
-    /// O fuso escrito no texto, se há um.
+    /// The time zone written in the text, if there is one.
     package var written: Int? { literal == .minusThree ? -3 : literal == .zulu ? 0 : nil }
     package var used: Int { absolute ? written ?? writer.hours : 0 }
 
-    /// Microssegundos desde 2000-01-01 00:00: em UTC, ou no relógio de parede.
+    /// Microseconds since 2000-01-01 00:00: in UTC, or on the wall clock.
     package var micros: Int { Self.midnight + (10 - used) * Self.hour }
     private static let hour = 3_600_000_000
     /// 2025-06-01 00:00.
@@ -41,10 +41,10 @@ package struct InstantSketch: Sendable {
     package var shown: String { absolute ? Self.clock(10 - used + reader.hours) + Self.offset(reader.hours) : Self.clock(10) }
 }
 
-/// Um autor, os seus posts e os comentários deles: o que um DELETE no autor faz com cada ação.
+/// An author, their posts, and the posts' comments: what a DELETE on the author does with each action.
 package struct ReferentialSketch: Sendable {
     package enum Action: String, CaseIterable, Sendable { case noAction = "NO ACTION", restrict = "RESTRICT", cascade = "CASCADE", setNull = "SET NULL" }
-    /// Quando uma verificação acontece.
+    /// When a check happens.
     package enum Mark: Int, CaseIterable, Sendable { case row, statement, commit }
     package struct Moment: Sendable {
         package var mark: Mark?
@@ -52,7 +52,7 @@ package struct ReferentialSketch: Sendable {
         package var posts = true
         package var nulled = false
         package var comments = true
-        /// O erro que desfez tudo.
+        /// The error that undid everything.
         package var code: String?
     }
 
@@ -69,7 +69,8 @@ package struct ReferentialSketch: Sendable {
         self.deferred = deferred
     }
 
-    /// Uma FK sem ação com filhos sobrando: a verificação falha, no fim do comando ou no COMMIT.
+    /// An FK with no action with leftover children: the check fails, at the end of the statement or
+    /// at COMMIT.
     private var orphans: Bool { post == .noAction || post == .cascade && comment == .noAction }
 
     package var failure: (code: String, mark: Mark)? {
@@ -113,20 +114,20 @@ package struct ReferentialSketch: Sendable {
     }
 }
 
-/// O que cada forma de `ALTER TABLE` faz com o catálogo, com o arquivo da tabela e com o índice.
+/// What each form of `ALTER TABLE` does to the catalog, to the table file, and to the index.
 package struct AlterSketch: Sendable {
     package enum Command: CaseIterable, Sendable { case addColumn, addConstant, addNow, addRandom, widen, toBigint, check, twoSteps }
     package enum Cost: Sendable { case catalog, scan, rewrite }
     package struct Act: Sendable {
         package let sql: String
         package let cost: Cost
-        /// `ACCESS EXCLUSIVE`, ou o que deixa ler e gravar enquanto a varredura roda.
+        /// `ACCESS EXCLUSIVE`, or the one that allows reads and writes while the scan runs.
         package var strong = true
     }
     package struct Moment: Sendable {
-        /// Quantos comandos já começaram.
+        /// How many statements have already started.
         package let begun: Int
-        /// Páginas lidas do arquivo e gravadas no novo.
+        /// Pages read from the file and written to the new one.
         package var read = 0
         package var written = 0
         package var done = true
@@ -150,7 +151,7 @@ package struct AlterSketch: Sendable {
         }
     }
 
-    /// As colunas que a tabela precisa ter antes do comando.
+    /// The columns the table needs to have before the statement.
     package static let setup = "ALTER TABLE events ADD COLUMN channel varchar(100), ADD COLUMN rating int"
 
     package var moments: [Moment] {
@@ -165,6 +166,6 @@ package struct AlterSketch: Sendable {
         return all
     }
 
-    /// O valor da coluna nova que o catálogo guarda para as linhas antigas.
+    /// The value of the new column that the catalog keeps for the old rows.
     package var missing: String? { command == .addConstant ? "0" : command == .addNow ? "now()" : nil }
 }

@@ -4,10 +4,10 @@ import Testing
 @testable import BrowserCore
 @testable import BrowserUI
 
-/// As figuras das máquinas do HTML e do CSS andam sozinhas, em Swift. Aqui elas respondem as mesmas
-/// perguntas que o motor de referência, nos casos oficiais e em entradas sorteadas.
+/// The figures of the HTML and CSS machines run on their own, in Swift. Here they answer the same
+/// questions as the reference engine, on the official cases and on random input.
 
-/// Entradas tortas de propósito, sempre as mesmas: pedaços que mudam o estado, em qualquer ordem.
+/// Deliberately mangled input, always the same: pieces that change the state, in any order.
 private func scrambled(_ pieces: [String], count: Int, length: ClosedRange<Int>) -> [String] {
     var seed: UInt64 = 42
     func next(_ bound: Int) -> Int {
@@ -55,8 +55,9 @@ private let markupPieces = ["<", ">", "/", "!", "-", "--", "=", "\"", "'", " ", 
     #expect(wrong.isEmpty, "\(wrong.count) de \(cases.count)\n\(wrong.prefix(5).joined(separator: "\n\n"))")
 }
 
-/// Cada elemento da pilha está dentro do que vem embaixo dele: a leitura afirma, e a figura mostra.
-/// Dentro, e não filho: um `<title>` depois do `</head>` entra no head, que já saiu da pilha.
+/// Each element on the stack is inside the one below it: the reading says so, and the figure shows
+/// it. Inside, not a child: a `<title>` after `</head>` goes into head, which has already left the
+/// stack.
 @Test func stackAlwaysGoesDownTheTree() {
     func holds(_ nodes: [Int: TreeSketch.Node], _ parent: Int, _ child: Int) -> Bool {
         nodes[parent]?.children.contains { $0 == child || holds(nodes, $0, child) } == true
@@ -70,7 +71,7 @@ private let markupPieces = ["<", ">", "/", "!", "-", "--", "=", "\"", "'", " ", 
     }
 }
 
-/// O XML para no pedaço que a figura marca, e o HTML lê a lista toda.
+/// XML stops at the piece the figure marks, and HTML reads the whole list.
 @Test(arguments: StrictPages.Mistake.allCases, AppLanguage.allCases)
 func strictFigureStopsWhereXMLStops(mistake: StrictPages.Mistake, language: AppLanguage) async throws {
     final class Reader: NSObject, XMLParserDelegate {
@@ -93,7 +94,8 @@ func strictFigureStopsWhereXMLStops(mistake: StrictPages.Mistake, language: AppL
     #expect(items == StrictPages.htmlItems(mistake, language).map { "li " + $0 })
 }
 
-/// Tira cada sinal da folha, e cada par deles: o que sobra é o que a cascata do motor escolhe.
+/// Removes each signal from the sheet, and each pair of them: what remains is what the engine's
+/// cascade picks.
 @Test(arguments: AppLanguage.allCases)
 func recoveryFigureKeepsWhatTheEngineKeeps(language: AppLanguage) async throws {
     let comment = CssRecoveryFigure.comment(language)
@@ -116,7 +118,7 @@ func recoveryFigureKeepsWhatTheEngineKeeps(language: AppLanguage) async throws {
     }
 }
 
-/// Um nome que o curso não conhece ganha uma nota diferente da de um `&` solto.
+/// A name the course doesn't know gets a different note from that of a lone `&`.
 @Test func tokenizerFigureTellsAnUnknownNameApart() {
     func reasons(_ input: String) -> [TokenizerSketch.Reason] { TokenizerSketch(input).steps.map(\.reason) }
     #expect(reasons("&eacute;").contains(.unknownName("eacute")))

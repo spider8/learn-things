@@ -7,7 +7,7 @@ import PieceCore
 import PieceUI
 import UniformTypeIdentifiers
 
-/// O que a página manda depois de cada tecla: o estado do editor que o painel mostra.
+/// What the page sends after each key: the editor state the panel shows.
 struct PageState: Decodable, Equatable {
     struct Cursor: Decodable, Equatable {
         let row: Int
@@ -33,7 +33,7 @@ struct PageState: Decodable, Equatable {
         let text: String
     }
 
-    /// A estrutura do buffer por dentro; os campos dependem de `kind`.
+    /// The buffer structure from the inside; the fields depend on `kind`.
     struct Buffer: Decodable, Equatable {
         let kind: String
         let lines: Int?
@@ -62,9 +62,9 @@ struct PageState: Decodable, Equatable {
     let redo: Int
     let dot: String?
     let keys: [Key]
-    /// O trecho do último operador entre as teclas da fita; `at` é a tecla que o fechou.
+    /// The last operator's range among the tape's keys; `at` is the key that closed it.
     let range: LastRange?
-    /// A tecla da fita cuja tela está à mostra, ou nil para a de agora.
+    /// The tape key whose screen is on view, or nil for the current one.
     let peek: Int?
 
     struct LastRange: Decodable, Equatable {
@@ -77,8 +77,8 @@ struct PageState: Decodable, Equatable {
     }
 }
 
-/// O laboratório Editor de bolso: o editor roda numa página do WebKit, com as peças de referência
-/// ou as do aluno; aqui fica o que a página precisa (o HTML, o texto, o buffer) e o que ela conta.
+/// The pocket editor lab: the editor runs in a WebKit page, with the reference pieces or the
+/// learner's; here stays what the page needs (the HTML, the text, the buffer) and what it reports.
 @MainActor
 @Observable
 final class PocketLab {
@@ -91,19 +91,20 @@ final class PocketLab {
     private(set) var language: AppLanguage
     weak var course: CourseModel?
 
-    /// A página montada; muda quando as peças, o idioma ou o texto inicial mudam.
+    /// The built page; changes when the pieces, the language or the initial text change.
     private(set) var page: EditorPage?
     @ObservationIgnored private(set) lazy var web = EditorWebPage(lab: self)
     private(set) var failure: String?
     private(set) var state: PageState?
     private(set) var savedNote: String?
     private var building = false
-    /// As peças do aluno com que a página foi montada. Resolver uma peça de novo não remonta a
-    /// página na hora: a próxima vez que o laboratório aparece, ele compara e remonta.
+    /// The learner's pieces the page was built with. Solving a piece again doesn't rebuild the page
+    /// right away: the next time the lab appears, it compares and rebuilds.
     @ObservationIgnored private var builtWith: [MinePiece] = []
 
-    /// O desafio final em curso: o passo, a escolha feita nele, quantas respondeu e quantas acertou.
-    /// Aberto num passo adiante (`-step`), os de antes contam como feitos, não como respondidos.
+    /// The final challenge in progress: the step, the choice made in it, how many were answered and
+    /// how many were right. Opened at a later step (`-step`), the earlier ones count as done, not
+    /// as answered.
     struct ChallengeRun: Equatable {
         var step = 0
         var picked: Int?
@@ -113,22 +114,23 @@ final class PocketLab {
 
     private(set) var challenge: Challenge?
     private(set) var challengeRun: ChallengeRun?
-    /// O desafio ainda vai perguntar em quantos pedaços o texto está, e o painel ao lado mostraria a resposta.
+    /// The challenge is still going to ask how many pieces the text is in, and the side panel would
+    /// show the answer.
     var isAskingForPieces: Bool {
         guard let run = challengeRun, let asked = challenge?.steps.firstIndex(where: { $0.asks == .pieces }) else { return false }
         return run.step < asked || run.step == asked && run.picked == nil
     }
-    /// O que mandar à página assim que ela terminar de carregar.
+    /// What to send the page as soon as it finishes loading.
     @ObservationIgnored private var onLoad: [String] = []
     @ObservationIgnored private var pageReady = false
 
-    /// O texto com que a página foi montada: vale enquanto ela não carrega.
+    /// The text the page was built with: it applies while the page hasn't loaded.
     @ObservationIgnored private var builtText: String?
-    /// O último texto que veio do progresso ou foi para ele. Um texto diferente ainda não foi gravado.
+    /// The last text that came from the progress or went to it. A different text hasn't been saved yet.
     @ObservationIgnored private var lastSaved: String?
     @ObservationIgnored private var textBeforeChallenge: String?
-    /// O editor de antes de a página ser montada de novo, ou de antes do desafio: além do texto, o
-    /// cursor, o desfazer e o registrador.
+    /// The editor from before the page was built again, or from before the challenge: besides the
+    /// text, the cursor, the undo and the register.
     @ObservationIgnored private var builtSession: String?
     @ObservationIgnored private var sessionBeforeChallenge: String?
 
@@ -136,7 +138,7 @@ final class PocketLab {
         self.engine = engine
         self.progress = progress
         self.language = language
-        // -scenario challenge -step 3: o desafio aberto no terceiro passo, com os dois primeiros feitos.
+        // -scenario challenge -step 3: the challenge open at the third step, with the first two done.
         if launch.scenario == "challenge" {
             startChallenge(at: max(0, (launch.step ?? 1) - 1))
         }
@@ -146,8 +148,8 @@ final class PocketLab {
 
     var refused: CompileError? { page?.refused }
 
-    /// Com as peças do aluno que passaram em tudo no lugar das de referência. Trocar monta a
-    /// página de novo, com o texto de agora.
+    /// With the learner's pieces that passed everything in place of the reference ones. Switching
+    /// builds the page again, with the current text.
     var myPieces: Bool {
         get { progress.extra("myPieces")?.bool ?? false }
         set {
@@ -168,7 +170,7 @@ final class PocketLab {
 
     var minePieces: [MinePiece] { myPieces ? (course?.minePieces ?? []) : [] }
 
-    /// O texto que o editor abre: o último `:w`, ou o exemplo do idioma.
+    /// The text the editor opens: the last `:w`, or the language's example.
     var savedText: String {
         progress.extra("text")?.string ?? Self.sample(language)
     }
@@ -198,7 +200,7 @@ final class PocketLab {
         )
     }
 
-    // MARK: A página
+    // MARK: The page
 
     func loadIfNeeded() async {
         guard page == nil else { return await refreshPieces() }
@@ -206,7 +208,7 @@ final class PocketLab {
         await rebuild(text: nil)
     }
 
-    /// Remonta a página, com o texto de agora, se as peças do aluno mudaram desde a última montagem.
+    /// Rebuilds the page, with the current text, if the learner's pieces changed since the last build.
     func refreshPieces() async {
         guard page != nil, !building, minePieces != builtWith else { return }
         await rebuildKeepingText()
@@ -217,8 +219,9 @@ final class PocketLab {
         await rebuild(text: currentText(), session: session)
     }
 
-    /// Outro idioma tem outro progresso, e abre com o texto dele. O que ainda não foi gravado fica, e também o
-    /// gravado, se lá não há nenhum. O desafio segue no passo em que estava.
+    /// Another language has other progress, and opens with its text. What hasn't been saved yet
+    /// stays, and so does the saved text, if there is none there. The challenge goes on at the step
+    /// it was on.
     func reload(language next: AppLanguage) {
         let sample = Self.sample(language)
         language = next
@@ -256,7 +259,7 @@ final class PocketLab {
         onLoad = []
     }
 
-    /// A página terminou de carregar: o que esperava por ela vai agora.
+    /// The page finished loading: what was waiting for it goes now.
     func pageLoaded() {
         pageReady = true
         if let session = builtSession { web.run("__page.restore(\(Self.jsString(session)))") }
@@ -270,8 +273,8 @@ final class PocketLab {
         if pageReady { web.run(js) } else { onLoad.append(js) }
     }
 
-    /// Monta a página outra vez, com `text` ou, sem ele, com o que está gravado. A `session` acompanha
-    /// o `text`: é o mesmo editor, com o desfazer e o cursor.
+    /// Builds the page again, with `text` or, without it, with what is saved. The `session` goes
+    /// along with `text`: it is the same editor, with the undo and the cursor.
     private func rebuild(text unsaved: String?, session: String? = nil) async {
         building = true
         defer { building = false }
@@ -293,7 +296,7 @@ final class PocketLab {
         }
     }
 
-    /// O texto da página de agora, como o `:w` gravaria.
+    /// The text of the current page, as `:w` would save it.
     private func currentText() async -> String? {
         guard pageReady else { return builtText }
         return await withCheckedContinuation { continuation in
@@ -308,7 +311,7 @@ final class PocketLab {
         }
     }
 
-    // MARK: O que a página conta
+    // MARK: What the page reports
 
     func received(_ message: [String: Any]) {
         if let content = message["write"] as? String {
@@ -321,15 +324,15 @@ final class PocketLab {
         if let raw = message["state"], JSONSerialization.isValidJSONObject(raw),
            let data = try? JSONSerialization.data(withJSONObject: raw) {
             let next = try? JSONDecoder().decode(PageState.self, from: data)
-            // O aviso de gravado vale até a primeira mudança.
+            // The saved notice lasts until the first change.
             if state?.modified == false, next?.modified == true { savedNote = nil }
             state = next
         }
     }
 
-    // MARK: Ações
+    // MARK: Actions
 
-    /// Volta ao texto de exemplo e esquece o que o `:w` gravou.
+    /// Goes back to the example text and forgets what `:w` saved.
     func resetText() {
         challengeRun = nil
         progress.setExtra("text", .null)
@@ -338,7 +341,7 @@ final class PocketLab {
         sendOrQueue("__page.reset(\(Self.jsString(Self.sample(language))))")
     }
 
-    /// Abre uma cópia de um arquivo de texto. O `:w` grava a cópia no curso, nunca o original.
+    /// Opens a copy of a text file. `:w` saves the copy in the course, never the original.
     func openFile() {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.text]
@@ -363,7 +366,7 @@ final class PocketLab {
         }
     }
 
-    /// Grava a página inteira num arquivo HTML que abre em qualquer navegador, com as peças em uso.
+    /// Writes the whole page to an HTML file that opens in any browser, with the pieces in use.
     func exportPage() async {
         let text = await currentText() ?? savedText
         let title = t("Pocket Editor", "Editor de bolso")
@@ -383,9 +386,9 @@ final class PocketLab {
 
     func dismissNote() { savedNote = nil }
 
-    // MARK: Desafio final
+    // MARK: Final challenge
 
-    /// Abre o texto do desafio, sem tocar no que o `:w` gravou, e faz os passos antes de `step`.
+    /// Opens the challenge text, without touching what `:w` saved, and performs the steps before `step`.
     func startChallenge(at step: Int = 0) {
         guard let loaded = try? Challenge.load(from: EditorSources.resourceDirectory, language: language) else {
             failure = t("The final challenge did not load.", "O desafio final não carregou.")
@@ -407,7 +410,7 @@ final class PocketLab {
         replay(loaded, through: start - 1)
     }
 
-    /// Responde o passo de agora; a página faz as teclas para o aluno ver o resultado.
+    /// Answers the current step; the page performs the keys so the learner sees the result.
     func pick(_ choice: Int) {
         guard let challenge, var run = challengeRun, run.picked == nil, run.step < challenge.steps.count else { return }
         run.picked = choice
@@ -424,7 +427,7 @@ final class PocketLab {
         challengeRun = run
     }
 
-    /// Sai do desafio e volta ao editor de antes dele, com o texto e o desfazer.
+    /// Leaves the challenge and goes back to the editor from before it, with the text and the undo.
     func endChallenge() {
         challengeRun = nil
         if let session = sessionBeforeChallenge {
@@ -434,15 +437,15 @@ final class PocketLab {
         }
     }
 
-    /// O texto do desafio do começo, com as teclas dos passos até `last`: o que o aluno digitou
-    /// no meio, ou uma página montada de novo, não muda a resposta do passo seguinte.
+    /// The challenge text from the start, with the keys of the steps up to `last`: what the learner
+    /// typed in between, or a page built again, doesn't change the next step's answer.
     private func replay(_ challenge: Challenge, through last: Int) {
         let keys = challenge.steps.prefix(max(0, last + 1)).map(\.keys).joined()
         sendOrQueue("__page.reset(\(Self.jsString(challenge.text)))")
         if !keys.isEmpty { sendOrQueue("__page.send(\(Self.jsString(keys)))") }
     }
 
-    /// Mostra na página a tela logo depois da tecla `index` da fita; nil volta para a de agora.
+    /// Shows on the page the screen right after key `index` of the tape; nil goes back to the current one.
     func peek(_ index: Int?) {
         if pageReady { web.run("__page.peek(\(index.map(String.init) ?? "null"))") }
     }

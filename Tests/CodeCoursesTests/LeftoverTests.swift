@@ -3,12 +3,12 @@ import Testing
 import CodeCore
 import LearnCore
 
-/// Nada ficou sem tradução. Procura palavras que só existem num dos idiomas no texto que o
-/// aluno lê: capítulos fora do código, enunciados, dicas, títulos dos testes, opções,
-/// explicações, comentários e textos dentro do código e dos testes, e os experimentos do
-/// Rascunho do Rust.
+/// Nothing is left untranslated. Looks for words that exist in only one of the languages in the
+/// text the learner reads: chapters outside code, statements, hints, test titles, options,
+/// explanations, comments and strings inside code and tests, and the experiments in the Rust
+/// Playground.
 @Suite struct Leftovers {
-    /// Palavras portuguesas comuns que não são palavras inglesas ("no", "do" e "a" ficam de fora).
+    /// Common Portuguese words that aren't English words ("no", "do" and "a" are left out).
     static let portuguese: Set<String> = [
         "não", "você", "também", "então", "são", "está", "isso", "esse", "essa", "este", "esta", "uma", "para",
         "que", "como", "quando", "porque", "ainda", "cada", "outro", "outra", "seu", "sua", "função", "variável",
@@ -16,8 +16,8 @@ import LearnCore
         "pelo", "pela", "depois", "antes", "aqui", "valor", "erro", "dos", "das", "nos", "nas", "ele", "ela",
         "linha", "arquivo", "pasta", "saída", "código",
     ]
-    /// Palavras inglesas comuns que não são portuguesas ("from" fica de fora: é o nome da trait `From`;
-    /// "line", "file" e "folder" também: são nomes do código nos dois idiomas).
+    /// Common English words that aren't Portuguese ("from" is left out: it's the name of the `From`
+    /// trait; so are "line", "file" and "folder": they're names in the code in both languages).
     static let english: Set<String> = [
         "the", "and", "with", "which", "you", "your", "this", "that", "what", "when", "only", "into",
         "returns", "value", "each", "every", "should", "because", "there",
@@ -37,7 +37,7 @@ import LearnCore
     func portugueseHasNoEnglish(_ course: CodeCourse) {
         var found: [String] = []
         for (place, text) in Self.prose(course, .pt) {
-            // As mensagens do rustc, do Go e do bash são citadas em inglês, em itálico ou entre crases.
+            // Messages from rustc, Go and bash are quoted in English, in italics or backticks.
             let words = Self.words(Self.withoutQuotes(text)).filter(Self.english.contains)
             if !words.isEmpty { found.append("\(place): \(words.joined(separator: ", "))") }
         }
@@ -48,8 +48,9 @@ import LearnCore
         text.lowercased().split { !$0.isLetter }.map(String.init)
     }
 
-    /// Tira blocos, `código`, *itálico*, o que vem entre aspas e os nomes do código, que são em inglês nos
-    /// dois idiomas: `$file`, `folder/a.txt`, `c.Value()` e o nome que abre um comentário do Go.
+    /// Removes blocks, `código`, *italics*, anything in quotes and names from the code, which are
+    /// in English in both languages: `$file`, `folder/a.txt`, `c.Value()` and the name that opens a
+    /// Go comment.
     static func withoutQuotes(_ text: String) -> String {
         text.replacing(/```[\s\S]*?```/, with: " ")
             .replacing(/\/\/ [A-Z]\w*/, with: " ")
@@ -61,7 +62,7 @@ import LearnCore
             .replacing(/"[^"\n]*"/, with: " ")
     }
 
-    /// O texto que o aluno lê num idioma, com o lugar de onde veio.
+    /// The text the learner reads in one language, with where it came from.
     static func prose(_ course: CodeCourse, _ language: AppLanguage) -> [(String, String)] {
         let engine = course.engine
         var out: [(String, String)] = []
@@ -84,7 +85,7 @@ import LearnCore
                 parts += prediction.options.map(\.label) + [prediction.explanation]
             }
             out.append((exercise.id, parts.joined(separator: "\n")))
-            // Os testes do Shell são programas: argumentos, entrada e saídas esperadas.
+            // Shell tests are programs: arguments, input and expected outputs.
             let programs = exercise.tests.compactMap(\.program).flatMap { [$0.stdout, $0.stdin, $0.stderr].compactMap { $0 } + $0.args }
             let code = [exercise.starter, exercise.solution, exercise.testSource].map { codeProse($0, in: engine) } + programs
             out.append((exercise.id + " (código)", code.joined(separator: "\n")))

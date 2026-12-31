@@ -45,7 +45,7 @@ func everyExerciseGrammarParses(_ language: AppLanguage) throws {
     #expect(d.boxes.count == 30)
 }
 
-/// O painel do exercício tem uns 280 pt, e o desenho ainda se lê reduzido a 5/6.
+/// The exercise panel is about 280 pt wide, and the drawing still reads when reduced to 5/6.
 @Test(arguments: AppLanguage.allCases)
 func exerciseDiagramsFitTheInspector(_ language: AppLanguage) throws {
     let book = try ExerciseBook.load(from: ResourceLocator.directory(for: language))
@@ -90,12 +90,12 @@ func calcGrammarIsLeftRecursiveInExprAndTerm(_ language: AppLanguage) throws {
         }
         throw CancellationError()
     }
-    // O `;` que falta é do fim da regra de cima, e não do nome que começa a de baixo.
+    // The missing `;` belongs to the end of the rule above, not to the name that starts the one below.
     #expect(try failure("a = \"x\"\nb = \"y\" ;") == ("faltou ;", 1))
     #expect(try failure("a = b\n\n(* fim *)\nb = \"y\" ;") == ("faltou ;", 1))
     #expect(try failure("a = \"x\"\n\n") == ("faltou ;", 1))
     #expect(try failure("a = ( \"x\"\nb = \"y\" ;") == ("faltou )", 1))
-    // A aspa aberta fica na linha dela, mesmo com outra aspa mais adiante.
+    // The open quote stays on its line, even with another quote further on.
     #expect(try failure("a = \"x ;\n") == ("texto sem fim", 1))
     #expect(try failure("a = \"x ;\nb = \"y\" ;") == ("texto sem fim", 1))
     #expect(try failure("a = ? algo ;\n") == ("? texto ? sem fim", 1))
@@ -122,9 +122,9 @@ func calcGrammarIsLeftRecursiveInExprAndTerm(_ language: AppLanguage) throws {
     #expect(try ambiguous("expr = expr \"+\" expr | numero ; numero = \"0\"..\"9\" ;") == ["expr"])
     #expect(try ambiguous("expr = expr ( \"+\" | \"*\" ) expr | \"(\" expr \")\" | \"n\" ;") == ["expr"])
     #expect(try ambiguous("e = \"-\" e | e \"!\" | \"n\" ;") == ["e"])
-    // Recursão de um lado só agrupa de um jeito só.
+    // One-sided recursion groups in only one way.
     #expect(try ambiguous("e = e \"+\" t | t ; t = \"n\" \"^\" t | \"n\" ;") == [])
-    // Sem um caso que termine não há árvore, quanto mais duas.
+    // Without a case that terminates there is no tree, let alone two.
     #expect(try ambiguous("e = e \"+\" e ;") == [])
 }
 
@@ -146,12 +146,12 @@ func calcGrammarIsLeftRecursiveInExprAndTerm(_ language: AppLanguage) throws {
     #expect(try covered("a = \"x\" | \"y\" | \"x\" ;") == ["a"])
     #expect(try covered("a = \"n\" { \"0\"..\"9\" | \"5\" } ;") == ["a"])
     #expect(try covered("a = \"3\"..\"5\" | \"0\"..\"9\" ;") == ["a"])
-    // Numa gramática a ordem não conta: aqui cada alternativa lê um texto que a outra não lê.
+    // In a grammar order doesn't count: here each alternative reads a text the other doesn't.
     #expect(try covered("a = \"<\" | \"<\" \"=\" ;") == [])
     #expect(try covered("a = \"0\"..\"5\" | \"3\"..\"9\" ;") == [])
 }
 
-/// As gramáticas do curso não podem ganhar um aviso falso.
+/// The course's grammars can't get a false warning.
 @Test(arguments: AppLanguage.allCases)
 func courseGrammarsRaiseNoFalseWarning(_ language: AppLanguage) throws {
     #expect(try GrammarAnalysis(source: CalcGrammar.source(for: language), language: language).problemCount == 1)
@@ -163,7 +163,7 @@ func courseGrammarsRaiseNoFalseWarning(_ language: AppLanguage) throws {
     }
 }
 
-/// O conserto que a tela mostra usa as regras do aluno, e a gramática dele passa a não ter aviso.
+/// The fix the screen shows uses the learner's rules, and their grammar no longer has a warning.
 @Test(arguments: AppLanguage.allCases)
 func leftRecursionIsRewrittenFromTheRulesOnScreen(_ language: AppLanguage) throws {
     let analysis = try GrammarAnalysis(source: CalcGrammar.source(for: language), language: language)

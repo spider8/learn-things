@@ -2,7 +2,8 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Uma tabela de pesos com a conta aberta: cada coluna é uma seta, vezes a coordenada dela, e a soma sai à direita.
+/// A table of weights with the calculation spelled out: each column is an arrow, times its
+/// coordinate, and the sum comes out on the right.
 struct WeightMatrix: View {
     struct Column {
         let name: String
@@ -14,18 +15,18 @@ struct WeightMatrix: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     let columns: [Column]
-    /// O nome de cada linha, que se repete na das somas.
+    /// Each row's name, which repeats in the sums' row.
     let rows: [String]
-    /// A cor do nome de cada linha, quando as linhas são setas.
+    /// The color of each row's name, when the rows are arrows.
     var rowInks: [Color] = []
-    /// A coluna em que o aluno acabou de mexer.
+    /// The column the learner just changed.
     var lit: Int?
-    /// O maior texto de uma célula e o de uma soma: a tabela nasce com a largura deles.
+    /// The largest text of a cell and of a sum: the table starts at their width.
     var widest = ("−51,96", "= −103,92")
     var write: ((Double) -> String)?
 
     var body: some View {
-        // Numa coluna estreita a letra encolhe antes de a tabela passar da borda.
+        // In a narrow column the font shrinks before the table goes past the edge.
         ViewThatFits(in: .horizontal) {
             table(13.5)
             table(12)

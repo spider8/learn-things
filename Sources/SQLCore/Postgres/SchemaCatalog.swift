@@ -1,6 +1,6 @@
 import Foundation
 
-/// O que o Esquema mostra, lido do catálogo: as tabelas da loja (public) ou as próprias de um capítulo.
+/// What the Schema view shows, read from the catalog: the store's tables (public) or a chapter's own.
 public enum SchemaCatalog {
     public struct Table: Sendable, Hashable, Identifiable {
         public let name: String
@@ -15,7 +15,7 @@ public enum SchemaCatalog {
         public let type: String
         public let notNull: Bool
         public let defaultValue: String?
-        /// "PK", "UNIQUE", "FK → produtos"; vazio na coluna sem chave.
+        /// "PK", "UNIQUE", "FK → produtos"; empty for a column with no key.
         public let key: String
     }
 
@@ -29,7 +29,7 @@ public enum SchemaCatalog {
         public let name: String
         public let kind: String
         public let definition: String
-        /// Preenchido nas FKs de outras tabelas que apontam para esta.
+        /// Filled in for FKs of other tables that point to this one.
         public let from: String?
     }
 
@@ -40,8 +40,8 @@ public enum SchemaCatalog {
         public let referencedBy: [Constraint]
     }
 
-    /// As tabelas do schema em ordem alfabética. Uma particionada soma as partições, que não
-    /// aparecem à parte.
+    /// The schema's tables in alphabetical order. A partitioned one adds up its partitions, which
+    /// aren't listed separately.
     public static func tables(_ c: PGConnection, schema: String) throws -> [Table] {
         let found = try c.execNow("""
             SELECT c.relname, quote_ident(c.relname), quote_literal(c.relname),
@@ -62,8 +62,8 @@ public enum SchemaCatalog {
         }
     }
 
-    /// As tabelas do schema com as colunas e as chaves estrangeiras, para o diagrama. Uma tabela de outro
-    /// schema que alguma delas referencia entra só com o nome.
+    /// The schema's tables with their columns and foreign keys, for the diagram. A table from
+    /// another schema that one of them references comes in by name only.
     public static func diagram(_ c: PGConnection, schema: String) throws -> SchemaDiagram {
         let counts = Dictionary(uniqueKeysWithValues: try tables(c, schema: schema).map { ($0.name, $0.rows) })
         let columns = try c.execNow("""
@@ -101,7 +101,7 @@ public enum SchemaCatalog {
     }
 
     public static func detail(_ c: PGConnection, schema: String, table: String) throws -> Detail {
-        // Com o schema no search_path, as definições saem sem o prefixo dele.
+        // With the schema in search_path, the definitions come out without its prefix.
         try c.execNow("SET search_path TO \(schema), public")
         let oid = "(SELECT oid FROM pg_class WHERE relnamespace = '\(schema)'::regnamespace AND relname = \(literal(table)))"
         let columns = try c.execNow("""
@@ -126,8 +126,8 @@ public enum SchemaCatalog {
             """).result.rows.map {
             Index(name: $0[0] ?? "", definition: $0[1] ?? "", bytes: $0[2].flatMap { Int64($0) } ?? 0)
         }
-        // Em PostgreSQL 18 os NOT NULL também viram linhas de pg_constraint (contype 'n'):
-        // eles já aparecem na lista de colunas.
+        // In PostgreSQL 18, NOT NULL constraints also become pg_constraint rows (contype 'n'): they
+        // already show up in the column list.
         let constraints = try c.execNow("""
             SELECT conname, contype::text, pg_get_constraintdef(oid), NULL
             FROM pg_constraint
@@ -150,12 +150,13 @@ public enum SchemaCatalog {
         try c.execNow("SELECT * FROM \(schema).\(identifier(table)) LIMIT 100").result
     }
 
-    /// Fora da loja o nome leva o schema: no editor o search_path é só o public.
+    /// Outside the store the name carries the schema: in the editor, search_path is just public.
     public static func select(_ table: Table, in schema: String) -> String {
         "SELECT " + table.columns.joined(separator: ", ") + "\nFROM " + (schema == "public" ? "" : schema + ".") + identifier(table.name) + "\nLIMIT 100;"
     }
 
-    /// O aluno pode criar `"Minha Tabela"`: sem as aspas o catálogo a mostra, e o SELECT não a acha.
+    /// The learner can create `"Minha Tabela"`: without the quotes the catalog shows it, and the
+    /// SELECT can't find it.
     private static func identifier(_ name: String) -> String {
         name.range(of: "^[a-z_][a-z0-9_]*$", options: .regularExpression) != nil ? name : "\"" + name.replacingOccurrences(of: "\"", with: "\"\"") + "\""
     }

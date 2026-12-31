@@ -1,18 +1,18 @@
-/// Uma transação com savepoints: quem escreveu cada linha e o que `ROLLBACK TO` marca como abortado.
+/// A transaction with savepoints: who wrote each row and what `ROLLBACK TO` marks as aborted.
 public struct SavepointStack: Sendable, Equatable {
     public struct Row: Sendable, Equatable, Identifiable {
         public let id: Int
         public let name: String
-        /// O xid da transação ou da subtransação que a escreveu.
+        /// The xid of the transaction or subtransaction that wrote it.
         public let xmin: Int
         public internal(set) var aborted = false
     }
 
-    /// Um nível da pilha. O primeiro é a transação.
+    /// A level of the stack. The first is the transaction.
     public struct Level: Sendable, Equatable {
-        /// `nil` na transação.
+        /// `nil` for the transaction.
         public let savepoint: String?
-        /// Sai na primeira escrita dentro do nível.
+        /// Assigned on the first write within the level.
         public internal(set) var xid: Int?
     }
 
@@ -25,7 +25,7 @@ public struct SavepointStack: Sendable, Equatable {
 
     public var savepoints: [String] { levels.compactMap(\.savepoint) }
 
-    /// Uma subtransação nunca tem xid antes da de fora.
+    /// A subtransaction never has an xid before the outer one.
     public mutating func insert(_ name: String) {
         for i in levels.indices where levels[i].xid == nil {
             levels[i].xid = next
@@ -40,7 +40,8 @@ public struct SavepointStack: Sendable, Equatable {
         log.append("SAVEPOINT \(name)")
     }
 
-    /// Aborta o nível do savepoint e os de cima. Ele continua na pilha, com um nível novo e ainda sem xid.
+    /// Aborts the savepoint's level and those above. It stays on the stack, with a new level and
+    /// still no xid.
     public mutating func rollback(to name: String) {
         guard let at = levels.lastIndex(where: { $0.savepoint == name }) else { return }
         let gone = Set(levels[at...].compactMap(\.xid)).union(released.filter { $0.under >= at }.map(\.xid))
@@ -51,7 +52,7 @@ public struct SavepointStack: Sendable, Equatable {
         log.append("ROLLBACK TO \(name)")
     }
 
-    /// Descarta a marca: as linhas passam a depender do nível de baixo.
+    /// Discards the mark: the rows now depend on the level below.
     public mutating func release(_ name: String) {
         guard let at = levels.lastIndex(where: { $0.savepoint == name }) else { return }
         for i in released.indices where released[i].under >= at { released[i].under = at - 1 }

@@ -3,8 +3,8 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Uma página de heap em escala, 512 bytes por fileira: os ponteiros descem do topo, as tuplas sobem do fim.
-/// Escolher um campo do cabeçalho acende o que ele mede.
+/// A heap page to scale, 512 bytes per row: the pointers go down from the top, the tuples come up
+/// from the end. Choosing a header field highlights what it measures.
 struct HeapHeaderFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -13,7 +13,7 @@ struct HeapHeaderFigure: View {
     @State private var field = Field.lower
 
     private enum Field: CaseIterable { case lower, upper, free, special, flags, ctid }
-    /// Inserir desliga a flag que o `VACUUM` do setup ligou.
+    /// Inserting turns off the flag the setup's `VACUUM` turned on.
     private var touched: Bool { page != (number == 0 ? .full : .last) }
 
     var body: some View {
@@ -86,7 +86,7 @@ struct HeapHeaderFigure: View {
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 
-    // MARK: a página
+    // MARK: the page
 
     private var drawing: some View {
         let perRow = 512, s = scale.figureScale, width = 330 * s, row = 13 * s, gap: CGFloat = 2
@@ -121,7 +121,7 @@ struct HeapHeaderFigure: View {
             }
             let mark: Int? = switch field { case .lower: page.lower; case .upper: page.upper; case .special: PageHeader.size; default: nil }
             if let mark {
-                // O fim da página é a borda direita da última fileira.
+                // The end of the page is the right edge of the last row.
                 let line = mark == PageHeader.size ? mark / perRow - 1 : mark / perRow
                 let x = CGFloat(mark - line * perRow) * scale, y = CGFloat(line) * (row + gap)
                 context.fill(Path(CGRect(x: min(x, width - 2.5) - (x == 0 ? 0 : 1), y: y - 2, width: 2.5, height: row + 4)), with: .color(Theme.text))
@@ -162,8 +162,8 @@ struct HeapHeaderFigure: View {
     }
 }
 
-/// A árvore de máximos do free space map. A pessoa pede bytes e a busca desce pelo lado que serve; mudar uma
-/// folha muda os máximos até o topo.
+/// The free space map's tree of maximums. The user asks for bytes and the search goes down the side
+/// that works; changing a leaf changes the maximums up to the top.
 struct FreeSpaceTreeFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale

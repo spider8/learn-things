@@ -8,8 +8,8 @@ import SwiftUI
 import Testing
 @testable import CodeUI
 
-/// Com `CHAPTER_DRAWINGS=<pasta>`, grava uma foto de cada cola, árvore de pastas e struct dos
-/// capítulos: larga, estreita, clara e com o texto a 150%. `ONLY=<capítulos>` fotografa só esses.
+/// With `CHAPTER_DRAWINGS=<pasta>`, saves a picture of each cheat sheet, folder tree and struct in
+/// the chapters: wide, narrow, light and with text at 150%. `ONLY=<capítulos>` captures only those.
 @MainActor
 @Test(.enabled(if: ProcessInfo.processInfo.environment["CHAPTER_DRAWINGS"] != nil))
 func photographChapterDrawings() async throws {

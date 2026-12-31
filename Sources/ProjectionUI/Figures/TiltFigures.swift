@@ -15,7 +15,8 @@ enum TiltFigures: String, FigureGroup {
     }
 }
 
-/// O passo de comprimento 1 num círculo: quanto anda para o lado é o cosseno, quanto desce é o seno.
+/// The step of length 1 on a circle: how far it goes sideways is the cosine, how far it goes down
+/// is the sine.
 private struct UnitDirectionFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.figureAccent) private var accent
@@ -70,7 +71,7 @@ private struct UnitDirectionFigure: View {
     }
 }
 
-/// O mesmo quadrado visto de cima e na isométrica.
+/// The same square seen from above and in isometric.
 private struct SquareCornersFigure: View {
     @Environment(\.appLanguage) private var lang
     @State private var corner = 1

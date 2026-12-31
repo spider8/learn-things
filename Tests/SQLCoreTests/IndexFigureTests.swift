@@ -2,17 +2,17 @@ import Foundation
 import Testing
 @testable import SQLCore
 
-/// Os números das figuras do capítulo 14, contra o servidor do curso.
+/// The numbers in the figures of chapter 14, against the course server.
 extension DatabaseTests {
     @Test func eventosPagesAreTheServers() async throws {
         let c = try Self.grader(fresh: false)
-        let table = EventosTable.shared
+        let table = EventsTable.shared
         let found = try await c.exec("SELECT min(id) FROM c14.events GROUP BY (ctid::text::point)[0]::int ORDER BY (ctid::text::point)[0]::int").rows
         #expect(found.map { $0[0] ?? "" } == table.firsts.map(String.init))
         let rows = try await c.exec("SELECT id, type, user_id, extract(epoch FROM created_at - timestamptz '2025-01-01')::int / 60 FROM c14.events WHERE id % 997 = 0").rows
         for row in rows {
             let id = Int(row[0]!)!
-            #expect(row[1...].map { $0 } == [EventosTable.kind(id).rawValue, "\(EventosTable.user(id))", "\(EventosTable.minutes(id))"])
+            #expect(row[1...].map { $0 } == [EventsTable.kind(id).rawValue, "\(EventsTable.user(id))", "\(EventsTable.minutes(id))"])
         }
     }
 
@@ -20,7 +20,8 @@ extension DatabaseTests {
         let c = try Self.grader(fresh: false)
         func rows(_ sql: String) async throws -> [[String]] { try await c.exec(sql).rows.map { $0.map { $0 ?? "" } } }
         #expect(try await rows("SELECT root, level FROM bt_metap('c14.events_pkey')") == [["\(BTreeWalk.root)", "2"]])
-        // Cada filha das internas: a página e a separadora, em bytes da máquina. A primeira de cada uma não tem chave.
+        // Each child of the internal pages: the page and the separator, in machine bytes. The first
+        // one of each has no key.
         for inner in 0..<2 {
             let children = try await rows("""
                 SELECT (ctid::text::point)[0]::int, data FROM bt_page_items('c14.events_pkey', \(BTreeWalk.inners[inner]))

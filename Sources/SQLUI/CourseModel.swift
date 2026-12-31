@@ -5,7 +5,7 @@ import Observation
 import SQLCore
 import SwiftUI
 
-/// O que o curso carrega uma vez: guia, exercícios, gravações dos laboratórios e o banco.
+/// What the course loads once: guide, exercises, lab recordings and the database.
 @MainActor
 @Observable
 final class CourseModel {
@@ -17,27 +17,28 @@ final class CourseModel {
     private(set) var catalog: Catalog
     let db: DatabaseService
     private(set) var progress: ProgressStore
-    /// O diário de estudo: cada curso conta as dicas, as soluções abertas, os acertos e os erros.
+    /// The study journal: each course counts hints, opened solutions, hits, and misses.
     let study: CourseStudy
-    /// `-test starter`, `-test solution`, `-test <file.sql>` ou `-test <n>` na linha de comando.
+    /// `-test starter`, `-test solution`, `-test <file.sql>` or `-test <n>` on the command line.
     private let launchTest: String?
-    /// Estado das telas do laboratório, dividido entre a tela e o painel lateral dela.
+    /// State of the lab screens, shared between the screen and its side panel.
     let queryEditor: QueryEditorModel
     let planLab: PlanLab
     let concurrencyLab: ConcurrencyLab
     let schemaBrowser: SchemaBrowser
-    /// Pedido de confirmação para restaurar o banco store, vindo do menu ou da barra lateral.
+    /// Confirmation request to restore the store database, coming from the menu or the sidebar.
     var confirmingStoreReset = false
-    /// Em que pé está a última restauração do banco store, para a faixa embaixo da janela.
+    /// Where the last restore of the store database stands, for the banner at the bottom of the window.
     private(set) var storeReset: StoreReset?
-    /// Pedido de confirmação para zerar o progresso, vindo do menu do app.
+    /// A request to confirm resetting progress, coming from the app's menu.
     var confirmingProgressReset = false
-    /// Os grupos de exercícios abertos na barra lateral. Trocar de curso refaz a barra, e no `@State` dela eles
-    /// voltavam fechados.
+    /// The exercise groups open in the sidebar. Switching courses rebuilds the sidebar, and in its
+    /// `@State` they came back closed.
     var openModules: Set<Int> = [0]
     private var sessions: [String: ExerciseSession] = [:]
 
-    /// `db`: um banco já aberto, nos testes que usam as telas com o servidor deles. O progresso também é só do teste.
+    /// `db`: an already open database, in tests that use the screens with their own server. The
+    /// progress also belongs to the test alone.
     init(language lang: AppLanguage, launchTest: String?, study: CourseStudy, db ready: DatabaseService? = nil) throws {
         language = lang
         self.launchTest = launchTest
@@ -64,8 +65,8 @@ final class CourseModel {
         schemaBrowser = SchemaBrowser()
     }
 
-    /// O que muda com o idioma: guia, exercícios, gravações dos laboratórios e o texto do
-    /// laboratório de concorrência.
+    /// What changes with the language: guide, exercises, lab recordings and the concurrency lab's
+    /// text.
     private struct Content {
         let guide: Guide
         let book: ExerciseBook
@@ -85,12 +86,11 @@ final class CourseModel {
         }
     }
 
-    /// Troca o idioma do curso inteiro, na hora. Só o texto muda: o banco, o progresso e a tela
-    /// aberta ficam como estão, porque ids e SQL são os mesmos nos dois idiomas.
-    /// O capítulo lido: ao chegar ao fim dele ou pelo ✓. Também conta ao histórico de estudo.
+    /// The chapter read: on reaching its end or through the ✓. It also counts toward the study
+    /// history.
     func isRead(_ chapter: String) -> Bool { progress.state.visitedChapters.contains(chapter) }
 
-    /// Os capítulos e os exercícios de prática, na ordem da barra lateral.
+    /// The chapters and the practice exercises, in sidebar order.
     var path: [CourseStep] {
         guide.ordered.map { CourseStep(key: Route.chapter($0.id).key, title: $0.title) }
             + book.exercises.map { CourseStep(key: Route.exercise($0.id).key, title: $0.title) }
@@ -102,7 +102,8 @@ final class CourseModel {
     }
 
     func setLanguage(_ newLanguage: AppLanguage) {
-        // Sem o conteúdo do outro idioma, o curso fica no atual, como os outros cursos.
+        // Without the content in the other language, the course stays in the current one, like the
+        // other courses.
         guard newLanguage != language, let content = try? Content(newLanguage) else { return }
         ReaderRow.clearCache()
         BlockCache.clear()
@@ -119,12 +120,12 @@ final class CourseModel {
         concurrencyLab.setLanguage(newLanguage, content: content.concurrency)
     }
 
-    /// Com `-test`, a tela aberta por `-route` já aparece em uso assim que o banco sobe, para
-    /// conferi-la sem clicar: num exercício, os testes rodam com aquele código; no editor, a
-    /// consulta (a do arquivo, com `-test query.sql`) é executada, e `-test explain` a mede; no
-    /// plano, `-test query.sql` mede a do arquivo; no lab de concorrência, `-test 4` anda quatro
-    /// passos do roteiro; no esquema, `-test orders` mostra os dados da tabela, `-test c03`, as
-    /// tabelas do capítulo, e `-test diagram`, o diagrama.
+    /// With `-test`, the screen opened by `-route` already shows up in use as soon as the database
+    /// starts, to check it without clicking: in an exercise, the tests run with that code; in the
+    /// editor, the query (the file's, with `-test query.sql`) is executed, and `-test explain`
+    /// measures it; in the plan, `-test query.sql` measures the file's; in the concurrency lab,
+    /// `-test 4` advances four steps of the script; in the schema, `-test orders` shows the table's
+    /// data, `-test c03`, the chapter's tables, and `-test diagram`, the diagram.
     func runLaunchTest(on route: Route) async {
         guard let launchTest else { return }
         switch route {
@@ -153,7 +154,7 @@ final class CourseModel {
             } else if info.storeTables.contains(where: { $0.name == launchTest }) {
                 schemaBrowser.show(SchemaBrowser.store)
                 schemaBrowser.selection = launchTest
-                // A primeira leitura descarta as amostras de antes; a tela também a pede.
+                // The first read discards the previous samples; the screen also asks for it.
                 await schemaBrowser.load(db)
                 await schemaBrowser.loadSample(launchTest, db)
             } else if info.setups[launchTest] != nil {
@@ -161,11 +162,11 @@ final class CourseModel {
             }
         case .concurrency:
             concurrencyLab.bind(db)
-            // O banco que acabou de subir zera o roteiro na próxima atualização da tela, e levaria o
-            // primeiro passo junto.
+            // The database that just started resets the script on the screen's next update, and
+            // would take the first step with it.
             try? await Task.sleep(for: .milliseconds(500))
             for _ in 0..<(Int(launchTest) ?? 0) {
-                // Um passo só sai quando o anterior respondeu ou ficou esperando um lock.
+                // A step only goes out when the previous one has answered or is waiting on a lock.
                 for _ in 0..<40 where !concurrencyLab.canStep { try? await Task.sleep(for: .milliseconds(100)) }
                 concurrencyLab.step()
             }
@@ -174,10 +175,10 @@ final class CourseModel {
         }
     }
 
-    /// Volta o curso ao estado de primeira abertura: código de exercícios e exemplos, testes,
-    /// dicas, respostas, capítulos lidos, recentes e o texto do editor. As sessões abertas saem
-    /// junto, senão o código que elas guardam em memória seria salvo de novo. O banco store não
-    /// muda: para ele há "Restaurar o banco store…".
+    /// Returns the course to its first-launch state: exercise and example code, tests, hints,
+    /// answers, read chapters, recents and the editor text. The open sessions go too, otherwise the
+    /// code they hold in memory would be saved again. The store database doesn't change: for it
+    /// there is "Reset the store Database…".
     func resetProgress() {
         sessions.values.forEach { $0.cancelPending() }
         sessions.removeAll()
@@ -188,7 +189,7 @@ final class CourseModel {
         study.progressWasReset()
     }
 
-    /// O exercício aberto está sempre à vista na barra lateral.
+    /// The open exercise is always visible in the sidebar.
     func showModule(of route: Route) {
         if case .exercise(let id) = route, let exercise = book.exercise(id: id) { openModules.insert(exercise.module) }
     }
@@ -199,7 +200,7 @@ final class CourseModel {
         guard storeReset != .running else { return }
         storeReset = .running
         await db.resetStore()
-        // Uma falha aqui é a do servidor inteiro, e a faixa dele a conta.
+        // A failure here is one of the whole server, and its banner reports it.
         guard db.isReady else { return storeReset = nil }
         queryEditor.clearOutput()
         concurrencyLab.reset(restore: false)
@@ -209,8 +210,8 @@ final class CourseModel {
         if storeReset == .done { storeReset = nil }
     }
 
-    /// Um exercício do guia refeito na revisão do dia. O cartão dele fica no capítulo e guarda o
-    /// estado na própria view, então o código da revisão mora aqui, à parte do progresso.
+    /// A guide exercise redone in the day's review. Its card stays in the chapter and keeps the
+    /// state in the view itself, so the review's code lives here, apart from the progress.
     private(set) var guideReview: GuideReview?
 
     func beginGuideReview(_ exercise: GuideExercise, run: ReviewRun) {
@@ -226,12 +227,12 @@ final class CourseModel {
         return s
     }
 
-    /// Capítulos com setup próprio rodam no schema deles, com a loja (public) atrás.
+    /// Chapters with their own setup run in their schema, with the store (public) behind.
     func searchPath(forChapter id: String) -> String {
         info.setups[id] != nil ? "\(id), public" : "public"
     }
 
-    /// Os capítulos com tabelas próprias, na ordem do guia.
+    /// The chapters with their own tables, in guide order.
     var chaptersWithTables: [Chapter] { guide.chapters.filter { info.setups[$0.id] != nil } }
 
     func has(_ route: Route) -> Bool {
@@ -242,7 +243,7 @@ final class CourseModel {
         }
     }
 
-    /// Nome da tela e da seção onde ela fica, para a barra de navegação e os recentes.
+    /// Name of the screen and of the section it's in, for the navigation bar and the recents.
     func title(of route: Route) -> String {
         switch route {
         case .overview: language.t("Overview", "Visão geral")
@@ -257,8 +258,8 @@ final class CourseModel {
         return parts.isEmpty ? nil : parts.joined(separator: " › ")
     }
 
-    /// Partes do caminho até a tela, sem separador embutido, para a barra desenhar um chevron
-    /// igual entre todos os níveis.
+    /// Parts of the path to the screen, with no embedded separator, so the bar can draw the same
+    /// chevron between all levels.
     func sectionParts(of route: Route) -> [String] {
         switch route {
         case .overview: []
@@ -269,12 +270,12 @@ final class CourseModel {
         }
     }
 
-    /// Exercícios da prática resolvidos.
+    /// Practice exercises solved.
     var practiceTally: (done: Int, total: Int) {
         tally(book.exercises.map(\.id))
     }
 
-    /// Exercícios dentro dos capítulos resolvidos ou, nos de conferência manual, marcados como feitos.
+    /// Exercises inside the chapters that are solved or, for manually checked ones, marked as done.
     var guideTally: (done: Int, total: Int) {
         tally(guide.chapters.flatMap { $0.exercises.map(\.id) })
     }

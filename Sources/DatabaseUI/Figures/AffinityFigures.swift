@@ -9,14 +9,14 @@ enum AffinityFigures: String, FigureGroup {
     var body: some View { AffinityConverterFigure() }
 }
 
-/// O que uma coluna guarda de um valor, conforme a afinidade dela.
+/// What a column keeps of a value, according to its affinity.
 nonisolated enum Affinity: String, CaseIterable, Sendable {
     case text = "TEXT", integer = "INTEGER", real = "REAL", blob = "BLOB"
 
     enum Value: Hashable, Sendable {
         case null, integer(Int), real(Double), text(String)
 
-        /// Como o valor se escreve em SQL, e também como o `quote()` do SQLite o devolve.
+        /// How the value is written in SQL, and also how SQLite's `quote()` returns it.
         var literal: String {
             switch self {
             case .null: "NULL"
@@ -26,7 +26,7 @@ nonisolated enum Affinity: String, CaseIterable, Sendable {
             }
         }
 
-        /// O nome que o `typeof()` dá à classe.
+        /// The name `typeof()` gives the class.
         var storageClass: String {
             switch self {
             case .null: "null"
@@ -37,7 +37,7 @@ nonisolated enum Affinity: String, CaseIterable, Sendable {
         }
 
         var isText: Bool { storageClass == "text" }
-        /// O número que o texto é do começo ao fim, sem contar os espaços em volta.
+        /// The number the text is from start to end, not counting the surrounding spaces.
         var number: Double? { if case .text(let text) = self { Double(text.trimmingCharacters(in: .whitespaces)) } else { nil } }
     }
 
@@ -55,11 +55,11 @@ nonisolated enum Affinity: String, CaseIterable, Sendable {
         }
     }
 
-    /// Uma comparação na tabela com `age INTEGER` = 30 e `name TEXT` = '42'.
+    /// A comparison in the table with `age INTEGER` = 30 and `name TEXT` = '42'.
     struct Comparison: Identifiable, Sendable {
         let left: String
         let right: String
-        /// O lado que muda antes da conta, e no que ele vira.
+        /// The side that changes before the operation, and what it becomes.
         let converted: (left: Bool, into: String)?
         let result: Bool
         var id: String { "\(left) = \(right)" }
@@ -131,7 +131,7 @@ private struct AffinityConverterFigure: View {
         }
     }
 
-    /// O valor com a classe dele embaixo; o contorno forte é o de um valor que mudou.
+    /// The value with its class below; the strong outline marks a value that changed.
     private func chip(_ literal: String, _ storageClass: String, changed: Bool = false) -> some View {
         let shape = RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous), tint = color(storageClass)
         return VStack(spacing: 3) {

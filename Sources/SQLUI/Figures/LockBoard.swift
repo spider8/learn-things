@@ -3,22 +3,23 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// O quadro de travas: em cima, cada objeto com os donos e a fila, e uma linha de quem espera até quem
-/// barra; embaixo, os comandos na ordem em que chegaram, com uma raia por sessão, listrada enquanto ela
-/// espera. Tudo o que se vê sai do `LockScript`: a figura só escreve os comandos e as notas.
+/// The lock board: on top, each object with its owners and queue, and a line from whoever waits to
+/// whoever blocks; below, the commands in the order they arrived, with one lane per session,
+/// striped while it waits. Everything you see comes from `LockScript`: the figure only writes the
+/// commands and the notes.
 ///
-///     FigureSteps(notes: notes) { LockBoard(script: script, step: $0, roles: ["A": "relatório"]) }
+///     FigureSteps(notes: notes) { LockBoard(script: script, step: $0, roles: ["A": "report"]) }
 ///
-/// Os nomes dos objetos vêm do roteiro e aparecem como estão: escreva-os no idioma da tela.
+/// Object names come from the script and appear as they are: write them in the screen's language.
 struct LockBoard: View {
     @Namespace private var space
     let script: LockScript
     let step: Int
-    /// O papel de cada sessão na história: "relatório", "migração".
+    /// Each session's role in the story: "report", "migration".
     var roles: [String: String] = [:]
-    /// A hora de cada passo, à direita do comando.
+    /// The time of each step, to the right of the command.
     var clock: [String] = []
-    /// O que dizer no lugar do que o quadro diria de um passo.
+    /// What to say instead of what the board would say about a step.
     var remarks: [Int: String] = [:]
     var showsTimeline = true
 
@@ -33,7 +34,7 @@ struct LockBoard: View {
         }
     }
 
-    /// Todos os objetos do roteiro, para um cartão não aparecer nem sumir no meio.
+    /// All the script's objects, so a card doesn't appear or disappear midway.
     private var names: [String] {
         script.moments.flatMap { $0.table.objects.map(\.name) }.reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
     }
@@ -43,7 +44,8 @@ struct LockBoard: View {
     }
 }
 
-/// Os comandos na ordem em que chegaram, com uma raia por sessão. Um passo sem SQL mostra só o que aconteceu.
+/// The commands in the order they arrived, with one lane per session. A step without SQL shows only
+/// what happened.
 struct LockTimeline: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -131,8 +133,9 @@ struct LockTimeline: View {
     private func list(_ sessions: [String]) -> String { sessions.formatted(.list(type: .and).locale(lang.locale)) }
 }
 
-/// Um objeto travado: os donos à esquerda, a fila à direita, e um arco de cada ficha que espera até
-/// quem a barra. O arco cheio vai a um dono; o tracejado, a quem está na frente na fila.
+/// A locked object: the owners on the left, the queue on the right, and an arc from each waiting
+/// chip to whoever blocks it. The solid arc goes to an owner; the dashed one, to whoever is ahead
+/// in the queue.
 struct LockObjectCard: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -218,7 +221,8 @@ struct LockObjectCard: View {
     }
 }
 
-/// A sessão, o modo com uma palavra por linha e o cadeado: fechado em quem tem, ampulheta em quem espera.
+/// The session, the mode with one word per line and the padlock: closed for whoever holds it, an
+/// hourglass for whoever waits.
 private struct ClaimChip: View {
     @Environment(\.textScale) private var scale
     let claim: LockTable.Claim
@@ -256,7 +260,7 @@ private struct ClaimBounds: PreferenceKey {
     }
 }
 
-/// Um arco por baixo das fichas, com a ponta em quem barra.
+/// An arc below the chips, with the head at whoever blocks.
 private struct LockArc: Shape {
     var from: CGPoint
     var to: CGPoint

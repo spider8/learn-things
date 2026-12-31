@@ -3,16 +3,16 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Curvas de custo que se cruzam, com um cursor que se arrasta sobre elas.
+/// Cost curves that cross, with a cursor you drag over them.
 struct CurveChart: View {
     struct Curve: Identifiable {
         let name: String
         let tint: Color
         let points: [(x: Double, y: Double)]
-        /// Onde o nome da curva fica, e de que lado dela.
+        /// Where the curve's name sits, and on which side of it.
         let labelAt: Double
         var side = AnnotationPosition.top
-        /// O tracejado de uma curva de comparação.
+        /// The dashed line of a comparison curve.
         var dashed = false
         var id: String { name }
 
@@ -23,7 +23,7 @@ struct CurveChart: View {
         }
     }
 
-    /// Uma posição fixa no eixo horizontal, com o nome em cima.
+    /// A fixed position on the horizontal axis, with its name on top.
     struct Mark: Identifiable {
         let x: Double
         let name: String
@@ -112,7 +112,7 @@ struct CurveChart: View {
         .padding(.top, marks.isEmpty ? 0 : 18 * scale.figureScale)
     }
 
-    /// A curva mais baixa no cursor.
+    /// The lowest curve at the cursor.
     var winner: Curve? { curves.filter { !$0.dashed }.min { $0.value(at: cursor) < $1.value(at: cursor) } }
 
     private func name(_ text: String, _ tint: Color) -> some View {
@@ -120,14 +120,14 @@ struct CurveChart: View {
     }
 }
 
-/// Uma régua com o nome e o valor.
+/// A slider with its name and value.
 struct ValueSlider: View {
     @Environment(\.textScale) private var scale
     let label: String
     @Binding var value: Double
     let range: ClosedRange<Double>
     let text: String
-    /// Anda por igual na escala logarítmica.
+    /// Moves evenly on the logarithmic scale.
     var logarithmic = false
 
     var body: some View {
@@ -140,7 +140,7 @@ struct ValueSlider: View {
                 .frame(minWidth: 90, maxWidth: 260 * scale.figureScale)
                 .spoken(label, text) { up in
                     let low = logarithmic ? log10(range.lowerBound) : range.lowerBound, high = logarithmic ? log10(range.upperBound) : range.upperBound
-                    // Os valores inteiros arredondam o que recebem: um passo menor que 1 não sairia do lugar.
+                    // Integer values round what they receive: a step smaller than 1 wouldn't move.
                     let step = !logarithmic && high - low > 2 ? max(1, (high - low) / 20) : (high - low) / 20
                     let next = min(max((logarithmic ? log10(value) : value) + (up ? step : -step), low), high)
                     value = logarithmic ? pow(10, next) : next

@@ -2,7 +2,8 @@ import SQLCore
 import Testing
 @testable import SQLUI
 
-/// 18 linhas estimadas e 17,6 lidas por execução aparecem as duas como 18: o texto não pode apontar esse nó como o que mais errou.
+/// 18 estimated rows and 17.6 read per execution both show as 18: the text can't point to that node
+/// as the one that missed the most.
 @Test func roundedEstimatesCountAsRight() throws {
     func reading(_ estimate: Double, _ actual: Double, loops: Int = 1) throws -> String {
         let plan = try #require(Plan(json: """

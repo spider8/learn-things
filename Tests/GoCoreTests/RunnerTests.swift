@@ -4,7 +4,7 @@ import CodeCore
 @testable import GoCore
 import LearnCore
 
-/// Um exercício feito aqui, para os testes do corretor não dependerem do conteúdo do curso.
+/// An exercise made here, so the grader's tests don't depend on the course content.
 func sample(tests: String, race: Bool = false) -> Exercise {
     Exercise(id: "dobro", chapter: "teste", language: .pt, fileName: "dobro.go", title: "Dobro", concept: "", kind: .write,
              summary: "", hints: [], starter: "", solution: "", testSource: tests, tests: GoLanguage.parseTests(tests),
@@ -119,7 +119,7 @@ func TestZero(t *testing.T) {
         #expect(ErrorGlossary.match(panic.message, in: .pt)?.id == "panico-deadlock")
     }
 
-    /// Um `Lock` sem `Unlock`, sem nenhum método no meio, também ganha a explicação do mutex.
+    /// A `Lock` without an `Unlock`, with no method in between, also gets the mutex explanation.
     @Test(.enabled(if: toolchain != nil), arguments: ["mu.Lock()", "var wg sync.WaitGroup; wg.Go(func() { mu.Lock() }); wg.Wait()"])
     func aForgottenUnlockIsNamed(_ second: String) async throws {
         let outcome = await runner!.run("package main\n\nimport \"sync\"\n\nfunc main() {\n\tvar mu sync.Mutex\n\tmu.Lock()\n\t\(second)\n}\n")
@@ -129,14 +129,14 @@ func TestZero(t *testing.T) {
         #expect(ErrorGlossary.match(panic.message, in: .pt)?.id == "panico-deadlock-mutex")
     }
 
-    /// Quem espera num canal pode ser a causa, e não o `Lock`: a explicação continua a geral.
+    /// Whoever waits on a channel may be the cause, not the `Lock`: the explanation stays the general one.
     @Test(.enabled(if: toolchain != nil)) func aLockBehindAChannelIsNotBlamed() async throws {
         let outcome = await runner!.run("package main\n\nimport \"sync\"\n\nfunc main() {\n\tvar mu sync.Mutex\n\tc := make(chan int)\n\tmu.Lock()\n\tgo func() { mu.Lock(); c <- 1 }()\n\t<-c\n}\n")
         let panic = try #require(outcome.panic)
         #expect(ErrorGlossary.match(panic.message, in: .pt)?.id == "panico-deadlock", "\(panic.message)")
     }
 
-    /// No Rascunho, a primeira linha liga o detector; sem ela, o mesmo programa roda sem ele.
+    /// In the Playground, the first line turns the detector on; without it, the same program runs without it.
     @Test(.enabled(if: toolchain != nil)) func theFirstLineTurnsTheRaceDetectorOn() async throws {
         let example = GoLanguage().example(info: "go,corrida", body: "total := 0\nvar wg sync.WaitGroup\nfor range 100 {\n\twg.Go(func() { total++ })\n}\nwg.Wait()\nfmt.Println(total)")
         #expect(example.fails)
@@ -192,7 +192,7 @@ func TestZero(t *testing.T) {
         #expect(results[1].passed)
     }
 
-    /// No inglês, os testes chamam `check`, e o app lê as linhas `got:` e `want:`.
+    /// In English, the tests call `check`, and the app reads the `got:` and `want:` lines.
     @Test(.enabled(if: toolchain != nil)) func readsEnglishComparisons() async throws {
         let tests = """
         package main
@@ -221,7 +221,7 @@ func TestZero(t *testing.T) {
         #expect(first.location?.file == "double_test.go")
     }
 
-    /// Um teste que confere vários valores mostra todos os que falharam, cada um com o seu par.
+    /// A test that checks several values shows every one that failed, each with its own pair.
     @Test func readsEveryFailedCheck() {
         let stdout = """
         === RUN   TestBordas
@@ -262,8 +262,9 @@ func TestZero(t *testing.T) {
         #expect(first.location == SourceLocation(file: "dobro.go", line: 5, column: nil))
     }
 
-    /// O prazo de 3 s de cada teste é de relógio e corta o laço; o tempo total não é medido aqui, porque a compilação
-    /// demora o que a máquina deixar. Um prazo que não corta prende a rodada, e o limite do teste acusa.
+    /// Each test's 3 s deadline is wall-clock and cuts off the loop; total time isn't measured
+    /// here, because compilation takes however long the machine lets it. A deadline that doesn't
+    /// cut hangs the run, and the test's time limit flags it.
     @Test(.enabled(if: toolchain != nil), .timeLimit(.minutes(2))) func stopsEndlessTests() async throws {
         let outcome = await runner!.test(sample(tests: doubleTests), code: """
         package main
@@ -302,8 +303,8 @@ func TestZero(t *testing.T) {
         #expect(results.allSatisfy { $0.outcome == .printedTooMuch && $0.output.hasPrefix("oi\n") })
     }
 
-    /// Com mil goroutines paradas, o dump das pilhas passa do teto de saída. Continua sendo um
-    /// deadlock, e não um laço que imprime sem parar.
+    /// With a thousand blocked goroutines, the stack dump goes over the output cap. It is still a
+    /// deadlock, not a loop that prints forever.
     @Test(.enabled(if: toolchain != nil), .timeLimit(.minutes(2)), arguments: AppLanguage.allCases)
     func floodedDeadlockIsStillADeadlock(_ language: AppLanguage) async throws {
         let course = try #require(courses[language])
@@ -322,13 +323,13 @@ func TestZero(t *testing.T) {
             #expect(result.outcome == .failed && result.panicked && result.fatal, "\(result.test.title): \(result.outcome)")
             #expect(ErrorGlossary.match(result.message ?? "", in: language)?.id == "panico-deadlock-mutex", "\(result.message ?? "")")
         }
-        // Com uma goroutine só, quem espera é o `Lock` de `Balance`, chamado de dentro de `Withdraw`.
+        // With a single goroutine, the one waiting is `Balance`'s `Lock`, called from inside `Withdraw`.
         #expect(results[0].location?.line == lock)
         #expect(results[0].message?.contains("\(call)") == true, "\(results[0].message ?? "")")
     }
 
-    /// O relatório do `-race` começa pelo acesso mais recente, que costuma ser o travado: a linha
-    /// marcada é a do acesso sem trava, e a mensagem cita as duas.
+    /// The `-race` report starts with the most recent access, which is usually the locked one: the
+    /// marked line is that of the unlocked access, and the message cites both.
     @Test(.enabled(if: toolchain != nil), arguments: [
         "\tc.mu.Lock()\n\tdefer c.mu.Unlock()\n\tc.total++",
         "\tc.mu.Lock()\n\tc.total++\n\tc.mu.Unlock()",
@@ -418,7 +419,8 @@ func TestZero(t *testing.T) {
         #expect(errors.first?.line(in: "dobro.go") == 6)
     }
 
-    /// O vet do `go test` não vê o mutex copiado, e só pelo resultado o teste não diria a causa.
+    /// `go test`'s vet doesn't see the copied mutex, and from the result alone the test wouldn't
+    /// say the cause.
     @Test(.enabled(if: toolchain != nil), arguments: AppLanguage.allCases)
     func aCopiedMutexIsAWarning(_ language: AppLanguage) async throws {
         let course = try #require(courses[language])
@@ -459,7 +461,7 @@ func TestZero(t *testing.T) {
 }
 
 @Suite struct DataRaces {
-    /// Um relatório com os dois acessos nas linhas `first` e `second` de `source`.
+    /// A report with both accesses on lines `first` and `second` of `source`.
     func race(_ source: String, _ first: (String, String, Int), _ second: (String, String, Int)) -> DataRace? {
         DataRace(in: """
         ==================
@@ -499,7 +501,7 @@ func TestZero(t *testing.T) {
         #expect(found.accesses.map(\.locked) == [true, false])
     }
 
-    /// Quem lê e escreve são duas das goroutines, e não a `main`.
+    /// The reader and the writer are two of the goroutines, not `main`.
     @Test func anAnonymousGoroutineIsNotTheFunctionThatCreatedIt() throws {
         func found(_ first: String, _ second: String, by goroutine: String = "goroutine 7") throws -> String {
             let report = """
@@ -521,7 +523,8 @@ func TestZero(t *testing.T) {
         func frame(_ name: String, _ line: Int, _ file: String = "main.go") -> String { "  \(name)()\n      /tmp/x/\(file):\(line) +0x1" }
         let both = try found(frame("main.main.func1", 3), frame("main.main.func1", 3) + "\n" + frame("main.main.gowrap1", 3))
         #expect(both.contains("Linha 3: uma goroutine anônima criada em main lê sem trava.\nLinha 3: outra goroutine anônima criada em main escreve sem trava."))
-        // Chamada pela própria main, ou por outra função da goroutine: não é onde a goroutine começa.
+        // Called by main itself, or by another function in the goroutine: that isn't where the
+        // goroutine starts.
         let called = try found(frame("main.main.func2", 5) + "\n" + frame("slices.SortFunc", 9, "sort.go") + "\n" + frame("main.main", 6),
                                frame("main.somar", 8) + "\n" + frame("main.main.func1", 3), by: "main goroutine")
         #expect(called.contains("Linha 5: main lê sem trava.\nLinha 8: somar escreve sem trava."))
@@ -534,7 +537,7 @@ func TestZero(t *testing.T) {
         #expect(found.message(in: .en).hasSuffix("\nLine 3: Somar writes without a lock."))
     }
 
-    /// Num mapa, o primeiro relatório vem com a leitura só no runtime; a linha dela está no segundo.
+    /// On a map, the first report comes with the read only in the runtime; its line is in the second.
     @Test func aReportWithoutTheReaderGivesWayToOneWithBoth() throws {
         let source = "func (p *P) Marcar() {\n\tp.mu.Lock()\n\tdefer p.mu.Unlock()\n\tp.m[1]++\n}\nfunc (p *P) Vezes() int {\n\treturn p.m[1]\n}"
         let runtimeOnly = """
@@ -690,7 +693,7 @@ extension Examples {
         #expect(error.rendered == "1 │ total := 10\n  │ ^")
     }
 
-    /// Uma função que saiu do main para o fim do arquivo continua apontada na linha do bloco.
+    /// A function that moved from main to the end of the file is still flagged on the block's line.
     @Test func errorsInMovedDeclarationsPointAtTheShownLine() async throws {
         guard let toolchain else { return }
         let body = "func Maior[T any](a, b T) T {\n\tif a > b {\n\t\treturn a\n\t}\n\treturn b\n}\n\nfmt.Println(Maior(3, 8))"
@@ -701,7 +704,7 @@ extension Examples {
         #expect(error.rendered.hasPrefix("2 │     if a > b {"))
     }
 
-    /// A segunda posição que uma mensagem cita também é a do bloco, e não a do arquivo montado.
+    /// The second position a message cites is also the block's, not that of the assembled file.
     @Test func placesInsideTheMessagePointAtTheShownLine() async throws {
         guard let toolchain else { return }
         let body = "fmt.Println(Soma([]int{1, 2}))\n\nfunc Soma(v []int) (total int) {\n\tfor _, n := range v {\n\t\ttotal := total + n\n\t\tif total > 9 {\n\t\t\treturn\n\t\t}\n\t}\n\treturn\n}"
@@ -712,7 +715,7 @@ extension Examples {
         #expect(error.message.contains("main.go:5:3: inner declaration of var total int"), "\(error.message)")
     }
 
-    /// Linhas escondidas com `# ` não contam na numeração do que aparece.
+    /// Lines hidden with `# ` don't count in the numbering of what shows.
     @Test func hiddenLinesDoNotCount() async throws {
         guard let toolchain else { return }
         let example = GoLanguage().example(info: "go,compile_fail", body: "# x := 1\n# _ = x\ntotal := 10")

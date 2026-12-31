@@ -1,7 +1,7 @@
 import Foundation
 import LearnCore
 
-/// O resultado de um teste de exercício do playground.
+/// The result of a playground exercise test.
 public struct TestOutcome: Hashable, Sendable {
     public enum Why: String, Sendable { case empty, stmts, setup, error, rows, verify, probe, plan, timeout }
 
@@ -11,7 +11,7 @@ public struct TestOutcome: Hashable, Sendable {
     public var reason = ""
     public var ms: Double = 0
     public var error: PGError?
-    /// Onde começa, no código do usuário, o comando que falhou.
+    /// Where the failed command starts in the user's code.
     public var errorStart: Int?
     public var got: PGResult?
     public var gotTotal = 0
@@ -21,7 +21,7 @@ public struct TestOutcome: Hashable, Sendable {
     public var probeCode: String?
     public var probeMessage: String?
     public var plan: Plan?
-    /// O código tem BEGIN, COMMIT ou ROLLBACK, e o ROLLBACK desfez o que veio antes dele.
+    /// The code has BEGIN, COMMIT or ROLLBACK, and the ROLLBACK undid what came before it.
     public var controlsTx = false
     public var undoesTx = false
     public var statementCount = 0
@@ -30,8 +30,8 @@ public struct TestOutcome: Hashable, Sendable {
 public enum PlaygroundGrader {
     static let display = 120
 
-    /// Roda um teste sobre o código do usuário. Tudo acontece dentro de BEGIN … ROLLBACK, e o
-    /// esperado sai da solução de referência rodada no mesmo cenário, no mesmo banco.
+    /// Runs a test on the user's code. Everything happens inside BEGIN … ROLLBACK, and the expected
+    /// result comes from the reference solution run in the same scenario, on the same database.
     public static func run(_ c: PGConnection, exercise ex: Exercise, testIndex: Int, code: String, language: AppLanguage = .en) throws -> TestOutcome {
         let t = ex.tests[testIndex]
         let t0 = nowMs()
@@ -85,7 +85,7 @@ public enum PlaygroundGrader {
             }
         }
 
-        // O cenário entra na transação antes da resposta, e o ROLLBACK de `scenario` a desfaz.
+        // The scenario enters the transaction before the answer, and the ROLLBACK of `scenario` undoes it.
         var nested = NestedTransaction(all, hasSetup: true)
         let outcome = try scenario(c, ex, t, opening: nested.opening) { () -> TestOutcome in
             var out = res
@@ -140,7 +140,8 @@ public enum PlaygroundGrader {
                 out.passed = cmp.ok
                 if !cmp.ok {
                     out.why = .rows
-                    // O código que só prepara uma consulta não muda o banco: o que saiu errado foi o que ela devolve.
+                    // Code that only prepares a query doesn't change the database: what went wrong
+                    // is what it returns.
                     let prepared = SQLText.leadingWords(verify, count: 1) == "EXECUTE"
                     out.reason = (prepared
                         ? language.t("The prepared query did not return the expected rows. ", "A consulta preparada não devolveu as linhas esperadas. ")
@@ -246,7 +247,7 @@ public enum PlaygroundGrader {
 
     enum Scenario<T> { case success(T), failure(String) }
 
-    /// BEGIN, search_path, prep do exercício e setup do teste; o corpo; ROLLBACK sempre.
+    /// BEGIN, search_path, the exercise's prep and the test's setup; the body; ROLLBACK always.
     static func scenario<T>(_ c: PGConnection, _ ex: Exercise, _ t: ExerciseTest, opening: String = "BEGIN", _ body: () throws -> T) throws -> Scenario<T> {
         try c.execNow(opening)
         defer {
@@ -275,31 +276,31 @@ public enum PlaygroundGrader {
     }
 }
 
-/// O veredito de um exercício do guia.
+/// The verdict of a guide exercise.
 public struct GuideVerdict: Hashable, Sendable {
     public var ok: Bool
     public var reason: String
     public var user: ScriptRun?
     public var expected: PGResult?
-    /// O plano obtido, nos exercícios que o conferem.
+    /// The plan obtained, in exercises that check it.
     public var plan: Plan?
-    /// O que o corretor rodou depois da resposta, e que por isso é o último resultado de `user`.
+    /// What the grader ran after the answer, and is therefore the last result of `user`.
     public var tail: Tail?
-    /// A resposta foi recusada num caso extra: `user` e `expected` vêm dos dados dele, não dos da loja.
+    /// The answer was rejected in an extra case: `user` and `expected` come from its data, not the store's.
     public var inCase = false
-    /// E o caso mudou as linhas das tabelas, e não só um índice ou um parâmetro.
+    /// And the case changed the rows of the tables, not just an index or a parameter.
     public var caseChangesRows = false
-    /// Ressalva de uma resposta certa.
+    /// A caveat on a correct answer.
     public var note: String?
 
     public enum Tail: Hashable, Sendable { case verification, plan }
 }
 
 public enum GuideGrader {
-    /// O prazo de cada comando da resposta, em milissegundos.
+    /// The time limit of each command in the answer, in milliseconds.
     static let timeLimit = 20_000
 
-    /// Corrige um exercício do guia: primeiro com os dados da loja, depois em cada caso extra.
+    /// Grades a guide exercise: first with the store data, then in each extra case.
     public static func check(_ c: PGConnection, _ ex: GuideExercise, code: String, searchPath: String, language: AppLanguage = .en) throws -> GuideVerdict {
         let verdict = try checkInStore(c, ex, code: code, searchPath: searchPath, language: language)
         guard verdict.ok else { return undoing(verdict, ex, code, language) }
@@ -313,7 +314,7 @@ public enum GuideGrader {
         return verdict
     }
 
-    /// O ROLLBACK da resposta costuma ser o motivo de o estado não bater, e a comparação das linhas não o diz.
+    /// The answer's ROLLBACK is often why the state doesn't match, and the row comparison doesn't say so.
     private static func undoing(_ verdict: GuideVerdict, _ ex: GuideExercise, _ code: String, _ language: AppLanguage) -> GuideVerdict {
         guard ex.check == .script || ex.check == .plan, verdict.user?.error == nil, SQLText.split(code).contains(where: { SQLText.undoesTx($0.text) }) else { return verdict }
         var said = verdict
@@ -322,31 +323,32 @@ public enum GuideGrader {
         return said
     }
 
-    /// BEGIN, COMMIT e ROLLBACK da resposta valem dentro de uma transação que o corretor desfaz. Num
-    /// exercício de erro, e quando a própria solução precisa de comandos fora de uma transação, a resposta
-    /// roda como foi escrita: lá importa em quantas transações cada passo ficou.
+    /// The answer's BEGIN, COMMIT and ROLLBACK take effect inside a transaction the grader rolls
+    /// back. In an error exercise, and when the solution itself needs commands outside a
+    /// transaction, the answer runs as written: there it matters how many transactions each step
+    /// ended up in.
     private static func nestsTx(_ ex: GuideExercise) -> Bool {
         ex.check != .error && !SQLText.split(ex.solution).contains { SQLText.needsNoTx($0.text) }
     }
 
-    /// O veredito que recusa a resposta num caso extra, ou nil se ela passa nele.
+    /// The verdict that rejects the answer in an extra case, or nil if it passes it.
     private static func refusal(_ c: PGConnection, _ ex: GuideExercise, in extra: GuideExercise.Case, code: String,
                                 searchPath: String, language: AppLanguage) throws -> GuideVerdict? {
         let tail = switch ex.check {
         case .script: extra.verify ?? ex.verify
         case .plan: extra.verify ?? ex.target
-        // Num exercício de resultado, o caso pode conferir também o que a resposta gravou.
+        // In a result exercise, the case can also check what the answer wrote.
         case .result: extra.verify ?? ""
         case .error, .none: ""
         }
-        // Um caso que abre ou fecha a transação de verdade precisa dela de verdade.
+        // A case that really opens or closes the transaction needs it for real.
         let nests = nestsTx(ex) && !SQLText.split(extra.setup + "\n;\n" + tail).contains { SQLText.isTxControl($0.text) }
         func run(_ sql: String) throws -> ScriptRun {
             var run = try ScriptRunner.run(c, tail.isEmpty ? sql : sql + "\n;\n" + tail, searchPath: searchPath, setup: extra.setup, nestsTx: nests, keepsLocals: !tail.isEmpty, timeoutMs: timeLimit)
             run.inCopy = run.mode == .raw
             return run
         }
-        // Quem cria ou altera uma tabela não responde nada sobre os dados da loja.
+        // Someone who creates or alters a table answers nothing about the store data.
         let defines = ex.check == .script && ex.solution.range(of: #"^\s*(CREATE|ALTER)\b"#, options: [.regularExpression, .caseInsensitive]) != nil
         let prefix = defines
             ? language.t("Your script runs. We also ran a test \(extra.title), and there the result isn't what the exercise asks for. ",
@@ -359,8 +361,9 @@ public enum GuideGrader {
             guard let problem = errorProblem(u, ex, language: language) else { return nil }
             return GuideVerdict(ok: false, reason: prefix + problem, user: u)
         }
-        // Fora de uma transação a rodada na loja não foi desfeita: o que ela criou com nome ainda existe.
-        // Já o nome que o próprio cenário deixou no caminho é o que o caso quer testar.
+        // Outside a transaction the run on the store wasn't undone: what it created with a name
+        // still exists. But a name the scenario itself left in the way is what the case means to
+        // test.
         if u.mode == .raw, let e = u.error, let code = e.code, ["42P07", "42710"].contains(code),
            !e.message.split(separator: "\"").dropFirst().prefix(1).contains(where: { extra.setup.contains($0) }) { return nil }
         if let e = u.error {
@@ -377,7 +380,7 @@ public enum GuideGrader {
         return verdict
     }
 
-    /// A frase do caso para o que diferiu entre os dois resultados, com os valores do aluno no lugar.
+    /// The case's sentence for what differed between the two results, with the learner's values filled in.
     private static func sentence(_ says: [GuideExercise.Refusal], user: PGResult?, expected: PGResult?) -> String? {
         guard let user, let expected else { return says.first { $0.column == nil }?.text }
         let names = user.fields.map(\.name)
@@ -409,7 +412,7 @@ public enum GuideGrader {
         ))
     }
 
-    /// Por que a execução não provocou o erro pedido, ou nil se provocou.
+    /// Why the execution didn't trigger the requested error, or nil if it did.
     private static func errorProblem(_ u: ScriptRun, _ ex: GuideExercise, language: AppLanguage) -> String? {
         guard let e = u.error else {
             return language.t(
@@ -450,7 +453,8 @@ public enum GuideGrader {
         let nests = nestsTx(ex)
         func run(_ sql: String) throws -> ScriptRun {
             var run = try ScriptRunner.run(c, sql, searchPath: searchPath, nestsTx: nests, keepsLocals: ex.check == .script || ex.check == .plan, timeoutMs: timeLimit)
-            // Sem o ROLLBACK do app, quem desfaz é a troca da cópia dos corretores, que também devolve o servidor.
+            // Without the app's ROLLBACK, what undoes it is swapping the graders' copy, which also
+            // restores the server.
             run.inCopy = run.mode == .raw
             return run
         }
@@ -474,8 +478,8 @@ public enum GuideGrader {
             if let e = s.error {
                 return GuideVerdict(ok: false, reason: language.t("Error in reference solution: \(e.message)", "Erro na solução de referência: \(e.message)"), user: u)
             }
-            // O resultado certo ainda pode ter vindo do que o enunciado proíbe. Vale o último comando,
-            // o que devolve a resposta: um EXPLAIN de estudo antes dele não conta.
+            // The right result may still have come from what the statement forbids. The last
+            // command counts, the one that returns the answer: a study EXPLAIN before it doesn't.
             let used = SQLText.used(ex.forbid, in: SQLText.split(code).last { !SQLText.isTxControl($0.text) }?.text ?? "")
             let verdict = compare(u, s, ex, prefix: "", names: ex.names, verifies: false, language: language)
             guard verdict.ok, !used.isEmpty else {
@@ -542,8 +546,8 @@ public enum GuideGrader {
         }
     }
 
-    /// Um trecho procurado no plano, dito como o aluno o vê: "on lojas" e o índice entre colchetes só
-    /// existem nas linhas de `guideLines`.
+    /// A snippet searched for in the plan, said the way the learner sees it: "on lojas" and the
+    /// index in brackets only exist in the lines of `guideLines`.
     static func planTerm(_ term: String, _ language: AppLanguage) -> String {
         if term.hasPrefix("on ") {
             let table = term.dropFirst(3)
@@ -569,8 +573,8 @@ public enum GuideGrader {
         return GuideVerdict(ok: cmp.ok, reason: cmp.ok ? "" : prefix + cmp.reason, user: u, expected: expected, tail: verifies ? .verification : nil)
     }
 
-    /// As colunas que o enunciado chama pelo nome e a resposta chamou de outro. Os valores estão
-    /// certos: vira ressalva, não recusa.
+    /// The columns the statement calls by name and the answer named differently. The values are
+    /// right: it becomes a caveat, not a rejection.
     private static func otherNames(_ user: PGResult?, _ expected: PGResult?, _ ex: GuideExercise, language: AppLanguage) -> String? {
         guard let user, let expected else { return nil }
         let pairs = zip(expected.fields.map(\.name), user.fields.map(\.name)).filter { wanted, got in
@@ -584,7 +588,7 @@ public enum GuideGrader {
 }
 
 extension Plan {
-    /// Os nós no formato que os exercícios do guia procuram (sem as marcas de condição).
+    /// The nodes in the format the guide's exercises look for (without the condition marks).
     public var guideLines: [String] {
         root.flattened.map { item in
             let p = item.node
@@ -595,7 +599,7 @@ extension Plan {
         }
     }
 
-    /// A árvore em texto, um nó por linha, cada filho recuado sob o pai.
+    /// The tree as text, one node per line, each child indented under its parent.
     var outline: String {
         zip(root.flattened, guideLines).map { String(repeating: "  ", count: $0.depth) + $1 }.joined(separator: "\n")
     }

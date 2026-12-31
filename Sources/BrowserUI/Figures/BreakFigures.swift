@@ -2,20 +2,21 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-// A quebra das linhas: a gulosa, que o aluno estica pela borda, e ela ao lado do melhor conjunto de linhas.
+// Line breaking: the greedy one, which the learner stretches by the edge, and it next to the best
+// set of lines.
 
-/// Um texto quebrado numa coluna. As palavras são sempre as mesmas formas: ao mudar de linha, elas andam.
+/// A text broken into a column. The words are always the same shapes: when they change line, they move.
 private struct BrokenText: View {
     @Environment(\.appLanguage) private var lang
     let text: MeasuredText
     let lines: [MeasuredText.Line]
     let limit: Double
     let zoom: CGFloat
-    /// As linhas que o desenho reserva.
+    /// The lines the drawing reserves.
     let reserve: Int
-    /// A palavra que não coube, tracejada onde terminaria.
+    /// The word that did not fit, dashed where it would end.
     var ghosts = false
-    /// As palavras que mudam de linha entre as duas colunas.
+    /// The words that change line between the two columns.
     var lit: Set<Int> = []
 
     static let lineHeight: CGFloat = 20
@@ -29,7 +30,7 @@ private struct BrokenText: View {
                 if index < lines.count - 1 {
                     PageHatch(gap: 5).stroke(Theme.fail.opacity(ghosts ? 0 : 0.6), lineWidth: 1).background(Theme.fail.opacity(ghosts ? 0.26 : 0.14))
                         .pinned(CGRect(x: end, y: y + 2, width: CGFloat(limit) * zoom - end, height: step - 4))
-                    // O espaço pendurado, que não conta na largura.
+                    // The hanging space, which does not count in the width.
                     RoundedRectangle(cornerRadius: 1).stroke(TokenPalette.string, style: StrokeStyle(lineWidth: 1, dash: [2, 2]))
                         .pinned(CGRect(x: end, y: y + 4, width: CGFloat(MeasuredText.space) * zoom, height: step - 8))
                 }
@@ -44,7 +45,7 @@ private struct BrokenText: View {
         .accessibilityLabel(lines.map { text.words[$0.range].map(\.text).joined(separator: " ") }.joined(separator: " / "))
     }
 
-    /// O x de cada palavra e a linha em que ela está.
+    /// The x of each word and the line it is on.
     private var spots: [CGPoint] {
         var spots: [CGPoint] = []
         for (row, line) in lines.enumerated() {
@@ -67,7 +68,7 @@ private struct BrokenText: View {
     }
 }
 
-// MARK: - Com gula
+// MARK: - Greedy
 
 struct GreedyLinesFigure: View {
     enum Example { case paragraph, space }
@@ -101,7 +102,7 @@ struct GreedyLinesFigure: View {
 
     private func drawing(_ lines: [MeasuredText.Line], width: CGFloat) -> some View {
         let side = 40 * scale.figureScale
-        // Cabe a maior coluna e a maior palavra que fica de fora dela.
+        // Fits the widest column and the longest word left out of it.
         let room = range.upperBound + (example == .paragraph ? 64 : 22)
         let zoom = min((width - side) / room, example == .paragraph ? 1.5 : 3.6)
         let reserve = text.greedy(range.lowerBound).count
@@ -118,7 +119,7 @@ struct GreedyLinesFigure: View {
         }
     }
 
-    /// A borda da coluna, que se arrasta.
+    /// The column edge, which can be dragged.
     private func grip(_ height: CGFloat, zoom: CGFloat) -> some View {
         ZStack(alignment: .bottom) {
             Rectangle().fill(EngineInk.layout).frame(width: 2)
@@ -136,7 +137,7 @@ struct GreedyLinesFigure: View {
         .accessibilityHidden(true)
     }
 
-    /// A conta que decidiu a primeira linha: a palavra seguinte, com o espaço dela fora.
+    /// The sum that decided the first line: the next word, with its space left out.
     private func sum(_ lines: [MeasuredText.Line]) -> [(text: String, color: Color?)] {
         guard example == .space else {
             let first = lines[0]
@@ -173,7 +174,7 @@ struct GreedyLinesFigure: View {
     }
 }
 
-// MARK: - Gula e o melhor conjunto
+// MARK: - Greedy and the best set
 
 struct GreedyVersusOptimalFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -226,7 +227,7 @@ struct GreedyVersusOptimalFigure: View {
         .frame(width: wide, alignment: .leading)
     }
 
-    /// Cada linha paga um quadrado de lado igual à sobra dela, na escala do texto.
+    /// Each line pays a square with a side equal to its leftover space, at the text's scale.
     private func squares(_ lines: [MeasuredText.Line], zoom: CGFloat, wide: CGFloat) -> some View {
         HStack(alignment: .bottom, spacing: 5) {
             ForEach(Array(lines.dropLast().enumerated()), id: \.offset) { _, line in

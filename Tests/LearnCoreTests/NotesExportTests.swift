@@ -33,7 +33,7 @@ struct NotesExportTests {
         let text = NotesExport.markdown(pages, places: places, courses: [.tcp, .sql, .rust], language: .pt, date: date)
         let headings = text.components(separatedBy: "\n").filter { $0.hasPrefix("#") }
         #expect(headings == ["# Marcadores e notas", "## SQL", "### 1. O modelo relacional", "### 20. Locks", "## Rust", "### Variáveis"])
-        // As seções na ordem da tela, e não na em que foram marcadas.
+        // Sections in screen order, not in the order they were marked.
         #expect(text.contains("Seções marcadas:\n\n- Locks de linha\n- NOWAIT, SKIP LOCKED e filas de tarefas\n"))
         #expect(text.contains("Básico · editada em"))
         #expect(text.contains("> Errei o &mut"))
@@ -54,7 +54,7 @@ struct NotesExportTests {
         #expect(text.contains("### 20. Locks"))
         #expect(text.contains("- c20-9\n"))
         #expect(text.contains("### chapter:c99\n\nthe course no longer has this page · Bookmarked"))
-        // A tela desconhecida vai no fim do curso.
+        // The unknown screen goes at the end of the course.
         #expect(text.range(of: "### chapter:c99")!.lowerBound > text.range(of: "### 20. Locks")!.lowerBound)
     }
 

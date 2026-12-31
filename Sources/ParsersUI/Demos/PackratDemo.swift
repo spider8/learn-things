@@ -4,8 +4,8 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// "Chamadas de regra para analisar ((…(1)…))": quantas chamadas a regra `expr` faz com e sem
-/// o cache do packrat, em escala logarítmica.
+/// "Rule calls to parse ((…(1)…))": how many calls the `expr` rule makes with and without the
+/// packrat cache, on a logarithmic scale.
 struct PackratDemo: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -52,7 +52,7 @@ struct PackratDemo: View {
             }
         }
         .task {
-            // Sem cache, a profundidade 12 faz mais de 3 milhões de chamadas: mede uma vez só.
+            // Without a cache, depth 12 makes more than 3 million calls: measure only once.
             if points.isEmpty { points = app.engine.packratCalls() }
         }
     }
@@ -106,7 +106,7 @@ private struct PackratChart: View {
         let callsLabel = app.t("Calls", "Chamadas")
         let trailingPad = (app.language == .en ? 144 : 124) * scale
         Chart {
-            // Linhas de grade só sobre a faixa dos dados, deixando livre o espaço dos rótulos.
+            // Grid lines only over the data range, leaving room for the labels.
             ForEach(Self.decades, id: \.self) { v in
                 RuleMark(xStart: .value(levelsLabel, 1), xEnd: .value(levelsLabel, 12), y: .value(callsLabel, v))
                     .foregroundStyle(Theme.hairline)
@@ -169,7 +169,7 @@ private struct PackratChart: View {
         let seriesLabel = app.t("Series", "Série")
         ForEach(points) { p in
             let y = p[keyPath: calls]
-            // Qualificado: o editor de código tem o seu próprio LineMark.
+            // Qualified: the code editor has its own LineMark.
             Charts.LineMark(x: .value(levelsLabel, p.depth), y: .value(callsLabel, y), series: .value(seriesLabel, name))
                 .foregroundStyle(color)
                 .lineStyle(StrokeStyle(lineWidth: 2 * scale, lineCap: .round, lineJoin: .round))

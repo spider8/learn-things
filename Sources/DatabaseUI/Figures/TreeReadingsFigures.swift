@@ -19,7 +19,7 @@ enum TreeReadingsFigures: String, FigureGroup {
         }
     }
 
-    /// Uma página interna: a chave i é o maior rowid do filho i, e o último filho fica com o resto.
+    /// An interior page: key i is the largest rowid of child i, and the last child gets the rest.
     struct Interior {
         let keys: [Int]
         let children: [Int]
@@ -33,7 +33,7 @@ enum TreeReadingsFigures: String, FigureGroup {
         5: Interior(keys: [9300], children: [12, 13]),
     ]
 
-    /// As páginas que uma busca lê, da raiz à folha.
+    /// The pages a lookup reads, from root to leaf.
     static func path(to rowid: Int, from root: Int, in interiors: [Int: Interior]) -> [Int] {
         guard let page = interiors[root] else { return [root] }
         let slot = page.keys.firstIndex { rowid <= $0 } ?? page.keys.count
@@ -60,7 +60,7 @@ enum TreeReadingsFigures: String, FigureGroup {
     ]
 }
 
-/// O que quer dizer a cor de cada página.
+/// What each page's color means.
 private struct PageLegend: View {
     let items: [(kind: PageKind, text: String)]
 
@@ -92,7 +92,7 @@ private struct PageGlyph: View {
     }
 }
 
-/// A árvore da tabela, com o caminho de uma busca aceso.
+/// The table tree, with the path of a lookup lit.
 private struct TableTreeFigure: View {
     @Environment(\.appLanguage) private var lang
     @State private var rowid = 5000
@@ -130,7 +130,8 @@ private struct TableTreeFigure: View {
             level = level.flatMap { item -> [(page: Int, parent: Int?, label: String)] in
                 guard let node = TreeReadingsFigures.interiors[item.page] else { return [] }
                 return node.children.enumerated().map { slot, child in
-                    // Depois da última chave vale o limite que veio de cima; na ponta da árvore não há limite.
+                    // After the last key, the limit that came from above applies; at the edge of
+                    // the tree there is no limit.
                     let label = slot < node.keys.count ? "≤ \(node.keys[slot])" : item.label.hasPrefix("≤") ? item.label : "> \(node.keys[slot - 1])"
                     return (child, item.page, label)
                 }
@@ -144,7 +145,7 @@ private struct TableTreeFigure: View {
         let hops = zip(pages, pages.dropFirst()).compactMap { page, child -> String? in
             guard let keys = TreeReadingsFigures.interiors[page]?.keys else { return nil }
             let below = keys.last { $0 < rowid }.map { "\($0) < " } ?? ""
-            // Espaços que não quebram: a comparação fica inteira numa linha.
+            // Non-breaking spaces: the comparison stays whole on one line.
             let reason = (below + "\(rowid)" + (keys.first { rowid <= $0 }.map { " ≤ \($0)" } ?? "")).replacing(" ", with: "\u{A0}")
             return lang.t("on page \(page), \(reason), so go to page **\(child)**", "na página \(page), \(reason), então vá à página **\(child)**")
         }
@@ -154,17 +155,17 @@ private struct TableTreeFigure: View {
     }
 }
 
-/// Quantas páginas há em cada nível de uma tabela, da raiz às folhas.
+/// How many pages there are in each level of a table, from root to leaves.
 nonisolated struct TreeReach: Equatable, Sendable {
     let rows: Int
     let rowBytes: Int
 
     static let fanOut = 400
-    /// O cache de 2 MB que o SQLite usa por padrão, em páginas de 4 KB.
+    /// The 2 MB cache SQLite uses by default, in 4 KB pages.
     static let cache = 500
     static let rowBytesRange = 50...1000
 
-    /// As linhas que cabem numa folha, cada uma com os 2 bytes do ponteiro dela.
+    /// The rows that fit in a leaf, each with the 2 bytes of its pointer.
     var perLeaf: Int { (4096 - 8) / (rowBytes + 2) }
 
     var levels: [Int] {
@@ -173,23 +174,23 @@ nonisolated struct TreeReach: Equatable, Sendable {
         return out
     }
 
-    /// Os níveis de cima que cabem inteiros no cache.
+    /// The upper levels that fit whole in the cache.
     var cached: Int {
         var room = Self.cache
         return levels.prefix { room -= $0; return room >= 0 }.count
     }
 
-    /// O que a tabela maior e mais larga dos controles pede: a figura reserva essa altura.
+    /// What the largest and widest table of the controls asks for: the figure reserves this height.
     static let mostLevels = TreeReach(rows: 10_000_000_000, rowBytes: rowBytesRange.upperBound).levels.count
 
     private func up(_ n: Int, _ per: Int) -> Int { (n + per - 1) / per }
 }
 
-/// A árvore de uma tabela do tamanho escolhido, um nível por faixa.
+/// The tree of a table of the chosen size, one level per band.
 private struct TreeReachFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
-    /// O número de linhas em potências de dez.
+    /// The number of rows in powers of ten.
     @State private var power = 7.0
     @State private var rowBytes = 100.0
 
@@ -232,7 +233,8 @@ private struct TreeReachFigure: View {
         }
     }
 
-    /// O número com o lugar do maior: a letra dele cresce mais que a figura, e numa largura fixa ele quebrava.
+    /// The number with room for the largest one: its font grows more than the figure, and at a
+    /// fixed width it wrapped.
     private func figure(_ value: String, widest: String) -> some View {
         ZStack(alignment: .trailing) {
             FigureTitle(widest, mono: true).hidden()
@@ -252,7 +254,7 @@ private struct TreeReachFigure: View {
             ForEach(Array(levels.enumerated()), id: \.offset) { i, pages in
                 band(name(i, of: levels.count), pages, leaf: i == levels.count - 1, cached: i < cached)
             }
-            // As faixas que esta tabela não tem guardam o lugar das que outra teria.
+            // The bands this table doesn't have hold the place of those another would have.
             ForEach(levels.count..<max(most, levels.count), id: \.self) { _ in Color.clear.frame(height: 24 * scale.figureScale) }
         }
         .animation(.smooth(duration: 0.3), value: levels)
@@ -262,7 +264,7 @@ private struct TreeReachFigure: View {
     private func band(_ name: String, _ pages: Int, leaf: Bool, cached: Bool) -> some View {
         let shape = RoundedRectangle(cornerRadius: Theme.chipRadius, style: .continuous)
         let tint = PagePalette.color(leaf ? .tableLeaf : .tableInterior)
-        // Em escala linear a raiz não apareceria: a largura cresce com o número de algarismos.
+        // On a linear scale the root wouldn't show: the width grows with the number of digits.
         let share = min(0.05 + 0.95 * log10(Double(pages)) / 9.4, 1)
         return HStack(spacing: 10) {
             FigureNote(name).frame(width: 52 * scale.figureScale, alignment: .leading)
@@ -291,7 +293,7 @@ private struct TreeReachFigure: View {
     }
 }
 
-/// As mesmas cinco linhas em duas ordens: o índice pelo nome, a tabela pelo rowid.
+/// The same five rows in two orders: the index by name, the table by rowid.
 private struct IndexEntriesFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -342,7 +344,7 @@ private struct IndexEntriesFigure: View {
         .fixedSize()
     }
 
-    /// A ligação sai e chega na célula do rowid.
+    /// The link leaves from and arrives at the rowid cell.
     private func rowid(_ entry: TreeReadingsFigures.Entry, _ kind: PageKind) -> some View {
         cell("\(entry.rowid)", entry, kind, number: true)
             .anchorPreference(key: EntryAnchors.self, value: .bounds) { [.init(entry: entry, kind: kind): $0] }
@@ -387,7 +389,7 @@ private struct EntryLink: Shape {
     }
 }
 
-/// A árvore do índice, com a página de cada entrada acesa quando o cursor passa por ela.
+/// The index tree, with each entry's page lit when the cursor passes over it.
 private struct IndexTreeFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale

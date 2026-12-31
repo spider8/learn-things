@@ -3,8 +3,8 @@ import CodeCore
 import LearnUI
 import SwiftUI
 
-/// O botão de seguir adiante depois de resolver ou responder: a leitura do capítulo seguinte, o
-/// próximo exercício ou, no último, o primeiro que ainda falta.
+/// The button to move on after solving or answering: the next chapter's reading, the next exercise
+/// or, on the last one, the first one still left.
 struct NextStepButton: View {
     @Environment(\.appLanguage) private var lang
     let session: ExerciseSession
@@ -15,7 +15,7 @@ struct NextStepButton: View {
                 session.app.route = .chapter(next.id)
             }
         } else if let next = session.nextExercise {
-            // No fim de um capítulo, o ⌘] vai à leitura do seguinte, que aqui já foi feita.
+            // At the end of a chapter, ⌘] goes to the next one's reading, which here has already been done.
             let keys = next.chapter == session.exercise.chapter ? " (⌘])" : ""
             button(lang.t("Next Exercise", "Próximo exercício"), symbol: "arrow.right",
                    help: lang.t("Open \(next.title)", "Abrir \(next.title)") + keys) { session.showNext() }

@@ -18,11 +18,13 @@ struct SearchTests {
             let anchors = chapter.blocks.compactMap { block -> String? in
                 if case .heading(_, _, let anchor) = block { anchor } else { nil }
             }
-            // Um título que só tem verbetes embaixo não vira trecho: quem aparece na busca são os verbetes.
+            // A heading with only entries under it doesn't become a snippet: the entries are what
+            // shows up in search.
             let onlyTerms = zip(chapter.blocks, chapter.blocks.dropFirst()).count {
                 if case (.heading, .glossary) = $0 { true } else { false }
             }
-            // Cada âncora de documento é um título do capítulo, e todo título com texto embaixo tem documento.
+            // Each document anchor is a heading of the chapter, and every heading with text under
+            // it has a document.
             #expect(Set(own.compactMap(\.target.anchor)).isSubset(of: anchors), "\(chapter.id)")
             #expect(own.filter { $0.kind == .section }.compactMap(\.target.anchor).count >= anchors.count - onlyTerms - 2, "\(chapter.id)")
         }

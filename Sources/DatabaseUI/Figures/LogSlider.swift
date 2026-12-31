@@ -1,17 +1,18 @@
 import LearnUI
 import SwiftUI
 
-/// Um deslizante em potências de dez. O valor de um `Slider` para o VoiceOver é o número do binding, e o
-/// `accessibilityValue` só entra como descrição dele: aqui o binding é o expoente, e o leitor de tela diria
-/// 1,7 no lugar de 50%. Para ele vai outro deslizante, com o número da tela, que anda um passo do expoente.
+/// A slider in powers of ten. The value of a `Slider` for VoiceOver is the binding's number, and
+/// `accessibilityValue` only comes in as a description of it: here the binding is the exponent, and
+/// the screen reader would say 1.7 instead of 50%. It gets another slider, with the number on
+/// screen, that moves one exponent step.
 struct LogSlider: View {
     let label: String
-    /// O número da tela e como ele se escreve.
+    /// The number on screen and how it is written.
     let value: Double
     let text: String
     @Binding var exponent: Double
     let range: ClosedRange<Double>
-    /// O passo do expoente; `nil` num deslizante contínuo.
+    /// The exponent step; `nil` for a continuous slider.
     var step: Double?
 
     var body: some View {

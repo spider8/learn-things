@@ -1,7 +1,7 @@
 import Foundation
 import LearnCore
 
-/// Um arquivo aberto no Rascunho (`main.rs`, um módulo extra ou `Cargo.toml`).
+/// A file open in the Playground (`main.rs`, an extra module or `Cargo.toml`).
 public struct PlaygroundFile: Identifiable, Codable, Hashable, Sendable {
     public var name: String
     public var content: String
@@ -14,7 +14,7 @@ public struct PlaygroundFile: Identifiable, Codable, Hashable, Sendable {
     }
 }
 
-/// Como o Rascunho compila e executa o projeto atual.
+/// How the Playground compiles and runs the current project.
 public enum PlaygroundEngine: String, Codable, CaseIterable, Sendable {
     case rustc
     case cargo
@@ -27,7 +27,7 @@ public enum PlaygroundEngine: String, Codable, CaseIterable, Sendable {
     }
 }
 
-/// Perfil de compilação: depuração (rápido, detecta estouros) ou otimizado (medições reais).
+/// Build profile: debug (fast, detects overflows) or optimized (real measurements).
 public enum BuildProfile: String, Codable, CaseIterable, Sendable {
     case debug
     case release
@@ -40,7 +40,7 @@ public enum BuildProfile: String, Codable, CaseIterable, Sendable {
     }
 }
 
-/// Estado completo do Rascunho: arquivos, aba ativa, entrada padrão, motor e perfil.
+/// The Playground's complete state: files, active tab, standard input, engine and profile.
 public struct PlaygroundWorkspace: Codable, Hashable, Sendable {
     public var files: [PlaygroundFile]
     public var activeFile: String
@@ -102,14 +102,14 @@ public struct PlaygroundWorkspace: Codable, Hashable, Sendable {
         files.first { $0.name == "Cargo.toml" }?.content ?? Self.defaultCargoToml
     }
 
-    /// Garante a presença de `Cargo.toml` quando o motor é Cargo.
+    /// Ensures `Cargo.toml` is present when the engine is Cargo.
     public mutating func ensureCargoManifest() {
         if !files.contains(where: { $0.name == "Cargo.toml" }) {
             files.append(PlaygroundFile(name: "Cargo.toml", content: Self.defaultCargoToml))
         }
     }
 
-    /// Verdadeiro se `Cargo.toml` declarar alguma crate sob `[dependencies]` ou tabelas afins.
+    /// True if `Cargo.toml` declares any crate under `[dependencies]` or related tables.
     public var hasExternalDependencies: Bool {
         var inDeps = false
         for raw in cargoToml.split(separator: "\n", omittingEmptySubsequences: false) {
@@ -124,14 +124,15 @@ public struct PlaygroundWorkspace: Codable, Hashable, Sendable {
         return false
     }
 
-    /// Se o nome digitado, com ou sem `.rs`, é o de um arquivo aberto. O `main` entra aqui, e não nos inválidos.
+    /// Whether the typed name, with or without `.rs`, is that of an open file. `main` counts here,
+    /// not among the invalid ones.
     public func hasModule(named raw: String) -> Bool {
         var name = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         if !name.hasSuffix(".rs") { name += ".rs" }
         return files.contains { $0.name == name }
     }
 
-    /// Nome válido para um módulo `.rs` adicional no Rascunho (sem subpastas nem colisão).
+    /// A valid name for an additional `.rs` module in the Playground (no subfolders or collisions).
     public static func sanitizeModuleFileName(_ raw: String) -> String? {
         var name = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         if name.hasSuffix(".rs") { name = String(name.dropLast(3)) }
@@ -141,7 +142,7 @@ public struct PlaygroundWorkspace: Codable, Hashable, Sendable {
         return name + ".rs"
     }
 
-    /// Escreve o projeto atual num diretório pronto para `cargo run` e `cargo test`.
+    /// Writes the current project to a directory ready for `cargo run` and `cargo test`.
     public func writeCargoProject(to directory: URL) throws {
         let fm = FileManager.default
         let src = directory.appendingPathComponent("src", isDirectory: true)
@@ -155,7 +156,7 @@ public struct PlaygroundWorkspace: Codable, Hashable, Sendable {
     }
 }
 
-/// Um experimento interativo pronto para abrir no Rascunho.
+/// An interactive experiment ready to open in the Playground.
 public struct PlaygroundExperiment: Identifiable, Hashable, Sendable {
     public enum Category: String, CaseIterable, Identifiable, Codable, Sendable {
         case basics
@@ -226,10 +227,10 @@ extension PlaygroundExperiment {
         }
     }
 
-    /// Lê `<idioma>/playground`: o `index.json` dá a ordem, a categoria, o título e o resumo de
-    /// cada experimento, e a pasta com o id dele tem os arquivos do projeto como o aluno os vê.
-    /// Uma pasta com `Cargo.toml` é um projeto Cargo; `stdin.txt` vai para a aba Entrada. O
-    /// primeiro da lista é o projeto com que o Rascunho começa.
+    /// Reads `<idioma>/playground`: `index.json` gives the order, category, title and summary of
+    /// each experiment, and the folder with its id has the project files as the learner sees them.
+    /// A folder with `Cargo.toml` is a Cargo project; `stdin.txt` goes to the Input tab. The first
+    /// on the list is the project the Playground starts with.
     public static func load(_ language: AppLanguage, from resources: URL = LearnResources.directory(for: .rust)) throws -> [PlaygroundExperiment] {
         let folder = resources.appendingPathComponent(language.rawValue).appendingPathComponent("playground")
         let entries = try JSONDecoder().decode([Entry].self, from: Data(contentsOf: folder.appendingPathComponent("index.json")))
@@ -252,7 +253,7 @@ extension PlaygroundExperiment {
                 throw LoadError.unexpectedFile(id, stray)
             }
             guard names.contains("main.rs") else { throw LoadError.missingMain(id) }
-            // As abas seguem a ordem de sempre: main.rs, os outros módulos e o Cargo.toml por último.
+            // The tabs follow the usual order: main.rs, the other modules and Cargo.toml last.
             let modules = names.filter { $0.hasSuffix(".rs") && $0 != "main.rs" }.sorted()
             let cargo = names.contains("Cargo.toml")
             func read(_ name: String) throws -> String {

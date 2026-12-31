@@ -3,17 +3,18 @@ import LearnCore
 import SwiftUI
 
 public extension EnvironmentValues {
-    /// As palavras da busca que abriu a tela (`SearchHit.terms`), grifadas no texto dela. O app
-    /// as põe em volta do curso enquanto a tela aberta é a do resultado; vazio, nada é grifado.
+    /// The words of the search that opened the screen (`SearchHit.terms`), highlighted in its text.
+    /// The app sets them around the course while the open screen is the result's; empty, nothing is
+    /// highlighted.
     @Entry var searchHighlight: [String] = []
 }
 
 public extension AttributedString {
-    /// O texto com as palavras da busca grifadas, como o Buscar do Safari e do Xcode: fundo
-    /// amarelo e letra preta, que se lê no claro e no escuro.
+    /// The text with the search words highlighted, like Find in Safari and Xcode: yellow background
+    /// and black lettering, readable in light and dark.
     func highlighting(_ terms: [String]) -> AttributedString {
         guard !terms.isEmpty else { return self }
-        // A cola que segura uma expressão na linha não está no que se busca.
+        // The glue that holds an expression on the line isn't in what is searched.
         let (text, places) = LineGlue.loosened(String(characters))
         let marks = SearchIndex.marks(terms, in: text)
         guard !marks.isEmpty else { return self }
@@ -30,7 +31,7 @@ public extension AttributedString {
     }
 }
 
-/// Um texto simples (um título, um resumo) com as palavras da busca grifadas.
+/// Plain text (a title, a summary) with the search words highlighted.
 public struct HighlightedText: View {
     @Environment(\.searchHighlight) private var highlight
     let text: String

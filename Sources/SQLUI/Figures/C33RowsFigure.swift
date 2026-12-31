@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Os pedaços do `CREATE TABLE` ligados um a um, e as linhas que cada um deixa em cada catálogo.
+/// The pieces of `CREATE TABLE` linked one by one, and the rows each one leaves in each catalog.
 struct CatalogRowsFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -25,7 +25,8 @@ struct CatalogRowsFigure: View {
                     }, tint: tint(feature))
                 }
             }
-            // Duas bandejas chegam a ter duas fileiras. A sobra fica guardada embaixo, e o que vem depois não pula.
+            // Two trays get to have two rows. The leftover space is reserved below, and what comes
+            // after doesn't jump.
             VStack(spacing: 5) { ForEach(CatalogRows.catalogs.indices, id: \.self, content: tray) }
                 .frame(maxWidth: 460 * k)
                 .padding(.bottom, CGFloat(2 - CatalogRows.catalogs.indices.count { command.count(in: $0) > Self.perLine }) * (Self.side + Self.gap) * k)
@@ -61,7 +62,7 @@ struct CatalogRowsFigure: View {
                 ForEach(0..<lines, id: \.self) { line in
                     HStack(spacing: gap) {
                         ForEach(Array(marks.enumerated().dropFirst(line * Self.perLine).prefix(Self.perLine)), id: \.offset) { i, feature in
-                            // Duas das quatro triggers de uma FK ficam na tabela referenciada.
+                            // Two of an FK's four triggers sit on the referenced table.
                             let elsewhere = catalog == 6 && i >= 2, shape = RoundedRectangle(cornerRadius: 2.5)
                             shape.fill(tint(feature).opacity(undone ? 0.1 : elsewhere ? 0.12 : 0.75))
                                 .overlay(shape.strokeBorder(tint(feature), style: StrokeStyle(lineWidth: 1.5, dash: elsewhere ? [2.5, 2] : [])).opacity(undone ? 0.5 : 1))

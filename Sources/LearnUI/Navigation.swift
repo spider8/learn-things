@@ -2,10 +2,11 @@ import LearnCore
 import Observation
 import SwiftUI
 
-/// O que as telas de um curso pedem ao app: trocar de curso, voltar às Boas-vindas ou à tela de
-/// antes, que pode ser de outro curso. O idioma não vem aqui: é o `\.appLanguage`.
+/// What a course's screens ask of the app: switch courses, go back to Welcome or to the previous
+/// screen, which may belong to another course. The language doesn't come here: it is
+/// `\.appLanguage`.
 public struct LibraryActions: Sendable {
-    /// Voltar ou avançar: aonde leva, no idioma do app, e como ir.
+    /// Back or forward: where it leads, in the app's language, and how to go.
     public struct Step: Sendable {
         public let title: String
         public let go: @MainActor @Sendable () -> Void
@@ -17,7 +18,7 @@ public struct LibraryActions: Sendable {
     }
 
     public var open: @MainActor @Sendable (CourseID?) -> Void
-    /// `nil` quando não há para onde ir.
+    /// `nil` when there is nowhere to go.
     public var back: Step?
     public var forward: Step?
 
@@ -34,19 +35,19 @@ public extension EnvironmentValues {
     @Entry var library = LibraryActions.inert
 }
 
-/// A tela aberta de um curso e para onde rolar nela. Cada curso dá o seu tipo de rota. O voltar e
-/// o avançar são do app (`LibraryActions`), porque atravessam os cursos.
+/// A course's open screen and where to scroll in it. Each course provides its route type. Back and
+/// forward belong to the app (`LibraryActions`), because they cross courses.
 @MainActor
 @Observable
 public final class RouteNavigator<Route: Hashable> {
     public private(set) var route: Route
-    /// Para onde rolar na tela aberta (uma seção, um título, um exemplo); quem rola limpa.
+    /// Where to scroll in the open screen (a section, a heading, an example); whoever scrolls clears it.
     public var anchor: String?
     private let goReplacesAnchor: Bool
     @ObservationIgnored private var follower: ((Route) -> Void)?
 
-    /// Com `goReplacesAnchor`, todo `go` troca a âncora pela que recebe, mesmo nenhuma (SQL).
-    /// Sem, `go` sem âncora deixa a pendente como está (Parsers).
+    /// With `goReplacesAnchor`, every `go` replaces the anchor with the one it receives, even none
+    /// (SQL). Without it, `go` with no anchor leaves the pending one as is (Parsers).
     public init(start: Route, goReplacesAnchor: Bool = false) {
         route = start
         self.goReplacesAnchor = goReplacesAnchor
@@ -59,8 +60,8 @@ public final class RouteNavigator<Route: Hashable> {
         follower?(next)
     }
 
-    /// Chama `action` com a rota de agora e com cada uma que abrir, antes de a tela se desenhar. Num `onChange` ela só
-    /// chegaria depois do primeiro desenho.
+    /// Calls `action` with the current route and with each one that opens, before the screen is
+    /// drawn. In an `onChange` it would only arrive after the first draw.
     public func follow(_ action: @escaping (Route) -> Void) {
         follower = action
         action(route)

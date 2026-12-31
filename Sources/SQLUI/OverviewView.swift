@@ -3,7 +3,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// A tela de abertura: por onde continuar, o mapa das partes, os recentes e o banco.
+/// The opening screen: where to continue, the map of the parts, the recents and the database.
 struct OverviewView: View {
     @Environment(CourseModel.self) private var app
     @Environment(Navigator.self) private var nav
@@ -196,7 +196,7 @@ private struct RecentRow: View {
                     .foregroundStyle(Theme.secondary)
                     .frame(width: 18)
                     .accessibilityHidden(true)
-                // Ao lado do título, a parte do curso só vale inteira: "Cons…" não diz nada.
+                // Beside the title, the course part is only worth showing whole: "Cons…" says nothing.
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 10) {
                         titleText.frame(minWidth: 160, alignment: .leading)
@@ -239,7 +239,7 @@ private struct RecentRow: View {
     }
 }
 
-/// O painel da Visão geral: o progresso, o banco e o que acontece com o que se roda nele.
+/// The Overview panel: the progress, the database and what happens to whatever runs on it.
 struct OverviewInspector: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale

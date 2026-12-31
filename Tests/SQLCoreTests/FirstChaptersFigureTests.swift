@@ -3,9 +3,9 @@ import LearnCore
 import Testing
 @testable import SQLCore
 
-/// O que as figuras dos capítulos 1 a 11 afirmam, conferido no PostgreSQL.
+/// What the figures of chapters 1 to 11 claim, checked in PostgreSQL.
 extension DatabaseTests {
-    /// As linhas de uma consulta, com `NULL` por extenso, no `search_path` do capítulo.
+    /// The rows of a query, with `NULL` spelled out, in the chapter's `search_path`.
     func answer(_ sql: String, chapter: String = "c01") async throws -> [[String]] {
         let c = try Self.shared.connect("teste")
         return try await c.perform { c in
@@ -14,7 +14,7 @@ extension DatabaseTests {
         }
     }
 
-    /// O código do erro de um script, ou nada se ele passa. Tudo é desfeito.
+    /// The error code of a script, or nothing if it passes. Everything is rolled back.
     func sqlstate(_ sql: String, chapter: String) async throws -> String? {
         let c = try Self.shared.connect("teste")
         return try await c.perform { c in
@@ -24,7 +24,7 @@ extension DatabaseTests {
         }
     }
 
-    /// As linhas do último comando de um script que cria o que precisa; tudo é desfeito.
+    /// The rows of the last command of a script that creates what it needs; everything is rolled back.
     func undone(_ sql: String, chapter: String = "c01") async throws -> [[String]] {
         let c = try Self.shared.connect("teste")
         return try await c.perform { c in
@@ -68,13 +68,15 @@ extension DatabaseTests {
         })
     }
 
-    /// Cada rodada da figura contra o `level` que o servidor dá às linhas; as que ele não termina levam um limite.
+    /// Each round of the figure against the `level` the server gives the rows; the ones it doesn't
+    /// finish get a limit.
     @Test(arguments: RecursionSketch.Mode.allCases) func recursionSketchMatchesTheServer(_ mode: RecursionSketch.Mode) async throws {
         let sketch = RecursionSketch(mode)
         let mine = sketch.result(through: sketch.rounds.count).map { "\($0.level) \($0.node) \($0.inCycle ? "t" : "f")" }.sorted()
         let sql = switch mode {
         case .tree: "WITH RECURSIVE s AS (SELECT id, name, 1 AS n FROM categories WHERE id = 1 UNION ALL SELECT c.id, c.name, s.n + 1 FROM s JOIN categories c ON c.parent_id = s.id) SELECT n, name, false FROM s"
-        // Sem a coluna de nível, para o UNION valer; o nível vem do modo com nível, onde o nó aparece primeiro.
+        // Without the level column, so that UNION applies; the level comes from the mode with a
+        // level, where the node appears first.
         case .union: "WITH RECURSIVE d(dep) AS (SELECT depends_on FROM dependencies WHERE package = 'app' UNION SELECT x.depends_on FROM d JOIN dependencies x ON x.package = d.dep) SELECT 0, dep, false FROM d"
         case .unionAll, .unionLevel: "WITH RECURSIVE d(dep, n) AS (SELECT depends_on, 1 FROM dependencies WHERE package = 'app' UNION \(mode == .unionAll ? "ALL" : "") SELECT x.depends_on, n + 1 FROM d JOIN dependencies x ON x.package = d.dep WHERE n < \(sketch.rounds.count)) SELECT n, dep, false FROM d"
         case .cycle: "WITH RECURSIVE d(dep, n) AS (SELECT depends_on, 1 FROM dependencies WHERE package = 'app' UNION ALL SELECT x.depends_on, n + 1 FROM d JOIN dependencies x ON x.package = d.dep) CYCLE dep SET in_cycle USING path SELECT n, dep, in_cycle FROM d"
@@ -83,7 +85,7 @@ extension DatabaseTests {
         #expect(server == (mode == .union ? mine.map { "0" + $0.dropFirst() }.sorted() : mine))
         #expect(sketch.endless == (mode == .unionAll || mode == .unionLevel))
         if mode == .union {
-            // As rodadas do termo recursivo, como no plano do c07-x53.
+            // The rounds of the recursive term, as in the plan of c07-x53.
             let plan = try await answer("EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF, BUFFERS OFF) " + sql, chapter: "c07").joined().joined(separator: "\n")
             #expect(plan.contains("WorkTable Scan on d d_1 (actual rows=2.33 loops=\(sketch.rounds.count - 1))"), "\(plan)")
         }
@@ -109,7 +111,7 @@ extension DatabaseTests {
         }
     }
 
-    // MARK: Capítulo 1
+    // MARK: Chapter 1
 
     @Test func truthTablesMatchTheServer() async throws {
         let literal: (Truth) -> String = { "\($0.rawValue)::boolean" }
@@ -123,7 +125,7 @@ extension DatabaseTests {
                 }
             }
         }
-        // O CHECK barra só o FALSE.
+        // CHECK only blocks FALSE.
         for value in Truth.allCases {
             let table = "CREATE TEMP TABLE porta (x int CHECK (\(literal(value)))); INSERT INTO porta VALUES (1)"
             let stored = (try? await answer("BEGIN; \(table); ROLLBACK")) != nil
@@ -143,7 +145,7 @@ extension DatabaseTests {
                 let server = try await answer("\(five) SELECT id FROM c WHERE \(sql) ORDER BY id").joined().map { $0 }
                 let sketch = AbsenceSketch(way, list: list)
                 #expect(server == AbsenceSketch.customers.filter { sketch.result($0.id).isAdmittedByWhere }.map { "\($0.id)" })
-                // O valor de cada comparação, e o do predicado inteiro.
+                // The value of each comparison, and of the whole predicate.
                 for id in 1...5 where way == .notIn {
                     let whole = try await answer("\(five) SELECT coalesce(upper((\(id) NOT IN (SELECT referred_by FROM c WHERE \(only)))::text), 'NULL')")
                     #expect(whole == [[sketch.result(id).rawValue]])
@@ -175,7 +177,7 @@ extension DatabaseTests {
         }
     }
 
-    /// Os números escritos na figura do primeiro plano.
+    /// The numbers written in the first plan figure.
     @Test func firstPlanMatchesTheServer() async throws {
         let plan = try await answer("EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF, BUFFERS OFF) SELECT c.id FROM customers c WHERE NOT EXISTS (SELECT 1 FROM orders p WHERE p.customer_id = c.id)").joined()
         for line in ["Hash Anti Join (actual rows=3.00", "Seq Scan on customers c (actual rows=30.00", "Hash (actual rows=240.00", "Seq Scan on orders p (actual rows=240.00"] {
@@ -183,7 +185,8 @@ extension DatabaseTests {
         }
     }
 
-    /// As cinco linhas saem do planilhão, cada corte tem as linhas que a figura desenha, e o join das partes devolve as cinco.
+    /// The five rows come from the flat sheet, each cut has the rows the figure draws, and the join
+    /// of the parts returns all five.
     @Test func decompositionMatchesTheServer() async throws {
         typealias Sketch = DecompositionSketch
         let five = "p AS (SELECT * FROM flat_sheet WHERE (order_id, sku) IN (\(Sketch.rows.map { "(\($0.order), '\($0.sku)')" }.joined(separator: ", "))))"
@@ -214,14 +217,14 @@ extension DatabaseTests {
 
     @Test func mishapsMatchTheServer() async throws {
         typealias Sketch = DecompositionSketch
-        // Nas cinco linhas da figura, some quem só o pedido 37 citava.
+        // Among the figure's five rows, what only order 37 cited disappears.
         let left = "FROM flat_sheet WHERE order_id <> 37 AND (order_id, sku) IN (\(Sketch.rows.map { "(\($0.order), '\($0.sku)')" }.joined(separator: ", ")))"
         for (row, fact) in Sketch.rows.indices.flatMap({ i in [(i, Sketch.Fact.customer), (i, .product)] }) where Sketch.rows[row].order == 37 {
             let r = Sketch.rows[row]
             let still = try await answer("SELECT 1 \(left) AND \(fact == .customer ? "customer_email = '\(r.email)'" : "sku = '\(r.sku)'")", chapter: "c11")
             #expect(still.isEmpty == (Sketch(.wide).effect(.delete, row: row, fact) == .lost), "\(r.sku) \(fact)")
         }
-        // A Karina some também do planilhão inteiro; o livro está em outros pedidos.
+        // Karina also disappears from the whole flat sheet; the book is in other orders.
         #expect(try await answer("SELECT count(*) FILTER (WHERE customer_name = 'Karina Ribeiro'), count(*) FILTER (WHERE sku = 'SKU-025') > 0 FROM flat_sheet WHERE order_id <> 37", chapter: "c11") == [["0", "t"]])
         #expect(try await answer("SELECT count(*) FROM flat_sheet WHERE sku = 'SKU-099'", chapter: "c11") == [["0"]])
         #expect(try await sqlstate("INSERT INTO flat_sheet (sku, product_name, category, list_price) VALUES ('SKU-099', 'Fone Studio', 'Áudio', 1299)", chapter: "c11") == "23502")
@@ -248,7 +251,7 @@ extension DatabaseTests {
         #expect(Set(columns) == Set(ClosureSketch.attributes))
         #expect(ClosureSketch(start: ["order_id"]).closure.count == 6 && ClosureSketch(start: ["sku"]).closure.count == 4)
         #expect(ClosureSketch(start: ["customer_email"]).closure.count == 4 && ClosureSketch(start: ["order_id", "sku"]).isSuperkey)
-        // A dependência declarada vale nos dados: nenhum determinante com dois valores do lado direito.
+        // The declared dependency holds in the data: no determinant with two right-hand values.
         for d in ClosureSketch.dependencies {
             let bad = try await answer("SELECT count(*) FROM (SELECT 1 FROM flat_sheet GROUP BY \(d.left.joined(separator: ", ")) HAVING count(DISTINCT ROW(\(d.right.joined(separator: ", ")))) > 1) x", chapter: "c11")
             #expect(bad == [["0"]], "\(d.left)")
@@ -270,7 +273,8 @@ extension DatabaseTests {
             for schema in SupportSketch.Schema.allCases {
                 let code = switch schema {
                 case .third: try await sqlstate("INSERT INTO support (customer, area, analyst) VALUES \(values)", chapter: "c11")
-                // A área não cabe no atendimento: só resta escrever cliente e analista, ou uma segunda área para a mesma pessoa.
+                // The area doesn't fit in the service record: the only option is to write customer
+                // and analyst, or a second area for the same person.
                 case .boyceCodd where write == .luana: try await sqlstate("\(boyceCodd) INSERT INTO a_bcnf VALUES ('Luana', 'hardware')", chapter: "c11")
                 case .boyceCodd: try await sqlstate("\(boyceCodd) INSERT INTO t_bcnf VALUES ('Ana', 'Bianca')", chapter: "c11")
                 case .composite: try await sqlstate("\(composite) INSERT INTO t_fk (customer, area, analyst) VALUES \(values)", chapter: "c11")
@@ -284,9 +288,9 @@ extension DatabaseTests {
         }
     }
 
-    // MARK: Capítulo 10
+    // MARK: Chapter 10
 
-    /// O que o servidor tira do índice e o que o recheck descarta, contra a figura.
+    /// What the server takes from the index and what the recheck discards, against the figure.
     @Test func eventIndexMatchesTheServer() async throws {
         let real = try await answer("SELECT id, (doc - 'user_account') #- '{device,app}' FROM events WHERE id <= 6 ORDER BY id", chapter: "c10")
         let events = EventSketch.events
@@ -308,7 +312,7 @@ extension DatabaseTests {
                 }
             }
         }
-        // As listas de cada chave: o índice as acha em qualquer nível, mesmo que o `?` só olhe o primeiro.
+        // The lists for each key: the index finds them at any level, even though `?` only looks at the first.
         for key in ["device", "os", "value", "origin"] {
             let plan = try await undone("\(table) CREATE INDEX e7_gin ON e7 USING gin (doc); EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF, BUFFERS OFF) SELECT id FROM e7 WHERE doc ? '\(key)'").joined().joined(separator: "\n")
             #expect(plan.contains("Bitmap Index Scan on e7_gin (actual rows=\(EventSketch.index(.keysAndValues, .contains).postings(.init(.key, key)).count).00"), "\(key)")
@@ -451,7 +455,7 @@ extension DatabaseTests {
                 }
             }
         }
-        // Com `<`, desligar o Nested Loop não faz o planner achar um Hash Join nem um Merge Join.
+        // With `<`, turning off Nested Loop doesn't make the planner find a Hash Join or a Merge Join.
         let forced = try await undone("\(tables) SET LOCAL enable_nestloop = off; EXPLAIN (COSTS OFF) SELECT * FROM accounts c JOIN events e ON e.account_id < c.id")
         #expect(forced[0] == ["Nested Loop"])
         #expect(JoinAlgorithmSketch(.hash, tight: true).batches == 4)
@@ -483,7 +487,7 @@ extension DatabaseTests {
             let drawn: [String] = AggregateSketch.Function.allCases.map { sketch.result($0).replacing(", ", with: ",") }
             #expect(real == [drawn], "\(input)")
         }
-        // O estado inicial e a transição STRICT de cada um, do catálogo.
+        // The initial state and the STRICT transition of each one, from the catalog.
         let names: [AggregateSketch.Function: String] = [.countAll: "count()", .count: "count(\"any\")", .sum: "sum(int)", .avg: "avg(int)", .max: "max(int)", .arrayAgg: "array_agg(anynonarray)"]
         for (function, name) in names {
             let real = try await answer("SELECT COALESCE(agginitval, 'NULL'), p.proisstrict FROM pg_aggregate a JOIN pg_proc p ON p.oid = a.aggtransfn WHERE aggfnoid = '\(name)'::regprocedure")
@@ -543,7 +547,7 @@ extension DatabaseTests {
         #expect(GroupingSketch(sorted: false).most == 3)
         #expect(GroupingSketch(sorted: false, limit: 2).most == 2)
         #expect(GroupingSketch(sorted: true).most == 1)
-        // Os grupos demais para a memória vão para o disco e voltam: o plano conta as levas.
+        // Groups too big for memory go to disk and come back: the plan counts the batches.
         let plan = try await undone("""
             SET LOCAL work_mem = '64kB'; SET LOCAL enable_sort = off; SET LOCAL max_parallel_workers_per_gather = 0;
             EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, BUFFERS OFF) SELECT g % 20000, count(*) FROM generate_series(1, 60000) g GROUP BY 1
@@ -558,7 +562,7 @@ extension DatabaseTests {
             let drawn: [[String]] = MergeSketch.skus.compactMap { sku in sketch.action(sku).map { [$0, String(sku)] } }
             let returned = try await undone("WITH m AS (\(sql)) SELECT * FROM m AS m(action, sku) ORDER BY sku", chapter: "c03")
             #expect(returned == drawn, "\(missing)")
-            // O catálogo depois: preço e ativo de cada linha.
+            // The catalog afterwards: price and active flag of each row.
             let left = try await undone("\(sql); SELECT sku, (price * 100)::int, active FROM catalog ORDER BY sku", chapter: "c03")
             let after: [[String]] = MergeSketch.skus.compactMap { sku in
                 let clause = sketch.clause(sku)
@@ -593,7 +597,7 @@ extension DatabaseTests {
         }
     }
 
-    /// Duas conexões de verdade, com os comandos da figura na ordem da figura.
+    /// Two real connections, with the figure's commands in the figure's order.
     @Test func upsertRaceMatchesTheServer() async throws {
         let sessions = [try Self.shared.connect("teste"), try Self.shared.connect("teste")]
         @Sendable func run(_ session: Int, _ sql: String) async throws -> String {
@@ -614,7 +618,7 @@ extension DatabaseTests {
                     #expect(real == expected, "\(mode) \(act.sql)")
                 } else {
                     waiting = Task { try await run(act.session, act.sql) }
-                    // Parada na trava da outra, e não só atrasada.
+                    // Stopped on the other one's lock, and not just running late.
                     var blocked = "0"
                     for _ in 0..<100 where blocked == "0" {
                         try await Task.sleep(for: .milliseconds(20))
@@ -668,7 +672,7 @@ extension DatabaseTests {
             _ = try await run(now, "SET search_path TO esvazia, public")
             let before = try await run(now, size)
             #expect(before == String(moments[0].bytes))
-            // A foto da transação antiga nasce na primeira consulta, que não toca em `job`.
+            // The old transaction's snapshot is born at its first query, which doesn't touch `job`.
             _ = try await run(old, "BEGIN ISOLATION LEVEL REPEATABLE READ; SELECT count(*) FROM public.categories")
             _ = try await run(now, EmptyingSketch(command).sql)
             let after = try await run(now, size)
@@ -708,7 +712,7 @@ extension DatabaseTests {
         }
     }
 
-    /// Cada combinação da figura, com COMMIT de verdade: o código do erro e o momento em que ele vem.
+    /// Each combination in the figure, with a real COMMIT: the error code and when it arrives.
     @Test func referentialActionsMatchTheServer() async throws {
         let c = try Self.shared.connect("teste")
         func run(_ sql: String) async throws -> String? {
@@ -738,14 +742,14 @@ extension DatabaseTests {
         _ = try await run("DROP SCHEMA chain CASCADE")
     }
 
-    /// Regravar troca o arquivo da tabela e o do índice; conferir lê a tabela sem trocar nada.
+    /// Rewriting swaps the table's file and the index's; checking reads the table without swapping anything.
     @Test func alterTableCostsMatchTheServer() async throws {
         let measure = "SELECT pg_relation_filenode('events'), pg_relation_filenode('events_pkey'), pg_stat_get_xact_numscans('events'::regclass)"
         for command in AlterSketch.Command.allCases {
             let sketch = AlterSketch(command)
             var before = "\(AlterSketch.setup);"
             for act in sketch.acts {
-                // Medidos na mesma transação: os números de arquivo de duas não se comparam.
+                // Measured in the same transaction: the file numbers of two can't be compared.
                 let new = try await undone("""
                     \(before) CREATE TEMP TABLE m(f, i, s) AS \(measure);
                     ALTER TABLE events \(act.sql);
@@ -761,11 +765,12 @@ extension DatabaseTests {
                 #expect(kept == [["t", "t"]], "\(command)")
             }
         }
-        // O lock do VALIDATE deixa ler e gravar; o do ADD, não.
+        // VALIDATE's lock allows reads and writes; ADD's doesn't.
         let c = try Self.shared.connect("teste")
         let modes = try await c.perform { c in
             try c.execNow("DROP SCHEMA IF EXISTS lock CASCADE; CREATE SCHEMA lock; SET search_path TO lock; CREATE TABLE events (id bigint PRIMARY KEY, type text); ALTER TABLE events ADD CONSTRAINT kind_ok CHECK (type <> '') NOT VALID")
-            // Num envio só, o BEGIN levaria junto os comandos de antes, e o ROLLBACK desfaria tudo.
+            // In a single send, BEGIN would take the preceding commands with it, and ROLLBACK would
+            // undo everything.
             try c.execNow("BEGIN; ALTER TABLE events VALIDATE CONSTRAINT kind_ok")
             let modes = try c.execNow("SELECT mode FROM pg_locks WHERE relation = 'events'::regclass AND pid = pg_backend_pid() AND granted").result.rows
             try c.execNow("ROLLBACK; DROP SCHEMA lock CASCADE")
@@ -774,7 +779,8 @@ extension DatabaseTests {
         #expect(modes == ["ShareUpdateExclusiveLock"])
     }
 
-    /// As três formas dão as linhas da figura, e o plano conta as execuções e as linhas lidas pela de dentro.
+    /// The three forms give the figure's rows, and the plan counts the executions and the rows read
+    /// by the inner one.
     @Test func correlatedLoopsMatchTheServer() async throws {
         let values = CorrelatedSketch.rows.map { "(\($0.id), \($0.category), \($0.price))" }.joined(separator: ", ")
         let setup = "CREATE TEMP TABLE products (id int, category_id int, price numeric); INSERT INTO products VALUES \(values); ANALYZE products;"
@@ -799,7 +805,7 @@ extension DatabaseTests {
         }
     }
 
-    /// As doze combinações da figura: a cerca, as páginas, as linhas e o espaço da CTE.
+    /// The twelve combinations in the figure: the fence, the pages, the rows and the CTE's space.
     @Test func cteFencesMatchTheServer() async throws {
         for twice in [false, true] {
             for keyword in FenceSketch.Keyword.allCases {

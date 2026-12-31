@@ -1,7 +1,7 @@
-/// A tabela `cr` de duas linhas, as mudanças dela no WAL, uma queda e a recuperação. As posições são de um servidor
-/// derrubado de propósito, com `full_page_writes` desligado para o `pd_lsn` decidir sozinho.
+/// The two-row `cr` table, its changes in the WAL, a crash, and recovery. The positions come from a
+/// server brought down on purpose, with `full_page_writes` off so that `pd_lsn` decides on its own.
 public struct CrashStory: Sendable, Equatable {
-    /// A última coisa que o servidor fez antes de cair.
+    /// The last thing the server did before crashing.
     public enum Crash: CaseIterable, Sendable { case first, second, open, asynchronous }
 
     public struct Record: Sendable, Equatable {
@@ -15,7 +15,7 @@ public struct CrashStory: Sendable, Equatable {
     public struct Version: Sendable, Equatable {
         public let row: Int
         public let value: Int
-        /// Zero é a carga, anterior ao checkpoint.
+        /// Zero is the initial load, before the checkpoint.
         public let transaction: Int
     }
 
@@ -34,9 +34,10 @@ public struct CrashStory: Sendable, Equatable {
         public var flushed: Int
         public var memory: Page?
         public var file: Page
-        /// O que a recuperação fez com cada registro, na ordem do WAL.
+        /// What recovery did with each record, in WAL order.
         public var redone: [Redo] = []
-        /// As transações com registro de commit à vista: do servidor no ar ou, depois da queda, da recuperação.
+        /// The transactions with a visible commit record: from the running server or, after the
+        /// crash, from recovery.
         public var committed: Set<Int> = [0]
     }
 
@@ -45,7 +46,7 @@ public struct CrashStory: Sendable, Equatable {
     private static let loaded = Page(lsn: 0xADB8, versions: [Version(row: 1, value: 100, transaction: 0), Version(row: 2, value: 200, transaction: 0)])
 
     public let crash: Crash
-    /// Se o background writer gravou a página logo antes da queda.
+    /// Whether the background writer wrote the page just before the crash.
     public let written: Bool
     public let records: [Record]
     public let moments: [Moment]
@@ -72,7 +73,7 @@ public struct CrashStory: Sendable, Equatable {
             moments.append(now)
         }
         if written, let page = now.memory {
-            // O WAL vai primeiro, e o flush leva junto tudo o que já estava no buffer.
+            // The WAL goes first, and the flush takes along everything that was already in the buffer.
             now.flushed = now.inserted
             now.file = page
             now.phase = .written
@@ -107,15 +108,15 @@ public struct CrashStory: Sendable, Equatable {
         self.moments = moments
     }
 
-    /// A regra do redo para um registro sem imagem da página.
+    /// The redo rule for a record without a page image.
     public static func applies(_ record: Record, to page: Page) -> Bool { record.end > page.lsn }
 
-    /// O que uma consulta vê em cada linha: a versão mais nova de quem confirmou.
+    /// What a query sees in each row: the newest version from whoever committed.
     public static func visible(_ page: Page, committed: Set<Int>) -> [Int] {
         [1, 2].map { row in page.versions.last { $0.row == row && committed.contains($0.transaction) }!.value }
     }
 
-    /// As transações que o cliente ouviu confirmar e que não estão no fim.
+    /// The transactions the client heard confirmed and that aren't there at the end.
     public var lost: [Int] {
         let answered = Set(records.filter { $0.kind == .commit }.map(\.transaction))
         return answered.subtracting(moments.last!.committed).sorted()

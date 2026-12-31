@@ -4,14 +4,14 @@ import PieceUI
 import ProjectionCore
 import SwiftUI
 
-/// Os controles de uma cena: só os da etapa em que o aluno está, mais os das anteriores que
-/// continuam valendo. No laboratório livre a etapa é a da placa, e tudo aparece.
+/// A scene's controls: only those of the stage the learner is on, plus those of earlier ones that
+/// still apply. In the free lab the stage is the board's, and everything shows.
 struct Controls: View {
     @Environment(CourseModel.self) private var app
     @Environment(PocketLab.self) private var lab
     @Environment(\.textScale) private var scale
     let guided: Bool
-    /// A largura do nome de cada controle à mostra: todos ocupam a coluna do mais largo.
+    /// The width of each visible control's name: they all take the column of the widest.
     @State private var titleWidths: [AnyKeyPath: CGFloat] = [:]
 
     private var scene: LabScene { lab.scene(guided: guided) }
@@ -44,8 +44,8 @@ struct Controls: View {
     private func slider(_ title: String, _ path: WritableKeyPath<LabScene, Double>, _ range: ClosedRange<Double>,
                         step: Double? = nil, unit: String = "") -> some View {
         let value = bind(path)
-        // O `step:` do Slider desenha uma marca por passo, e com 360 passos elas viram uma segunda
-        // trilha. O valor é arredondado aqui.
+        // The Slider's `step:` draws a tick per step, and with 360 steps they turn into a second
+        // track. The value is rounded here.
         let snapped = Binding(get: { value.wrappedValue }, set: { next in
             value.wrappedValue = step.map { (next / $0).rounded() * $0 } ?? next
         })
@@ -67,7 +67,7 @@ struct Controls: View {
         }
     }
 
-    // MARK: A etapa
+    // MARK: The stage
 
     @ViewBuilder private var stepControls: some View {
         switch step {
@@ -151,7 +151,7 @@ struct Controls: View {
             Text(t("Light", "Luz")).tag(3)
         }
         .pickerStyle(.segmented).labelsHidden()
-        // Nos três tons a luz também gira, para o aluno ver que ali ela não muda nada.
+        // In the three tones the light also rotates, so the learner sees that there it changes nothing.
         if scene.volume.style >= 2 { slider(t("Light direction", "Direção da luz"), \.volume.lightAngle, -180...180, step: 1, unit: "°") }
         if scene.volume.style == 3 { slider(t("Ambient light", "Luz ambiente"), \.volume.ambient, 0...1) }
     }
@@ -184,7 +184,7 @@ struct Controls: View {
         if step == 13 { painting }
     }
 
-    // MARK: O relógio
+    // MARK: The clock
 
     private var playback: some View {
         let clock: WritableKeyPath<LabScene, Double> = stage == 4 ? \.globe.t : step == 3 ? \.plane.t : \.time
@@ -212,14 +212,14 @@ struct Controls: View {
         }
     }
 
-    /// Um quadro para a frente ou para trás, com o relógio parado.
+    /// One frame forward or back, with the clock stopped.
     private func nudge(_ clock: WritableKeyPath<LabScene, Double>, _ amount: Double, _ end: Double) {
         lab.playing = false
         let scale = lab.reduced ? 15.0 : 1
         lab.change(guided: guided) { $0[keyPath: clock] = min(end, max(0, $0[keyPath: clock] + amount * scale)) }
     }
 
-    // MARK: Camadas
+    // MARK: Layers
 
     private var layers: some View {
         DisclosureGroup(t("Layers", "Camadas")) {
@@ -239,7 +239,7 @@ struct Controls: View {
         }
     }
 
-    // MARK: O globo
+    // MARK: The globe
 
     @ViewBuilder private var globe: some View {
         Picker(t("Place", "Lugar"), selection: bind(\.globe.site)) {

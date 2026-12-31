@@ -4,8 +4,9 @@ import PieceUI
 import ProjectionCore
 import SwiftUI
 
-/// O painel das contas: o caminho do ponto escolhido, transformação por transformação, a primeira
-/// conta em que as peças do aluno se afastam das de referência, e de quem é cada peça em uso.
+/// The calculations panel: the chosen point's path, transformation by transformation, the first
+/// calculation in which the learner's pieces depart from the reference ones, and whose piece each
+/// one in use is.
 struct PocketInspector: View {
     @Environment(CourseModel.self) private var app
     @Environment(PocketLab.self) private var lab
@@ -79,8 +80,8 @@ struct PocketInspector: View {
         .background(Theme.fill, in: RoundedRectangle(cornerRadius: Theme.innerRadius))
     }
 
-    /// De quem é cada peça em uso. Uma peça resolvida entra no lugar da de referência, e o aluno
-    /// pode mandá-la de volta para comparar.
+    /// Whose each piece in use is. A solved piece takes the reference one's place, and the learner
+    /// can send it back to compare.
     private var pieces: some View {
         VStack(alignment: .leading, spacing: 8) {
             heading(t("Pieces in use", "Peças em uso"))

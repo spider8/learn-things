@@ -3,8 +3,9 @@ import JavaScriptCore
 import LearnCore
 import PieceCore
 
-/// Desenha as cenas do curso no JavaScriptCore: as peças de referência, as do aluno no lugar das
-/// que ele já fez, e `draw` por cima. O contexto e o cache só vivem na fila serial do PieceRunner.
+/// Draws the course scenes on JavaScriptCore: the reference pieces, the learner's in place of the
+/// ones they've done, and `draw` on top. The context and cache live only on the PieceRunner's
+/// serial queue.
 package final class ProjectionEngine: @unchecked Sendable {
     package let pieces: PieceRunner
     private let scripts: [PieceScript]
@@ -15,16 +16,17 @@ package final class ProjectionEngine: @unchecked Sendable {
         pieces = PieceRunner(sucrase: sources.sucrase, references: sources.scripts, harness: sources.harness)
     }
 
-    /// O quadro de uma cena. `dark` escolhe a paleta: a tela segue a aparência do sistema, e o SVG
-    /// exportado sai sempre na clara.
+    /// A scene's frame. `dark` picks the palette: the screen follows the system appearance, and the
+    /// exported SVG always uses the light one.
     package func frame(_ scene: LabScene, mine: [MinePiece], language: AppLanguage, dark: Bool = false) async throws -> Drawing {
         try await pieces.perform { () -> Result<Drawing, Error> in
             Result { try self.render(scene, mine, language, dark) }
         }.get()
     }
 
-    /// O valor de uma expressão no contexto da cena, em JSON. É por aqui que os testes conferem as
-    /// contas que não são peças do aluno, como a transição do mapa ao globo.
+    /// The value of an expression in the scene context, as JSON. This is how the tests check the
+    /// calculations that aren't the learner's pieces, like the transition from the map to the
+    /// globe.
     package func evaluate(_ expression: String, mine: [MinePiece] = [], language: AppLanguage = .en) async throws -> JSONValue {
         try await pieces.perform { () -> Result<JSONValue, Error> in
             Result {
@@ -43,8 +45,8 @@ package final class ProjectionEngine: @unchecked Sendable {
         }.get()
     }
 
-    /// O contexto com as peças de referência, as do aluno por cima e a cena. Fica guardado
-    /// enquanto as peças do aluno forem as mesmas.
+    /// The context with the reference pieces, the learner's on top and the scene. It's kept while
+    /// the learner's pieces stay the same.
     private func context(for files: [MinePiece], _ lang: AppLanguage) throws -> JSContext {
         if let cached, cached.files == files { return cached.context }
         guard let context = JSContext(virtualMachine: JSVirtualMachine()) else { throw EngineFailure.noContext }
@@ -59,7 +61,8 @@ package final class ProjectionEngine: @unchecked Sendable {
         let context = try context(for: files, lang)
         let json = String(decoding: try JSONEncoder().encode(scene), as: UTF8.self)
         let timer = Watchdog(context: context)
-        // Uma peça que lança no meio do desenho volta como texto, para a tela dizer qual foi o erro.
+        // A piece that throws in the middle of the drawing comes back as text, so the screen can
+        // say what the error was.
         func draw(checking: Bool) -> String? {
             timer.arm(seconds: PieceRunner.testTimeLimit)
             defer { timer.disarm() }
@@ -84,8 +87,9 @@ package final class ProjectionEngine: @unchecked Sendable {
         if !value.hasPrefix("!"), let drawing = try? JSONDecoder().decode(Drawing.self, from: Data(value.utf8)), drawing.isValid {
             return drawing
         }
-        // Quem lança pode ser só quem recebeu o valor ruim de outra peça: a segunda passada confere o que
-        // cada uma devolve, e a primeira que devolve algo que não serve é a culpada.
+        // The one that throws may just be the one that got the bad value from another piece: the
+        // second pass checks what each one returns, and the first to return something unusable is
+        // the culprit.
         let culprit = running(in: context, files)
         if !files.isEmpty, draw(checking: true) != nil, let suspect = suspect(in: context, files, lang) {
             throw EngineFailure.message(suspect)
@@ -101,7 +105,7 @@ package final class ProjectionEngine: @unchecked Sendable {
             "Uma peça devolveu algo que não é uma coordenada, e nada foi desenhado. Confira as peças em uso."))
     }
 
-    /// O nome da peça do aluno que estava rodando quando o desenho parou.
+    /// The name of the learner's piece that was running when the drawing stopped.
     private func running(in context: JSContext, _ files: [MinePiece]) -> String? {
         let index = context.evaluateScript("__running").map { $0.isNumber ? Int($0.toInt32()) : -1 } ?? -1
         context.exception = nil
@@ -114,7 +118,8 @@ package final class ProjectionEngine: @unchecked Sendable {
         let value: String
     }
 
-    /// A primeira peça que devolveu algo que o desenho não sabe usar, onde a de referência devolve um valor bom.
+    /// The first piece that returned something the drawing can't use, where the reference one
+    /// returns a good value.
     private func suspect(in context: JSContext, _ files: [MinePiece], _ lang: AppLanguage) -> String? {
         guard let text = context.evaluateScript("JSON.stringify(__suspect)")?.toString(),
               let found = try? JSONDecoder().decode(Suspect.self, from: Data(text.utf8)), files.indices.contains(found.index) else { return nil }
@@ -128,9 +133,10 @@ package final class ProjectionEngine: @unchecked Sendable {
                       "Na peça \(label), \(found.name) devolveu \(value), e nada foi desenhado.")
     }
 
-    /// Cada função do aluno marca a peça dela enquanto roda, e a marca fica onde estava se ela lança ou não
-    /// termina. Com `__checking`, o que ela devolve é comparado, só no tipo, com o que a referência devolve
-    /// para a mesma entrada, com as peças de referência todas no lugar.
+    /// Each of the learner's functions marks its piece while running, and the mark stays where it
+    /// was if it throws or doesn't finish. With `__checking`, what it returns is compared, by type
+    /// only, with what the reference returns for the same input, with the reference pieces all in
+    /// place.
     private static let blame = """
     var __running = -1, __checking = false, __suspect = null;
     function __pure(name, args) {
@@ -177,8 +183,8 @@ package final class ProjectionEngine: @unchecked Sendable {
     }
     """
 
-    // Só entram as funções que o checkpoint declara. Um arquivo sem uma delas não pode ficar com
-    // o crédito da implementação de referência.
+    // Only the functions the checkpoint declares get in. A file without one of them can't get
+    // credit for the reference implementation.
     private func install(_ files: [MinePiece], in context: JSContext, language: AppLanguage) throws {
         let names = try pieces.exportedNames()
         context.evaluateScript("var __user = [];")
@@ -210,6 +216,6 @@ package final class ProjectionEngine: @unchecked Sendable {
 }
 
 private extension MinePiece {
-    /// O nome da peça como a tela a chama.
+    /// The piece's name as the screen calls it.
     var label: String { title ?? file.name }
 }

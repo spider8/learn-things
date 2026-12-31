@@ -1,8 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Uma célula: a view e a largura da maior palavra dela, abaixo da qual o texto quebraria no
-/// meio da palavra.
+/// A cell: the view and the width of its longest word, below which the text would break mid-word.
 public struct FlexCell {
     let minWidth: CGFloat
     let content: AnyView
@@ -13,9 +12,9 @@ public struct FlexCell {
     }
 }
 
-/// Tabela que se ajusta à largura como a de um navegador: cada coluna fica entre a maior palavra
-/// e a linha inteira, e o que sobra vai para as colunas que mais precisam. O texto quebra em
-/// linhas antes de a tabela rolar; ela só rola de lado quando nem as maiores palavras cabem.
+/// A table that adjusts to the width like a browser's: each column stays between its longest word
+/// and the full line, and the extra goes to the columns that need it most. Text wraps before the
+/// table scrolls; it only scrolls sideways when not even the longest words fit.
 public struct FlexTable: View {
     private let header: [FlexCell]
     private let rows: [[FlexCell]]
@@ -27,10 +26,10 @@ public struct FlexTable: View {
     private let minimums: [CGFloat]
     @State private var available: CGFloat = 0
 
-    /// - trailing: colunas alinhadas à direita (números).
-    /// - maxColumn: a largura natural de uma coluna para aqui; além disso, o texto quebra.
-    /// - insets: o respiro de cada célula.
-    /// - rowFill: o fundo de cada linha (zebra, destaque).
+    /// - trailing: right-aligned columns (numbers).
+    /// - maxColumn: a column's natural width stops here; beyond it, the text wraps.
+    /// - insets: the padding of each cell.
+    /// - rowFill: the background of each row (zebra, highlight).
     public init(
         header: [FlexCell], rows: [[FlexCell]], trailing: Set<Int> = [], maxColumn: CGFloat = 460,
         insets: EdgeInsets = EdgeInsets(top: 7, leading: 10, bottom: 7, trailing: 10),
@@ -60,7 +59,8 @@ public struct FlexTable: View {
                     .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
                     .horizontalScrollCue()
             } else {
-                // Sem isto a tabela que não cabe alarga a coluna que a mede, e nunca chega a rolar.
+                // Without this, a table that doesn't fit widens the column that measures it, and
+                // never gets to scroll.
                 table.frame(minWidth: 0, maxWidth: .infinity, alignment: .topLeading)
             }
         }
@@ -97,9 +97,9 @@ private struct FlexRole: LayoutValueKey {
     static let defaultValue = Role.row(0)
 }
 
-/// As larguras das colunas, separadas da view para os testes.
+/// The column widths, kept apart from the view for the tests.
 public enum FlexColumns {
-    /// - minimums: a maior palavra de cada coluna. - naturals: cada coluna numa linha só.
+    /// - minimums: each column's longest word. - naturals: each column on a single line.
     public static func widths(minimums: [CGFloat], naturals: [CGFloat], available: CGFloat) -> [CGFloat] {
         let naturals = zip(minimums, naturals).map(max)
         let wanted = naturals.reduce(0, +), needed = minimums.reduce(0, +)
@@ -108,15 +108,15 @@ public enum FlexColumns {
             guard wanted > 0 else { return naturals }
             return naturals.map { $0 * available / wanted }
         }
-        // Coluna que já caberia inteira na sua parte fica inteira: "PK" não quebra para dar mais
-        // espaço a uma frase. O resto é dividido pelo tanto que falta a cada uma.
+        // A column that would already fit whole in its share stays whole: "PK" doesn't wrap to give
+        // a sentence more room. The rest is split by how much each one is short.
         var widths = minimums
         var open = Set(minimums.indices)
         var left = available
         while !open.isEmpty {
             let share = left / CGFloat(open.count)
             let whole = open.filter { naturals[$0] <= share }
-            // Garantir a coluna inteira não pode tirar das outras a maior palavra delas.
+            // Guaranteeing a whole column can't take the longest word away from the others.
             let rest = open.subtracting(whole).reduce(0) { $0 + minimums[$1] }
             let cost = whole.reduce(0) { $0 + naturals[$1] }
             guard !whole.isEmpty, left - cost >= rest else { break }
@@ -132,7 +132,7 @@ public enum FlexColumns {
         return widths
     }
 
-    /// A largura da maior palavra do texto na fonte, para `FlexCell.minWidth`.
+    /// The width of the text's longest word in the font, for `FlexCell.minWidth`.
     public static func longestWord(_ text: String, font: NSFont) -> CGFloat {
         text.split(whereSeparator: \.isWhitespace)
             .map { (String($0) as NSString).size(withAttributes: [.font: font]).width }

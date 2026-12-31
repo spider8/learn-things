@@ -3,8 +3,8 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// O HTML dos guias com o tamanho, a cor e a fonte de quem chama, na escala do texto (⌘+), e o
-/// código com o realce de TypeScript.
+/// The guides' HTML with the caller's size, color and font, at the text scale (⌘+), and the code
+/// with TypeScript highlighting.
 struct GuideText: View {
     @Environment(\.textScale) private var scale
     let html: String
@@ -18,8 +18,8 @@ struct GuideText: View {
         }
     }
 
-    /// A largura do maior trecho que não quebra, para a coluna de uma tabela: uma palavra, ou um
-    /// `código` curto, cujos espaços o `RichTextView` troca por espaços que não quebram.
+    /// The width of the longest unbreakable run, for a table column: a word, or a short `código`,
+    /// whose spaces `RichTextView` replaces with nonbreaking spaces.
     static func minimumWidth(_ html: String, size: CGFloat, bold: Bool = false) -> CGFloat {
         let text = NSFont.systemFont(ofSize: max(size, Theme.minimumSize), weight: bold ? .semibold : .medium)
         let mono = NSFont.monospacedSystemFont(ofSize: max(size, Theme.minimumSize) * 0.84, weight: .regular)
@@ -37,11 +37,11 @@ struct GuideText: View {
             case .code(let s): FlexColumns.longestWord(s.count <= 18 ? s.replacingOccurrences(of: " ", with: "_") : s, font: mono)
             }
         }
-        .max().map { $0 + 4 } ?? 0 // a vírgula colada num `código` não desce sem ele
+        .max().map { $0 + 4 } ?? 0 // a comma attached to a `código` doesn't wrap without it
     }
 }
 
-/// Código só para leitura, com realce, na escala do texto.
+/// Read-only code, highlighted, at the text scale.
 struct CodeBlock: View {
     @Environment(\.textScale) private var scale
     @Environment(\.searchHighlight) private var highlight
@@ -61,7 +61,7 @@ struct CodeBlock: View {
         self.size = size
     }
 
-    /// A largura em que o código cabe sem rolar, com a margem da caixa.
+    /// The width at which the code fits without scrolling, with the box's margin.
     static func width(of code: String, size: CGFloat = 12, scale: CGFloat) -> CGFloat {
         let font = NSFont.monospacedSystemFont(ofSize: max(size * scale, Theme.minimumSize), weight: .semibold)
         let line = code.split(separator: "\n").map { (String($0) as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0

@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Capítulo 12: onde as chaves caem no índice, e a corrida entre duas mudanças de estado.
+/// Chapter 12: where keys land in the index, and the race between two state changes.
 enum C12KeyFigures: String, FigureGroup {
     case uuidLocality = "uuid-btree-locality"
     case stateRace = "state-machine-race"
@@ -16,7 +16,7 @@ enum C12KeyFigures: String, FigureGroup {
     }
 }
 
-// MARK: As folhas do índice
+// MARK: The index leaves
 
 private struct LeafGrowthFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -29,7 +29,7 @@ private struct LeafGrowthFigure: View {
     private var index: Int { (photographed.map { [20, 4, 12][$0 % 3] } ?? Int(moment.rounded())) - 1 }
 
     var body: some View {
-        // Uma folha tem a mesma largura nos três índices: o comprimento é o tamanho.
+        // A leaf has the same width in all three indexes: the length is the size.
         let widest = Self.all.map { $0.moments.last!.fill.count }.max()!
         VStack(spacing: 14) {
             ForEach(Self.all, id: \.key) { strip($0, widest) }
@@ -68,7 +68,7 @@ private struct LeafGrowthFigure: View {
     }
 }
 
-// MARK: A corrida
+// MARK: The race
 
 private struct StateRaceFigure: View {
     private enum Guard: Hashable, CaseIterable { case none, trigger, condition }
@@ -132,11 +132,11 @@ private struct StateRaceFigure: View {
     }
 }
 
-/// Os estados de um pedido e as passagens permitidas, com o estado atual aceso.
+/// An order's states and the allowed transitions, with the current state highlighted.
 private struct StateGraph: View {
     @Environment(\.textScale) private var scale
     let state: String
-    /// Chegou aqui por uma passagem que não existe.
+    /// It got here through a transition that doesn't exist.
     let broken: Bool
 
     private static let places: [(name: String, x: CGFloat, y: CGFloat)] = [("pendente", 0.12, 0.24), ("pago", 0.38, 0.24), ("enviado", 0.62, 0.24), ("entregue", 0.88, 0.24), ("cancelado", 0.25, 0.8)]

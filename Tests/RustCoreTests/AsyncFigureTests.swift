@@ -8,11 +8,11 @@ import Testing
         let call = ParkedCall(lang)
         let printed = try await RustProbe.lines(ParkedCall.preamble + "\n\n" + call.program)
         #expect(printed == call.steps.last?.output)
-        // Cada passo só acrescenta à saída, e a linha acesa existe.
+        // Each step only appends to the output, and the highlighted line exists.
         let count = call.program.components(separatedBy: "\n").count
         for (step, next) in zip(call.steps, call.steps.dropFirst()) { #expect(next.output.starts(with: step.output)) }
         #expect(call.steps.allSatisfy { (1...count).contains($0.line) })
-        // O capítulo mostra o mesmo programa.
+        // The chapter shows the same program.
         let chapter = try #require(courses[lang]?.chapter(id: "async-tokio"))
         #expect(chapter.text.contains(ParkedCall.preamble + "\n\n" + call.program + "\n```"))
     }
@@ -27,8 +27,8 @@ import Testing
         #expect(printed == ([ParkedCall.bytes] + FutureSize.allCases.map(\.bytes)).map(String.init))
     }
 
-    /// Um executor que dorme até o `Waker`, com um relógio de mentira que pula para a próxima hora
-    /// marcada, faz as mesmas consultas da figura.
+    /// An executor that sleeps until the `Waker`, with a fake clock that jumps to the next
+    /// scheduled time, makes the same polls as the figure.
     @Test func theWokenExecutorPollsTwicePerTask() async throws {
         let printed = try await RustProbe.lines(Self.clock + """
 
@@ -64,7 +64,7 @@ import Testing
     }
 
     @Test func waitingTogetherTakesTheLongestTime() async throws {
-        // `spawn` é uma tarefa que o executor consulta sozinho: aqui, um futuro a mais na mesma rodada.
+        // `spawn` is a task the executor polls on its own: here, one more future in the same round.
         let program = Self.clock + """
 
         fn run(mut tasks: Vec<Pin<Box<dyn Future<Output = ()>>>>) -> u64 {

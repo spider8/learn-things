@@ -5,7 +5,7 @@ import GoCore
 import LearnCore
 import ShellCore
 
-/// Os exemplos do Rascunho do Go e do Shell, em `Resources/<curso>/<idioma>/playground`.
+/// The Go and Shell Playground samples, in `Resources/<curso>/<idioma>/playground`.
 @Suite struct PlaygroundSampleFiles {
     struct Playground: Sendable, CustomTestStringConvertible {
         let engine: any CodeLanguage
@@ -23,7 +23,7 @@ import ShellCore
 
         func starter(_ language: AppLanguage) -> String { PlaygroundSamples(course).starter(language) }
 
-        /// Os arquivos que o `index.json` lista, na ordem.
+        /// The files `index.json` lists, in order.
         func files(_ language: AppLanguage) throws -> [String] {
             let data = try Data(contentsOf: folder(language).appendingPathComponent("index.json"))
             let entries = try #require(JSONSerialization.jsonObject(with: data) as? [[String: String]])
@@ -33,8 +33,8 @@ import ShellCore
 
     static let all = [Playground(engine: GoLanguage()), Playground(engine: ShellLanguage())]
 
-    /// Todo arquivo do índice existe e carrega; os títulos não se repetem, porque o painel os usa
-    /// como identidade de cada linha. O primeiro exemplo é o código com que o Rascunho abre.
+    /// Every file in the index exists and loads; titles don't repeat, because the panel uses them
+    /// as each row's identity. The first sample is the code the Playground opens with.
     @Test(arguments: all)
     func everyListedFileLoads(_ playground: Playground) throws {
         for language in AppLanguage.allCases {
@@ -49,7 +49,7 @@ import ShellCore
         }
     }
 
-    /// Os mesmos arquivos nos dois idiomas, na mesma ordem, e entrada e argumentos nos mesmos.
+    /// The same files in both languages, in the same order, with input and arguments on the same ones.
     @Test(arguments: all)
     func bothLanguagesHaveTheSameSamples(_ playground: Playground) throws {
         #expect(try playground.files(.pt) == playground.files(.en))
@@ -70,7 +70,7 @@ import ShellCore
         #expect(found.isEmpty, "\(found)")
     }
 
-    /// Sem a pasta, ou com um arquivo a menos, o Rascunho abre do mesmo jeito.
+    /// Without the folder, or with a file missing, the Playground still opens.
     @Test(arguments: all)
     func missingFilesLeaveSamplesOut(_ playground: Playground) throws {
         let content = FileManager.default.temporaryDirectory.appendingPathComponent("playground-\(UUID().uuidString)")
@@ -87,7 +87,7 @@ import ShellCore
         #expect(playground.load(.en, content).map(\.code) == [playground.load(.en, nil)[0].code])
     }
 
-    /// Títulos, comentários e textos do código, entrada e argumentos.
+    /// Titles, comments and strings in the code, input and arguments.
     func prose(_ playground: Playground, _ language: AppLanguage) -> [String] {
         playground.load(language, nil).map {
             [$0.title, codeProse($0.code, in: playground.engine), $0.input, $0.arguments].joined(separator: "\n")

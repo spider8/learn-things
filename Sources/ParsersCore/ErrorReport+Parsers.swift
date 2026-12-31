@@ -1,15 +1,15 @@
 import Foundation
 import LearnCore
 
-/// Os erros dos exercícios do Parsers no formato que o Explicar manda ao modelo.
+/// The errors of the Parsers exercises in the format Explain sends to the model.
 public extension ErrorReport {
-    /// O TypeScript do aluno não compilou.
+    /// The learner's TypeScript didn't compile.
     static func parsers(_ error: CompileError, exercise: Exercise, code: String, language lang: AppLanguage) -> ErrorReport {
         ErrorReport(course: .parsers, exercise: exercise.title, statement: statement(exercise, lang), code: code,
                     failure: .compile([Problem(message: error.message, line: error.line)]))
     }
 
-    /// Um teste que falhou: a entrada, o que se esperava de `parse` e o que veio.
+    /// A failed test: the input, what was expected from `parse` and what came out.
     static func parsers(_ outcome: TestOutcome, test: ExerciseTest, exercise: Exercise, code: String, ruleLine: Int?,
                         language lang: AppLanguage) -> ErrorReport {
         let t = lang.t
@@ -43,7 +43,7 @@ public extension ErrorReport {
         return ErrorReport(course: .parsers, exercise: exercise.title, statement: statement(exercise, lang), code: code, failure: .test(failed))
     }
 
-    /// O enunciado e a gramática que o parser segue: sem ela, o modelo não sabe o que é certo.
+    /// The statement and the grammar the parser follows: without it, the model doesn't know what is right.
     private static func statement(_ exercise: Exercise, _ lang: AppLanguage) -> String {
         guard !exercise.grammar.isEmpty else { return exercise.summary }
         return exercise.summary + "\n\n" + lang.t("Grammar:", "Gramática:") + "\n" + exercise.grammar

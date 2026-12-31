@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Um acontecimento numa troca de mensagens: uma mensagem de uma raia a outra, ou uma nota numa raia.
+/// An event in an exchange of messages: a message from one lane to another, or a note on a lane.
 package struct LaneEvent: Identifiable {
     package let id: Int
     let time: String?
@@ -11,7 +11,7 @@ package struct LaneEvent: Identifiable {
     let tint: Color?
     let lost: Bool
 
-    /// - lost: a mensagem para no meio do caminho, com um ×.
+    /// - lost: the message stops halfway, with a ×.
     package static func message(_ id: Int, time: String? = nil, from: Int, to: Int, _ title: String, detail: String? = nil, tint: Color? = nil, lost: Bool = false) -> Self {
         Self(id: id, time: time, from: from, to: to, title: title, detail: detail, tint: tint, lost: lost)
     }
@@ -21,7 +21,7 @@ package struct LaneEvent: Identifiable {
     }
 }
 
-/// Uma troca de mensagens: uma raia por participante, o tempo para baixo.
+/// An exchange of messages: one lane per participant, time running downward.
 package struct LaneDiagram: View {
     @Environment(\.textScale) private var scale
     @Environment(\.figureAccent) private var accent
@@ -30,9 +30,10 @@ package struct LaneDiagram: View {
     let selected: Int?
     let reached: Int?
 
-    /// - selected: o acontecimento aceso; os de depois ficam apagados. Nulo acende todos.
-    /// - reached: o índice do último que já aconteceu. Os de depois guardam o lugar sem aparecer, e a
-    ///   seta do que chega se desenha de uma raia à outra.
+    /// - selected: the highlighted event; later ones are dimmed. Nil highlights all.
+    /// - reached: the index of the last one that has happened. Later ones keep their place without
+    ///   showing, and the
+    ///   arrow of the arriving one is drawn from one lane to the other.
     package init(lanes: [String], events: [LaneEvent], selected: Int? = nil, reached: Int? = nil) {
         self.lanes = lanes
         self.events = events
@@ -49,7 +50,7 @@ package struct LaneDiagram: View {
                 if clock { Color.clear.frame(width: clockWidth, height: 1) }
                 HStack(spacing: 0) {
                     ForEach(lanes.indices, id: \.self) { i in
-                        // Com a letra grande, um nome de uma palavra encolhe: "execut/or" não se lê.
+                        // With large text, a one-word name shrinks: "execut/or" can't be read.
                         FigureTitle(lanes[i], mono: true)
                             .lineLimit(lanes[i].contains(" ") ? nil : 1)
                             .minimumScaleFactor(0.6)
@@ -100,7 +101,8 @@ package struct LaneDiagram: View {
             .opacity(happened ? 1 : 0)
             LaneArrow(leftwards: event.to < event.from, lost: event.lost)
                 .trim(from: 0, to: happened ? 1 : 0)
-                // Uma linha de tamanho zero com a ponta redonda é um ponto: sobrava um por seta ao voltar ao início.
+                // A zero-length line with a round cap is a dot: one was left over per arrow when
+                // going back to the start.
                 .stroke(tint, style: StrokeStyle(lineWidth: 1.8, lineCap: happened ? .round : .butt, lineJoin: .round))
                 .opacity(event.from == event.to ? 0 : 1)
             ForEach(lanes.indices, id: \.self) { _ in Theme.hairline }
@@ -108,8 +110,9 @@ package struct LaneDiagram: View {
     }
 }
 
-/// O texto centrado sobre o trecho entre as duas raias, sem sair da figura, a seta embaixo dele e as
-/// raias, que param onde passariam por trás do texto. Antes de acontecer não há texto, e elas seguem inteiras.
+/// The text centered over the span between the two lanes, without leaving the figure, the arrow
+/// below it and the lanes, which stop where they would pass behind the text. Before it happens
+/// there is no text, and they run unbroken.
 private struct LaneRow: Layout {
     let lanes: Int
     let from: Int

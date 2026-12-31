@@ -14,14 +14,14 @@ enum CutFigures: String, FigureGroup {
     }
 }
 
-// MARK: Onde os campos começam
+// MARK: Where the fields start
 
-/// Os campos que cada jeito de separar por espaço acha na linha. O teste roda os três.
+/// The fields each way of splitting on spaces finds in the line. The test runs all three.
 nonisolated struct FieldSplit: Sendable, Equatable {
     enum Way: Int, CaseIterable, Sendable { case cut, squeeze, awk }
 
     let way: Way
-    /// A linha que chega a quem corta: depois do `tr -s ' '`, os espaços já vêm espremidos.
+    /// The line that reaches the cutter: after `tr -s ' '`, spaces arrive already squeezed.
     let line: [Character]
     private(set) var fields: [Range<Int>] = []
 
@@ -37,7 +37,7 @@ nonisolated struct FieldSplit: Sendable, Equatable {
         }
     }
 
-    /// Sem nenhum separador, o `cut` imprime a linha inteira para qualquer campo.
+    /// With no separator at all, `cut` prints the whole line for any field.
     var isWhole: Bool { way != .awk && !line.contains(" ") }
 
     func output(_ field: Int) -> String {
@@ -98,7 +98,7 @@ private struct FieldsFigure: View {
 
 // MARK: join
 
-/// Os dois ponteiros do `join`, com chaves que não se repetem. O teste roda o `join`.
+/// The two pointers of `join`, with keys that don't repeat. The test runs `join`.
 nonisolated struct JoinSketch: Sendable {
     enum Order: Sendable { case before, same, after }
 
@@ -124,7 +124,7 @@ nonisolated struct JoinSketch: Sendable {
         }
     }
 
-    /// As chaves que saíram até o passo, na ordem.
+    /// The keys output up to the step, in order.
     func matched(_ step: Int) -> [String] { steps.prefix(step + 1).filter { $0.order == .same }.map { left[$0.left] } }
 
     static let keys = ["ana", "bruno", "carla", "davi", "eva", "fabio"]
@@ -173,7 +173,7 @@ private struct JoinSteps: View {
         let now = step < sketch.steps.count ? sketch.steps[step] : nil
         let matched = sketch.matched(step)
         let y = { (at: Int) in head + row * CGFloat(at) }
-        // O que cada ponteiro já passou.
+        // What each pointer has passed.
         let a = now?.left ?? sketch.left.count, b = now?.right ?? sketch.right.count
         return SpotBoard(width, head + row * CGFloat(sketch.left.count)) {
             ToolLabel(files[0], ToolInk.part(0), strong: true).fixedSize().spot(0, 0)
@@ -206,7 +206,7 @@ private struct JoinSteps: View {
         }
     }
 
-    /// Quem o ponteiro passou sem achar par fica riscado.
+    /// What the pointer passed without finding a match is struck through.
     private func chip(_ text: String, isNow: Bool, isPast: Bool, isMatched: Bool, tint: Color) -> some View {
         let lost = isPast && !isMatched
         return ToolText(text, isPast && !isNow ? Theme.tertiary : Theme.text, size: 12)

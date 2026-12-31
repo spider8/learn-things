@@ -1,26 +1,26 @@
 import Foundation
 import LearnCore
 
-/// O RTO medido da RFC 6298, amostra por amostra, em ms.
+/// The measured RTO of RFC 6298, sample by sample, in ms.
 package struct RetransmissionTimeout: Hashable, Sendable {
     package struct Step: Hashable, Sendable {
         package let sample: Double
-        /// O RTO que valia quando o segmento desta amostra saiu.
+        /// The RTO in effect when this sample's segment left.
         package let before: Double
         package let smoothed: Double
         package let variation: Double
         package let timeout: Double
-        /// O ack chegou depois do RTO: o segmento foi retransmitido à toa.
+        /// The ack arrived after the RTO: the segment was retransmitted for nothing.
         package var spurious: Bool { sample > before }
-        /// Karn: a amostra de um segmento retransmitido ficou fora da conta, e o RTO dobrou.
+        /// Karn: the sample of a retransmitted segment stayed out of the computation, and the RTO doubled.
         package let discarded: Bool
-        /// A conta deu menos que o mínimo, e é ele que vale.
+        /// The computation gave less than the minimum, and the minimum applies.
         package var held: Bool { !discarded && smoothed + 4 * variation < timeout }
     }
 
     package let steps: [Step]
 
-    /// - floor: o menor RTO; - karn: descarta a amostra do que foi retransmitido.
+    /// - floor: the smallest RTO; - karn: discards the sample of what was retransmitted.
     package init(samples: [Double], floor: Double = 0, karn: Bool = true, initial: Double = 1000) {
         var smoothed: Double?, variation = 0.0, timeout = initial
         steps = samples.map { sample in
@@ -41,8 +41,8 @@ package struct RetransmissionTimeout: Hashable, Sendable {
         }
     }
 
-    /// O que uma amostra fez à conta. O mínimo pode segurar o RTO, e uma amostra perto da média só encolhe a variação que
-    /// é maior que a distância dela.
+    /// What a sample did to the computation. The minimum may hold the RTO, and a sample close to
+    /// the mean only shrinks the variation if it is larger than the sample's distance from it.
     package func note(at now: Int, _ lang: AppLanguage) -> String {
         let current = steps[now], before = now > 0 ? steps[now - 1] : nil
         func number(_ value: Double) -> String { value.formatted(.number.precision(.fractionLength(0...2)).locale(lang.locale)) }

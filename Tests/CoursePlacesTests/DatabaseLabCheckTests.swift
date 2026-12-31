@@ -3,8 +3,8 @@ import LearnCore
 import Testing
 @testable import DatabaseUI
 
-/// Conferir com o SQLite roda de novo a última consulta. Um comando que deu certo depois dela
-/// mudou o que ela leria: o ALTER TABLE tirava uma coluna e o SQLite acusava "não as mesmas".
+/// Check with SQLite runs the last query again. A statement that succeeded after it changed what it
+/// would read: ALTER TABLE dropped a column and SQLite reported "not the same".
 @MainActor
 struct DatabaseLabCheckTests {
     private func lab() throws -> PocketLab {

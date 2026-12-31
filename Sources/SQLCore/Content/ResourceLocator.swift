@@ -2,10 +2,10 @@ import Foundation
 import LearnCore
 
 public enum ResourceLocator {
-    /// `Resources/sql`: o banco de exemplo e uma pasta por idioma.
+    /// `Resources/sql`: the sample database and one folder per language.
     public static var directory: URL { LearnResources.directory(for: .sql) }
 
-    /// O conteúdo do curso num idioma: guia, exercícios, labs.
+    /// The course content in one language: guide, exercises, labs.
     public static func content(_ language: AppLanguage) -> URL {
         LearnResources.content(.sql, language)
     }

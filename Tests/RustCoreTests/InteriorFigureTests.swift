@@ -2,7 +2,7 @@ import Testing
 @testable import RustUI
 
 @Suite(.enabled(if: toolchain != nil)) struct InteriorFigureTests {
-    /// Todas as ordens de até três pedidos: o contador da figura responde como o `RefCell` de verdade.
+    /// Every order of up to three requests: the figure's counter answers like the real `RefCell`.
     @Test func theCounterAnswersLikeRefCell() async throws {
         enum Move: CaseIterable { case read, write, drop }
         var program = "#![allow(unused)]\nuse std::cell::RefCell;\n\nfn main() {\n"
@@ -21,7 +21,7 @@ import Testing
                     if let guardian = cell.guards.first { cell.release(guardian) }
                 }
             }
-            // As respostas são lidas no fim, sem soltar nada antes da hora.
+            // The answers are read at the end, without releasing anything early.
             let answers = asked.map { "println!(\"{}\", \($0.name)_ok);" }
             let lines = cell.lines.map { line -> String in
                 guard line.contains("borrow") else { return line }

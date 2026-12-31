@@ -14,25 +14,25 @@ enum StreamFigures: String, FigureGroup {
     }
 }
 
-// MARK: A tabela de descritores
+// MARK: The descriptor table
 
-/// Dois redirecionamentos aplicados da esquerda para a direita, e onde cai o que o `ls` escreve. O teste
-/// roda as três linhas e compara a tela e o arquivo, byte a byte.
+/// Two redirections applied left to right, and where what `ls` writes ends up. The test runs the
+/// three lines and compares the screen and the file, byte for byte.
 nonisolated struct DescriptorSketch: Sendable {
     enum Order: String, CaseIterable, Sendable { case fileFirst = "> f 2>&1", copyFirst = "2>&1 > f", twice = "> f 2> f" }
 
-    /// Um arquivo aberto. O nulo da figura é o Terminal.
+    /// An open file. The figure's nil is the Terminal.
     struct Opening: Equatable, Sendable { var position = 0 }
     struct State: Equatable, Sendable {
-        /// Para que abertura cada número aponta; nulo é o Terminal.
+        /// Which opening each number points to; nil is the Terminal.
         var targets: [Int?] = [nil, nil, nil]
         var openings: [Opening] = []
         var file: [UInt8]?
         var screen = ""
-        /// O trecho do arquivo escrito neste passo.
+        /// The span of the file written in this step.
         var written: Range<Int>?
         var lost = 0
-        /// O número que o passo mexe ou por onde ele escreve.
+        /// The number the step changes or writes through.
         var active: Int?
     }
 
@@ -56,7 +56,7 @@ nonisolated struct DescriptorSketch: Sendable {
         (["ls \(names.here) \(names.missing)"] + redirections(order)).joined(separator: " ")
     }
 
-    /// Os passos: herdou, primeiro redirecionamento, segundo, a queixa, a lista.
+    /// The steps: inherited, first redirection, second, the complaint, the list.
     init(_ order: Order) {
         self.order = order
         var state = State(), states = [state]
@@ -122,7 +122,7 @@ private struct DescriptorFigure: View {
         }
     }
 
-    /// O comando, com o redirecionamento da vez aceso.
+    /// The command, with the current redirection highlighted.
     private func command(_ sketch: DescriptorSketch, _ step: Int) -> some View {
         FlowLayout(spacing: 6) {
             ScriptText("ls \(DescriptorSketch.names.here) \(DescriptorSketch.names.missing)", size: 12.5).fixedSize().padding(.vertical, 4)
@@ -167,11 +167,11 @@ private struct DescriptorFigure: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// O que está no arquivo, com o que este passo escreveu aceso.
+    /// What is in the file, with what this step wrote highlighted.
     private func file(_ state: DescriptorSketch.State) -> AttributedString {
         guard let file = state.file else { return AttributedString(lang.t("(not created yet)", "(ainda não existe)"), attributes: AttributeContainer().foregroundColor(Theme.tertiary)) }
         if file.isEmpty { return AttributedString(lang.t("(empty)", "(vazio)"), attributes: AttributeContainer().foregroundColor(Theme.tertiary)) }
-        // A última quebra de linha abriria uma linha vazia no painel.
+        // The last line break would open an empty line in the panel.
         return (file.last == 10 ? file.dropLast() : file).enumerated().reduce(into: AttributedString()) { all, byte in
             var letter = AttributedString(String(UnicodeScalar(byte.element)))
             if state.written?.contains(byte.offset) == true { letter.backgroundColor = ShellInk.now.opacity(0.3) }
@@ -209,7 +209,7 @@ private struct DescriptorFigure: View {
     }
 }
 
-/// À esquerda os três números, à direita o que está aberto, e um fio de cada número até o alvo dele.
+/// On the left the three numbers, on the right what is open, and a wire from each number to its target.
 private struct DescriptorBoard: View {
     @Environment(\.textScale) private var scale
     let state: DescriptorSketch.State
@@ -220,7 +220,7 @@ private struct DescriptorBoard: View {
         let unit = scale.figureScale
         let wide = min(width, 500 * unit), left = min(150 * unit, wide * 0.36), right = min(200 * unit, wide * 0.42)
         let row = 34 * unit, tall = 3 * row + 20 * unit
-        // O Terminal em cima, as aberturas embaixo.
+        // The Terminal on top, the openings below.
         let places = [CGRect(x: wide - right, y: 6 * unit, width: right, height: 30 * unit)]
             + (0..<2).map { CGRect(x: wide - right, y: (44 + 42 * CGFloat($0)) * unit, width: right, height: 36 * unit) }
         PinBoard(wide, tall + 8 * unit) {
@@ -280,10 +280,10 @@ private struct DescriptorBoard: View {
     }
 }
 
-// MARK: Dentro do cano
+// MARK: Inside the pipe
 
-/// Dois processos e o cano entre eles, em blocos de 16 KiB: cabem quatro. O teste roda os quatro pipelines
-/// e confere o `PIPESTATUS`, a saída e o tamanho.
+/// Two processes and the pipe between them, in 16 KiB blocks: four fit. The test runs the four
+/// pipelines and checks `PIPESTATUS`, the output and the size.
 nonisolated struct PipeSketch: Sendable {
     enum Scenario: Int, CaseIterable, Sendable { case slowReader, readerLeaves, fits, waitsForTheEnd }
     enum Writer: Equatable, Sendable { case running, blocked, ended, killed }
@@ -303,7 +303,7 @@ nonisolated struct PipeSketch: Sendable {
 
     let scenario: Scenario
     let states: [State]
-    /// Quantos blocos o escritor tem para escrever.
+    /// How many blocks the writer has to write.
     let total: Int
 
     var commands: (writer: String, reader: String) {
@@ -328,7 +328,8 @@ nonisolated struct PipeSketch: Sendable {
         self.scenario = scenario
         let total = switch scenario {
         case .slowReader: 7
-        // Mais que dois canos cheios: o `head` pode ler um inteiro antes de sair, e com menos o `seq` às vezes acabava com 0.
+        // More than two full pipes: `head` may read a whole one before exiting, and with less `seq`
+        // sometimes ended with 0.
         case .readerLeaves: 14
         case .fits, .waitsForTheEnd: 1
         }
@@ -467,7 +468,7 @@ private struct PipeBoard: View {
         .accessibilityLabel("\(sketch.commands.writer): \(writerWord). " + lang.t("Pipe: \(state.inside) of 4. ", "Cano: \(state.inside) de 4. ") + "\(sketch.commands.reader): \(readerWord)")
     }
 
-    /// Os blocos entram pela ponta do escritor e se juntam do lado do leitor.
+    /// Blocks enter at the writer's end and gather on the reader's side.
     private func spot(_ block: Int, writer: CGRect, reader: CGRect, pipe: CGRect, slot: CGFloat, unit: CGFloat) -> (point: CGPoint, shown: Bool) {
         if block >= state.written { return (CGPoint(x: writer.midX, y: writer.midY), false) }
         if block < state.read { return (CGPoint(x: reader.midX, y: reader.midY), false) }

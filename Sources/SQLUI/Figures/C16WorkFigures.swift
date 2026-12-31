@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// Capítulo 16: ler um plano, e três lugares onde o trabalho se repete sem aparecer.
+/// Chapter 16: reading a plan, and three places where work repeats without showing.
 enum C16WorkFigures: String, FigureGroup {
     case planReading = "plan-reading"
     case nPlusOne = "n-plus-one-lanes"
@@ -21,13 +21,13 @@ enum C16WorkFigures: String, FigureGroup {
 }
 
 private extension AppLanguage {
-    /// Um tempo em milissegundos, ou em segundos quando passa de mil.
+    /// A time in milliseconds, or in seconds when it goes over a thousand.
     func duration(_ ms: Double) -> String {
         ms >= 1000 ? fraction(ms / 1000) + " s" : fraction(ms, digits: ms < 1 ? 2 : ms < 10 ? 1 : 0) + " ms"
     }
 }
 
-// MARK: Os quatro números
+// MARK: The four numbers
 
 private struct PlanReadingFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -97,7 +97,7 @@ private struct PlanReadingFigure: View {
     }
 }
 
-// MARK: As idas e voltas
+// MARK: The round trips
 
 private struct RoundTripsFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -200,7 +200,7 @@ private struct RoundTripsFigure: View {
     }
 }
 
-// MARK: A verificação da chave estrangeira
+// MARK: The foreign key check
 
 private struct ParentDeleteFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -286,7 +286,7 @@ private struct ParentDeleteFigure: View {
     }
 }
 
-// MARK: O LIMIT com filtro
+// MARK: LIMIT with a filter
 
 private struct TopNFigure: View {
     @Environment(\.appLanguage) private var lang
@@ -333,7 +333,7 @@ private struct TopNFigure: View {
                 let shape = Path(roundedRect: band, cornerRadius: 3), end = max(CGFloat(walked) * unit, 2)
                 context.fill(shape, with: .color(AccessInk.index.opacity(0.13)))
                 context.fill(Path(CGRect(x: 0, y: band.minY, width: end, height: band.height)), with: .color((bad ? AccessInk.wasted : AccessInk.kept).opacity(0.3)))
-                // Mais de mil pontos viram uma faixa só.
+                // More than a thousand points become a single band.
                 for (i, position) in top.positions.enumerated() where i < count || top.positions.count < 1000 || i % 20 == 0 {
                     let on = i < count
                     context.fill(Path(CGRect(x: CGFloat(position - 1) * unit, y: band.minY + 3, width: max(unit * 0.6, on ? 2.5 : 1.5), height: band.height - 6)), with: .color(on ? AccessInk.kept : AccessInk.index.opacity(0.7)))

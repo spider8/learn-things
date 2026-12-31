@@ -1,4 +1,4 @@
-/// Um join como a grade de todos os pares: o `ON` apaga células, e cada tipo de join lê a grade de um jeito.
+/// A join as the grid of all pairs: `ON` erases cells, and each join type reads the grid in its own way.
 package struct JoinGridSketch: Sendable {
     package enum Kind: String, CaseIterable, Sendable {
         case cross = "CROSS JOIN", inner = "INNER JOIN", left = "LEFT JOIN", right = "RIGHT JOIN", full = "FULL JOIN", exists = "EXISTS", notExists = "NOT EXISTS"
@@ -9,17 +9,17 @@ package struct JoinGridSketch: Sendable {
     }
 
     package struct Row: Hashable, Sendable {
-        /// O nome do cliente e o número do pedido; nulo é o lado que ficou sem par.
+        /// The customer name and the order number; nil is the side that got no match.
         package let customer: String?
         package let order: Int?
     }
 
     package static let customers = [(id: 1, name: "Ana"), (id: 2, name: "Bruno"), (id: 23, name: "Wanda")]
-    /// O pedido 4 aponta para um cliente que não existe: só possível sem a chave estrangeira.
+    /// Order 4 points to a customer that doesn't exist: only possible without the foreign key.
     package static let orders = [(id: 1, customer: 1), (id: 2, customer: 1), (id: 3, customer: 2), (id: 4, customer: 99)]
 
     package let kind: Kind
-    /// O `ON` pede também `c.name = 'Ana'`.
+    /// The `ON` also asks for `c.name = 'Ana'`.
     package let onlyAna: Bool
 
     package init(_ kind: Kind, onlyAna: Bool = false) {
@@ -45,7 +45,7 @@ package struct JoinGridSketch: Sendable {
         }
     }
 
-    /// A consulta, com as duas tabelas da figura nos nomes do capítulo.
+    /// The query, with the figure's two tables under the chapter's names.
     package var sql: String {
         let on = "p.customer_id = c.id" + (onlyAna ? " AND c.name = 'Ana'" : "")
         switch kind {
@@ -56,33 +56,34 @@ package struct JoinGridSketch: Sendable {
     }
 }
 
-/// Os três algoritmos de join sobre os mesmos dados de brinquedo, um movimento por passo.
+/// The three join algorithms over the same toy data, one move per step.
 package struct JoinAlgorithmSketch: Sendable {
     package enum Method: String, CaseIterable, Sendable { case nestedLoop, indexed, hash, merge }
 
     package enum Move: Hashable, Sendable {
-        /// Nested Loop: uma linha de fora, e o lado de dentro inteiro ou só o trecho do índice.
+        /// Nested Loop: one outer row, and the whole inner side or only the index range.
         case loop(Int)
         case build
-        /// Hash Join: o evento desta posição do arquivo sonda a tabela.
+        /// Hash Join: the event at this file position probes the table.
         case probe(Int)
-        /// Hash Join em lotes: as contas e depois os eventos são separados, e cada lote volta do disco.
+        /// Hash Join in batches: the accounts and then the events are separated, and each batch
+        /// comes back from disk.
         case splitAccounts, splitEvents, batch(Int)
         case sort
-        /// Merge Join: a conta avança, e os eventos dela.
+        /// Merge Join: the account advances, and its events.
         case advance(Int)
     }
 
-    /// O `account_id` de cada evento, na ordem do arquivo.
+    /// The `account_id` of each event, in file order.
     package static let file = [3, 1, 5, 3, 2, 1, 3, 5]
     package static let buckets = 4
 
     package let method: Method
-    /// As contas de fora são de 1 até aqui.
+    /// The outer accounts go from 1 up to here.
     package let accounts: Int
-    /// A condição é `e.account_id < c.id`, e não a igualdade.
+    /// The condition is `e.account_id < c.id`, not equality.
     package let less: Bool
-    /// A memória só comporta duas contas.
+    /// The memory only holds two accounts.
     package let tight: Bool
 
     package init(_ method: Method, accounts: Int = 5, less: Bool = false, tight: Bool = false) {
@@ -94,7 +95,7 @@ package struct JoinAlgorithmSketch: Sendable {
 
     package var available: Bool { !less || method == .nestedLoop || method == .indexed }
 
-    /// Em quantos lotes a tabela hash se parte: sempre uma potência de dois.
+    /// How many batches the hash table splits into: always a power of two.
     package var batches: Int {
         guard method == .hash, tight else { return 1 }
         var n = 1
@@ -102,10 +103,10 @@ package struct JoinAlgorithmSketch: Sendable {
         return n
     }
     package var places: Int { batches > 1 ? batches : Self.buckets }
-    /// O balde (ou o lote) de uma conta. A função de hash da figura é o resto da divisão.
+    /// The bucket (or batch) of an account. The figure's hash function is the remainder of the division.
     package func place(of account: Int) -> Int { account % places }
 
-    /// As posições do arquivo na ordem da chave: as entradas do índice, ou o resultado do `Sort`.
+    /// The file positions in key order: the index entries, or the result of the `Sort`.
     package static let ordered = file.indices.sorted { (file[$0], $0) < (file[$1], $1) }
 
     package func matches(_ account: Int) -> [Int] {
@@ -121,7 +122,7 @@ package struct JoinAlgorithmSketch: Sendable {
         }
     }
 
-    /// Os eventos cujos pares saem neste movimento.
+    /// The events whose pairs come out in this move.
     package func found(_ move: Move) -> [Int] {
         switch move {
         case .loop(let account), .advance(let account): matches(account)
@@ -132,7 +133,7 @@ package struct JoinAlgorithmSketch: Sendable {
         }
     }
 
-    /// Quantas linhas de `events` este movimento lê, do arquivo ou de um arquivo temporário.
+    /// How many `events` rows this move reads, from the file or from a temporary file.
     package func reads(_ move: Move) -> Int {
         switch move {
         case .loop(let account): method == .nestedLoop ? Self.file.count : matches(account).count
@@ -148,7 +149,7 @@ package struct JoinAlgorithmSketch: Sendable {
     package var totalReads: Int { reads(through: moves.count) }
 }
 
-/// Uma subconsulta `LATERAL` com `LIMIT 2`, refeita para cada cliente.
+/// A `LATERAL` subquery with `LIMIT 2`, redone for each customer.
 package struct LateralSketch: Sendable {
     package struct Order: Identifiable, Hashable, Sendable {
         package let id: Int
@@ -171,7 +172,7 @@ package struct LateralSketch: Sendable {
 
     package init(keepsEmpty: Bool) { self.keepsEmpty = keepsEmpty }
 
-    /// As linhas que um cliente manda para o resultado.
+    /// The rows a customer sends to the result.
     package func rows(_ index: Int) -> [Row] {
         let customer = Self.customers[index]
         let rows = customer.orders.prefix(2).map { Row(customer: customer.name, order: $0) }

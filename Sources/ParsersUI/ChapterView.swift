@@ -3,8 +3,8 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Um capítulo do guia: texto em serifa numa coluna de leitura, com figuras e diagramas
-/// interativos no meio, como no original.
+/// A guide chapter: serif text in a reading column, with figures and interactive diagrams in
+/// between, as in the original.
 struct ChapterView: View {
     @Environment(Navigator.self) private var nav
     @Environment(CourseModel.self) private var app
@@ -15,8 +15,8 @@ struct ChapterView: View {
 
     var body: some View {
         ScrollView {
-            // Coluna de leitura centrada; figuras, código e diagramas saem dela para os dois lados.
-            // A coluna e a página crescem com o texto (⌘+), para a linha manter o comprimento.
+            // Centered reading column; figures, code and diagrams extend past it on both sides. The
+            // column and the page grow with the text (⌘+), so the line keeps its length.
             VStack(spacing: 20 * scale) {
                 header.pageRow("top").id("top")
                 ForEach(Array(chapter.blocks.enumerated()), id: \.offset) { i, block in
@@ -88,8 +88,8 @@ struct ChapterBlockView: View {
     @Environment(\.readingPlace) private var readingPlace
     let block: ChapterBlock
 
-    /// Figuras, tabelas, código e diagramas saem da coluna de leitura; os diagramas interativos
-    /// recebem a página toda.
+    /// Figures, tables, code and diagrams extend past the reading column; interactive diagrams get
+    /// the whole page.
     var body: some View {
         switch block {
         case .prose, .heading, .uses, .refs, .glossary:
@@ -109,7 +109,8 @@ struct ChapterBlockView: View {
             GuideText(html: html, size: note ? 13 : Theme.bodySize, color: note ? Theme.secondary : Theme.prose)
         case .heading(let level, let text, let anchor):
             if level <= 3 {
-                // As seções que se marcam são as de nível 3, as mesmas do sumário (`Chapter.headings`).
+                // The sections that can be bookmarked are the level 3 ones, the same as in the
+                // table of contents (`Chapter.headings`).
                 Text(AttributedString(text).highlighting(highlight))
                     .font(Theme.sectionTitle(scale))
                     .foregroundStyle(Theme.text)
@@ -117,7 +118,7 @@ struct ChapterBlockView: View {
                     .onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView).minY < 80 } action: { readingPlace?.mark(anchor, passed: $0) }
                     .padding(.top, 20 * scale)
             } else {
-                // Sem caixa alta: vários títulos trazem nomes do código, como parseExpr e nud.
+                // No all caps: several headings contain names from the code, such as parseExpr and nud.
                 Text(AttributedString(text).highlighting(highlight))
                     .font(.system(size: 15 * scale, weight: .semibold))
                     .foregroundStyle(Theme.text)
@@ -155,9 +156,9 @@ struct ChapterBlockView: View {
     }
 }
 
-// MARK: - Peças
+// MARK: - Pieces
 
-/// Moldura comum a figuras e diagramas: título em cima, legenda embaixo.
+/// Frame shared by figures and diagrams: title above, legend below.
 struct FigureCard<Content: View>: View {
     @Environment(\.textScale) private var scale
     let title: String?
@@ -189,7 +190,7 @@ struct FigureCard<Content: View>: View {
     }
 }
 
-/// Uma figura do guia no cartão, que para de crescer junto com o desenho.
+/// A guide figure in the card, which stops growing along with the drawing.
 private struct StaticFigure: View {
     @Environment(\.appearanceName) private var appearance
     @Environment(\.textScale) private var scale
@@ -203,10 +204,10 @@ private struct StaticFigure: View {
     }
 }
 
-/// As figuras estáticas do guia. O SVG traz nomes no lugar das cores; aqui eles viram as cores
-/// do tema na aparência atual, e o NSImage desenha. A figura acompanha a largura da página; numa
-/// janela estreita encolhe até o menor texto dela ter 10 pt, depois se dobra em duas linhas, se
-/// tiver onde, e só então rola de lado.
+/// The guide's static figures. The SVG carries names in place of colors; here they become the theme
+/// colors in the current appearance, and NSImage draws it. The figure follows the page width; in a
+/// narrow window it shrinks until its smallest text is 10 pt, then folds into two lines, if it has
+/// somewhere to, and only then scrolls sideways.
 struct SVGFigure: View {
     @Environment(\.appearanceName) private var appearance
     @Environment(\.textScale) private var scale
@@ -214,16 +215,16 @@ struct SVGFigure: View {
     var label: String?
     @State private var width: CGFloat = 0
 
-    /// Onde as duas figuras compridas se dobram, pela largura delas: o caminho do texto à saída
-    /// depois da AST, que se repete na linha de baixo, e a linha do tempo no vão dos anos 1990.
+    /// Where the two long figures fold, by their width: the path from text to output after the AST,
+    /// which repeats on the line below, and the timeline in the 1990s gap.
     private static let folds: [CGFloat: [ClosedRange<CGFloat>]] = [900: [0...491, 410...900], 1000: [18...506, 506...994]]
 
-    /// A ampliação em que o texto de 11 a 13 pt das figuras ainda fica abaixo do corpo do capítulo.
+    /// The enlargement at which the figures' 11 to 13 pt text still stays below the chapter's body size.
     static func limit(_ scale: CGFloat) -> CGFloat { 1.35 * min(scale, 1.5) }
 
     var body: some View {
         if let image = SVGCache.image(svg, appearance: appearance) {
-            // 2% de folga: as dobras ficam a um fio de caber no detalhe da janela de 1160 pt.
+            // 2% of slack: the folds are a hair away from fitting in the detail of the 1160 pt window.
             let readable = 0.98 * Theme.minimumSize / SVGCache.smallestText(svg) * min(scale, 1.5)
             let whole = [0...image.size.width]
             let parts = width > 0 && width < image.size.width * readable ? Self.folds[image.size.width] ?? whole : whole
@@ -255,7 +256,7 @@ struct SVGFigure: View {
 }
 
 extension EnvironmentValues {
-    /// A aparência do AppKit que corresponde ao esquema de cores e ao contraste desta view.
+    /// The AppKit appearance that matches this view's color scheme and contrast.
     var appearanceName: NSAppearance.Name {
         switch (colorScheme, colorSchemeContrast) {
         case (.dark, .increased): .accessibilityHighContrastDarkAqua
@@ -286,7 +287,7 @@ enum SVGCache {
 
     private static var smallest: [String: CGFloat] = [:]
 
-    /// O menor corpo de texto do desenho, no tamanho natural.
+    /// The drawing's smallest text size, at natural size.
     static func smallestText(_ svg: String) -> CGFloat {
         if let hit = smallest[svg] { return hit }
         let size = svg.matches(of: /font-size="([0-9.]+)/).compactMap { Double($0.1) }.min().map { CGFloat($0) } ?? Theme.minimumSize
@@ -294,7 +295,7 @@ enum SVGCache {
         return size
     }
 
-    /// Cada cor das figuras sai do tema, resolvida na aparência pedida.
+    /// Each figure color comes from the theme, resolved in the requested appearance.
     private static func palette(_ name: NSAppearance.Name) -> [FigureColor: String] {
         var colors: [FigureColor: NSColor] = [:]
         NSAppearance(named: name)?.performAsCurrentDrawingAppearance {
@@ -322,7 +323,7 @@ private struct FactsGrid: View {
     @State private var availableWidth: CGFloat = 0
 
     var body: some View {
-        // Quatro fichas em linha, em pares ou em pilha: três e uma sobrando deixariam um vão.
+        // Four cards in a row, in pairs or stacked: three plus a leftover one would leave a gap.
         let fits = { (columns: Int) in availableWidth >= 150 * min(scale, 1.35) * CGFloat(columns) }
         let columns = scale < 1.35 && (availableWidth == 0 || fits(items.count)) ? items.count : fits(2) ? 2 : 1
         let rows = stride(from: 0, to: items.count, by: columns).map { Array(items[$0..<min($0 + columns, items.count)]) }
@@ -345,8 +346,8 @@ private struct FactsGrid: View {
 
     private func cell(_ item: Definition) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            // Duas linhas: na janela mínima a coluna fica estreita para
-            // "How it’s built" e "Como se obtém".
+            // Two lines: in the minimum window the column gets narrow for "How it’s built" and "How
+            // it’s built".
             LabelText(item.term, lines: 2)
                 .fixedSize(horizontal: false, vertical: true)
             Text(RichText.plain(item.html))
@@ -366,7 +367,7 @@ private struct GlossaryList: View {
     let items: [Definition]
 
     var body: some View {
-        // Na coluna estreita o termo vai para cima da definição, que fica com a linha inteira.
+        // In the narrow column the term goes above the definition, which gets the whole line.
         let layout = pane.size.width < 640 * scale
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
             : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 24))
@@ -420,14 +421,14 @@ private struct ProsConsView: View {
 struct GuideTableView: View {
     @Environment(\.textScale) private var scale
     let table: GuideTable
-    /// Linhas em destaque (pelas chaves); as demais ficam apagadas. Vazio destaca todas.
+    /// Highlighted rows (by key); the others are dimmed. Empty highlights all of them.
     var highlighted: Set<String> = []
     @State private var width: CGFloat = 0
 
     var body: some View {
         let needed = neededWidth
         VStack(spacing: 0) {
-            // A largura ideal é a da tabela, para o bloco voltar a ela quando a janela cresce.
+            // The ideal width is the table's, so the block returns to it when the window grows.
             Color.clear.frame(minWidth: 0, idealWidth: needed, maxWidth: .infinity, minHeight: 0, maxHeight: 0)
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             if width > 0, needed > width + 1 {
@@ -448,7 +449,7 @@ struct GuideTableView: View {
 
     private static let margin: CGFloat = 5
 
-    /// Com muitas colunas, menos respiro em cada uma antes de desmontar a tabela.
+    /// With many columns, less padding in each one before breaking the table apart.
     private var insets: EdgeInsets {
         let side: CGFloat = table.head.count > 5 ? 7 : 12
         return EdgeInsets(top: 8, leading: side, bottom: 8, trailing: side)
@@ -462,8 +463,8 @@ struct GuideTableView: View {
         return columns.reduce(0, +) + 2 * Self.margin
     }
 
-    /// Onde nem as maiores palavras cabem lado a lado, cada linha vira um bloco com os títulos das
-    /// colunas junto dos valores, em vez de uma tabela que rola de lado.
+    /// Where not even the longest words fit side by side, each row becomes a block with the column
+    /// titles next to the values, instead of a table that scrolls sideways.
     private var stacked: some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(table.rows.enumerated()), id: \.offset) { i, row in
@@ -529,7 +530,7 @@ private struct TableCell: View {
                     .foregroundStyle(Theme.text)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
-                // Um texto que é só um link vira botão, e o botão centraliza as linhas.
+                // A text that is only a link becomes a button, and a button centers its lines.
                 GuideText(html: cell.html, size: 13, design: .default).multilineTextAlignment(.leading)
             }
         }
@@ -559,7 +560,8 @@ private struct ColumnsView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         ForEach(col.links, id: \.self) { link in
                             if let url = URL(string: link[1]) {
-                                // O alinhamento vai no rótulo: por fora, o estilo do `Link` o ignora e centraliza.
+                                // The alignment goes on the label: from outside, the `Link` style
+                                // ignores it and centers.
                                 Link(destination: url) { Text(link[0]).multilineTextAlignment(.leading) }
                                     .font(.system(size: 12 * scale, design: .monospaced))
                                     .foregroundStyle(Theme.link)
@@ -639,7 +641,7 @@ private struct NextChapterButton: View {
     }
 }
 
-/// O painel da direita num capítulo: o roteiro da página e onde praticar.
+/// A chapter's right-hand panel: the page's outline and where to practice.
 struct ChapterInspector: View {
     @Environment(Navigator.self) private var nav
     @Environment(CourseModel.self) private var app

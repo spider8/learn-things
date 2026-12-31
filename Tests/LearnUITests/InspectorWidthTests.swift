@@ -4,7 +4,7 @@ import SwiftUI
 import TestWindows
 import Testing
 
-/// O painel que o app fechou por falta de largura volta com ela; o que o aluno fechou, não.
+/// The panel the app closed for lack of width comes back with it; the one the learner closed doesn't.
 @MainActor @Suite(.serialized) struct InspectorWidthTests {
     private struct Screen: View {
         @AppStorage(SettingsKey.showInspector) var shown = true
@@ -51,7 +51,7 @@ import Testing
         #expect(stage.shown)
         stage.resize(800)
         #expect(!stage.shown)
-        // Outro curso abre na mesma janela estreita.
+        // Another course opens in the same narrow window.
         stage.open()
         #expect(!stage.shown)
         stage.resize(1400)

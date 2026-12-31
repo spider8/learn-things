@@ -1,7 +1,7 @@
 import LearnUI
 import SwiftUI
 
-/// Capítulo 23: B+tree, LSM e colunar.
+/// Chapter 23: B+tree, LSM and columnar.
 enum C23Figures: String, FigureGroup {
     case split = "btree-split"
     case searching = "split-while-searching"

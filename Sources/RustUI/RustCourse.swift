@@ -4,8 +4,8 @@ import LearnCore
 import LearnUI
 import RustCore
 
-/// O curso de Rust dentro do Learn Things: as telas comuns do CodeUI, os textos do rustc e o
-/// Rascunho com vários arquivos e Cargo.
+/// The Rust course inside Learn Things: the common screens of CodeUI, the rustc texts, and the
+/// Playground with several files and Cargo.
 public enum RustCourse {
     public static let entry = CodeCourse.entry(.rust) { .rust }
 }
@@ -45,8 +45,8 @@ extension CourseSpec {
             },
             playground: { Playground(progress: $0, language: $1) })
         spec.notFound = Words("rustc not found", "rustc não encontrado")
-        // Sem as Command Line Tools o rustc compila, mas o `cc` que ele chama para montar o
-        // executável é só o atalho que abre o instalador da Apple: todo exemplo falharia.
+        // Without the Command Line Tools rustc compiles, but the `cc` it calls to link the
+        // executable is only the shim that opens Apple's installer: every example would fail.
         spec.prerequisite = { _ in
             SystemTools.hasDeveloperTools ? nil : Prerequisite(
                 title: Words("Apple's Command Line Tools are missing", "Faltam as Command Line Tools da Apple"),

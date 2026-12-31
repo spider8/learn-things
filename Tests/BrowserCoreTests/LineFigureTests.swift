@@ -31,7 +31,7 @@ import Testing
     }
 }
 
-/// O melhor conjunto, contra todas as divisões possíveis de um trecho do parágrafo.
+/// The best set, against every possible split of a passage of the paragraph.
 @Test(arguments: AppLanguage.allCases)
 func bestLinesAreTheCheapest(lang: AppLanguage) {
     let whole = MeasuredText.paragraph(lang)
@@ -48,7 +48,7 @@ func bestLinesAreTheCheapest(lang: AppLanguage) {
     for limit in stride(from: 140.0, through: 240, by: 7) {
         #expect(abs(MeasuredText.price(text.best(limit), limit) - cheapest(from: 0, limit)) < 1e-6, "\(limit)")
     }
-    // Os números do texto e da largura inicial da figura.
+    // The figure's numbers for the text and the initial width.
     let width = lang == .pt ? 202.0 : 223
     let prices = [whole.greedy(width), whole.best(width)].map { Int(MeasuredText.price($0, width).rounded()) }
     #expect(prices == (lang == .pt ? [3292, 2089] : [2050, 898]))
@@ -64,7 +64,7 @@ func bestLinesAreTheCheapest(lang: AppLanguage) {
           const words = l.fragments.filter(f => f.text.trim()); return [l.height, l.baseline - l.y, ...words.map(f => f.x - l.x)]; });
         """, as: [[Double]].self)
     for (line, real) in zip(cases, lines) {
-        // O WebKit faz estas contas em float de 32 bits.
+        // WebKit does this math in 32-bit floats.
         let drawn = [line.total, line.above] + line.pieces.map(\.x)
         #expect(zip(drawn, real).allSatisfy { abs($0 - $1) < 1e-4 }, "\(line.css) \(line.middle): \(drawn) \(real)")
     }

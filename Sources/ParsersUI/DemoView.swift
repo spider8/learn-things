@@ -3,9 +3,9 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Os diagramas interativos do guia, escolhidos pelo id que o original dava a cada figura. O
-/// título e a legenda crescem com o texto (⌘+); o diagrama cresce com a largura que tem
-/// (`DemoFit`), e os painéis dele se empilham quando ela falta.
+/// The guide's interactive diagrams, chosen by the id the original gave each figure. The title and
+/// caption grow with the text (⌘+); the diagram grows with the width it has (`DemoFit`), and its
+/// panels stack when there isn't enough.
 struct DemoView: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -25,9 +25,9 @@ struct DemoView: View {
 
     private static let compact: CGFloat = 620
 
-    /// A largura em que o diagrama cabe folgado no tamanho de sempre. Os pequenos (duas árvores, uma
-    /// lista) param de crescer antes dos outros, em vez de boiar num cartão largo; a tabela do
-    /// comparativo é texto e segue só o ⌘+.
+    /// The width at which the diagram fits comfortably at the usual size. The small ones (two
+    /// trees, a list) stop growing before the others, instead of floating in a wide card; the
+    /// comparison table is text and only follows ⌘+.
     private var design: CGFloat? {
         switch demo.id {
         case "demo-amb", "demo-oc": Self.compact
@@ -66,7 +66,7 @@ struct DemoView: View {
         case "parser-timeline": TimelineDemo()
         case _ where GrammarFigure(rawValue: demo.id) != nil: GrammarFigure(rawValue: demo.id)?.view
         default:
-            // Um diagrama novo no guia sem view própria ainda mostra o desenho estático.
+            // A new diagram in the guide with no view of its own still shows the static drawing.
             if let svg = demo.svg { SVGFigure(svg: svg) }
         }
     }

@@ -1,11 +1,11 @@
-// Roda os testes dos checkpoints do editor no Node, sem o app, contra a solução (o trecho dela em
-// pieces.ts) e contra o código inicial, nos dois idiomas. A solução precisa passar em tudo, com
-// pelo menos 6 testes; o código inicial, falhar em quase tudo, sempre numa conferência.
+// Runs the editor checkpoint tests in Node, without the app, against the solution (its snippet in
+// pieces.ts) and against the starting code, in both languages. The solution has to pass everything,
+// with at least 6 tests; the starting code has to fail almost everything, always at an assertion.
 //
-//   node tools/editor/check.mjs                 todos os checkpoints
-//   node tools/editor/check.mjs words grammar   só esses (o id ou a parte)
-//   node tools/editor/check.mjs words -v        com os passos de cada teste
-//   node tools/editor/check.mjs words --file x.ts   um arquivo qualquer no lugar do aluno
+//   node tools/editor/check.mjs                 all checkpoints
+//   node tools/editor/check.mjs words grammar   only those (the id or the part)
+//   node tools/editor/check.mjs words -v        with the steps of each test
+//   node tools/editor/check.mjs words --file x.ts   any file in place of the learner's
 
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';

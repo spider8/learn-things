@@ -12,13 +12,14 @@ import GoCore
 import RustCore
 import ShellCore
 
-/// `everyFigureFitsTheNarrowestColumn` mede as figuras como elas abrem. Aqui, as dos cursos de código também são medidas
-/// em mais passos e em cada escolha dos seletores, no tamanho normal, que é até onde o cartão encolhe a letra delas.
+/// `everyFigureFitsTheNarrowestColumn` measures the figures as they open. Here, those of the code
+/// courses are also measured at more steps and at each picker choice, at normal size, which is as
+/// far as the card shrinks their text.
 @MainActor @Suite(.serialized) struct NarrowCardTests {
     static let courses: [CourseID: (CourseFigures, any CodeLanguage)] = [
         .rust: (RustFigures.all, RustLanguage()), .go: (GoFigures.all, GoLanguage()), .shell: (ShellFigures.all, ShellLanguage()),
     ]
-    /// 460 pt, menos as margens da página e as do cartão.
+    /// 460 pt, minus the page and card margins.
     static let card: CGFloat = 382
 
     private func drawing(_ id: String, _ course: CourseID, _ language: AppLanguage) throws -> some View {
@@ -64,7 +65,7 @@ import ShellCore
         }
     }
 
-    /// Sem isto, um seletor que deixasse de obedecer faria `everyChoiceFits` passar à toa.
+    /// Without this, a picker that stopped obeying would let `everyChoiceFits` pass for nothing.
     @Test func theChoiceReachesTheFigure() async throws {
         let host = NSHostingView(rootView: try drawing("glob-match", .shell, .pt).environment(\.figureChoice, 1))
         let window = OffscreenWindow(NSSize(width: 780, height: 900), styleMask: .borderless)

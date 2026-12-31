@@ -7,10 +7,10 @@ import Testing
 @testable import EditorCore
 @testable import EditorUI
 
-/// O que o Editor de bolso acrescenta às peças: o desafio final, abrir um arquivo e o estado que a
-/// página manda ao painel.
+/// What the pocket editor adds to the pieces: the final challenge, opening a file and the state the
+/// page sends to the panel.
 
-/// O que o passo pergunta, depois de todas as `keys`, no editor de referência.
+/// What the step asks, after all the `keys`, in the reference editor.
 private func referenceAnswer(text: String, keys: String, step: Challenge.Step) async -> String? {
     let asked = step.asks == .pieces ? "ed.doc.buffer.pieces.length" : "ed.lines()[\(step.row - 1)]"
     return await engine.pieces.perform { () -> String? in
@@ -42,7 +42,8 @@ func challengeAnswersAreWhatTheEditorDoes(language: AppLanguage) async throws {
     }
 }
 
-/// "cor =" e "cor = " eram duas respostas iguais aos olhos e ao leitor de tela: só a largura do botão mudava.
+/// "cor =" and "cor = " were two identical answers to the eyes and the screen reader: only the
+/// button's width changed.
 @Test(arguments: AppLanguage.allCases)
 func challengeChoicesLookAndSoundDifferent(language: AppLanguage) throws {
     for step in try Challenge.load(from: resources, language: language).steps {
@@ -91,7 +92,7 @@ func challengeChoicesLookAndSoundDifferent(language: AppLanguage) throws {
     #expect(TextFile.read(folder.appendingPathComponent("missing.txt")) == .failure(.unreadable))
 }
 
-/// O estado como a página o manda, com o último trecho de caracteres e o de linhas.
+/// The state as the page sends it, with the last characterwise range and the linewise one.
 @Test func pageStateDecodesTheLastRangeAndTheTape() throws {
     let base = """
     "mode":"normal","pending":"","cursor":{"row":0,"col":2},"want":2,"lines":3,"length":20,
@@ -112,8 +113,8 @@ func challengeChoicesLookAndSoundDifferent(language: AppLanguage) throws {
     #expect(lines.peek == nil)
 }
 
-/// O estado que a página de verdade manda depois das teclas, lido como o `PocketLab` o lê. A página
-/// roda sem navegador: os elementos dela são um objeto que aceita tudo.
+/// The state the real page sends after the keys, read the way `PocketLab` reads it. The page runs
+/// without a browser: its elements are an object that accepts anything.
 private func pageState(_ text: String, keys: String, buffer: String) async throws -> PageState {
     let data = await engine.pieces.perform { () -> Data? in
         guard let ctx = JSContext(virtualMachine: JSVirtualMachine()) else { return nil }
@@ -137,7 +138,7 @@ private func pageState(_ text: String, keys: String, buffer: String) async throw
     return try JSONDecoder().decode(PageState.self, from: #require(data, "o painel recusa o estado"))
 }
 
-/// As linhas que a página desenha depois de `script`, numa tela de 80 por 24 que ele pode redimensionar com `size(colunas, linhas)`.
+/// The lines the page draws after `script`, on an 80 by 24 screen it can resize with `size(colunas, linhas)`.
 private func drawnRows(_ text: String, _ script: String) async throws -> [String] {
     let rows = await engine.pieces.perform { () -> [String]? in
         guard let ctx = JSContext(virtualMachine: JSVirtualMachine()) else { return nil }
@@ -176,8 +177,8 @@ private func drawnRows(_ text: String, _ script: String) async throws -> [String
     return try #require(rows, "a página parou")
 }
 
-/// Fora da janela a página fica sem tamanho, e ela rolava até o cursor caber em dez colunas e três linhas: na volta, o
-/// texto parecia ter sumido.
+/// Outside the window the page has no size, and it scrolled until the cursor fit in ten columns and
+/// three lines: on return, the text seemed to be gone.
 @Test func comingBackToThePageShowsTheTextAsItWas() async throws {
     let lines = (1...20).map { "linha \($0) do arquivo, com trinta e poucas" }
     let whole = lines + Array(repeating: "~", count: 4)
@@ -185,22 +186,23 @@ private func drawnRows(_ text: String, _ script: String) async throws -> [String
     #expect(try await drawnRows(lines.joined(separator: "\n") + "\n", "__page.send('G$'); size(0, 0); size(80, 24)") == whole)
 }
 
-/// Com a letra menor de novo, cabe o que a letra grande escondia.
+/// With the font small again, what the large font hid fits.
 @Test func aScreenThatGrowsShowsWhatItCan() async throws {
     let lines = (1...20).map { "linha \($0) do arquivo, com trinta e poucas" }
     let text = lines.joined(separator: "\n") + "\n"
     #expect(try await drawnRows(text, "__page.send('G$'); size(12, 5); size(80, 24)") == lines + Array(repeating: "~", count: 4))
-    // Numa tela ainda menor que o texto, só o necessário: a última linha embaixo e o fim dela à direita.
+    // On a screen still smaller than the text, only what's needed: the last line at the bottom and
+    // its end on the right.
     let part = try await drawnRows(text, "__page.send('G$'); size(12, 5); size(20, 10)")
     #expect(part.count == 10 && part.last == String(lines[19].suffix(20)))
 }
 
-/// Os cortes do painel contam unidades UTF-16, como o array do buffer: um que caísse no meio de um
-/// emoji mandava meio par, e o painel recusava o estado inteiro.
+/// The panel's cuts count UTF-16 units, like the buffer's array: one that fell in the middle of an
+/// emoji sent half a pair, and the panel refused the whole state.
 @Test(arguments: [0, 1])
 func aCutNeverSplitsAnEmoji(shift: Int) async throws {
     let text = String(repeating: "a", count: shift) + String(repeating: "🙂", count: 60) + "\n"
-    // A linha de cima põe o buraco antes dos emojis, o fim da linha, depois.
+    // The line above puts the gap before the emojis; the end of the line puts it after.
     let above = try await pageState("\n" + text, keys: "ix<Esc>", buffer: "gap").buffer
     #expect(above.after?.contains("\u{FFFD}") == false)
     #expect(try #require(above.after).utf16.count >= 23)
@@ -212,7 +214,7 @@ func aCutNeverSplitsAnEmoji(shift: Int) async throws {
     #expect(piece.text == String(text.prefix(20)))
 }
 
-/// Apagar uma unidade de um emoji deixa a outra no texto: o painel a mostra como "�" e segue vivo.
+/// Deleting one unit of an emoji leaves the other in the text: the panel shows it as "�" and stays alive.
 @Test(arguments: ["gap", "pieces", "lines"])
 func halfAnEmojiInTheTextReachesThePanel(buffer: String) async throws {
     let state = try await pageState("🙂b\n", keys: "x", buffer: buffer)
@@ -220,8 +222,8 @@ func halfAnEmojiInTheTextReachesThePanel(buffer: String) async throws {
     #expect(state.register?.text == "\u{FFFD}")
 }
 
-/// Um comando do Vim que este editor não tem é engolido inteiro. A busca virava comandos: o `/foo<CR>`
-/// abria uma linha nova e digitava nela.
+/// A Vim command this editor doesn't have is swallowed whole. Search turned into commands:
+/// `/foo<CR>` opened a new line and typed in it.
 @Test(arguments: [
     ("/foo<CR>", "este editor não tem busca"), ("?ddx<CR>", "busca"), ("d/dd<CR>", "busca"), ("/dd<Esc>", "busca"), ("/<BS>", "busca"),
     ("Rxdd<Esc>", "Substituição"), ("rx", "não troca um caractere"), ("\"x", "registrador"), ("qx", "macro"), ("@x", "macro"),
@@ -229,7 +231,7 @@ func halfAnEmojiInTheTextReachesThePanel(buffer: String) async throws {
     ("v", "Visual"), ("V", "Visual"), ("<C-v>", "Visual"), ("J", "J não é um comando"), ("gx", "gx não é um comando"), ("dq", "macro"),
 ])
 func aCommandTheEditorLacksChangesNothing(keys: String, notice: String) async throws {
-    // O dq ainda lê o nome da macro.
+    // dq still reads the macro's name.
     let state = try await pageState("um dois\ntres\n", keys: keys == "dq" ? "dqx" : keys, buffer: "lines")
     #expect(state.length == 12 && !state.modified && state.undo == 0)
     #expect(state.mode == "normal" && state.pending.isEmpty)
@@ -238,7 +240,7 @@ func aCommandTheEditorLacksChangesNothing(keys: String, notice: String) async th
     #expect(state.keys.last?.beep == true)
 }
 
-/// Depois do comando engolido o editor segue, e o que ele tem não é confundido com o que falta.
+/// After the swallowed command the editor carries on, and what it has isn't mistaken for what's missing.
 @Test func theNextCommandWorksAfterOneTheEditorLacks() async throws {
     let after = try await pageState("um dois\n", keys: "/foo<CR>dw", buffer: "lines")
     #expect(after.length == 4 && after.message.isEmpty)
@@ -248,7 +250,7 @@ func aCommandTheEditorLacksChangesNothing(keys: String, notice: String) async th
     #expect(middle.pending == "/fo" && middle.keys.count == 3)
 }
 
-/// Todo comando da lista que o Editor de bolso mostra é aceito, e as teclas da gramática estão todas nela.
+/// Every command on the list the pocket editor shows is accepted, and the grammar's keys are all on it.
 @Test(arguments: AppLanguage.allCases)
 func everyListedCommandIsACommand(language: AppLanguage) async throws {
     let groups = EditorCommands.groups(language)
@@ -275,14 +277,14 @@ func everyListedCommandIsACommand(language: AppLanguage) async throws {
     #expect(answers == [])
 }
 
-/// As mensagens da linha de status seguem o idioma do app, com o código de erro do Vim.
+/// The status line messages follow the app's language, with Vim's error code.
 @Test(arguments: [("x:w<CR>", "2L gravadas"), ("dd:w<CR>", "1L gravada"), (":foo<CR>", "E492: Não é um comando do editor: foo"),
                   ("x:q<CR>", "E37: Alterações não gravadas (adicione ! para forçar)")])
 func statusMessagesSpeakPortuguese(keys: String, message: String) async throws {
     #expect(try await pageState("um\ndois\n", keys: keys, buffer: "lines").message == message)
 }
 
-/// O fim da última parte só diz que o editor é do aluno quando todas as peças são dele.
+/// The end of the last part only says the editor is the learner's when all the pieces are theirs.
 @MainActor
 @Test func theLastPartCountsWhatIsStillTheReference() throws {
     let suite = NSTemporaryDirectory() + "EditorLab-\(UUID().uuidString)"
@@ -297,7 +299,7 @@ func statusMessagesSpeakPortuguese(keys: String, message: String) async throws {
     #expect(finished().contains("Uma das 16 peças ainda é a de referência: Palavras."))
     model.progress.update("gap") { $0.solved = false }
     #expect(finished().contains("2 das 16 peças ainda são as de referência. A primeira é Gap buffer."))
-    // As duas resolvidas no outro idioma: o código delas não está aqui.
+    // Both solved in the other language: their code isn't here.
     for id in ["words", "gap"] {
         model.progress.update(id) { ($0.solved, $0.code, $0.passingCode) = (true, nil, nil) }
     }
@@ -316,7 +318,7 @@ func statusMessagesSpeakPortuguese(keys: String, message: String) async throws {
     #expect(!note(0, 0).contains("inglês"))
 }
 
-/// Desfazer até o texto gravado apaga o `[+]`, e o `:q` sai; refazer a partir dali volta a pôr.
+/// Undoing back to the saved text clears the `[+]`, and `:q` quits; redoing from there brings it back.
 @Test(arguments: [
     (":w<CR>ix<Esc>u", false), (":w<CR>ix<Esc>", true), (":w<CR>ix<Esc>u<C-r>", true), ("ix<Esc>u", false),
     ("ix<Esc>:w<CR>u", true), ("ix<Esc>:w<CR>u<C-r>", false), (":w<CR>xxuu", false), (":w<CR>xxu", true),

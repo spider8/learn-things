@@ -2,7 +2,8 @@ import Foundation
 import Testing
 @testable import SQLCore
 
-/// O que um script grava no servidor, e não no banco, some com a cópia dele e com o "Restaurar o banco da loja…".
+/// What a script writes to the server, rather than to the database, goes away with its copy and
+/// with "Reset the store Database…".
 extension DatabaseTests {
     private static func state() throws -> ServerState { try ServerState(shared.server.administrator()) }
 
@@ -43,7 +44,7 @@ extension DatabaseTests {
         let run = try await c.perform { c in try ScriptRunner.run(c, sql, mode: .raw) }
         #expect(run.error == nil)
         #expect(run.serverChanges.contains(kind), "\(run.serverChanges)")
-        // Ler o estado já devolve o LOGIN: sem ele nem o app entraria.
+        // Reading the state already gives LOGIN back: without it not even the app could get in.
         if !sql.contains("NOLOGIN") { #expect(try Self.state() != course) }
         try Self.shared.renewGradingCopy(restoring: course)
         #expect(try Self.state() == course, "a cópia deixou sobra")
@@ -56,7 +57,7 @@ extension DatabaseTests {
         #expect(try await Self.shared.connect("teste").perform { c in try c.execNow("SELECT count(*) FROM products").result.rows.first?.first ?? nil } != nil)
     }
 
-    /// A inscrição mora no banco dela e impede o DROP DATABASE.
+    /// The subscription lives in its database and blocks DROP DATABASE.
     @Test func aSubscriptionDoesNotHoldTheCopy() async throws {
         let course = Self.course
         let c = try Self.grader(fresh: true)
@@ -69,7 +70,7 @@ extension DatabaseTests {
         #expect(try Self.state() == course)
     }
 
-    /// O reset também apaga o que ficou de uma execução antiga, que ninguém estava olhando.
+    /// The reset also removes what was left of an old run that nobody was watching.
     @Test func gradingIgnoresTheParametersTheStudentSaved() async throws {
         defer { _ = try? Self.shared.reset() }
         let admin = try Self.shared.server.administrator()
@@ -81,9 +82,9 @@ extension DatabaseTests {
         #expect(seen == plain && seen.first?.first == "on")
     }
 
-    // MARK: O COMMIT imitado
+    // MARK: The imitated COMMIT
 
-    /// O que só um COMMIT de verdade mostra pede a cópia, e nela a resposta é a do servidor.
+    /// What only a real COMMIT shows asks for the copy, and there the answer is the server's.
     @Test(arguments: [
         ("CREATE TABLE t (id int); BEGIN; INSERT INTO t VALUES (1); COMMIT; BEGIN; INSERT INTO t VALUES (2); COMMIT; SELECT count(DISTINCT xmin::text) FROM t", CommitGap.identity, "2"),
         ("CREATE TABLE t AS SELECT now() AS h; BEGIN; INSERT INTO t SELECT now(); COMMIT; SELECT count(DISTINCT h) FROM t", .identity, "2"),

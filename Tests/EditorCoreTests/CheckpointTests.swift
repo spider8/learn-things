@@ -22,7 +22,7 @@ func checkpointsLoadInOrder(language: AppLanguage) {
     }
 }
 
-/// Cada peça que o aluno escreve existe na referência: é ela que entra nos testes no lugar dele.
+/// Every piece the learner writes exists in the reference: that is what goes into the tests in its place.
 @Test func everyPieceIsExportedByTheReference() async throws {
     let exported = Set(try #require(await engine.pieces.perform { try? engine.pieces.exportedNames() }))
     for checkpoint in allCheckpoints(.en) {
@@ -44,8 +44,8 @@ func solutionPassesEveryTestInBothLanguages(id: String) async throws {
     }
 }
 
-/// O código inicial carrega e falha numa conferência, com esperado e obtido, e não numa exceção
-/// nem por tempo.
+/// The starter code loads and fails on a check, with expected and actual values, not with an
+/// exception or a timeout.
 @Test(arguments: allIDs)
 func starterFailsOnAnExpectationInBothLanguages(id: String) async throws {
     for language in AppLanguage.allCases {
@@ -61,8 +61,9 @@ func starterFailsOnAnExpectationInBothLanguages(id: String) async throws {
     }
 }
 
-/// A figura é escolhida pela forma da foto: toda foto precisa ser uma das três, e o checkpoint
-/// com figura própria tem pelo menos uma foto dela, na solução e no código inicial.
+/// The figure is chosen by the snapshot's shape: every snapshot has to be one of the three, and a
+/// checkpoint with its own figure has at least one snapshot of it, in the solution and in the
+/// starter code.
 @Test(arguments: allIDs)
 func picturesHaveAShapeTheScreenDraws(id: String) async throws {
     let checkpoint = try #require(checkpoint(id, .en))
@@ -83,7 +84,7 @@ func picturesHaveAShapeTheScreenDraws(id: String) async throws {
     }
 }
 
-/// Um laço infinito numa peça para só os testes que a chamam, pelo prazo de cada teste.
+/// An infinite loop in a piece stops only the tests that call it, through each test's deadline.
 @Test func infiniteLoopTimesOutOneTestOnly() async throws {
     let checkpoint = try #require(checkpoint("lineIndex", .en))
     let looping = checkpoint.solution.replacingOccurrences(of: "rowOf(offset: number): number {", with: "rowOf(offset: number): number {\n    while (true) {}")
@@ -113,7 +114,7 @@ private let wrongAnswers: [WrongAnswer] = {
     }
 }
 
-/// Cada erro plausível é pego por algum teste, nos dois idiomas.
+/// Each plausible mistake is caught by some test, in both languages.
 @Test(arguments: wrongAnswers)
 func wrongAnswerFailsSomeTest(_ wrong: WrongAnswer) async throws {
     for language in AppLanguage.allCases {
@@ -126,7 +127,7 @@ func wrongAnswerFailsSomeTest(_ wrong: WrongAnswer) async throws {
     }
 }
 
-/// O `i"` até a última letra, inclusivo, é o mesmo trecho que até a aspa, exclusivo: as duas respostas passam.
+/// `i"` up to the last letter, inclusive, is the same range as up to the quote, exclusive: both answers pass.
 @Test(arguments: AppLanguage.allCases)
 func theInclusiveQuotesAreRightToo(language: AppLanguage) async throws {
     let checkpoint = try #require(checkpoint("textobjects", language))

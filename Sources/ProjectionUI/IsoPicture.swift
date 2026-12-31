@@ -2,25 +2,25 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// As cores dos três eixos do mundo, as mesmas do laboratório.
+/// The colors of the three world axes, the same as in the lab.
 enum AxisPalette {
     static let x = Color.adaptive(dark: 0x7f97ff, light: 0x3d5bd9)
     static let y = Color.adaptive(dark: 0x3ccfbb, light: 0x087a6c)
     static let z = Color.adaptive(dark: 0xff8168, light: 0xc23f25)
 }
 
-/// O desenho que acompanha um passo dos testes da isométrica: as três setas do ponto pedido, onde
-/// elas terminam e onde a peça do aluno pôs o ponto. Por baixo, a soma parcela por parcela, e em
-/// qual das duas contas a primeira diferença apareceu.
+/// The drawing that goes with a step of the isometric tests: the arrows of the requested point,
+/// where they end and where the learner's piece put the point. Underneath, the sum term by term,
+/// and in which of the two calculations the first difference showed up.
 struct IsoPicture: View {
     @Environment(\.textScale) private var scale
     let point: [Double]
-    /// O par que a peça do aluno devolveu, quando devolveu um par.
+    /// The pair the learner's piece returned, when it returned a pair.
     let actual: [Double]?
     let language: AppLanguage
     let width: CGFloat
 
-    /// O que o teste guardou no passo: o ponto pedido e o que a peça devolveu.
+    /// What the test saved in the step: the requested point and what the piece returned.
     static func seen(_ snapshot: JSONValue?) -> (point: [Double], value: [Double]?)? {
         guard let point = snapshot?["point"]?.array?.compactMap(\.number), point.count == 3 else { return nil }
         let value = snapshot?["value"]?.array?.compactMap(\.number)
@@ -43,7 +43,8 @@ struct IsoPicture: View {
     private func number(_ value: Double, signed: Bool = false) -> String {
         let rounded = (value * 100).rounded() / 100
         let text = abs(rounded).formatted(.number.locale(language.locale).precision(.fractionLength(0...2)))
-        // Entre duas parcelas o sinal é a operação, com espaço; num valor sozinho, faz parte do número.
+        // Between two terms the sign is the operation, with a space; in a lone value, it's part of
+        // the number.
         return (rounded < 0 ? (signed ? "− " : "−") : signed ? "+ " : "") + text
     }
 
@@ -64,7 +65,7 @@ struct IsoPicture: View {
         .frame(width: width, alignment: .leading)
     }
 
-    /// A primeira das duas contas que divergiu: u antes de v, como a função as calcula.
+    /// The first of the two calculations that diverged: u before v, as the function computes them.
     private var verdict: String? {
         guard let actual, actual.count == 2 else { return nil }
         if abs(actual[0] - expected.x) > 1e-6 {
@@ -79,7 +80,7 @@ struct IsoPicture: View {
     }
 
     private func draw(_ context: inout GraphicsContext, _ size: CGSize) {
-        // A cadeia de setas e o ponto do aluno, enquadrados juntos com a mesma escala nos dois eixos.
+        // The arrow chain and the learner's point, framed together with the same scale on both axes.
         var chain = [CGPoint.zero]
         for arrow in arrows { chain.append(CGPoint(x: chain.last!.x + arrow.step.x, y: chain.last!.y + arrow.step.y)) }
         let mine = actual.flatMap { $0.count == 2 && $0.allSatisfy(\.isFinite) ? CGPoint(x: $0[0], y: $0[1]) : nil }
@@ -106,7 +107,7 @@ struct IsoPicture: View {
             head.addLine(to: CGPoint(x: to.x - 9 * cos(angle + 0.45), y: to.y - 9 * sin(angle + 0.45)))
             head.closeSubpath()
             context.fill(head, with: .color(arrow.color))
-            // O nome fica do lado de fora da cadeia: por dentro ele cairia sobre a seta vizinha.
+            // The name sits outside the chain: inside it would land on the neighboring arrow.
             let inner = place(heart)
             let normal = CGPoint(x: -sin(angle), y: cos(angle))
             let outward = normal.x * ((from.x + to.x) / 2 - inner.x) + normal.y * ((from.y + to.y) / 2 - inner.y) >= 0

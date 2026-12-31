@@ -6,10 +6,10 @@ import Testing
 @testable import EditorCore
 @testable import EditorUI
 
-/// As figuras dos capítulos: o que elas mostram é o que o editor de referência faz, e as
-/// citações no texto quem cobra é o FigureTests.
+/// The chapters' figures: what they show is what the reference editor does, and the quotes in the
+/// text are enforced by FigureTests.
 
-/// Roda um JavaScript num contexto com o motor de referência e decodifica o JSON que ele devolve.
+/// Runs some JavaScript in a context with the reference engine and decodes the JSON it returns.
 func evaluate<T: Decodable & Sendable>(_ script: String, as type: T.Type) async throws -> T {
     let output = await engine.pieces.perform { () -> String? in
         guard let ctx = JSContext(virtualMachine: JSVirtualMachine()) else { return nil }

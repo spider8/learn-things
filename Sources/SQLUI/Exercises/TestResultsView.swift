@@ -3,14 +3,14 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// A lista de testes: resumo, avisos (erro, armadilhas, tempo) e uma linha por teste que abre
-/// com o motivo da falha, o obtido ao lado do esperado e o plano.
+/// The list of tests: summary, notices (error, traps, time) and one row per test that opens with
+/// the reason for the failure, the actual result beside the expected one and the plan.
 struct TestResultsView: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let session: ExerciseSession
-    /// Fica com o exercício: o painel é refeito quando passa de baixo para o lado do editor.
+    /// It lives with the exercise: the panel is remade when it moves from below to beside the editor.
     @Binding var expanded: Set<Int>
     let onReveal: (Int) -> Void
     let onTry: (Int) -> Void
@@ -25,8 +25,8 @@ struct TestResultsView: View {
         }
     }
 
-    /// Com alguma falha, as linhas que passaram se fecham e a primeira que falhou abre e vem à vista:
-    /// um caso escondido falha depois do banco original, embaixo da tabela dele.
+    /// With any failure, the rows that passed close and the first that failed opens and comes into
+    /// view: a hidden case fails after the original database, below its table.
     private func openFirstFailure(_ proxy: ScrollViewProxy) {
         let failed = session.exercise.tests.indices.filter { session.results[$0]?.passed == false }
         guard let first = failed.first else { return }
@@ -34,7 +34,7 @@ struct TestResultsView: View {
         expanded = open.isEmpty ? [first] : open
         guard let shown = expanded.min() else { return }
         Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(50)) // as linhas ainda não mudaram de altura
+            try? await Task.sleep(for: .milliseconds(50)) // the rows haven't changed height yet
             withAnimation(reduceMotion ? nil : .smooth) { proxy.scrollTo(TestRow.titleID(shown)) }
         }
     }
@@ -122,8 +122,8 @@ struct TestResultsView: View {
     }
 }
 
-/// Avisos acima da lista, como no playground: regra proibida, erro de sintaxe, armadilhas,
-/// tempo esgotado e BEGIN/COMMIT no código.
+/// Notices above the list, as in the playground: forbidden rule, syntax error, traps, time out and
+/// BEGIN/COMMIT in the code.
 private struct TestNotices: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -218,8 +218,9 @@ private struct TestNotices: View {
         }
     }
 
-    /// O erro vira aviso no topo quando é de sintaxe ou quando todos os testes deram erro.
-    /// Não lê o ambiente: `hasContent` é chamado numa cópia que não está na hierarquia de views.
+    /// The error becomes a notice at the top when it's a syntax one or when all tests errored. It
+    /// doesn't read the environment: `hasContent` is called on a copy that isn't in the view
+    /// hierarchy.
     private var errorNotice: (syntax: Bool, error: PGError, line: Int)? {
         guard !session.running, let hit = session.firstError, let e = hit.outcome.error else { return nil }
         let done = session.results.compactMap { $0 }
@@ -235,7 +236,7 @@ private struct TestNotices: View {
     private var undoesTx: Bool { session.results.contains { $0?.undoesTx == true } }
 }
 
-/// Caixa de aviso dentro do painel: conteúdo, não controle, por isso opaca e discreta.
+/// Notice box inside the panel: content, not a control, hence opaque and discreet.
 private struct Notice<Content: View>: View {
     let symbol: String
     let color: Color
@@ -268,13 +269,14 @@ private struct TestRow: View {
     let explainKey: String
     let report: () -> ErrorReport?
 
-    /// O alvo da rolagem: o título e o começo do detalhe.
+    /// The scroll target: the title and the start of the detail.
     static func titleID(_ index: Int) -> String { "test-\(index)" }
 
     private var hasRun: Bool { outcome != nil || running }
     private var colFactor: CGFloat { min(scale, 1.35) }
 
-    /// As colunas crescem com o painel: "ERRO 42703: column…" não vira reticências ao lado de um vazio.
+    /// The columns grow with the panel: "ERRO 42703: column…" doesn't turn into an ellipsis next to
+    /// empty space.
     private func columnWidth(_ share: CGFloat, atLeast minimum: CGFloat) -> CGFloat {
         max(minimum * colFactor, pane.width(upTo: TestResultsView.maxWidth, margins: 32) * share)
     }
@@ -282,8 +284,8 @@ private struct TestRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Button(action: onToggle) {
-                // Antes de rodar, mostra só Esperado (sem o rótulo "OBTIDO" vazio). Depois de
-                // rodar, adapta conforme a largura para o nome do teste nunca virar reticências.
+                // Before running, shows only Esperado (without the empty "OBTIDO" label). After
+                // running, it adapts to the width so the test name never turns into an ellipsis.
                 Group {
                     if hasRun {
                         ViewThatFits(in: .horizontal) {
@@ -404,7 +406,7 @@ private struct TestRow: View {
                 .fixedSize(horizontal: false, vertical: lines > 1)
         }
         .help(value)
-        // A dica entra uma vez para cada texto da coluna no que o VoiceOver lê: a linha diz os valores.
+        // The hint goes into what VoiceOver reads once for each text in the column: the row says the values.
         .accessibilityHidden(true)
     }
 
@@ -441,7 +443,7 @@ private struct TestRow: View {
     }
 }
 
-/// Os textos curtos de "esperado" e "obtido", como os do playground.
+/// The short "expected" and "actual" texts, like the playground's.
 private enum TestText {
     static let sqlstate = [
         "23505": "unique_violation", "23514": "check_violation", "23503": "foreign_key_violation", "23502": "not_null_violation",
@@ -570,7 +572,7 @@ private struct TestDetail: View {
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
-            // Uma rodada automática pode ter consertado o teste: a explicação do erro sai junto.
+            // An automatic run may have fixed the test: the error's explanation goes away with it.
             if outcome?.passed == false {
                 ExplanationCard(key: explainKey)
             }
@@ -620,8 +622,8 @@ private struct TestDetail: View {
 
     private static let maxRows = 120
 
-    /// O esperado e o obtido lado a lado facilitam comparar, desde que nenhuma linha quebre, ou que
-    /// a metade já seja larga. Senão um vai embaixo do outro, com a largura toda.
+    /// Expected and actual side by side make comparing easier, as long as no row wraps, or half is
+    /// already wide. Otherwise one goes below the other, at full width.
     private func gridsFitSideBySide(_ results: [PGResult?]) -> Bool {
         let half = (pane.width(upTo: TestResultsView.maxWidth, margins: 58) - 10) / 2 - 20
         let widest = results.compactMap { $0 }
@@ -718,8 +720,8 @@ private struct TestDetail: View {
     }
 }
 
-/// Os nós do plano com o que o teste procura: verde o que ele quer ver, vermelho o que não pode
-/// aparecer.
+/// The plan nodes with what the test looks for: green what it wants to see, red what must not
+/// appear.
 private struct PlanLines: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale

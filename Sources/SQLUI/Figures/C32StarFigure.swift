@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// O fato no meio e as dimensões que a pergunta acende, com o SQL que sai delas.
+/// The fact in the middle and the dimensions the question highlights, with the SQL that comes out of them.
 struct StarFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -60,7 +60,7 @@ struct StarFigure: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     }
 
-    /// Quatro linhas de verdade do fato, todas do mesmo pedido: é o grão, à vista.
+    /// Four real rows of the fact, all from the same order: that's the grain, in view.
     private var factCard: some View {
         let shape = RoundedRectangle(cornerRadius: 7, style: .continuous), rows = [("Monitor 27\" 4K", "2255.06"), ("Caixa de som portátil", "505.08"), ("O Programador Pragmático", "146.02"), ("Tapete de yoga", "266.88")]
         return VStack(spacing: 3) {

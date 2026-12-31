@@ -3,7 +3,7 @@ import Testing
 @testable import SQLCore
 import LearnCore
 
-/// A conversão dos erros do SQL para o Explicar. Nenhum precisa do PostgreSQL.
+/// The conversion of SQL errors for Explicar. None of them needs PostgreSQL.
 @Suite struct SQLErrorReportTests {
     let book = try! ExerciseBook.load(from: ResourceLocator.content(.pt))
     let guide = try! Guide.load(from: ResourceLocator.content(.pt))
@@ -18,7 +18,7 @@ import LearnCore
         #expect(problems == [.init(code: "42601", message: "erro de sintaxe em ou próximo a \"FORM\"", line: 2, rendered: "HINT: Confira a cláusula.")])
         let prompt = ExplainPrompt.prompt(for: report, in: .pt)
         #expect(prompt.contains("## O PostgreSQL deu erro ao rodar o código"))
-        // O enunciado é HTML: vai sem as tags, com `código` entre crases.
+        // The statement is HTML: it goes without the tags, with `código` between backticks.
         #expect(!prompt.contains("<p>"))
         #expect(!prompt.contains("<b>"))
         #expect(!prompt.contains(exercise.solution))
@@ -78,7 +78,7 @@ import LearnCore
         #expect(!ExplainPrompt.prompt(for: wrong, in: .pt).contains(exercise.solution))
     }
 
-    /// Um join tem dois filhos: numa linha só, o segundo pareceria filho do primeiro.
+    /// A join has two children: on a single line, the second would look like a child of the first.
     @Test func guidePlanVerdictCarriesTheTree() throws {
         let exercise = try #require(guide.chapters.flatMap(\.exercises).first { $0.check == .plan })
         let plan = try #require(Plan(json: """

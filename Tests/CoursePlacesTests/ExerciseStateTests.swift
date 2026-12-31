@@ -19,8 +19,8 @@ import Testing
 @testable import ShellUI
 @testable import TCPUI
 
-/// O que as telas dizem do código que está no editor, que não é o mesmo que "já foi resolvido", e para
-/// onde levam o próximo e o anterior.
+/// What the screens say about the code in the editor, which isn't the same as "already solved", and
+/// where next and previous lead.
 @MainActor @Suite(.serialized) struct ExerciseStateTests {
     private func codeApp(_ spec: CourseSpec) throws -> CodeUI.CourseModel {
         var launch = LaunchOptions(defaults: UserDefaults())
@@ -48,7 +48,7 @@ import Testing
         #expect(session.codeState == .untested)
     }
 
-    /// Ao reabrir, o cabeçalho e o painel partem do mesmo resultado gravado.
+    /// On reopening, the header and the panel start from the same saved result.
     @Test func reopeningShowsTheSavedRun() throws {
         let app = try codeApp(.go)
         defer { withExtendedLifetime(app) {} }
@@ -70,7 +70,7 @@ import Testing
         #expect(CheckpointSession(checkpoint: piece, app: tcp).savedRun?.passed == 5, "este código já passou em tudo")
     }
 
-    /// No último exercício, o que ficou para trás; nas Boas-vindas, o capítulo que ficou sem leitura.
+    /// On the last exercise, whatever was left behind; on Welcome, the chapter that was left unread.
     @Test func whatWasLeftBehindIsOffered() throws {
         let app = try codeApp(.go)
         defer { withExtendedLifetime(app) {} }
@@ -95,7 +95,7 @@ import Testing
         #expect(app.nextReading == nil, "quem já mexeu no exercício continua nele")
     }
 
-    /// Sem avisos na rodada nova, a linha deles some da lista, e o painel volta ao primeiro teste.
+    /// With no warnings in the new run, their row leaves the list, and the panel goes back to the first test.
     @Test func theWarningsSelectionLeavesWithTheWarnings() async throws {
         let app = try codeApp(.rust)
         defer { withExtendedLifetime(app) {} }
@@ -148,7 +148,7 @@ import Testing
         #expect(app.route == .reading(nextReading.id))
     }
 
-    /// Acertar o último exercício de um capítulo leva à leitura do seguinte, até ela ser feita.
+    /// Passing the last exercise of a chapter leads to the next chapter's reading, until it's done.
     @Test func theLastExerciseOfAChapterLeadsToTheNextReading() throws {
         let app = try codeApp(.go)
         defer { withExtendedLifetime(app) {} }
@@ -163,8 +163,8 @@ import Testing
         #expect(last.nextReading == nil)
     }
 
-    /// Estreito, o painel mostra o passo que falhou: a rolagem até ele, pedida antes de a largura
-    /// assentar, parava depois do fim do conteúdo, e o detalhe ficava vazio.
+    /// When narrow, the panel shows the failed step: the scroll to it, requested before the width
+    /// settled, stopped past the end of the content, and the detail came up empty.
     @Test(.timeLimit(.minutes(3))) func theNarrowPanelShowsTheFailingStep() async throws {
         let app = try tcp()
         defer { withExtendedLifetime(app) {} }
@@ -187,7 +187,7 @@ import Testing
         #expect(steps.documentVisibleRect.minY <= max(0, content.frame.height - steps.documentVisibleRect.height) + 1)
     }
 
-    /// Sair da revisão sem resposta guarda o que se escreveu, sem tocar no código salvo do exercício.
+    /// Leaving a review without answering keeps what was written, without touching the exercise's saved code.
     @Test func aPendingReviewKeepsItsDraft() throws {
         let app = try codeApp(.shell)
         defer { withExtendedLifetime(app) {} }
@@ -204,7 +204,7 @@ import Testing
         session.endReview()
         #expect(session.code == "salvo")
 
-        // Outra sessão, como depois de reabrir o app: o rascunho vem do progresso gravado.
+        // Another session, as after reopening the app: the draft comes from the saved progress.
         let saved = try JSONDecoder().decode(CodeUI.ExerciseProgress.self, from: JSONEncoder().encode(app.progress.progress(exercise.id)))
         #expect(saved.review?.code == "rascunho" && saved.code == "salvo")
         let again = ExerciseSession(exercise: exercise, app: app)
@@ -220,7 +220,7 @@ import Testing
     }
 
     private func parsers() throws -> ParsersUI.CourseModel {
-        // Com `test`, o progresso fica numa pasta temporária.
+        // With `test`, progress goes to a temporary folder.
         var launch = LaunchOptions(defaults: UserDefaults())
         launch.test = "nenhum"
         return try ParsersUI.CourseModel(language: .pt, launch: launch, study: .none(.parsers))
@@ -274,7 +274,8 @@ import Testing
         end()
     }
 
-    /// Quem erra uma previsão vê a resposta: acertar na nova tentativa resolve, mas não como de primeira.
+    /// Getting a prediction wrong reveals the answer: getting it right on a retry solves it, but
+    /// not as a first try.
     @Test func aPredictionAnsweredAfterTheAnswerIsNotAFirstTry() throws {
         let log = StudyLog(url: LearnResources.temporary("study-\(UUID().uuidString).json"))
         var launch = LaunchOptions(defaults: UserDefaults())
@@ -303,7 +304,7 @@ import Testing
         withExtendedLifetime(app) {}
     }
 
-    /// O progresso gravado antes de haver rascunho abre como antes, e o rascunho vai e volta.
+    /// Progress saved before drafts existed opens as before, and the draft survives the round trip.
     @Test func progressWithoutADraftStillOpens() throws {
         let old = Data(#"{"exercises":{"x":{"code":"meu","solved":true,"passed":2,"total":2,"hintsShown":1,"sawSolution":false}}}"#.utf8)
         let draft = ReviewDraft(code: "r", hintsShown: 1, usedHints: true)
@@ -323,7 +324,7 @@ import Testing
         #expect(try JSONDecoder().decode(ParsersCore.SavedState.self, from: JSONEncoder().encode(parsers)).exercises["x"]?.review == draft)
     }
 
-    /// Uma correção do SQL ainda em andamento não segura a sessão, que cairia ao procurar o app.
+    /// A SQL grading still in progress doesn't hold on to the session, which would crash looking for the app.
     @Test func aSQLGradingDoesNotOutliveItsSession() async throws {
         weak var gone: SQLUI.ExerciseSession?
         let (stream, sink) = AsyncStream.makeStream(of: SQLCore.TestOutcome.self)
@@ -341,7 +342,7 @@ import Testing
         try await Task.sleep(for: .milliseconds(50))
     }
 
-    /// A rodada agendada pela edição (650 ms) não sobrevive à sessão nem ao app.
+    /// The run scheduled by an edit (650 ms) doesn't outlive the session or the app.
     @Test func aScheduledRunDiesWithItsSession() async throws {
         weak var gone: ParsersUI.ExerciseSession?
         do {

@@ -3,7 +3,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Duas threads e um número, um canal e duas travas.
+/// Two threads and a number, a channel, and two locks.
 enum ConcurrencyFigures: String, FigureGroup {
     case channel = "channel-queue"
     case lost = "lost-update"
@@ -23,7 +23,7 @@ private enum ThreadInk {
     static let b = RoleInk.exclusive
 }
 
-/// Uma thread esperando, viva ou acabada, em volta do que ela tem.
+/// A thread waiting, alive, or finished, around what it has.
 private struct ThreadBox<Content: View>: View {
     let name: String
     let tint: Color
@@ -37,16 +37,16 @@ private struct ThreadBox<Content: View>: View {
     }
 }
 
-// MARK: Uma soma são três passos
+// MARK: One addition is three steps
 
-/// Duas threads que somam um à mesma memória, na ordem que o aluno escolher.
+/// Two threads that add one to the same memory, in the order the learner chooses.
 nonisolated struct SharedCount: Equatable, Sendable {
     enum Who: String, CaseIterable, Sendable { case a = "A", b = "B" }
     enum Move: String, Sendable { case lock, read, add, write, unlock }
 
     struct Worker: Equatable, Sendable {
         var done = 0
-        /// A cópia que a thread guarda enquanto soma.
+        /// The copy the thread keeps while it adds.
         var local: Int?
         var waiting = false
     }
@@ -69,7 +69,7 @@ nonisolated struct SharedCount: Equatable, Sendable {
     func worker(_ who: Who) -> Worker { workers[who]! }
     func isDone(_ who: Who) -> Bool { worker(who).done == program.count }
     var isOver: Bool { Who.allCases.allSatisfy(isDone) }
-    /// Quem espera a trava só volta a andar quando ela é solta.
+    /// A thread waiting for the lock only moves again when the lock is released.
     func canStep(_ who: Who) -> Bool { !isDone(who) && !(worker(who).waiting && holder != nil) }
 
     mutating func step(_ who: Who) {
@@ -93,7 +93,7 @@ nonisolated struct SharedCount: Equatable, Sendable {
         last = .did(who, move)
     }
 
-    /// O que fica na memória para cada ordem possível dos passos, sem trava.
+    /// What ends up in memory for each possible order of the steps, without a lock.
     static func everyOrder() -> [(order: [Who], result: Int)] {
         func go(_ count: SharedCount) -> [(order: [Who], result: Int)] {
             count.isOver ? [(count.order, count.memory)] : Who.allCases.filter { !count.isDone($0) }.flatMap { who in
@@ -196,7 +196,7 @@ private struct LostUpdateFigure: View {
         .frame(width: 52 * s)
     }
 
-    /// A ordem que o aluno montou, um passo de cada vez.
+    /// The order the learner built, one step at a time.
     private var order: some View {
         HStack(spacing: 3) {
             ForEach(0..<(count.program.count * 2), id: \.self) { index in
@@ -249,18 +249,18 @@ private struct LostUpdateFigure: View {
     }
 }
 
-// MARK: Um canal e quem ainda pode mandar
+// MARK: A channel and who can still send
 
-/// O programa das três threads que mandam para o `main`, numa das ordens de chegada possíveis.
+/// The program with three threads sending to `main`, in one of the possible arrival orders.
 nonisolated struct ChannelRun: Sendable {
     struct Step: Sendable {
-        /// Quem ainda tem um `tx`: 0 é o original, no `main`; 1 a 3, as threads.
+        /// Who still has a `tx`: 0 is the original, in `main`; 1 to 3, the threads.
         var senders: Set<Int>
-        /// As threads que já terminaram.
+        /// The threads that have already finished.
         var finished: Set<Int> = []
         var queue: [Int] = []
         var received: [Int] = []
-        /// A thread que acabou de mandar.
+        /// The thread that just sent.
         var sent: Int?
         var takes = false
         let note: String
@@ -360,7 +360,7 @@ private struct ChannelStage: View {
         return VStack(spacing: 8) {
             VStack(spacing: 4) {
                 Caption(lang.t("queue", "fila"))
-                // Quem chega entra por baixo; quem sai, sai por cima.
+                // Whoever arrives comes in from below; whoever leaves goes out the top.
                 VStack(spacing: 4) {
                     ForEach(0..<2, id: \.self) { index in
                         ZStack {
@@ -413,16 +413,16 @@ private struct ChannelStage: View {
     }
 }
 
-// MARK: Duas travas, duas ordens
+// MARK: Two locks, two orders
 
-/// Quem tem e quem espera cada trava, com A pegando X e depois Y.
+/// Who holds and who waits for each lock, with A taking X and then Y.
 nonisolated struct TwoLocks: Sendable {
     enum Node: String, Sendable { case a = "A", b = "B", x = "X", y = "Y" }
 
     struct Step: Sendable {
-        /// De cada trava, quem a tem.
+        /// For each lock, who holds it.
         var held: [Node: Node] = [:]
-        /// De cada thread, a trava que ela espera.
+        /// For each thread, the lock it is waiting for.
         var wants: [Node: Node] = [:]
         var done: Set<Node> = []
         let note: String
@@ -490,7 +490,7 @@ private struct DeadlockStage: View {
         }
     }
 
-    /// A trava aponta para quem a tem, e quem espera aponta para a trava.
+    /// The lock points to its holder, and a waiter points to the lock.
     private var links: [FigureLink] {
         let ink = { (node: TwoLocks.Node) in step.stuck ? Theme.fail : node == .a ? ThreadInk.a : ThreadInk.b }
         return step.held.map { lock, owner in
@@ -520,7 +520,7 @@ private struct DeadlockStage: View {
             }
             .frame(width: 78 * s, height: 62 * s, alignment: .leading)
         }
-        // X fica em cima e Y embaixo, dos dois lados, para as setas não se cruzarem.
+        // X goes on top and Y at the bottom, on both sides, so the arrows don't cross.
         .overlay(alignment: .top) { Color.clear.frame(height: 1).linkEnd("\(id.rawValue).X").padding(.top, 20 * s) }
         .overlay(alignment: .bottom) { Color.clear.frame(height: 1).linkEnd("\(id.rawValue).Y").padding(.bottom, 20 * s) }
     }

@@ -3,7 +3,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// As figuras interativas das partes 3 e 4. As outras do curso estão no `EditorFigure`.
+/// The interactive figures of parts 3 and 4. The course's other ones are in `EditorFigure`.
 enum CommandFigure: String, FigureGroup {
     case walkerSteps = "walker-steps", walkerCodes = "walker-codes", wordStops = "word-stops"
     case bracketDepth = "bracket-depth", textObjectLab = "text-object-lab", commandReader = "command-reader"
@@ -25,7 +25,7 @@ enum CommandFigure: String, FigureGroup {
     }
 }
 
-/// Uma letra do texto numa casa em que dá para clicar. Sem letra, é o fim da linha.
+/// A letter of the text in a slot that can be clicked. With no letter, it is the end of the line.
 struct LetterCell: View {
     enum Cursor { case none, solid, hollow }
 
@@ -55,7 +55,7 @@ struct LetterCell: View {
     }
 }
 
-/// Uma grade de letras na maior largura de casa que cabe.
+/// A grid of letters at the largest slot width that fits.
 struct FittingCells<Content: View>: View {
     @Environment(\.textScale) private var scale
     let widths: [CGFloat]
@@ -69,7 +69,7 @@ struct FittingCells<Content: View>: View {
     }
 }
 
-/// O quadradinho de uma cor com o papel dela escrito.
+/// The little square of a color with its role written.
 struct InkLegend: View {
     @Environment(\.textScale) private var scale
     let items: [(Color, String)]
@@ -87,7 +87,7 @@ struct InkLegend: View {
     }
 }
 
-/// Uma tecla que o aluno aperta.
+/// A key the learner presses.
 struct KeyChoice: View {
     let key: String
     var tint: Color?

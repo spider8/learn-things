@@ -76,7 +76,7 @@ private func fileName(_ language: AppLanguage) -> String {
     #expect(saved.recent.map(\.route) == ["exercise:json"])
 }
 
-/// Desmarcar vale nos dois idiomas e continua valendo quando o app reabre.
+/// Unmarking applies to both languages and still applies when the app reopens.
 @MainActor
 @Test func aChapterCanBeMarkedAsUnread() throws {
     let home = FileManager.default.temporaryDirectory.appendingPathComponent("parsers-\(UUID().uuidString)")

@@ -4,12 +4,12 @@ import LearnCore
 import Observation
 import PieceCore
 
-/// Dois processos: este motor e o /usr/bin/sqlite3 no mesmo arquivo, um roteiro passo a passo, e o
-/// `-shm`, o `-wal` e as travas de cada processo depois de cada passo.
+/// Two processes: this engine and /usr/bin/sqlite3 on the same file, a script step by step, and the
+/// `-shm`, the `-wal` and each process's locks after each step.
 @MainActor
 @Observable
 final class ProcessesLab {
-    /// O que a rodada aberta usou. Outro roteiro, outras peças ou outro idioma começam outra.
+    /// What the open run used. Another script, other pieces or another language start another one.
     struct Opened: Equatable {
         let scenario: String
         let mine: [MinePiece]
@@ -19,13 +19,14 @@ final class ProcessesLab {
     let pocket: PocketLab
     private let sources: DatabaseSources
     private(set) var script: ProcessScript?
-    /// O roteiro escolhido. A tela chama `sync()` quando ele muda, e o outro roteiro começa do zero.
+    /// The chosen script. The screen calls `sync()` when it changes, and the other script starts
+    /// from scratch.
     var scenarioID = "readers"
-    /// Os passos do roteiro que já rodaram, em ordem.
+    /// The script's steps that have run, in order.
     private(set) var records: [ProcessRecord] = []
-    /// Os comandos que o aluno rodou depois do roteiro.
+    /// The commands the learner ran after the script.
     private(set) var extra: [ProcessRecord] = []
-    /// Os arquivos antes do primeiro passo.
+    /// The files before the first step.
     private(set) var initial: SharedState?
     private(set) var busy = false
     private(set) var failure: String?
@@ -37,29 +38,30 @@ final class ProcessesLab {
 
     private var session: ProcessSession?
     private var opened: Opened?
-    /// Cada rodada pede um número; só a última muda a tela.
+    /// Each run takes a number; only the last one changes the screen.
     private var ticket = 0
     private var launchStep: Int?
 
     init(pocket: PocketLab, sources: DatabaseSources, launch: LaunchOptions) {
         self.pocket = pocket
         self.sources = sources
-        // `-scenario writers -step 3`: o roteiro e quantos passos já rodaram ao abrir.
+        // `-scenario writers -step 3`: the script and how many steps have already run on opening.
         if let name = launch.scenario, ["readers", "writers", "restart"].contains(name) { scenarioID = name }
         launchStep = launch.step
     }
 
     var language: AppLanguage { pocket.language }
-    /// O roteiro da rodada aberta: até a outra abrir, a tela segue mostrando o que rodou.
+    /// The script of the open run: until the other one opens, the screen keeps showing what ran.
     var scenario: ProcessScenario? { script?.scenarios.first { $0.id == (opened?.scenario ?? scenarioID) } }
     var step: Int { records.count }
     var total: Int { scenario?.steps.count ?? 0 }
-    /// Os arquivos depois do último passo que rodou.
+    /// The files after the last step that ran.
     var state: SharedState? { (extra.last ?? records.last)?.state ?? initial }
     var wanted: Opened { Opened(scenario: scenarioID, mine: pocket.minePieces, language: language) }
 
-    /// Abre a rodada se a tela pede outra coisa que a aberta: na primeira vez no passo do `-step`,
-    /// depois de trocar de roteiro no começo, e nos outros casos no mesmo passo em que estava.
+    /// Opens the run if the screen asks for something other than the open one: the first time at
+    /// the `-step` step, after switching scripts at the start, and otherwise at the same step it
+    /// was on.
     func sync() async {
         guard opened != wanted || session == nil else { return }
         let same = opened == nil || opened?.scenario == scenarioID
@@ -68,8 +70,8 @@ final class ProcessesLab {
         await start(at: at, then: same ? extra.map(\.step) : [])
     }
 
-    /// Fecha os dois processos e apaga a pasta. A próxima visita repete os passos até onde estava, e os
-    /// comandos do aluno.
+    /// Closes the two processes and deletes the folder. The next visit repeats the steps up to
+    /// where it was, and the learner's commands.
     func suspend() async {
         ticket += 1
         let open = session
@@ -93,7 +95,7 @@ final class ProcessesLab {
     func previous() async { await go(to: step - 1) }
     func restart() async { await start(at: 0) }
 
-    /// Roda o comando do aluno no processo escolhido, depois do roteiro.
+    /// Runs the learner's command in the chosen process, after the script.
     func runInput() async {
         let sql = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !sql.isEmpty, !busy, let session else { return }
@@ -105,7 +107,7 @@ final class ProcessesLab {
         busy = false
     }
 
-    /// Uma rodada nova: pasta, banco, os dois processos, os primeiros `count` passos e os comandos do aluno.
+    /// A new run: folder, database, the two processes, the first `count` steps and the learner's commands.
     private func start(at count: Int, then own: [ProcessStep] = []) async {
         ticket += 1
         let mine = ticket

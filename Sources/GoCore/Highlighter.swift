@@ -1,7 +1,7 @@
 import Foundation
 import LearnCore
 
-/// Realce léxico de Go: lê o texto inteiro uma vez, sem analisar a gramática.
+/// Lexical highlighting for Go: reads the whole text once, without parsing the grammar.
 public enum Highlighter {
     static let keywords: Set<String> = [
         "break", "case", "chan", "const", "continue", "default", "defer", "else", "fallthrough",
@@ -27,13 +27,13 @@ public enum Highlighter {
             spans.append(HighlightSpan(range: NSRange(location: start, length: end - start), kind: kind))
         }
         func at(_ j: Int) -> UInt16 { j >= 0 && j < u.count ? u[j] : 0 }
-        /// A palavra anterior, pulando espaços: decide se `Name` depois de `type` ou de `]` é tipo.
+        /// The previous word, skipping spaces: decides whether `Name` after `type` or `]` is a type.
         var previousWord = ""
 
         while i < u.count {
             let c = u[i]
             let start = i
-            // Comentários: `//` até o fim da linha e `/* */`, que no Go não se aninham.
+            // Comments: `//` to the end of the line and `/* */`, which don't nest in Go.
             if c == 0x2F, at(i + 1) == 0x2F {
                 while i < u.count, u[i] != 0x0A { i += 1 }
                 add(start, i, .comment)
@@ -46,7 +46,7 @@ public enum Highlighter {
                 add(start, i, .comment)
                 continue
             }
-            // Strings interpretadas: "...", com escapes, numa linha só.
+            // Interpreted strings: "...", with escapes, on a single line.
             if c == 0x22 {
                 i += 1
                 while i < u.count, u[i] != 0x22, u[i] != 0x0A {
@@ -57,7 +57,7 @@ public enum Highlighter {
                 add(start, i, .string)
                 continue
             }
-            // Strings brutas: `...`, podem ter várias linhas.
+            // Raw strings: `...`, can span several lines.
             if c == 0x60 {
                 i += 1
                 while i < u.count, u[i] != 0x60 { i += 1 }
@@ -65,7 +65,7 @@ public enum Highlighter {
                 add(start, i, .string)
                 continue
             }
-            // Runas: 'a', '\n', 'é'.
+            // Runes: 'a', '\n', 'é'.
             if c == 0x27 {
                 i += 1
                 while i < u.count, u[i] != 0x27, u[i] != 0x0A {
@@ -100,8 +100,8 @@ public enum Highlighter {
                     add(start, i, .type)
                 } else if let first = word.unicodeScalars.first, CharacterSet.uppercaseLetters.contains(first),
                           !calls, at(start - 1) != 0x2E || at(j) == 0x7B {
-                    // `Point{`, `*Point`, `[]Point`: um nome exportado que não é chamado nem
-                    // vem depois de um ponto (campo) costuma ser um tipo.
+                    // `Point{`, `*Point`, `[]Point`: an exported name that isn't called and doesn't
+                    // come after a dot (field) is usually a type.
                     add(start, i, .type)
                 } else if calls {
                     add(start, i, .function)

@@ -1,10 +1,10 @@
 import Foundation
 
-// As contas de tempo das figuras do HTTP: quem espera por quem, em ms ou em quadros.
+// The timing computations of the HTTP figures: who waits for whom, in ms or in frames.
 
-/// Os mesmos recursos pedidos de quatro jeitos. Uma linha por recurso, como o painel de rede de um
-/// navegador: quanto ele esperou a vez, o aperto de mãos, a ida e volta e, se a resposta ficou pronta
-/// antes de poder sair, quanto ela ficou presa.
+/// The same resources requested in four ways. One row per resource, like a browser's network panel:
+/// how long it waited its turn, the handshake, the round trip and, if the response was ready before
+/// it could leave, how long it was held.
 public struct ConnectionPlan: Equatable, Sendable {
     public enum Mode: CaseIterable, Sendable { case closes, keeps, pipelines, six }
     public enum Phase: Equatable, Sendable { case handshake, exchange, thinking, blocked }
@@ -26,7 +26,7 @@ public struct ConnectionPlan: Equatable, Sendable {
     public let connections: Int
     public var total: Int { rows.map(\.end).max() ?? 0 }
 
-    /// - slow: quanto o servidor demora para montar a primeira resposta; as outras saem na hora.
+    /// - slow: how long the server takes to build the first response; the others leave right away.
     public init(_ mode: Mode, count: Int, rtt: Int, slow: Int = 0) {
         func work(_ resource: Int) -> Int { resource == 0 ? slow : 0 }
         func exchange(_ resource: Int, at start: Int) -> [Span] {
@@ -43,7 +43,7 @@ public struct ConnectionPlan: Equatable, Sendable {
                 rows.append(Row(id: i, connection: i, spans: spans))
             }
         case .keeps, .six:
-            // Cada conexão nova paga o aperto de mãos; o recurso seguinte vai para a que ficar livre antes.
+            // Each new connection pays the handshake; the next resource goes to whichever is free first.
             var free = Array(repeating: 0, count: mode == .six ? min(6, count) : 1)
             var opened = Set<Int>()
             for i in 0..<count {
@@ -54,7 +54,8 @@ public struct ConnectionPlan: Equatable, Sendable {
                 rows.append(Row(id: i, connection: c, spans: spans))
             }
         case .pipelines:
-            // Todos os pedidos saem juntos; as respostas voltam na ordem, e a de trás espera a da frente.
+            // All requests leave together; responses come back in order, and the one behind waits
+            // for the one in front.
             var last = 0
             for i in 0..<count {
                 var spans = i == 0 ? [Span(phase: .handshake, start: 0, end: rtt)] : []
@@ -70,11 +71,11 @@ public struct ConnectionPlan: Equatable, Sendable {
     }
 }
 
-/// Um quadro (ou, no HTTP/1.1, o mesmo tanto de bytes) de uma das três respostas.
+/// One frame (or, in HTTP/1.1, the same number of bytes) of one of the three responses.
 public struct StreamFrame: Hashable, Sendable {
-    /// O número do fluxo: os abertos pelo cliente são ímpares.
+    /// The stream number: those opened by the client are odd.
     public let stream: Int
-    /// A posição dele dentro da resposta, a contar de 0.
+    /// Its position within the response, counting from 0.
     public let index: Int
     public let isLast: Bool
 
@@ -85,7 +86,7 @@ public struct StreamFrame: Hashable, Sendable {
     }
 }
 
-/// Três respostas num fio só: html (fluxo 1, 3 quadros), css (3, 2) e imagem (5, 4).
+/// Three responses on a single wire: html (stream 1, 3 frames), css (3, 2) and image (5, 4).
 public enum FrameSchedule {
     public static let streams: [(id: Int, frames: Int)] = [(1, 3), (3, 2), (5, 4)]
 
@@ -93,14 +94,14 @@ public enum FrameSchedule {
         StreamFrame(stream: stream, index: index, isLast: index == streams.first { $0.id == stream }!.frames - 1)
     }
 
-    /// O HTTP/1.1: as respostas saem inteiras, na ordem dos pedidos. Nulo é o fio parado.
-    /// - delay: em que instante o html fica pronto.
+    /// HTTP/1.1: responses leave whole, in request order. Nil is the idle wire.
+    /// - delay: at which instant the html is ready.
     public static func inOrder(delay: Int) -> [StreamFrame?] {
         Array(repeating: nil, count: delay) + streams.flatMap { stream in (0..<stream.frames).map { frame(stream.id, $0) } }
     }
 
-    /// O HTTP/2: a cada instante sai um quadro do próximo fluxo que tem o que mandar.
-    /// - first: um fluxo urgente, que passa à frente dos outros enquanto tiver quadros.
+    /// HTTP/2: at each instant one frame leaves from the next stream that has something to send.
+    /// - first: an urgent stream, which goes ahead of the others while it has frames.
     public static func interleaved(delay: Int, first: Int? = nil) -> [StreamFrame?] {
         var sent = Dictionary(uniqueKeysWithValues: streams.map { ($0.id, 0) })
         var wire: [StreamFrame?] = [], turn = 0
@@ -120,33 +121,33 @@ public enum FrameSchedule {
         return wire
     }
 
-    /// Em que instante o último quadro do fluxo acaba de sair.
+    /// At which instant the stream's last frame finishes leaving.
     public static func finish(_ stream: Int, in wire: [StreamFrame?]) -> Int {
         (wire.lastIndex { $0?.stream == stream } ?? -1) + 1
     }
 
-    /// Os 9 bytes que abrem todo quadro do HTTP/2 (RFC 9113, seção 4.1): tamanho, tipo, flags e fluxo.
+    /// The 9 bytes that open every HTTP/2 frame (RFC 9113, section 4.1): length, type, flags and stream.
     public static func header(length: Int, endStream: Bool, stream: Int) -> [UInt8] {
         [UInt8(length >> 16 & 0xFF), UInt8(length >> 8 & 0xFF), UInt8(length & 0xFF), 0x00, endStream ? 0x01 : 0x00,
          UInt8(stream >> 24 & 0x7F), UInt8(stream >> 16 & 0xFF), UInt8(stream >> 8 & 0xFF), UInt8(stream & 0xFF)]
     }
 }
 
-/// Nove pacotes com um quadro cada, um deles perdido: o que cada receptor já entregou.
+/// Nine packets with one frame each, one of them lost: what each receiver has delivered.
 public struct HeadOfLine: Equatable, Sendable {
     public enum Status: Equatable, Sendable {
         case onTheWay, lost
-        /// Chegou, mas espera um anterior.
+        /// It arrived, but waits for an earlier one.
         case held
         case delivered
     }
 
     public static let frames: [StreamFrame] = FrameSchedule.interleaved(delay: 0).compactMap { $0 }
-    /// Um passo por chegada, o começo e a retransmissão.
+    /// One step per arrival, the start and the retransmission.
     public static let lastStep = frames.count + 1
 
     public let lost: Int
-    /// 0 é antes de tudo; `n` é depois da vez do pacote `n`; o último é a chegada do reenvio.
+    /// 0 is before everything; `n` is after packet `n`'s turn; the last one is the arrival of the resend.
     public let step: Int
 
     public init(lost: Int, step: Int) {
@@ -162,9 +163,9 @@ public struct HeadOfLine: Equatable, Sendable {
         return before.allSatisfy(arrived) ? .delivered : .held
     }
 
-    /// Uma ordem só para tudo: o pacote espera todos os anteriores.
+    /// A single order for everything: the packet waits for all the previous ones.
     public var tcp: [Status] { Self.frames.indices.map { i in status(i, after: Array(0..<i)) } }
-    /// Uma ordem por fluxo: o pacote espera só os do fluxo dele.
+    /// One order per stream: the packet waits only for those of its own stream.
     public var quic: [Status] {
         Self.frames.indices.map { i in status(i, after: (0..<i).filter { Self.frames[$0].stream == Self.frames[i].stream }) }
     }

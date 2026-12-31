@@ -3,7 +3,7 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// O filtro de fora da view: passa pelo operador dela, ou fica em cima.
+/// The filter from outside the view: it gets past the view's operator, or stays on top.
 struct PushdownFigure: View {
     @Environment(\.appLanguage) private var lang
     @State private var story = ViewPushdown.groupKey

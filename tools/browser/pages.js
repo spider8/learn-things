@@ -1,5 +1,5 @@
-// Páginas aleatórias dentro do subconjunto do curso, para o conform.swift comparar o motor de
-// referência com o WebKit. A mesma semente dá a mesma página.
+// Random pages within the course's subset, for conform.swift to compare the reference engine with
+// WebKit. The same seed gives the same page.
 
 var Pages = (() => {
   let seed = 1;
@@ -60,7 +60,7 @@ var Pages = (() => {
     }
     if (r === 3) return `<p id=${id}></p>`;
     if (r === 4) return `<blockquote id=${id}>${words(2 + rnd(20))}</blockquote>`;
-    // Um div com blocos e, às vezes, texto solto entre eles: caixas anônimas.
+    // A div with blocks and, sometimes, loose text between them: anonymous boxes.
     const kids = [];
     for (let k = 0, n = 1 + rnd(3); k < n; k++) {
       if (rnd(4) === 0) kids.push(words(1 + rnd(10)));
@@ -81,8 +81,8 @@ var Pages = (() => {
       (rnd(3) === 0 ? '\n@media print { body { margin: 0 } } p:hover { color: red } h1 { margin: 0 !important }' : '');
     const head = rnd(4) === 0 ? '' : `<head><title>Page ${n}</title><style>${css}</style></head>`;
     const style = head ? '' : `<style>${css}</style>`;
-    // Sem o doctype o WebKit entra no modo de compatibilidade, fora do curso: ele fica sempre,
-    // e às vezes faltam as tags que a árvore cria sozinha.
+    // Without the doctype WebKit goes into quirks mode, outside the course: the doctype always
+    // stays, and sometimes the tags the tree creates on its own are missing.
     return rnd(5) === 0
       ? `<!doctype html>${style}\n${blocks}`
       : `<!doctype html><html>${head}<body>${style}\n${blocks}\n</body></html>`;

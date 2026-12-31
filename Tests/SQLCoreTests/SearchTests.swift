@@ -13,7 +13,8 @@ struct SearchTests {
 
         let sections = documents.filter { $0.kind == .section }
         #expect(sections.map(\.target.anchor) == guide.ordered.flatMap { $0.sections.map(\.id) })
-        // Só fica sem texto a seção que tem apenas exercícios e perguntas, que têm documento próprio.
+        // Only a section that has nothing but exercises and questions, which have their own
+        // document, ends up without text.
         let onlyExercises = Set(guide.chapters.flatMap(\.sections).filter { section in
             section.blocks.allSatisfy { if case .exercise = $0 { true } else if case .quiz = $0 { true } else { false } }
         }.map(\.id))
@@ -38,8 +39,8 @@ struct SearchTests {
         let texts = SQLSearch.documents(language).map(\.text).joined(separator: "\n") as NSString
         let exercises = guide.chapters.flatMap(\.exercises)
         let secrets = exercises.flatMap(\.hints) + guide.chapters.flatMap(\.quizzes).map(\.why) + book.exercises.flatMap(\.hints)
-        // Um comando que o próprio guia mostra num exemplo, num bloco de código ou num enunciado pode
-        // ser também a dica ou a solução de um exercício: esse já está na página, e não conta.
+        // A command the guide itself shows in an example, a code block or a statement may also be
+        // an exercise's hint or solution: it is already on the page, and doesn't count.
         let shown = (guide.chapters.flatMap(\.sections).flatMap(\.blocks).flatMap(Self.code) + exercises.map { RichText.plain($0.task) })
             .joined(separator: "\n") as NSString
         let leaked = (secrets.map(RichText.plain) + (exercises.map(\.solution) + book.exercises.map(\.solution)))
@@ -58,7 +59,7 @@ struct SearchTests {
         }
     }
 
-    /// O caso que motivou a busca: a seção que explica SKIP LOCKED vem primeiro.
+    /// The case that motivated the search: the section that explains SKIP LOCKED comes first.
     @Test(arguments: AppLanguage.allCases)
     func skipLockedFindsTheSectionThatExplainsIt(_ language: AppLanguage) throws {
         let index = SearchIndex([(.sql, SQLSearch.documents(language))])

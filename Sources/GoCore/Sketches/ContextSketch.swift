@@ -1,5 +1,5 @@
-/// Uma árvore de contextos, com o prazo que cada um pediu e quando alguém o cancelou. O tempo anda em
-/// décimos de segundo.
+/// A tree of contexts, with the deadline each one asked for and when someone canceled it. Time
+/// moves in tenths of a second.
 package struct ContextSketch: Equatable, Sendable {
     package enum Node: Int, CaseIterable, Sendable { case background, request, database, query, cache, log }
     package enum Reason: Equatable, Sendable { case canceled, deadline }
@@ -7,7 +7,7 @@ package struct ContextSketch: Equatable, Sendable {
     package static let end = 30
 
     package private(set) var canceledAt: [Node: Int] = [:]
-    /// Os cancelamentos na ordem dos cliques: com o relógio parado, dois caem no mesmo instante.
+    /// The cancellations in click order: with the clock stopped, two land at the same instant.
     private var clicks: [Node] = []
 
     package init() {}
@@ -21,7 +21,7 @@ package struct ContextSketch: Equatable, Sendable {
         }
     }
 
-    /// O prazo pedido no `WithTimeout`; nulo num `WithCancel`.
+    /// The deadline asked for in `WithTimeout`; nil in a `WithCancel`.
     package static func asked(_ node: Node) -> Int? {
         switch node {
         case .request: 20
@@ -31,10 +31,10 @@ package struct ContextSketch: Equatable, Sendable {
         }
     }
 
-    /// O prazo que vale: o menor entre o próprio e os de cima.
+    /// The deadline that applies: the smallest among its own and those above.
     package static func deadline(_ node: Node) -> Int? { chain(node).compactMap(asked).min() }
 
-    /// A goroutine do registro nunca lê o canal de `Done`.
+    /// The logging goroutine never reads the `Done` channel.
     package static func listens(_ node: Node) -> Bool { node != .log }
 
     package static func chain(_ node: Node) -> [Node] { [node] + (parent(node).map(chain) ?? []) }
@@ -46,7 +46,7 @@ package struct ContextSketch: Equatable, Sendable {
         clicks.append(node)
     }
 
-    /// O `ctx.Err()` do contexto naquele instante: o primeiro acontecimento dele ou de quem está acima.
+    /// The context's `ctx.Err()` at that instant: its first event or that of whoever is above.
     package func reason(_ node: Node, at time: Int) -> Reason? {
         let events = Self.chain(node).flatMap { node -> [(Int, Reason)] in
             [canceledAt[node].map { ($0, .canceled) }, Self.asked(node).map { ($0, .deadline) }].compactMap { $0 }
@@ -54,20 +54,20 @@ package struct ContextSketch: Equatable, Sendable {
         return events.filter { $0.0 <= time }.min { $0.0 < $1.0 }?.1
     }
 
-    /// O que a legenda conta.
+    /// What the caption tells.
     package enum Story: Hashable, Sendable {
         case nothingYet
         case requestDeadline, requestCanceled
         case cacheDeadline
-        /// `tookQuery`: a consulta ainda rodava, e parou por causa do banco.
+        /// `tookQuery`: the query was still running, and stopped because of the database.
         case databaseCanceled(tookQuery: Bool)
-        /// Foi avisado, mas não olha o `Done`: segue rodando.
+        /// It was told, but doesn't look at `Done`: it keeps running.
         case logTold
-        /// Um contexto sem ninguém embaixo.
+        /// A context with nobody below.
         case leafCanceled(Node)
     }
 
-    /// O acontecimento mais recente até aquele instante. O pedido parado explica todos os de baixo.
+    /// The most recent event up to that instant. The stopped request explains all those below.
     package func story(at time: Int) -> Story {
         if let reason = reason(.request, at: time) { return reason == .deadline ? .requestDeadline : .requestCanceled }
         let last = clicks.enumerated().filter { canceledAt[$0.element]! <= time }

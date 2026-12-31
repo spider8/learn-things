@@ -3,24 +3,24 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// O que muda de um curso para outro no Rascunho de arquivo único.
+/// What changes from one course to another in the single-file Playground.
 package struct PlaygroundSpec {
-    /// O nome do arquivo na pasta e nas mensagens: `main.go`, `playground.sh`.
+    /// The file name in the folder and in messages: `main.go`, `playground.sh`.
     package var fileName: (AppLanguage) -> String
-    /// Os exemplos do painel; o primeiro é o código com que o Rascunho abre.
+    /// The panel's examples; the first is the code the Playground opens with.
     package var samples: PlaygroundSamples
-    /// Argumentos e entrada padrão, num painel ao lado da saída.
+    /// Arguments and standard input, in a panel beside the output.
     package var takesInput = false
-    /// Os arquivos de exemplo do curso vão para a pasta da rodada e aparecem no painel.
+    /// The course's example files go into the run's folder and show up in the panel.
     package var includesData = false
-    /// Passa também o verificador (o ShellCheck).
+    /// Also runs the checker (ShellCheck).
     package var lint = false
-    /// A linha de cima do título: `main.go · go 1.25`.
+    /// The line above the title: `main.go · go 1.25`.
     package var eyebrow: @MainActor (CourseModel, _ fileName: String) -> String
     package var runHelp: (_ fileName: String) -> Words
     package var emptyText: Words
     package var intro: Words
-    /// "Como roda", no painel.
+    /// "How it runs", in the panel.
     package var howItRuns: @MainActor (CourseModel) -> Words
 
     package init(fileName: @escaping (AppLanguage) -> String, samples: PlaygroundSamples,
@@ -36,8 +36,8 @@ package struct PlaygroundSpec {
     }
 }
 
-/// O Rascunho do Go e do Shell: um arquivo para experimentar livremente e, no Shell, entrada
-/// padrão, argumentos e os arquivos de exemplo do curso na pasta.
+/// The Go and Shell Playground: a file to experiment with freely and, in Shell, standard input,
+/// arguments, and the course's example files in the folder.
 @MainActor
 @Observable
 package final class SingleFilePlayground: CoursePlayground {
@@ -52,26 +52,26 @@ package final class SingleFilePlayground: CoursePlayground {
     var code: String {
         didSet { if code != oldValue { progress.playground = code } }
     }
-    /// O que chega pela entrada padrão. Vazio: a entrada é `/dev/null`, e quem lê recebe o fim
-    /// do arquivo na hora.
+    /// What arrives on standard input. Empty: the input is `/dev/null`, and whoever reads gets end
+    /// of file right away.
     var input: String {
         didSet { if input != oldValue { progress.playgroundInput = input } }
     }
-    /// O que o programa recebe. A última linha ganha a quebra que falta: no Terminal ela viria do Enter, e sem ela o
-    /// `while read` do bash perderia a linha calado.
+    /// What the program receives. The last line gets the missing line break: in Terminal it would
+    /// come from Enter, and without it bash's `while read` would silently lose the line.
     var stdin: String? {
         guard spec.takesInput, !input.isEmpty else { return nil }
         return input.hasSuffix("\n") ? input : input + "\n"
     }
-    /// Os argumentos, numa linha, como no terminal: `"um arquivo.txt" -n 3`.
+    /// The arguments, on one line, as in the terminal: `"um arquivo.txt" -n 3`.
     var arguments: String {
         didSet { if arguments != oldValue { progress.playgroundArguments = arguments } }
     }
     private(set) var outcome: RunOutcome?
     private(set) var running = false
-    /// O aluno parou a última execução; `outcome` tem o que o programa imprimiu até ali, se chegou a rodar.
+    /// The learner stopped the last run; `outcome` has what the program printed up to then, if it got to run.
     private(set) var stopped = false
-    /// O código da última execução, para as marcas do editor valerem só enquanto ele não muda.
+    /// The last run's code, so that the editor marks only hold while it doesn't change.
     private var ranCode: String?
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var runs = 0
@@ -108,7 +108,7 @@ package final class SingleFilePlayground: CoursePlayground {
 
     private var draft: String { [code, input, arguments].joined(separator: "\u{0}") }
 
-    /// Esquece a última execução; uma em andamento é cancelada, e o que ela devolver não aparece.
+    /// Forgets the last run; one in progress is cancelled, and what it returns doesn't show.
     private func forgetRun() {
         task?.cancel()
         task = nil
@@ -117,7 +117,7 @@ package final class SingleFilePlayground: CoursePlayground {
         stopped = false
     }
 
-    /// Encerra o programa que está rodando, e só ele.
+    /// Terminates the program that is running, and only it.
     func stop() {
         guard running else { return }
         stopped = true
@@ -137,9 +137,9 @@ package final class SingleFilePlayground: CoursePlayground {
         task = Task {
             let result = await runner.run(program)
             guard running, id == runs else { return }
-            // O programa pode ter acabado sozinho antes de o Parar chegar a ele: aí o resultado é o dele.
+            // The program may have finished on its own before Stop reached it: then the result is its own.
             if let process = result.process, process.timedOut || process.status != 128 + SIGKILL { stopped = false }
-            // Parado antes de rodar (ainda compilando), não há erro nem saída para mostrar.
+            // Stopped before running (still compiling), there is no error or output to show.
             outcome = stopped && !result.ran ? nil : result
             running = false
         }
@@ -152,7 +152,7 @@ package final class SingleFilePlayground: CoursePlayground {
 
     package func open(_ source: String) { open(source, input: "", arguments: "") }
 
-    /// Troca o código do Rascunho (por um exemplo de capítulo, por exemplo) e abre a tela.
+    /// Replaces the Playground's code (with a chapter example, for instance) and opens the screen.
     func open(_ source: String, input: String, arguments: String) {
         if !holdsOnlyAnExample { carrier.gaveUp(in: progress) }
         code = source
@@ -212,8 +212,8 @@ private struct PlaygroundView: View {
                     .background(Theme.panel)
             } second: {
                 if playground.spec.takesInput {
-                    // Não um `HSplitView`: no macOS 26 ele começa na borda da janela, e a entrada
-                    // ficava embaixo da barra lateral.
+                    // Not an `HSplitView`: on macOS 26 it starts at the window's edge, and the
+                    // input ended up under the sidebar.
                     AdaptiveSplit(.playgroundInput, sideBySideFrom: 0, sideBySide: .init(0.3, ideal: 300 * min(scale, 1.4), minFirst: 180, minSecond: 260)) {
                         inputPane
                     } second: {
@@ -274,7 +274,7 @@ private struct PlaygroundView: View {
         .padding(.vertical, 14)
     }
 
-    /// Argumentos numa linha e a entrada padrão num editor simples.
+    /// Arguments on one line and standard input in a plain editor.
     private var inputPane: some View {
         @Bindable var playground = playground
         return VStack(alignment: .leading, spacing: 8) {

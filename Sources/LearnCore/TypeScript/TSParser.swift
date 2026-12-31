@@ -1,6 +1,6 @@
 import Foundation
 
-/// Lê um tipo a partir de um símbolo.
+/// Reads a type starting from a symbol.
 struct TSParser {
     static let modifiers: Set<String> = [
         "public", "private", "protected", "readonly", "static", "abstract", "override", "declare", "async", "get", "set", "accessor",
@@ -8,7 +8,7 @@ struct TSParser {
 
     let tokens: TSTokens
     var i: Int
-    /// Quem lê o que há entre as chaves de um tipo de objeto.
+    /// Who reads what is between the braces of an object type.
     var members: ((Int) -> ([TSMember], TSType?))?
 
     init(_ tokens: TSTokens, at i: Int) {
@@ -56,7 +56,7 @@ struct TSParser {
         guard let token = tokens[i] else { return .unknown }
         switch token.kind {
         case .string:
-            // Um tipo com partes trocáveis (`border-${lado}`) continua sendo um texto.
+            // A type with swappable parts (`border-${lado}`) is still a string.
             i += 1
             while tokens.isMark(i, "${") { i = tokens.pair[i] + 2 }
             return .string
@@ -80,7 +80,7 @@ struct TSParser {
             case "true", "false": return .boolean
             default: break
             }
-            // `x is T`, o que devolve uma função que confere um tipo.
+            // `x is T`, what a function that checks a type returns.
             if tokens.isWord(i, "is"), tokens[i]?.startsLine == false { i += 1; _ = type(); return .boolean }
             var name = token.text
             while tokens.isMark(i, "."), let next = tokens[i + 1], next.kind == .word { name = next.text; i += 2 }
@@ -125,7 +125,7 @@ struct TSParser {
         }
     }
 
-    /// `<string, Token[]>`, os argumentos de um tipo.
+    /// `<string, Token[]>`, a type's arguments.
     mutating func arguments() -> [TSType] {
         guard tokens.isMark(i, "<") else { return [] }
         let start = i
@@ -136,7 +136,7 @@ struct TSParser {
         return found
     }
 
-    /// `<K, V extends object = {}>`, os nomes que uma declaração genérica cria.
+    /// `<K, V extends object = {}>`, the names a generic declaration creates.
     mutating func typeParameters() -> [String] {
         guard take("<") else { return [] }
         var names: [String] = []

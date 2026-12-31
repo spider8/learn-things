@@ -7,11 +7,12 @@ import PieceCore
 import PieceUI
 import SwiftUI
 
-/// As telas do curso do editor.
+/// The screens of the editor course.
 enum Route: Hashable {
-    /// A Visão geral. A chave é "welcome", como nos outros cursos: fica no progresso e no `-route`.
+    /// The Overview. The key is "welcome", as in the other courses: it is kept in the progress and
+    /// in `-route`.
     case overview
-    /// O Editor de bolso.
+    /// The pocket editor.
     case pocket
     case checkpoint(String)
     case reading(String)
@@ -63,13 +64,13 @@ extension EditorPart {
     }
 }
 
-/// O estado do curso: as quatro partes, o progresso, o idioma, a tela aberta e o Editor de bolso.
+/// The course's state: the four parts, the progress, the language, the open screen and the pocket editor.
 @MainActor
 @Observable
 final class CourseModel {
     let engine: EditorEngine
     private(set) var language: AppLanguage
-    /// Os checkpoints e as leituras de cada parte, na ordem de `EditorPart.allCases`.
+    /// The checkpoints and readings of each part, in the order of `EditorPart.allCases`.
     private(set) var books: [EditorPart: CheckpointBook]
     private(set) var readings: [EditorPart: [Reading]]
     let progress: PieceProgressStore
@@ -84,7 +85,7 @@ final class CourseModel {
         didSet { progress.lastRoute = route.key }
     }
 
-    /// A peça escolhida no mapa da Visão geral.
+    /// The piece chosen on the Overview map.
     var mapPiece = "lines"
     var readingJump: String?
     var confirmingReset = false
@@ -104,7 +105,7 @@ final class CourseModel {
         allReadings.first { $0.id == id }
     }
 
-    /// A parte da tela aberta, para o caminho na barra.
+    /// The open screen's part, for the path in the toolbar.
     var currentPart: EditorPart? {
         switch route {
         case .checkpoint: currentCheckpoint.flatMap { EditorPart(rawValue: $0.part) }
@@ -176,7 +177,8 @@ final class CourseModel {
         Task { if await confirmSolvedPieces() { await lab.refreshPieces() } }
     }
 
-    /// O laboratório lembra se está com as peças do aluno, que buffer usa e o texto que o `:w` gravou.
+    /// The lab remembers whether it is using the learner's pieces, which buffer it uses and the
+    /// text `:w` saved.
     static let progressDefaults: [String: JSONValue] = ["myPieces": .bool(false), "buffer": .string("pieces")]
 
     private struct Content {
@@ -195,8 +197,8 @@ final class CourseModel {
         }
     }
 
-    /// `-test starter`, `-test solution` ou `-test <arquivo.ts>` na linha de comando. No
-    /// laboratório, `-test solution` liga as peças do aluno com as soluções de todos os checkpoints.
+    /// `-test starter`, `-test solution`, or `-test <arquivo.ts>` on the command line. In the lab,
+    /// `-test solution` turns on the learner's pieces with the solutions of all the checkpoints.
     private func runAtLaunch(_ what: String) {
         switch route {
         case .checkpoint:
@@ -281,15 +283,15 @@ extension CourseModel: PieceCourse {
         }
     }
 
-    /// O fim da última parte. As partes anteriores podem ter peças por fazer, e o laboratório usa a
-    /// referência no lugar delas.
+    /// The end of the last part. Earlier parts may have pieces still to do, and the lab uses the
+    /// reference in their place.
     var editorFinished: String {
-        // `allCheckpoints` sai de `parts`, que chama esta função.
+        // `allCheckpoints` comes from `parts`, which calls this function.
         let all = EditorPart.allCases.flatMap { book($0).checkpoints }
         let own = Set(book(.history).checkpoints.map(\.id))
         let missing = all.filter { !own.contains($0.id) && !progress.progress($0.id).solved }
         guard let first = missing.first else {
-            // O código é de cada idioma: as peças feitas no outro não entram em Minhas peças daqui.
+            // The code belongs to each language: pieces done in the other one do not count in My pieces here.
             if let elsewhere = LabPieces.solved(all: all.count, elsewhere: ownership(of: all).elsewhere, language) { return elsewhere }
             return t("The editor is yours. Turn on My pieces in the Pocket Editor and export the page.",
                      "O editor é seu. Ligue Minhas peças no Editor de bolso e exporte a página.")
@@ -318,10 +320,11 @@ extension CourseModel: PieceCourse {
         }
     }
 
-    /// A tela do editor depois do passo, nos checkpoints que olham a tela; o gap buffer e a piece
-    /// table por dentro, nos da parte 1.
-    /// A figura de um passo vem da forma da foto, não da tela do checkpoint: um teste do gap buffer
-    /// também roda o editor inteiro, e o passo que diverge do Vim fotografa a tela.
+    /// The editor screen after the step, in the checkpoints that look at the screen; the gap buffer
+    /// and the piece table from the inside, in those of part 1.
+    /// A step's figure comes from the shape of the snapshot, not from the checkpoint's screen: a
+    /// gap buffer test also runs the whole editor, and the step that diverges from Vim takes a
+    /// snapshot of the screen.
     func picture(for checkpoint: Checkpoint, run: TestResult, step: Int, scale: CGFloat) -> StepPicture? {
         guard step < run.steps.count else { return nil }
         let current = run.steps[step]

@@ -14,9 +14,9 @@ enum AwkFigures: String, FigureGroup {
     }
 }
 
-// MARK: A linha e os campos
+// MARK: The line and the fields
 
-/// Um registro do `awk`: como a linha é cortada, e o que `$0` vale depois de mexer num campo. O teste roda o `awk`.
+/// An `awk` record: how the line is split, and what `$0` is after changing a field. The test runs `awk`.
 nonisolated struct RecordSketch: Sendable, Equatable {
     enum Action: Int, CaseIterable, Sendable { case read, assign, rebuild }
 
@@ -25,13 +25,13 @@ nonisolated struct RecordSketch: Sendable, Equatable {
     let semicolon: Bool
     let action: Action
     let number: Int
-    /// Onde cada campo está na linha que chegou.
+    /// Where each field is in the incoming line.
     let slices: [Range<Int>]
     private(set) var fields: [String]
     private(set) var rebuilt = false
     private(set) var record: String
 
-    /// - comma: `-F,`. Sem ele, qualquer sequência de espaços separa, e os do começo não contam.
+    /// - comma: `-F,`. Without it, any run of spaces separates, and leading ones don't count.
     init(_ line: String, comma: Bool, semicolon: Bool, action: Action, number: Int) {
         self.line = line
         self.comma = comma
@@ -49,7 +49,7 @@ nonisolated struct RecordSketch: Sendable, Equatable {
             record = fields.joined(separator: semicolon ? ";" : " ")
             rebuilt = true
         } else if action == .assign {
-            // Trocar o `$0` corta a linha nova em campos.
+            // Replacing `$0` splits the new line into fields.
             record = "x"
             fields = ["x"]
         }
@@ -66,7 +66,7 @@ nonisolated struct RecordSketch: Sendable, Equatable {
         return slices
     }
 
-    /// O valor de `$n` antes de imprimir: vazio, além do último.
+    /// The value of `$n` before printing: empty, past the last one.
     var value: String { number == 0 ? record : number <= fields.count ? fields[number - 1] : "" }
 
     var command: String {
@@ -78,7 +78,7 @@ nonisolated struct RecordSketch: Sendable, Equatable {
         return "awk \(comma ? "-F, " : "")\(semicolon ? "-v OFS=';' " : "")'{ \(statement)print }'"
     }
 
-    /// Os campos dentro do registro remontado.
+    /// The fields inside the rebuilt record.
     var pieces: [Range<Int>] {
         guard rebuilt else { return record == line ? slices : [0..<record.count] }
         var at = 0
@@ -177,10 +177,10 @@ private struct AwkFieldsFigure: View {
     }
 }
 
-// MARK: O vetor que acumula
+// MARK: The accumulating array
 
-/// Uma soma ou contagem por grupo, linha a linha. A ordem do `for (r in q)` é a do `awk` do macOS, calculada como
-/// ele faz: as chaves ficam em 50 gavetas, escolhidas por uma conta com as letras.
+/// A sum or count per group, line by line. The order of `for (r in q)` is that of macOS `awk`,
+/// computed the way it does it: the keys go into 50 buckets, chosen by arithmetic on the letters.
 nonisolated struct TallySketch: Sendable {
     struct Sale: Sendable, Equatable {
         let region: String
@@ -190,14 +190,14 @@ nonisolated struct TallySketch: Sendable {
     let sales: [Sale]
     let counts: Bool
 
-    /// As vendas do curso, na ordem do arquivo.
+    /// The course's sales, in file order.
     static func sales(_ lang: AppLanguage) -> [Sale] {
         let names = lang.t("South Southeast Northeast North Midwest", "Sul Sudeste Nordeste Norte Centro-Oeste").split(separator: " ").map(String.init)
         return [(0, 12), (1, 40), (2, 3), (1, 25), (3, 60), (0, 7), (4, 35), (1, 5), (2, 18), (0, 22), (1, 80), (3, 9), (4, 4), (2, 50), (1, 11), (0, 2), (3, 15), (1, 30), (2, 45), (4, 14)]
             .map { Sale(region: names[$0], quantity: $1) }
     }
 
-    /// Os baldes depois de `count` linhas, na ordem em que apareceram.
+    /// The buckets after `count` lines, in the order they appeared.
     func buckets(after count: Int) -> [(key: String, value: Int)] {
         sales.prefix(count).reduce(into: []) { all, sale in
             let more = counts ? 1 : sale.quantity
@@ -205,7 +205,7 @@ nonisolated struct TallySketch: Sendable {
         }
     }
 
-    /// O que o `END` imprime, na ordem do `for … in`.
+    /// What `END` prints, in `for … in` order.
     var output: [(key: String, value: Int)] {
         let all = buckets(after: sales.count)
         return Dictionary(grouping: all.reversed()) { Self.drawer($0.key) }.sorted { $0.key < $1.key }.flatMap(\.value)
@@ -238,7 +238,7 @@ private struct TallySteps: View {
     let sketch: TallySketch
     private static let window = 6
 
-    /// O começo, uma linha por passo e uma volta do `for` por passo.
+    /// The start, one line per step and one `for` iteration per step.
     private var notes: [String] {
         let output = sketch.output, total = sketch.sales.count
         let lines = (1...total).map { index -> String in
@@ -270,7 +270,7 @@ private struct TallySteps: View {
         let area = wide ? CGRect(x: side + 20, y: 0, width: width - 2 * side - 40, height: 0) : CGRect(x: 0, y: head + row * CGFloat(Self.window) + 20, width: width, height: 0)
         let bucketRow = 27 * unit, name = 98 * unit, outX = width - side
         let height = max(head + row * CGFloat(Self.window) + 6, area.minY + head + bucketRow * CGFloat(buckets.count) + 4)
-        // Numa lista maior que a janela, a linha atual fica no fim dela.
+        // In a list longer than the window, the current line stays at its end.
         let scroll = max(read - Self.window, 0)
         let slot = { (line: Int) in head + row * (CGFloat(line - scroll) + 0.5) }
         let bucketY = { (key: String) in area.minY + head + bucketRow * (CGFloat(buckets.firstIndex { $0.key == key } ?? 0) + 0.5) }
@@ -301,7 +301,7 @@ private struct TallySteps: View {
                 }
                 .opacity(visible ? 1 : 0)
                 .spot(0, slot(line), .leading)
-                // A parcela que vai da linha para o balde.
+                // The amount that goes from the line to the bucket.
                 ToolText(sketch.counts ? "+1" : "+\(sale.quantity)", ToolInk.now, weight: .bold)
                     .opacity(isNow ? 1 : 0)
                     .spot(done ? area.maxX - 8 : side - 30, done ? bucketY(sale.region) : slot(line), .trailing)

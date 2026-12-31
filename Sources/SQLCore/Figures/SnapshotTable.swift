@@ -1,10 +1,10 @@
-/// Uma tabela no estilo do Iceberg: arquivos que nunca mudam, listas de arquivos, e um ponteiro para a lista atual.
+/// An Iceberg-style table: files that never change, lists of files, and a pointer to the current list.
 package struct SnapshotTable: Sendable {
     package enum Story: CaseIterable, Sendable { case life, race }
 
     package struct File: Hashable, Sendable {
         package let name: String
-        /// Os pedidos dentro dele. Num arquivo de deleção, os que não valem mais.
+        /// The orders inside it. In a delete file, those that no longer count.
         package let rows: [Int]
         package var deletes = false
     }
@@ -14,18 +14,18 @@ package struct SnapshotTable: Sendable {
         package var files: [File] = []
         package var snapshots: [Snapshot] = []
         package var current = 1
-        /// Uma lista já escrita que ainda não foi confirmada, e de quem é.
+        /// A list already written that hasn't been committed yet, and whose it is.
         package var drafts: [String: Snapshot] = [:]
         package var refused: String?
 
-        /// As linhas que se leem num snapshot: as dos arquivos dele, menos as que ele manda descartar.
+        /// The rows read in a snapshot: those of its files, minus those it says to discard.
         package func rows(in id: Int) -> [Int] {
             guard let list = snapshots.first(where: { $0.id == id }) else { return [] }
             let mine = files.filter { list.files.contains($0.name) }
             let gone = Set(mine.filter(\.deletes).flatMap(\.rows))
             return mine.filter { !$0.deletes }.flatMap(\.rows).filter { !gone.contains($0) }.sorted()
         }
-        /// Os arquivos que nenhuma lista cita.
+        /// The files that no list mentions.
         package var orphans: Set<String> { Set(files.map(\.name)).subtracting(snapshots.flatMap(\.files)).subtracting(drafts.values.flatMap(\.files)) }
     }
 

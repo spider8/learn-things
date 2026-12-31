@@ -1,24 +1,24 @@
 import Foundation
 import LearnCore
 
-/// Confere o arquivo do laboratório com o SQLite do macOS: `PRAGMA integrity_check`, quantas
-/// linhas cada tabela tem e, se pedido, as linhas de uma consulta. O arquivo (e o `-wal`, quando
-/// há) vai para uma pasta temporária e some depois.
+/// Checks the lab's file with macOS SQLite: `PRAGMA integrity_check`, how many rows each table has,
+/// and, if asked, the rows of a query. The file (and the `-wal`, when there is one) goes to a
+/// temporary folder and is removed afterwards.
 public enum SQLiteCheck {
     public static let tool = URL(fileURLWithPath: "/usr/bin/sqlite3")
 
     public struct Report: Sendable, Hashable {
-        /// "ok", ou as linhas em que o SQLite diz o que está malformado.
+        /// "ok", or the lines in which SQLite says what is malformed.
         public let integrity: [String]
         public let counts: [String: Int]
         public let version: String
-        /// As linhas da consulta pedida, como o SQLite as devolveu; nil sem consulta.
+        /// The rows of the requested query, as SQLite returned them; nil with no query.
         public var query: QueryRows? = nil
 
         public var isOK: Bool { integrity == ["ok"] }
     }
 
-    /// O que o SQLite respondeu à mesma consulta: as linhas, ou o erro dele.
+    /// What SQLite answered to the same query: the rows, or its error.
     public enum QueryRows: Sendable, Hashable {
         case rows([[JSONValue]])
         case failed(String)
@@ -39,8 +39,8 @@ public enum SQLiteCheck {
                 let file = folder.appendingPathComponent("pocket.db")
                 try bytes.write(to: file)
                 if let wal, !wal.isEmpty { try wal.write(to: folder.appendingPathComponent("pocket.db-wal")) }
-                // A consulta roda antes da conferência: ao fechar, o sqlite3 faz o checkpoint do WAL
-                // e o apaga, e as duas leituras precisam ver o mesmo log.
+                // The query runs before the check: on closing, sqlite3 checkpoints the WAL and
+                // deletes it, and both reads need to see the same log.
                 var rows: QueryRows?
                 if let query {
                     let (status, out, err) = try execute(arguments: ["-batch", "-quote", file.path, query])
@@ -76,8 +76,8 @@ public enum SQLiteCheck {
         return Report(integrity: integrity, counts: counts, version: version)
     }
 
-    /// As linhas do modo `-quote` do sqlite3: valores separados por vírgula, texto entre aspas
-    /// simples (com `''` dentro), NULL e números como estão.
+    /// The lines of sqlite3's `-quote` mode: comma-separated values, text in single quotes (with
+    /// `''` inside), NULL and numbers as they are.
     static func parseQuote(_ out: String) -> [[JSONValue]] {
         out.split(separator: "\n", omittingEmptySubsequences: true).map { line in
             var values: [JSONValue] = []
@@ -107,7 +107,7 @@ public enum SQLiteCheck {
                     values.append(word == "NULL" ? .null : Double(word).map(JSONValue.number) ?? .string(word))
                     i = end
                 }
-                // Depois de um valor vem uma vírgula ou o fim da linha.
+                // After a value comes a comma or the end of the line.
                 guard i < line.endIndex else { break }
                 i = line.index(after: i)
             }
@@ -115,9 +115,9 @@ public enum SQLiteCheck {
         }
     }
 
-    /// As linhas do banco e as do SQLite são as mesmas: na ordem, quando a consulta tem ORDER BY,
-    /// e como conjunto, quando não tem. Números com uma pequena tolerância, porque a soma de
-    /// números reais do SQLite compensa o arredondamento e a do banco de bolso não.
+    /// The database's rows and SQLite's are the same: in order, when the query has ORDER BY, and as
+    /// a set, when it doesn't. Numbers with a small tolerance, because SQLite's sum of real numbers
+    /// compensates for rounding and the pocket database's doesn't.
     public static func sameRows(_ ours: [[JSONValue]], _ theirs: [[JSONValue]], ordered: Bool) -> Bool {
         guard ours.count == theirs.count else { return false }
         if ordered { return zip(ours, theirs).allSatisfy(sameRow) }

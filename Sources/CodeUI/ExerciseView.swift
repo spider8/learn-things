@@ -4,8 +4,8 @@ import LearnUI
 import SwiftUI
 import CodeCore
 
-/// Um exercício: o editor em cima e, embaixo, os testes ou os erros do compilador. O enunciado
-/// e as dicas ficam no painel da direita.
+/// An exercise: the editor on top and, below, the tests or the compiler errors. The statement and
+/// the hints are in the right panel.
 struct ExerciseView: View {
     @Environment(CourseModel.self) private var app
     @Bindable var session: ExerciseSession
@@ -34,8 +34,8 @@ struct ExerciseView: View {
                 Divider().overlay(Theme.hairline)
             }
             if session.exercise.kind == .predict {
-                // O programa e as respostas ficam lado a lado assim que a maior linha dele couber em
-                // pouco menos da metade; empilhados, o programa tem a altura das linhas.
+                // The program and the answers sit side by side as soon as its longest line fits in
+                // a little less than half; stacked, the program has the height of its lines.
                 AdaptiveSplit(.prediction, sideBySideFrom: max(1000, programWidth / 0.46),
                               stacked: .init(0.64, ideal: height(lines: lines(of: session.exercise.starter)), minFirst: 150, minSecond: 210),
                               sideBySide: .init(0.46, minFirst: 360, minSecond: 480)) {
@@ -47,8 +47,8 @@ struct ExerciseView: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             } else {
-                // Empilhado, o editor tem a altura do exercício, com folga para escrever, e os testes
-                // ficam com o resto.
+                // Stacked, the editor has the height of the exercise, with room to write, and the
+                // tests get the rest.
                 let written = max(lines(of: session.exercise.starter), lines(of: session.exercise.solution))
                 AdaptiveSplit(.exercise, stacked: .init(0.56, ideal: height(lines: written + 3), minFirst: 160, minSecond: 190)) {
                     CodeEditor(text: $session.code, language: EditorLanguage(app.engine), palette: CodePalette.editor,
@@ -100,16 +100,16 @@ struct ExerciseView: View {
         code.split(separator: "\n", omittingEmptySubsequences: false).count
     }
 
-    /// A altura do editor com tantas linhas.
+    /// The editor's height with that many lines.
     private func height(lines: Int) -> CGFloat { CGFloat(lines) * 13 * scale * 1.28 + 28 }
 
-    /// A largura da maior linha do programa no editor, com a margem dos números, na escala 1.
+    /// The width of the program's longest line in the editor, with the number margin, at scale 1.
     private var programWidth: CGFloat {
         let longest = session.exercise.starter.split(separator: "\n").map(\.count).max() ?? 0
         return CGFloat(longest) * 13 * 0.62 + 64
     }
 
-    /// Depois da resposta, os erros e o pânico marcados no programa.
+    /// After the answer, the errors and the panic marked in the program.
     private var predictionMarks: [LineMark] {
         guard let outcome = session.revealed else { return [] }
         let file = session.exercise.fileName
@@ -120,11 +120,11 @@ struct ExerciseView: View {
         return marks
     }
 
-    // As setas anterior/próximo ficam na área `.navigation` do CourseHost para manter no máximo
-    // 3 grupos de controles na barra (navegação, ações secundárias + ação principal, painel).
+    // The previous/next arrows go in CourseHost's `.navigation` area, to keep at most 3 groups of
+    // controls in the toolbar (navigation, secondary actions + primary action, panel).
     //
-    // Onde não cabe tudo, a barra manda para o menu de sobra (») o que tem menos prioridade: o caminho
-    // e estas ações, que o menu Exercício também tem, e nunca o Testar.
+    // Where not everything fits, the toolbar sends to the overflow menu (») what has the least
+    // priority: the path and these actions, which the Exercise menu also has, and never Test.
     @ToolbarContentBuilder
     private var actions: some ToolbarContent {
         ToolbarSpacer(.flexible, placement: .primaryAction)
@@ -201,7 +201,8 @@ struct ExerciseView: View {
         }
     }
 
-    /// Desligado, o botão diz o que falta. A barra só lê a dica de novo quando o `id` muda.
+    /// Disabled, the button says what is missing. The toolbar only reads the tooltip again when the
+    /// `id` changes.
     private var answerHelp: String {
         if session.answered != nil {
             return app.t("You have already answered. Answer Again clears your answer.", "Você já respondeu. O Responder de novo apaga a sua resposta.")
@@ -221,8 +222,9 @@ private struct ExerciseHeader: View {
         HStack(alignment: .center, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
                 eyebrow
-                // Sem largura para o conceito inteiro, ele some em vez de virar uma letra e reticências:
-                // os títulos em inglês são mais longos e chegavam a isso na janela mínima.
+                // Without width for the whole concept, it disappears instead of turning into a
+                // letter and an ellipsis: the English titles are longer and got to that in the
+                // minimum window.
                 ViewThatFits(in: .horizontal) {
                     if showsConcept {
                         HStack(alignment: .firstTextBaseline, spacing: 10) {
@@ -249,8 +251,9 @@ private struct ExerciseHeader: View {
         Text(session.exercise.title).font(Theme.screenTitle(scale)).foregroundStyle(Theme.text).lineLimit(1)
     }
 
-    /// O tipo e a posição aparecem sempre inteiros; quem encurta é o nome do arquivo, que some quando
-    /// não sobra largura para reconhecê-lo: com a letra grande ele virava um risco entre dois pontos.
+    /// The kind and the position always show in full; what shortens is the file name, which
+    /// disappears when there is not enough width left to recognize it: with large type it became a
+    /// dash between two dots.
     private var eyebrow: some View {
         let all = app.course.exercises
         let n = (all.firstIndex(of: session.exercise) ?? 0) + 1
@@ -286,7 +289,7 @@ private struct ExerciseHeader: View {
         } else if session.running {
             Pill(text: app.spec.runningPill(app.language), color: Theme.secondary, symbol: "circle.dotted")
         } else if session.finishedOnce, let violations = session.violations {
-            // O nome da primeira, e quantas outras: a frase inteira está no painel.
+            // The name of the first, and how many others: the whole sentence is in the panel.
             let others = Set(violations.map(\.word)).count - 1
             Pill(((violations[0].line == nil ? app.t("Missing ", "Falta ") : app.t("Uses ", "Usa ")) + violations[0].word.ruleMarkdown
                   + (others > 0 ? app.t(" and \(others) more", " e mais \(others)") : "")).inlineMarkdown,
@@ -321,7 +324,7 @@ private struct SolutionSheet: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     let session: ExerciseSession
-    /// O tamanho da tela do exercício atrás da folha.
+    /// The size of the exercise screen behind the sheet.
     let room: CGSize
 
     var body: some View {
@@ -353,7 +356,8 @@ private struct SolutionSheet: View {
         .frame(width: codeSize.width + 40)
     }
 
-    /// Do tamanho do código, até onde a tela atrás da folha deixa: aí as linhas quebram e ele rola.
+    /// The size of the code, as far as the screen behind the sheet allows: then the lines wrap and
+    /// it scrolls.
     private var codeSize: CGSize {
         let lines = session.exercise.solution.split(separator: "\n", omittingEmptySubsequences: false)
         let body = 12.5 * scale
@@ -365,8 +369,8 @@ private struct SolutionSheet: View {
 }
 
 extension ExerciseSession {
-    /// O menu Exercício enquanto este exercício está aberto. Numa previsão não há código para
-    /// restaurar nem solução para mostrar: o ⌘↩ responde.
+    /// The Exercise menu while this exercise is open. In a prediction there is no code to restore
+    /// or solution to show: ⌘↩ answers.
     var menu: MenuContent {
         let lang = app.language
         let predicts = exercise.kind == .predict
@@ -381,7 +385,7 @@ extension ExerciseSession {
 }
 
 extension Exercise.Kind {
-    /// O ícone do tipo, na barra lateral e nos links dos capítulos.
+    /// The kind's icon, in the sidebar and in the chapter links.
     var symbol: String {
         switch self {
         case .fix: "wrench.adjustable"

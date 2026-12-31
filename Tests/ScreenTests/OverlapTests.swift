@@ -7,11 +7,12 @@ import Testing
 @testable import ParsersUI
 @testable import SQLUI
 
-/// Um texto por cima de outro, ou um controle por cima de um texto, em qualquer tela, com a letra normal e a grande.
-/// O `ScreenTests` só vê queda; a pilha que subia sobre a mensagem de erro e os controles sobre a legenda passavam.
+/// A text on top of another, or a control on top of a text, on any screen, with normal and large
+/// type. `ScreenTests` only sees crashes; the stack that rose over the error message and the
+/// controls over the caption passed.
 ///
-/// Os retângulos vêm da árvore de acessibilidade, cortados pela rolagem em que cada um está: o que rolou para fora
-/// não cobre nada. `COURSE=` e `ROUTE=` restringem, como lá.
+/// The rectangles come from the accessibility tree, clipped by the scroll view each one is in: what
+/// has scrolled out covers nothing. `COURSE=` and `ROUTE=` restrict, as there.
 @Suite(.serialized) struct OverlapTests {
     @Test(.timeLimit(.minutes(30)), arguments: ScreenTests.ids)
     func nothingCoversATextOnAnyScreen(_ course: String) async throws {
@@ -74,11 +75,12 @@ import Testing
         let suite = NSTemporaryDirectory() + "cobre-\(UUID().uuidString)", settings = UserDefaults(suiteName: suite)!
         defer { settings.removePersistentDomain(forName: suite) }
         settings.set(true, forKey: SettingsKey.showInspector)
-        // O português é o mais comprido dos dois; o inglês tem a mesma tela.
+        // Portuguese is the longer of the two; English has the same screen.
         let language = AppLanguage.pt
         let host = entry.open(language, nil, launch, .none(entry.id))
         let root = AnyView(CourseWindow(host.withoutServer))
-        // A Bancada na técnica que estoura a pilha: é onde a pilha e a mensagem de erro dividem o lugar.
+        // The Bench on the technique that overflows the stack: that's where the stack and the error
+        // message share the space.
         (host as? ParsersHost)?.app.bench.options.technique = .descent
         let letter = Letter()
         let window = OffscreenWindow(NSSize(width: 1060, height: 732))
@@ -125,14 +127,15 @@ import Testing
         return (node.accessibilityChildren?() ?? []).flatMap { pieces($0, in: inside) }
     }
 
-    /// Dois retângulos que se cruzam em mais de um terço da altura do menor. Menos que isso é entrelinha.
+    /// Two rectangles that overlap by more than a third of the smaller one's height. Less than that
+    /// is line spacing.
     private static func overlaps(_ pieces: [Piece]) -> [(Piece, Piece)] {
         var found: [(Piece, Piece)] = []
         for (i, a) in pieces.enumerated() {
             for b in pieces[(i + 1)...] {
                 let common = a.frame.intersection(b.frame)
                 guard common.width > 6, common.height > min(a.frame.height, b.frame.height) / 3, a.name != b.name,
-                      // Um botão transparente em cima do que ele nomeia ("quadro 1" sobre o 1) não cobre nada.
+                      // A transparent button on top of what it names ("quadro 1" over the 1) covers nothing.
                       !a.name.contains(b.text), !b.name.contains(a.text) else { continue }
                 found.append((a, b))
             }

@@ -3,10 +3,10 @@ import LearnUI
 import SwiftUI
 import CodeCore
 
-/// O que o tema dos cursos de programação tem de seu; o comum está no `Theme` do LearnUI. A cor
-/// da marca de cada curso é a do `CourseID`.
+/// What the programming courses' theme has of its own; the common part is in LearnUI's `Theme`.
+/// Each course's brand color is `CourseID`'s.
 extension Theme {
-    /// Tinta dos botões principais: a cor de destaque escolhida nos Ajustes do Sistema.
+    /// Tint of the primary buttons: the accent color chosen in System Settings.
     package static let accent = Color.accentColor
     package static let screenTitle = Font.title.bold()
     package static func screenTitle(_ scale: CGFloat) -> Font {
@@ -15,29 +15,30 @@ extension Theme {
 }
 
 extension TokenPalette {
-    /// `println!` e companhia no Rust; `nil`, `true` e `iota` no Go; `$nome` e `${...}` no shell.
-    /// Separado em matiz e luminosidade de `number` (#945200) para leitura daltônica.
+    /// `println!` and friends in Rust; `nil`, `true`, and `iota` in Go; `$nome` and `${...}` in
+    /// shell. Separated in hue and lightness from `number` (#945200) for color-blind reading.
     package static let macro = Color.adaptive(dark: 0xFF9F6B, light: 0xA33A12)
-    /// Separado de `op` (#B02767) para distinguir lifetimes de operadores.
+    /// Separated from `op` (#B02767) to tell lifetimes apart from operators.
     package static let lifetime = Color.adaptive(dark: 0xE39BFF, light: 0x8F2D8C)
     package static let attribute = Color.adaptive(dark: 0xA9B2C4, light: 0x52607A)
-    /// `len` e `append` no Go; `echo`, `read` e `local` no bash.
+    /// `len` and `append` in Go; `echo`, `read`, and `local` in bash.
     package static let builtin = Color.adaptive(dark: 0x5DC9E2, light: 0x00758F)
 }
 
-/// Título e subtítulo das telas de trabalho, com um controle opcional à direita.
+/// Title and subtitle of the work screens, with an optional control on the right.
 struct ScreenHeader<Trailing: View>: View {
     @Environment(\.textScale) private var scale
     let title: String
     let subtitle: String
-    /// Abaixo desta largura o título e os controles não cabem lado a lado.
+    /// Below this width the title and the controls don't fit side by side.
     var stacksBelow: CGFloat = 0
     @ViewBuilder var trailing: Trailing
 
     @State private var width = CGFloat.infinity
 
-    // A escolha sai da largura medida, e não de um ViewThatFits: numa tela que não rola ele mede a
-    // altura mínima com uma variante e desenha a outra, e a tela passa do tamanho da janela.
+    // The choice comes from the measured width, not from a ViewThatFits: on a screen that doesn't
+    // scroll it measures the minimum height with one variant and draws the other, and the screen
+    // goes past the window's size.
     var body: some View {
         let stacked = width < stacksBelow
         Group {
@@ -71,16 +72,16 @@ struct ScreenHeader<Trailing: View>: View {
 }
 
 extension EnvironmentValues {
-    /// A linguagem do curso aberto: monta os exemplos dos capítulos e pinta o código.
+    /// The open course's language: builds the chapter examples and colors the code.
     @Entry package var codeLanguage: (any CodeLanguage)?
 
-    /// Os controles do cabeçalho estão embaixo do título, numa coluna estreita, e ficam pequenos
-    /// para a tela caber na altura mínima da janela.
+    /// The header controls are under the title, in a narrow column, and become small so that the
+    /// screen fits in the window's minimum height.
     @Entry var headerIsStacked = false
 }
 
-/// O nome de um arquivo entre rótulos em caixa alta: na fonte deles, mas com as letras como são no
-/// disco, porque `JPG` e `jpg` são nomes diferentes.
+/// A file's name among uppercase labels: in their font, but with the letters as they are on disk,
+/// because `JPG` and `jpg` are different names.
 struct FileName: View {
     @Environment(\.textScale) private var scale
     let name: String
@@ -98,11 +99,11 @@ struct FileName: View {
     }
 }
 
-/// Um resultado e os botões do que fazer com ele: ao lado enquanto o texto tem uma largura boa de ler,
-/// embaixo quando não. Os botões nunca encurtam.
+/// A result and the buttons for what to do with it: beside while the text has a good reading width,
+/// below when not. The buttons never shrink.
 struct ResultRow<Content: View, Actions: View>: View {
     @Environment(\.textScale) private var scale
-    /// A largura, na escala 1, de que o texto precisa ao lado dos botões.
+    /// The width, at scale 1, that the text needs beside the buttons.
     let textWidth: CGFloat
     @ViewBuilder let content: Content
     @ViewBuilder let actions: Actions
@@ -121,7 +122,7 @@ struct ResultRow<Content: View, Actions: View>: View {
     }
 }
 
-/// Tela ou painel sem conteúdo ainda: símbolo, uma linha de título e até três de explicação.
+/// A screen or panel with no content yet: a symbol, one line of title, and up to three of explanation.
 package struct EmptyState: View {
     @Environment(\.textScale) private var scale
     let symbol: String
@@ -135,7 +136,8 @@ package struct EmptyState: View {
     }
 
     package var body: some View {
-        // Num painel baixo ou estreito a explicação não cabe: rola, em vez de sair com reticências.
+        // In a short or narrow panel the explanation doesn't fit: it scrolls, instead of coming out
+        // with an ellipsis.
         ViewThatFits(in: .vertical) {
             content.frame(maxWidth: .infinity, maxHeight: .infinity)
             ScrollView { content.frame(maxWidth: .infinity) }.verticalScrollFade()
@@ -165,7 +167,7 @@ package struct EmptyState: View {
     }
 }
 
-/// Rolagem horizontal com a borda esmaecida enquanto há mais conteúdo para lá.
+/// Horizontal scrolling with the edge faded while there is more content that way.
 struct OverflowHorizontalScroll<Content: View>: View {
     @ViewBuilder let content: Content
 
@@ -176,8 +178,8 @@ struct OverflowHorizontalScroll<Content: View>: View {
     }
 }
 
-/// O Markdown dos cursos de programação: cada bloco de código vira um exemplo da linguagem do
-/// curso, e os blocos `figure`, `memoria`, `cola`, `pastas` e `alinhamento` viram desenhos.
+/// The programming courses' Markdown: each code block becomes an example in the course's language,
+/// and the `figure`, `memoria`, `cola`, `pastas`, and `alinhamento` blocks become drawings.
 extension MarkdownText {
     package init(text: String, size: CGFloat = 14, color: Color = Theme.prose, design: Font.Design = .default, leading: CGFloat = 0.25) {
         self.init(text: text, size: size, color: color, design: design, leading: leading) { info, body, size in
@@ -186,7 +188,7 @@ extension MarkdownText {
     }
 }
 
-/// Um bloco de código do Markdown, como o motor da linguagem decide que ele roda.
+/// A Markdown code block, as the language's engine decides it runs.
 struct MarkdownExample: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.codeLanguage) private var codeLanguage
@@ -194,8 +196,8 @@ struct MarkdownExample: View {
     let info: String
     let source: String
     let size: CGFloat
-    /// Num capítulo, a largura que o bloco tem mesmo com pouco conteúdo; além dela, ele cresce até
-    /// onde o conteúdo pede. Sem ela, o bloco ocupa a largura que houver.
+    /// In a chapter, the width the block has even with little content; beyond it, it grows as far
+    /// as the content needs. Without it, the block takes whatever width there is.
     var minimumWidth: CGFloat?
 
     var body: some View {
@@ -221,7 +223,7 @@ struct MarkdownExample: View {
         case "alinhamento":
             drawing(example) { try StructLayout.parse($0, language: lang) } view: { wide(StructLayoutView(structs: $0, size: size)) }
         default:
-            // Outro código, outra saída.
+            // Other code, other output.
             wide(CodeBlock(example: example, size: size).id(example))
         }
     }
@@ -230,8 +232,8 @@ struct MarkdownExample: View {
         if let minimumWidth { content.wideBlock(minimum: minimumWidth) } else { content }
     }
 
-    /// Um desenho que não lê cai como código, com o erro em cima: o teste dos capítulos não deixa
-    /// isso chegar ao app, mas um autor vê na hora o que errou.
+    /// A drawing that can't be read falls back to code, with the error on top: the chapter test
+    /// doesn't let that reach the app, but an author sees right away what went wrong.
     @ViewBuilder private func drawing<Drawing>(
         _ example: CodeExample, read: (String) throws -> Drawing, @ViewBuilder view: (Drawing) -> some View
     ) -> some View {
@@ -248,11 +250,10 @@ struct MarkdownExample: View {
 }
 
 extension String {
-    /// A palavra de uma regra como código. Algumas são frases ("a segunda chamada de enfatizar"), que
-    /// ficam como texto.
+    /// A rule's word as code. Some are phrases ("the second call to emphasize"), which stay as text.
     var ruleMarkdown: String { contains(/\s(a|de|em|com|of|in|with|to)\s/) ? self : "`\(self)`" }
 
-    /// Só os trechos entre crases mudam: o tamanho e a cor são os do `Text`.
+    /// Only the snippets in backticks change: the size and color are the `Text`'s.
     var inlineMarkdown: AttributedString {
         guard var out = try? AttributedString(markdown: self, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)) else {
             return AttributedString(self)

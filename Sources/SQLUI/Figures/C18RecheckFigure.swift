@@ -3,8 +3,8 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// O `EvalPlanQual`: a busca lê a foto, a conferência lê a versão nova, e só as candidatas passam de um lado
-/// ao outro. O aluno troca o comando de B e o nível.
+/// `EvalPlanQual`: the search reads the snapshot, the check reads the new version, and only the
+/// candidates cross from one side to the other. The learner changes B's command and the level.
 struct RecheckFigure: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -31,7 +31,7 @@ struct RecheckFigure: View {
         }
     }
 
-    // MARK: As duas sessões
+    // MARK: The two sessions
 
     private func commands(_ story: RecheckStory, _ phase: RecheckStory.Phase) -> some View {
         let waits = phase == .wait
@@ -64,7 +64,7 @@ struct RecheckFigure: View {
         .accessibilityElement(children: .combine)
     }
 
-    // MARK: A foto e a versão nova
+    // MARK: The snapshot and the new version
 
     private func board(_ story: RecheckStory, _ phase: RecheckStory.Phase) -> some View {
         let s = scale.figureScale
@@ -134,7 +134,7 @@ struct RecheckFigure: View {
                     label: lang.t("Newest version of row \(line.id)", "Versão mais nova da linha \(line.id)"))
     }
 
-    /// O caminho da candidata, da foto à versão nova. Quem não é candidata não tem caminho.
+    /// The candidate's path, from the snapshot to the new version. What isn't a candidate has no path.
     private func road(_ line: RecheckStory.Line, _ story: RecheckStory, _ phase: RecheckStory.Phase) -> some View {
         let word: (String, String, Color) = switch phase {
         case .otherWrites: ("", "", .clear)

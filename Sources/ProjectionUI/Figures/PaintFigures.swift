@@ -15,7 +15,7 @@ enum PaintFigures: String, FigureGroup {
     }
 }
 
-/// Uma caixa do mundo com os lados ao longo dos eixos.
+/// A world box with its sides along the axes.
 struct Block: Equatable {
     let origin, size: [Double]
 
@@ -25,8 +25,9 @@ struct Block: Equatable {
 
     func outline(_ lens: OrbitLens) -> [[Double]] { FigureMath.hull(corners.map { let p = lens.point($0); return [p.x, p.y] }) }
 
-    /// Se esta caixa fica na frente da outra onde as duas se cobrem. Duas caixas que não se atravessam
-    /// têm um vão ao longo de algum eixo, e quem está do lado do olho nesse eixo está na frente.
+    /// Whether this box is in front of the other where the two overlap. Two boxes that don't
+    /// intersect have a gap along some axis, and the one on the eye's side of that axis is in
+    /// front.
     func isInFront(of other: Block, toEye: [Double]) -> Bool {
         (0..<3).contains { i in
             (toEye[i] > 1e-9 && origin[i] >= other.end[i] - 1e-9) || (toEye[i] < -1e-9 && end[i] <= other.origin[i] + 1e-9)
@@ -34,15 +35,15 @@ struct Block: Equatable {
     }
 }
 
-/// O algoritmo do pintor e onde ele erra.
+/// The painter's algorithm and where it goes wrong.
 enum Painter {
     struct Mistake {
-        /// Quem devia aparecer, quem foi pintado por cima, e o pedaço da tela em que isso acontece.
+        /// Who should have shown, who was painted on top, and the patch of screen where that happens.
         let hidden, over: Int
         let patch: [[Double]]
     }
 
-    /// Do centro mais distante ao mais próximo; no empate vale a ordem da lista, como em `paintOrder`.
+    /// From the farthest center to the nearest; on a tie the list order holds, as in `paintOrder`.
     static func byCenter(_ blocks: [Block], _ lens: OrbitLens) -> [Int] {
         let depths = blocks.map { lens.depth($0.center) }
         return blocks.indices.sorted { abs(depths[$0] - depths[$1]) < 1e-9 ? $0 < $1 : depths[$0] > depths[$1] }
@@ -59,7 +60,7 @@ enum Painter {
         }
     }
 
-    /// Uma ordem sem erro nenhum, quando existe: cada um entra depois de todos os que ele cobre.
+    /// An order with no errors at all, when there is one: each goes in after all those it covers.
     static func safeOrder(_ blocks: [Block], _ lens: OrbitLens) -> [Int]? {
         var left = Array(blocks.indices), order: [Int] = []
         while !left.isEmpty {
@@ -72,7 +73,7 @@ enum Painter {
 }
 
 private extension FigurePen {
-    /// As faces de frente de uma caixa. Numa caixa sozinha nenhuma cobre outra.
+    /// A box's front faces. In a single box none covers another.
     func block(_ block: Block, _ lens: OrbitLens, _ color: Color, opacity: Double = 1) {
         let corners = block.corners
         for ring in FigureMath.boxFaces.map({ $0.map { corners[$0] } }) where lens.facing(FigureMath.faceNormal(ring[0], ring[1], ring[2])) > 0 {
@@ -83,18 +84,19 @@ private extension FigurePen {
 
 private func spots(_ patch: [[Double]]) -> [CGPoint] { patch.map { CGPoint(x: $0[0], y: $0[1]) } }
 
-// MARK: A barra e o cubo
+// MARK: The bar and the cube
 
-/// A cena de duas peças do laboratório: a barra comprida e o cubo parado na frente de uma ponta dela.
+/// The lab's two-piece scene: the long bar and the cube standing in front of one end of it.
 enum BarAndCube {
     static let cube = Block(origin: [-92, 22, 0], size: [30, 30, 30])
     static let bar = Block(origin: [-100, -20, 0], size: [200, 26, 34])
     static let slices = (0..<4).map { Block(origin: [-100 + 50 * Double($0), -20, 0], size: [50, 26, 34]) }
 
-    /// A barra vem antes do cubo na lista, como na cena do laboratório.
+    /// The bar comes before the cube in the list, as in the lab scene.
     static func blocks(split: Bool) -> [Block] { (split ? slices : [bar]) + [cube] }
 
-    /// A profundidade do texto: o produto do centro com a direção do olho de comprimento √3, com o sinal trocado.
+    /// The text's depth: the product of the center with the eye direction of length √3, with the
+    /// sign flipped.
     static func depth(_ block: Block, _ lens: OrbitLens) -> Double { lens.depth(block.center) * 3.0.squareRoot() }
 }
 
@@ -142,7 +144,7 @@ private struct PainterOrderFigure: View {
             for (turn, i) in order.enumerated() {
                 let entry = min(max(moving[0] - Double(turn), 0), 1)
                 guard entry > 0 else { continue }
-                // A peça pousa no lugar: vem um pouco de cima e ganha tinta.
+                // The piece settles into place: it comes from slightly above and gains paint.
                 let lifted = Block(origin: FigureMath.add(blocks[i].origin, [0, 0, (1 - entry) * 26]), size: blocks[i].size)
                 pen.block(lifted, lens, ink(i), opacity: entry)
             }
@@ -199,15 +201,16 @@ private struct PainterOrderFigure: View {
     }
 }
 
-// MARK: Três barras em ciclo
+// MARK: Three bars in a cycle
 
 enum BarCycle {
     static let bars = [Block(origin: [-60, 14, -6], size: [120, 12, 12]), Block(origin: [-6, -60, 14], size: [12, 120, 12]), Block(origin: [14, -6, -60], size: [12, 12, 120])]
-    /// A barra X cortada em x = 10; o segundo pedaço vai para o fim da lista.
+    /// The X bar cut at x = 10; the second part goes to the end of the list.
     static let cut = [Block(origin: [-60, 14, -6], size: [70, 12, 12]), bars[1], bars[2], Block(origin: [10, 14, -6], size: [50, 12, 12])]
     static let orders = [[0, 1, 2], [1, 2, 0], [2, 0, 1], [0, 2, 1], [1, 0, 2], [2, 1, 0]]
 
-    /// A ordem em que um dos pedaços de tela cobertos por duas barras tem de ser refeito: o de quem está na frente.
+    /// The order in which one of the screen patches covered by two bars has to be redone: that of
+    /// the one in front.
     static func owner(_ blocks: [Block], among group: [Int], _ lens: OrbitLens) -> Int? {
         group.first { i in group.allSatisfy { $0 == i || blocks[i].isInFront(of: blocks[$0], toEye: lens.toEye) } }
     }
@@ -249,7 +252,7 @@ private struct PainterCycleFigure: View {
         }
     }
 
-    /// Com a barra cortada a ordem é a que não erra; se ela não existir, a do centro.
+    /// With the bar cut the order is the one that makes no errors; if there isn't one, the center's.
     private func sequence(_ lens: OrbitLens) -> [Int] {
         mode == .cut ? Painter.safeOrder(blocks, lens) ?? Painter.byCenter(blocks, lens) : order
     }
@@ -292,7 +295,7 @@ private struct PainterCycleFigure: View {
             let wrong = Painter.mistakes(blocks, order: used, lens)
             if mode == .pixel {
                 for mistake in wrong { pen.inside(spots(mistake.patch)).block(blocks[mistake.hidden], lens, ink(mistake.hidden)) }
-                // Onde as três se cobrem, vale quem está na frente das outras duas.
+                // Where all three overlap, the one in front of the other two wins.
                 let all = FigureMath.overlap(FigureMath.overlap(blocks[0].outline(lens), blocks[1].outline(lens)), blocks[2].outline(lens))
                 if all.count > 2, let top = BarCycle.owner(blocks, among: [0, 1, 2], lens) { pen.inside(spots(all)).block(blocks[top], lens, ink(top)) }
             } else {
@@ -302,7 +305,7 @@ private struct PainterCycleFigure: View {
         }
     }
 
-    /// Os dois pedaços da barra cortada se afastam um pouco, só no desenho, para o corte aparecer.
+    /// The two parts of the cut bar move slightly apart, only in the drawing, so the cut shows.
     private func apart(_ i: Int, _ gap: Double) -> Block {
         guard mode == .cut, i == 0 || i == 3 else { return blocks[i] }
         return Block(origin: FigureMath.add(blocks[i].origin, [i == 0 ? 0 : gap / 3, 0, 0]), size: blocks[i].size)
@@ -328,7 +331,7 @@ private struct PainterCycleFigure: View {
             + [1, 3].map(reachable)
     }
 
-    /// De cima ou de frente uma barra sai do ciclo, e aí existe ordem que acerta.
+    /// From above or head-on one bar leaves the cycle, and then there is an order that works.
     private func reachable(_ wrong: Int) -> String {
         wrong == 1
             ? lang.t("**1 wrong crossing**, but from this side there is an order that gets all of them right. Try the others.",

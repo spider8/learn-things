@@ -4,7 +4,7 @@ import PieceUI
 import SwiftUI
 import TCPCore
 
-/// A janela: quanto pode estar em voo, e quem diz quanto cabe.
+/// The window: how much can be in flight, and who says how much fits.
 enum WindowFigures: String, FigureGroup {
     case sliding = "sliding-window"
     case fills = "window-fills"
@@ -20,7 +20,7 @@ enum WindowFigures: String, FigureGroup {
 // MARK: sliding-window
 
 nonisolated extension WindowFigures {
-    /// O enlace de ana manda um segmento de 1.000 bytes por milissegundo.
+    /// ana's link sends one 1,000-byte segment per millisecond.
     static func sliding(window: Int, roundTrip: Int, lost: Set<Int> = []) -> Exchange.Setup {
         var setup = Exchange.Setup()
         setup.bytes = 10_000
@@ -31,7 +31,7 @@ nonisolated extension WindowFigures {
         return setup
     }
 
-    /// Bytes por milissegundo, que é o mesmo que kB por segundo.
+    /// Bytes per millisecond, which is the same as kB per second.
     static func ceiling(window: Int, roundTrip: Int) -> Double { Double(window) / Double(roundTrip) }
 }
 
@@ -67,7 +67,7 @@ private struct SlidingWindowFigure: View {
         .onChange(of: roundTrip) { lost = [] }
     }
 
-    /// Só dá para perder o que ainda está no fio: assim o que já se viu não muda.
+    /// Only what is still on the wire can be lost: that way what has been seen doesn't change.
     private func losable(_ exchange: Exchange, _ index: Int) -> Set<Int> {
         var flying: Set<Int> = []
         for moment in exchange.moments[...index] {
@@ -81,7 +81,7 @@ private struct SlidingWindowFigure: View {
     }
 }
 
-/// Quanto do enlace a janela consegue ocupar.
+/// How much of the link the window manages to fill.
 private struct Pipe: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -174,7 +174,7 @@ private struct WindowFillsFigure: View {
     }
 }
 
-/// A fila de entrada de web em escala, com o que cada lado pensa dela.
+/// web's incoming queue to scale, with what each side thinks of it.
 private struct Tank: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale

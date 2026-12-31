@@ -1,5 +1,5 @@
-// Carrega o motor de referência do navegador no Node, como o app carrega no JavaScriptCore:
-// fonts.ts, kernel.ts, pieces.ts e reference.ts, sem os tipos.
+// Loads the browser's reference engine in Node, as the app loads it in JavaScriptCore: fonts.ts,
+// kernel.ts, pieces.ts and reference.ts, without the types.
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

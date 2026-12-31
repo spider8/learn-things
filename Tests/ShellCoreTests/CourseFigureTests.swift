@@ -4,11 +4,11 @@ import Testing
 @testable import ShellCore
 @testable import ShellUI
 
-/// Cada figura afirma o que o bash faz. Aqui o bash faz de verdade, e os dois têm de concordar.
+/// Each figure states what bash does. Here bash does it for real, and the two have to agree.
 @Suite struct ShellFigureFacts {
     static let runner = ShellRunner(language: .pt)
 
-    /// Roda um script que termina com 0 e devolve o que ele imprimiu.
+    /// Runs a script that ends with 0 and returns what it printed.
     static func bash(_ code: String, files: [String: String] = [:], _ location: SourceLocation = #_sourceLocation) async throws -> String {
         let outcome = await runner.run(code, fileName: "figura.sh", files: files)
         let process = try #require(outcome.process, "não rodou: \(outcome.errors.map(\.message))", sourceLocation: location)
@@ -16,12 +16,12 @@ import Testing
         return process.stdout
     }
 
-    /// Imprime cada argumento entre colchetes, e a lista vazia como `(0)`.
+    /// Prints each argument between brackets, and the empty list as `(0)`.
     static let argv = #"argv() { [ $# -eq 0 ] && printf '(0)'; local a; for a in "$@"; do printf '[%s]' "$a"; done; echo; }"# + "\n"
 
     static func brackets(_ words: [String]) -> String { words.isEmpty ? "(0)" : words.map { "[\($0)]" }.joined() }
 
-    /// Uma linha de comando qualquer como texto de um script: entre aspas simples.
+    /// Any command line as text of a script: in single quotes.
     static func quoted(_ text: String) -> String { "'" + text.replacingOccurrences(of: "'", with: "'\\''") + "'" }
 
     // MARK: ola-shell
@@ -35,7 +35,8 @@ import Testing
         }
     }
 
-    /// Linhas ao acaso com tudo o que a figura entende. O `;` vira a passagem de um comando para o outro.
+    /// Random lines with everything the figure understands. The `;` becomes the move from one
+    /// command to the next.
     @Test func anyLineIsCutLikeBash() async throws {
         var random = SeededGenerator(seed: 7)
         let pieces = ["a", "bc", " ", "  ", "\"", "'", "\\", ";", "ç", "-n", "\"x y\"", "' '", "\\ ", "\"\\\"\"", "''"]
@@ -54,13 +55,13 @@ import Testing
         }
     }
 
-    // MARK: variaveis e expansoes
+    // MARK: variables and expansions
 
     static let folder = "touch a.txt b.txt a1.jpg b10.jpg '.oculto.txt' 'minhas ferias.txt'; mkdir fotos 'pasta nova'\n"
     static let folderFiles = [".oculto.txt", "a.txt", "a1.jpg", "b.txt", "b10.jpg", "minhas ferias.txt"]
     static let folderFolders = ["fotos", "pasta nova"]
 
-    /// Linhas ao acaso com tudo o que o motor das expansões entende, contra o bash.
+    /// Random lines with everything the expansion engine understands, against bash.
     @Test func anyLineIsExpandedLikeBash() async throws {
         var random = SeededGenerator(seed: 11)
         let variables = ["n": "2", "v": "", "nome": "minhas ferias.txt", "p": "*.txt", "op": "-p  -v", "e": " x ", "q": "a * b", "c": "{1,2}"]
@@ -73,14 +74,15 @@ import Testing
             lines.append((line, Array(sketch.argv.dropFirst())))
         }
         let setup = Self.folder + variables.map { "\($0)=\(Self.quoted($1))" }.joined(separator: "\n") + "\n"
-        // O bash põe as pastas em ordem de dicionário do idioma; o motor, em ordem de código. O teste põe tudo em C.
+        // bash sorts folders in the language's dictionary order; the engine, in code order. The
+        // test puts everything in C.
         let output = try await Self.bash("mkdir d; cd d; export LC_ALL=C\n" + setup + Self.argv + lines.map(\.0).joined(separator: "\n"))
         let answers = output.components(separatedBy: "\n").dropLast()
         #expect(answers.count == lines.count)
         for (answer, (line, words)) in zip(answers, lines) { #expect(answer == Self.brackets(words), "\(line)") }
     }
 
-    /// As três linhas da figura das aspas, com os valores dela e com outros.
+    /// The three lines of the quoting figure, with its values and with others.
     @Test func quotingMatchesBash() async throws {
         let name = QuotingSketch.variable
         for value in QuotingSketch.values + [" x  y ", "?.txt", "[z]", "[A-Z]*", "[[:upper:]]*", "$HOME", "\"a b\"", "it's"] {
@@ -95,7 +97,7 @@ import Testing
     func childGetsACopyOfWhatWasExported(_ exported: Bool) async throws {
         let sketch = EnvironmentSketch(exportsName: exported)
         #expect(try await Self.bash(sketch.program) == sketch.parent(4).map(\.value).joined(separator: " ") + "\n")
-        // O mesmo programa, com o filho contando o que tem antes e depois de mudar.
+        // The same program, with the child telling what it has before and after changing.
         let show = "echo \"[$name] [$city]\""
         let output = try await Self.bash(sketch.program.replacingOccurrences(of: "city=Olinda", with: "\(show); city=Olinda; \(show)"))
         let expected = [2, 3].map { step in ["name", "city"].map { name in "[\(sketch.child(step).first { $0.name == name }?.value ?? "")]" }.joined(separator: " ") }
@@ -111,8 +113,8 @@ import Testing
         #expect(output == expected.joined(separator: "\n") + "\n")
     }
 
-    /// O que a figura diz que o `echo` recebe é o que o bash e o zsh entregam, com qualquer coisa digitada no campo. Onde
-    /// os dois discordam, a figura tem de saber.
+    /// What the figure says `echo` receives is what bash and zsh deliver, with anything typed in
+    /// the field. Where the two disagree, the figure has to know.
     @Test func globsMatchBashAndZsh() async throws {
         var random = SeededGenerator(seed: 21)
         let atoms = ["a", "b", "1", "2", "j", "x", ".", ".jpg", "*", "*", "?", "[ab]", "[!a]", "[^b]", "[a-c]", "[A-Z]", "[a-Z]", "[!B-c]", "[[:lower:]]", "[[:upper:]a]", "[", "]", "{a,b}", "{1,2}", "{*,.*}", "{", "}", ",", "'*'", "\"?\"", "\\*", "-", " ", "!"]
@@ -126,8 +128,8 @@ import Testing
         let bash = try await Self.bash("mkdir d; cd d; touch \(files)\n" + Self.argv + lines).components(separatedBy: "\n")
         for (answer, item) in zip(bash, cases) { #expect(answer == Self.brackets(item.sketch.argv), "bash: \(item.text)") }
 
-        // No zsh cada linha roda à parte: um padrão que não acha nada derruba a linha.
-        // Chaves soltas e listas têm outra gramática nele.
+        // In zsh each line runs separately: a pattern that matches nothing fails the line. Loose
+        // braces and lists have a different grammar there.
         let same = cases.filter { $0.text.replacing(/\{[^{}]+,[^{}]+\}/, with: "").wholeMatch(of: /[a-z0-9.*?' ]*/) != nil }
         #expect(same.count > 60)
         let zsh = try await Self.bash("mkdir d; cd d; touch \(files)\ncat > ../z <<'FIM'\n" + Self.argv + same.map { "(argv \($0.text)) 2>/dev/null || echo ERRO" }.joined(separator: "\n") + "\nFIM\n/bin/zsh -f ../z").components(separatedBy: "\n")
@@ -137,11 +139,12 @@ import Testing
         }
     }
 
-    /// O intervalo segue a ordem do idioma: `[A-Z]` pega o `b`, e não o `a`. A regra sai do bash, caractere a caractere.
+    /// The range follows the language's order: `[A-Z]` catches `b`, and not `a`. The rule comes
+    /// from bash, character by character.
     @Test func rangesFollowTheOrderOfBash() async throws {
         var random = SeededGenerator(seed: 33)
         let ascii = (33..<127).map { Character(UnicodeScalar($0)) }, letters = ascii.filter(\.isLetter)
-        // O que tem função dentro dos colchetes fica de fora das pontas.
+        // What has a function inside brackets is left out of the endpoints.
         let edges = ascii.filter { !"[]\\-!^:.='".contains($0) } + ["é", "Ç"]
         var lists = ["A-Z", "a-z", "a-Z", "z-A", "Z-a", "b-B", "B-b", "0-9", "9-a", "!A-Z", "^a-c", "a-cX-Z", "z-ab", "a-", "-a", "[:upper:]", "[:lower:]0-9", "![:punct:]"]
         lists += (0..<120).map { _ in "\(edges.randomElement(using: &random)!)-\(edges.randomElement(using: &random)!)" }
@@ -192,12 +195,12 @@ import Testing
         }
     }
 
-    // MARK: redirecionamento
+    // MARK: redirection
 
     @Test(arguments: DescriptorSketch.Order.allCases)
     func descriptorsMatchBash(_ order: DescriptorSketch.Order) async throws {
         let sketch = DescriptorSketch(order), names = DescriptorSketch.names, end = sketch.states[4]
-        // A tela é a saída de quem chama, as duas juntas, como no Terminal.
+        // The screen is the caller's output, both together, as in Terminal.
         let output = try await Self.bash("touch \(names.here); { \(DescriptorSketch.command(order)); } 2>&1; echo '--'; cat \(names.output)")
         #expect(output == end.screen + "--\n" + String(decoding: end.file ?? [], as: UTF8.self))
         if order == .twice { #expect(end.lost == DescriptorSketch.list.utf8.count) }
@@ -209,18 +212,18 @@ import Testing
         let output = try await Self.bash("\(sketch.pipeline)\necho \"${PIPESTATUS[*]}\"\n\(sketch.commands.writer) | wc -c")
         let words = output.split(whereSeparator: \.isWhitespace).map(String.init)
         #expect(words == [sketch.states.last!.output].filter { !$0.isEmpty } + sketch.status.split(separator: " ").map(String.init) + [words.last!])
-        // Os blocos da figura são o tamanho de verdade, arredondado para cima.
+        // The figure's blocks are the real size, rounded up.
         #expect((Int(words.last!)! + PipeSketch.blockBytes - 1) / PipeSketch.blockBytes == sketch.total)
         #expect(sketch.states.allSatisfy { (0...PipeSketch.capacity).contains($0.inside) && $0.written <= sketch.total })
     }
 
-    // MARK: argumentos, condicionais, laços, funções e arrays
+    // MARK: arguments, conditionals, loops, functions and arrays
 
     @Test(arguments: AppLanguage.allCases, [false, true])
     func argumentFormsMatchBash(_ language: AppLanguage, _ comma: Bool) async throws {
         for args in StarSketch.samples(language) {
             let sketch = StarSketch(args: args, files: StarSketch.files, comma: comma)
-            // Só os dois arquivos da figura na pasta.
+            // Only the figure's two files in the folder.
             let code = Self.argv + "mkdir p && cd p && touch \(StarSketch.files.joined(separator: " "))\nset -- \(args.map(Self.quoted).joined(separator: " "))\n\(comma ? "IFS=,\n" : "")"
                 + StarSketch.Form.allCases.map { "argv \($0.rawValue)" }.joined(separator: "\n")
             #expect(try await Self.bash(code) == StarSketch.Form.allCases.map { Self.brackets(sketch.result($0)) + "\n" }.joined(), "\(args)")
@@ -293,7 +296,7 @@ import Testing
         #expect(output == sketch.states.map { "\($0.count)|\($0.indexes)|\($0.byLength)|\($0.last)\n" }.joined())
     }
 
-    // MARK: robustez
+    // MARK: robustness
 
     @Test(arguments: AppLanguage.allCases, [false, true])
     func errexitStopsWhereTheFigureSays(_ language: AppLanguage, _ pipefail: Bool) async throws {
@@ -304,7 +307,7 @@ import Testing
         }
     }
 
-    /// Um leitor de fora olha o arquivo a cada passo, enquanto o `generate` escreve devagar.
+    /// An outside reader looks at the file at each step, while `generate` writes slowly.
     @Test(arguments: [false, true], [false, true])
     func readersSeeWhatTheFigureShows(_ safe: Bool, _ fails: Bool) async throws {
         let (old, new) = RenameSketch.versions, sketch = RenameSketch(safe: safe, fails: fails)
@@ -319,7 +322,7 @@ import Testing
         #expect(output == "server.conf\n" + sketch.states.map { $0.target.map { $0 + "\n" }.joined() + "--\n" }.joined())
     }
 
-    // MARK: processos
+    // MARK: processes
 
     @Test(arguments: ForkCase.allCases)
     func forksEndLikeTheFigure(_ choice: ForkCase) async throws {
@@ -357,7 +360,8 @@ import Testing
         #expect(output == "\(sketch.failures)\n")
     }
 
-    /// O script roda num grupo só dele, como na frente do Terminal, e o sinal chega durante o `sleep`.
+    /// The script runs in a group of its own, as in the Terminal foreground, and the signal arrives
+    /// during the `sleep`.
     @Test(arguments: TrapCase.allCases)
     func trapsRunLikeTheFigure(_ choice: TrapCase) async throws {
         let output = try await Self.bash("""
@@ -379,7 +383,7 @@ import Testing
         #expect(output == "\(choice.status)\n\(choice.cleans ? "apagado" : "ficou")\n\(orphan ? "orfao" : "ninguem")\n\(choice == .swallowed ? 1 : 0)\n")
     }
 
-    /// As mesmas teclas, num terminal de verdade.
+    /// The same keys, in a real terminal.
     @Test(arguments: [[JobSession.Action.ctrlZ, .bg, .ctrlC, .fg, .ctrlC], [.ctrlZ, .kill], [.ctrlZ, .bg, .kill], [.ctrlZ, .fg, .ctrlC]])
     func jobsTalkLikeBash(_ actions: [JobSession.Action]) async throws {
         var session = JobSession(), keys = "printf 'sleep 60\\n'; sleep 0.6\n"
@@ -416,7 +420,7 @@ import Testing
                     printf '%s %s %s' "$(type -t \(name.rawValue))" "$s" "$(type -P \(name.rawValue))"
                     """)
                 let found: String = if lookup.kind == "file", case .folder(let folder)? = lookup.visited.last { "\(folder)/\(name.rawValue)" } else if lookup.kind == "file" { name.rawValue } else { "" }
-                // O `type -P` acha o arquivo mesmo quando outra coisa tem o nome antes dele.
+                // `type -P` finds the file even when something else holds the name ahead of it.
                 #expect(output.hasPrefix("\(lookup.kind) \(lookup.status) "), "\(name.rawValue): \(output)")
                 if lookup.kind == "file" { #expect(output.hasSuffix(" " + found), "\(name.rawValue): \(output)") }
             }
@@ -443,7 +447,7 @@ import Testing
     }
 }
 
-/// O mesmo sorteio em toda execução, para uma falha se repetir.
+/// The same draw on every run, so that a failure repeats.
 struct SeededGenerator: RandomNumberGenerator {
     var state: UInt64
     init(seed: UInt64) { state = seed }

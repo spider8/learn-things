@@ -2,9 +2,9 @@ import Foundation
 import Testing
 @testable import SQLCore
 
-/// As figuras do capítulo 21: a contagem da busca de joins, sem servidor.
+/// The figures of chapter 21: the count of the join search, without a server.
 struct JoinSearchCountTests {
-    /// Refaz a busca nível a nível, com máscaras de bits, e compara com as fórmulas.
+    /// Redoes the search level by level, with bit masks, and compares with the formulas.
     @Test(arguments: JoinSearch.Shape.allCases) func theFormulasCountTheSearch(_ shape: JoinSearch.Shape) {
         for n in JoinSearch.tables {
             func neighbors(_ i: Int) -> Int { shape == .complete ? ((1 << n) - 1) & ~(1 << i) : ((i > 0 ? 1 << (i - 1) : 0) | (i < n - 1 ? 1 << (i + 1) : 0)) }
@@ -27,7 +27,8 @@ struct JoinSearchCountTests {
 }
 
 extension DatabaseTests {
-    /// Onde o servidor para, pelo que cada comando alcança: o `PREPARE` vai até o rewriter, e o `EXPLAIN`, até o planner.
+    /// Where the server stops, by what each command reaches: `PREPARE` goes up to the rewriter, and
+    /// `EXPLAIN`, up to the planner.
     private static func stop(_ c: PGConnection, _ sql: String) async -> (station: QueryJourney.Station?, error: PGError?) {
         func failure(_ command: String) async -> PGError? {
             do { _ = try await c.exec("BEGIN; \(command)") } catch { _ = try? await c.exec("ROLLBACK"); return error as? PGError }
@@ -81,7 +82,7 @@ extension DatabaseTests {
             let story = PullStory(sorted: sorted, limit: limit)
             let result = try? await c.exec("SELECT id, 100 / stock FROM products\(order) LIMIT \(limit)").rows
             #expect((result == nil) == story.fails && (result?.count ?? story.moments.last!.sent) == story.moments.last!.sent)
-            // Sem a divisão, o plano chega ao fim e conta quantas linhas o scan entregou.
+            // Without the division, the plan gets to the end and counts how many rows the scan delivered.
             let plan = try await c.exec("EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF, BUFFERS OFF) SELECT id, stock FROM products\(order) LIMIT \(limit)").rows.map { $0[0]! }
             #expect(plan.contains { $0.contains("Seq Scan") && $0.contains("rows=\(sorted ? PullStory.table : limit)") }, "\(plan)")
         }

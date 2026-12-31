@@ -3,7 +3,7 @@ import Testing
 @testable import DatabaseCore
 @testable import DatabaseUI
 
-/// O cache e a lista de livres das figuras, passo a passo, contra o `Pager` de referência.
+/// The cache and the freelist in the figures, step by step, against the reference `Pager`.
 
 private struct Moment: Decodable, Equatable, Sendable {
     let pages: [Int]
@@ -49,7 +49,7 @@ func scanFigureIsThePager(capacity: Int) async throws {
     #expect(engine.last?.reads == (capacity < 4 ? 8 : 4))
 }
 
-/// A mesma regra, num arquivo de 512 bytes por página: cabem 120 folhas num tronco, e 130 livres pedem dois.
+/// The same rule, in a file with 512-byte pages: a trunk holds 120 leaves, and 130 free pages take two.
 @Test func freelistFigureIsThePager() async throws {
     struct Step: Decodable, Equatable { let trunks: [[Int]]; let count: Int; let page: Int }
     let pages = Array(3...132)

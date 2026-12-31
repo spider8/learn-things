@@ -33,7 +33,7 @@ private struct TrimEndsFigure: View {
         let sample = op.fromStart ? "*" + (slash ? "/" : ".") : (slash ? "/" : ".") + "*"
         let pattern = typed ?? sample
         let unknown = pattern.first { TrimSketch.unknown.contains($0) }
-        // Sem saber ler o padrão, a figura não corta nada.
+        // Without being able to read the pattern, the figure trims nothing.
         let sketch = TrimSketch(values[value], op, unknown == nil ? pattern : "")
         VStack(spacing: 14) {
             FigurePicker(label: lang.t("Value", "Valor"), selection: Binding { value } set: { value = $0; typed = nil }, options: values.enumerated().map { ($0, $1) })
@@ -71,7 +71,7 @@ private struct TrimEndsFigure: View {
     }
 }
 
-/// O valor em caracteres, os cortes que casam marcados embaixo, e o que sobra.
+/// The value in characters, the matching trims marked below, and what is left.
 private struct TrimBoard: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -94,7 +94,7 @@ private struct TrimBoard: View {
                 letter(chars[index], cell, tall, lost: gone.contains(index)).pin(spot(index).x, spot(index).y)
             }
             ForEach(sketch.candidates.filter { $0 > 0 }, id: \.self) { size in
-                // A marca fica na borda de dentro do corte.
+                // The mark sits on the inner edge of the trim.
                 let index = op.fromStart ? size - 1 : chars.count - size
                 let chosen = size == sketch.cut
                 Image(systemName: chosen ? "scissors" : "circle.fill")
@@ -136,21 +136,22 @@ nonisolated enum GlobExample {
     static let patterns = ["*.jpg", "?1.*", "[ab]1.jpg", "[!a]*", ".*.jpg"]
 }
 
-/// O que o `echo` recebe de um texto qualquer escrito depois dele, na pasta da figura. É o motor da figura das cinco
-/// fases; o teste compara com o bash e com o zsh.
+/// What `echo` receives from any text written after it, in the figure's folder. It's the engine of
+/// the five-phase figure; the test compares against bash and zsh.
 nonisolated struct GlobSketch: Sendable {
     let words: [ExpansionSketch.Word]
-    /// O texto tem chaves que o shell copiou antes de olhar a pasta.
+    /// The text has braces that the shell expanded before looking at the folder.
     let hasBraces: Bool
     let patterns: [GlobPattern]
-    /// Um padrão que não achou nada fica como foi escrito.
+    /// A pattern that found nothing stays as written.
     let hasLeftover: Bool
     let unknown: Character?
 
     init(_ text: String) {
         let sketch = ExpansionSketch("echo " + text, variables: [:], files: GlobExample.files)
         let slashes = text.reversed().prefix { $0 == "\\" }.count
-        // Não há variável nenhuma nesta figura, e uma `\` no fim da linha emendaria a de baixo.
+        // There are no variables in this figure, and a `\` at the end of the line would join the
+        // next one to it.
         unknown = if text.contains("$") { "$" } else if slashes % 2 == 1 { "\\" } else {
             switch sketch.problem {
             case .beyond(let char): char
@@ -168,16 +169,17 @@ nonisolated struct GlobSketch: Sendable {
     }
 
     var argv: [String] { words.map(\.text) }
-    /// A pasta atual e a de cima, que no bash 3.2 casam com `.*`.
+    /// The current folder and the parent, which match `.*` in bash 3.2.
     var hasDots: Bool { words.contains { $0.origin == .file && ($0.text == "." || $0.text == "..") } }
-    /// O zsh reclama de um padrão que não acha nada, e nunca devolve `.` nem `..`.
+    /// zsh complains about a pattern that finds nothing, and never returns `.` or `..`.
     var zshDiffers: Bool { hasLeftover || hasDots || !byDictionary.isEmpty }
-    /// Os nomes que só entram, ou só ficam de fora, porque o intervalo do bash segue a ordem do idioma.
+    /// The names that only get in, or only stay out, because bash's range follows the language's
+    /// collation order.
     var byDictionary: [String] { GlobExample.files.filter { file in patterns.contains { $0.dependsOnOrder(file) } } }
 
-    /// Para cada letra do nome, se um curinga a cobriu; nulo, se nenhum padrão achou o arquivo.
+    /// For each letter of the name, whether a wildcard covered it; nil if no pattern found the file.
     func owners(of file: String) -> [Bool]? { patterns.first { $0.matchesFile(file) }?.owners(of: file) }
-    /// O arquivo só ficou de fora por causa do ponto do começo.
+    /// The file was left out only because of the leading dot.
     func missesTheDot(_ file: String) -> Bool { file.hasPrefix(".") && owners(of: file) == nil && patterns.contains { $0.owners(of: file) != nil } }
 }
 
@@ -250,7 +252,7 @@ private struct GlobMatchFigure: View {
     }
 }
 
-// MARK: A ordem das expansões
+// MARK: The order of expansions
 
 nonisolated enum OrderExample {
     static let variables: [(name: String, value: String)] = [("n", "2"), ("options", "-p -v"), ("folder", "my photos"), ("p", "*.jpg")]

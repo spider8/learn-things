@@ -1,20 +1,20 @@
 import Foundation
 
-/// Um item de um curso como o diário o mostra fora do curso: o título, onde fica e como ele volta
-/// na revisão. Cada curso entrega os seus (`CourseEntry.items`), fora da thread principal.
+/// A course item as the journal shows it outside the course: the title, where it is and how it
+/// comes back in review. Each course delivers its own (`CourseEntry.items`), off the main thread.
 public struct StudyItem: Sendable, Equatable, Identifiable {
     public enum Review: Sendable, Hashable {
-        /// Responde-se na própria tela de revisão: as perguntas do SQL e as previsões.
+        /// Answered on the review screen itself: the SQL questions and the predictions.
         case inline
-        /// Refaz-se no curso, a partir do código inicial.
+        /// Redone in the course, from the starter code.
         case redo
-        /// Não volta: os checkpoints do TCP (levam horas) e os exercícios sem corretor.
+        /// Doesn't come back: the TCP checkpoints (they take hours) and exercises without a grader.
         case never
     }
 
     public let id: String
     public let title: String
-    /// O capítulo ou a parte em que o item fica, já no idioma; `nil` onde não há um.
+    /// The chapter or part the item is in, already in the language; `nil` where there is none.
     public let place: String?
     public let review: Review
 
@@ -26,15 +26,15 @@ public struct StudyItem: Sendable, Equatable, Identifiable {
     }
 }
 
-/// Uma tela de um curso que dá para abrir: capítulo, leitura, exercício, checkpoint ou
-/// ferramenta. O histórico e as anotações guardam só a rota e buscam aqui o título no idioma.
+/// A course screen that can be opened: chapter, reading, exercise, checkpoint or tool. History and
+/// notes keep only the route and look up the title here, in the language.
 public struct CoursePlace: Sendable, Equatable {
-    /// Como em `-route`: "chapter:c20", "exercise:variaveis1", "welcome".
+    /// As in `-route`: "chapter:c20", "exercise:variaveis1", "welcome".
     public let route: String
     public let title: String
-    /// A parte do curso em que a tela fica, já no idioma; `nil` onde o título basta.
+    /// The part of the course the screen is in, already in the language; `nil` where the title is enough.
     public let place: String?
-    /// As seções que se marcam na tela, na ordem dela: as de um capítulo ou de uma leitura.
+    /// The sections that can be bookmarked on the screen, in its order: those of a chapter or a reading.
     public let sections: [CourseSection]
 
     public init(route: String, title: String, place: String? = nil, sections: [CourseSection] = []) {
@@ -45,15 +45,15 @@ public struct CoursePlace: Sendable, Equatable {
     }
 }
 
-/// Uma seção de um capítulo ou de uma leitura, que ganha marcador próprio.
+/// A section of a chapter or a reading, which gets its own bookmark.
 public struct CourseSection: Sendable, Equatable {
-    /// A âncora guardada no marcador, a mesma nos dois idiomas: o id da seção no SQL ("c20-5"), o
-    /// do título no Parsers, a posição do `##` nos cursos de código e no TCP ("s4"), porque o
-    /// texto do título muda com o idioma.
+    /// The anchor kept in the bookmark, the same in both languages: the section id in SQL
+    /// ("c20-5"), the heading's in Parsers, the position of the `##` in the code courses and in TCP
+    /// ("s4"), because the heading text changes with the language.
     public let id: String
     public let title: String
-    /// O que `CourseHost.open(route:anchor:)` recebe para rolar até a seção: o texto do título
-    /// nos cursos de código e no TCP, o próprio id nos outros.
+    /// What `CourseHost.open(route:anchor:)` receives to scroll to the section: the heading text in
+    /// the code courses and in TCP, the id itself in the others.
     public let jump: String
 
     public init(id: String, title: String, jump: String? = nil) {
@@ -62,21 +62,21 @@ public struct CourseSection: Sendable, Equatable {
         self.jump = jump ?? id
     }
 
-    /// As seções `## ` de um Markdown (cursos de código e leituras do TCP), pela posição.
+    /// The `## ` sections of a Markdown (code courses and TCP readings), by position.
     public static func markdown(_ text: String) -> [CourseSection] {
         SearchText.sections(text).compactMap(\.heading).enumerated().map { index, heading in
             CourseSection(id: "s\(index + 1)", title: SearchText.plain(heading), jump: heading)
         }
     }
 
-    /// A âncora de cada título, para o leitor que desenha o Markdown pôr o marcador no título
-    /// certo. Com dois títulos iguais, vale o primeiro.
+    /// The anchor of each heading, for the reader that draws the Markdown to put the bookmark on
+    /// the right heading. With two equal headings, the first one counts.
     public static func anchors(_ text: String) -> [String: String] {
         Dictionary(markdown(text).map { ($0.jump, $0.id) }, uniquingKeysWith: { first, _ in first })
     }
 }
 
-/// Um ponto fraco: um item do catálogo de um curso com o que o diário sabe dele.
+/// A weak spot: an item from a course's catalog with what the journal knows about it.
 public struct WeakSpot: Sendable, Equatable, Identifiable {
     public let course: CourseID
     public let item: StudyItem
@@ -90,7 +90,7 @@ public struct WeakSpot: Sendable, Equatable, Identifiable {
 
     public var id: String { StudyLog.key(course, item.id) }
 
-    /// Por que o item é fraco, já no idioma.
+    /// Why the item is weak, already in the language.
     public func reason(_ language: AppLanguage) -> String {
         if entry.missed > 0 {
             return entry.missed == 1
@@ -102,9 +102,10 @@ public struct WeakSpot: Sendable, Equatable, Identifiable {
             : language.t("used hints", "usou dicas")
     }
 
-    /// Os pontos fracos dos cursos, na ordem dos cursos e de cada catálogo: primeiro os que viram
-    /// a solução ou erraram, depois os que só usaram dicas. Só entram os itens que voltam na
-    /// revisão: um item sai da lista ao ser acertado nela, e um checkpoint do TCP ficaria para sempre.
+    /// The courses' weak spots, in the order of the courses and of each catalog: first the ones
+    /// where the learner saw the solution or got it wrong, then the ones where they only used
+    /// hints. Only items that come back in review go in: an item leaves the list by being answered
+    /// right there, and a TCP checkpoint would stay forever.
     public static func list(entries: [String: StudyEntry], catalogs: [(CourseID, [StudyItem])]) -> [WeakSpot] {
         let all = catalogs.flatMap { course, items in
             items.compactMap { item -> WeakSpot? in

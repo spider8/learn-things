@@ -3,11 +3,11 @@ import LearnUI
 import SwiftUI
 import CodeCore
 
-/// Uma mensagem do compilador ou do verificador (`go vet`, ShellCheck): o que ele disse, o trecho
-/// como no terminal, a explicação curta quando a mensagem é conhecida e o caminho até a linha.
+/// A message from the compiler or the checker (`go vet`, ShellCheck): what it said, the snippet as
+/// in the terminal, the short explanation when the message is known, and the way to the line.
 struct DiagnosticCard: View {
     let diagnostic: Diagnostic
-    /// O arquivo do aluno: só as linhas dele levam ao editor.
+    /// The learner's file: only its lines lead to the editor.
     var file: String?
     var files: [String] = []
     var onReveal: ((Int) -> Void)?
@@ -17,14 +17,14 @@ struct DiagnosticCard: View {
     @Environment(\.codeLanguage) private var codeLanguage
     @Environment(\.pane) private var pane
     @State private var showingExplanation = false
-    /// Falso quando um cartão acima já deu a mesma explicação.
+    /// False when a card above already gave the same explanation.
     var explains = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Image(systemName: symbol).foregroundStyle(color).accessibilityHidden(true)
-                // Ao lado do código, uma mensagem que não cabe numa linha viraria uma coluna estreita.
+                // Next to the code, a message that doesn't fit on one line would become a narrow column.
                 ViewThatFits(in: .horizontal) {
                     HStack(alignment: .firstTextBaseline, spacing: 8) { heading; message }
                     VStack(alignment: .leading, spacing: 2) { heading; message }
@@ -95,7 +95,7 @@ struct DiagnosticCard: View {
     }
 }
 
-/// O texto do compilador como o terminal mostra: monoespaçado, rolando de lado se preciso.
+/// The compiler's text as the terminal shows it: monospaced, scrolling sideways if needed.
 struct RenderedText: View {
     let text: String
     @Environment(\.textScale) private var scale
@@ -115,14 +115,14 @@ struct RenderedText: View {
     }
 }
 
-/// A explicação longa de um código de erro, a mesma do `rustc --explain`: só o rustc manda uma.
+/// The long explanation of an error code, the same as `rustc --explain`: only rustc sends one.
 private struct ExplanationSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.appLanguage) private var lang
     let code: String
     let text: String
     let title: String?
-    /// A tela atrás da folha.
+    /// The screen behind the sheet.
     let pane: Pane
     @State private var textHeight: CGFloat = 0
 
@@ -152,8 +152,8 @@ private struct ExplanationSheet: View {
         .frame(width: 720)
     }
 
-    /// A explicação do rustc é Markdown com títulos `#` e links de referência no fim; aqui eles
-    /// viram títulos de seção e somem, respectivamente.
+    /// The rustc explanation is Markdown with `#` headings and reference links at the end; here
+    /// they become section headings and disappear, respectively.
     static func markdown(_ text: String) -> String {
         text.components(separatedBy: "\n")
             .filter { !$0.hasPrefix("[") || !$0.contains("]: http") }
@@ -162,7 +162,7 @@ private struct ExplanationSheet: View {
     }
 }
 
-/// Uma lista de mensagens do compilador e do verificador, erros primeiro.
+/// A list of compiler and checker messages, errors first.
 struct DiagnosticList: View {
     let diagnostics: [Diagnostic]
     var file: String?

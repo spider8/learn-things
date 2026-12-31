@@ -1,7 +1,7 @@
 import LearnUI
 import SwiftUI
 
-/// Capítulo 28: mudar o esquema com a aplicação no ar.
+/// Chapter 28: changing the schema with the application live.
 enum C28Figures: String, FigureGroup {
     case expandContract = "expand-contract-walk"
     case window = "migration-timeline"

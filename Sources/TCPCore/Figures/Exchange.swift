@@ -1,43 +1,43 @@
 import Foundation
 
-/// A conversa que as figuras de janela e de perda reproduzem: o emissor e o receptor do curso, no mesmo
-/// milissegundo em que as peças de referência agem, mais o que um TCP real acrescenta por escolha
-/// (retransmissão rápida, SACK, aviso de janela). O `ExchangeTests` confere contra o `TCPSender`, o
-/// `TCPReceiver` e a rede de bolso. Os números são relativos: o primeiro byte é o 1.
+/// The conversation the window and loss figures reproduce: the course's sender and receiver, on the
+/// same millisecond in which the reference pieces act, plus what a real TCP adds by choice (fast
+/// retransmit, SACK, window update). `ExchangeTests` checks it against `TCPSender`, `TCPReceiver`
+/// and the pocket network. The numbers are relative: the first byte is 1.
 package struct Exchange: Hashable, Sendable {
     package enum Recovery: Hashable, Sendable, CaseIterable {
-        /// Só o RTO, como no `TCPSender` do curso.
+        /// Only the RTO, as in the course's `TCPSender`.
         case timeout
-        /// Três acks repetidos retransmitem na hora (NewReno, RFC 6582).
+        /// Three duplicate acks retransmit right away (NewReno, RFC 6582).
         case duplicates
-        /// O receptor lista os blocos que já tem (RFC 2018 e RFC 6675).
+        /// The receiver lists the blocks it already has (RFC 2018 and RFC 6675).
         case sack
     }
 
     package enum Reader: Hashable, Sendable {
-        /// A aplicação lê antes de o ack sair: a janela anunciada não muda.
+        /// The application reads before the ack leaves: the advertised window doesn't change.
         case instant
         case slow(chunk: Int, every: Int)
     }
 
     package struct Setup: Hashable, Sendable {
         package var bytes = 7000
-        /// A aplicação escreve um segmento a cada `pace` ms; 0 escreve tudo de uma vez.
+        /// The application writes a segment every `pace` ms; 0 writes everything at once.
         package var pace = 2
-        /// Só a ida, em ms.
+        /// One way only, in ms.
         package var delay = 21
         package var rto = 1000
         package var capacity = 64_000
         package var reader = Reader.instant
         package var recovery = Recovery.timeout
-        /// O receptor manda um ack quando uma leitura abre a janela que estava em zero.
+        /// The receiver sends an ack when a read opens a window that was at zero.
         package var announces = false
-        /// Janela zero vale 1 para o emissor.
+        /// A zero window counts as 1 for the sender.
         package var probes = true
         package var fin = false
-        /// O instante em que o SYN+ACK chega ao emissor; `nil` começa em 0 sem mostrá-lo.
+        /// The instant the SYN+ACK reaches the sender; `nil` starts at 0 without showing it.
         package var opening: Int?
-        /// Segmentos perdidos na primeira vez em que saem, pelo número do primeiro byte.
+        /// Segments lost the first time they leave, by the number of the first byte.
         package var lost: Set<Int> = []
         package var lostAcks: Set<Int> = []
 
@@ -46,7 +46,7 @@ package struct Exchange: Hashable, Sendable {
 
     package struct Packet: Hashable, Sendable, Identifiable {
         package let id: Int
-        /// Do emissor para o receptor.
+        /// From the sender to the receiver.
         package let outbound: Bool
         package let sent: Int
         package let arrival: Int
@@ -59,9 +59,9 @@ package struct Exchange: Hashable, Sendable {
         package var ack = 1
         package var window = 0
         package var opening = false
-        /// Um ack que não reconhece nada novo.
+        /// An ack that acknowledges nothing new.
         package var repeated = false
-        /// O receptor avisa por conta própria que a janela abriu.
+        /// The receiver announces on its own that the window has opened.
         package var update = false
 
         package var last: Int { seq + length - 1 }
@@ -73,32 +73,32 @@ package struct Exchange: Hashable, Sendable {
         case reads(Int)
     }
 
-    /// O que cada lado sabe depois de um acontecimento.
+    /// What each side knows after an event.
     package struct Moment: Hashable, Sendable {
         package let time: Int
         package let happening: Happening
-        /// Tudo antes deste número foi reconhecido.
+        /// Everything before this number has been acknowledged.
         package let acked: Int
         package let next: Int
         package let window: Int
-        /// Os segmentos na lista do emissor, do mais antigo ao mais novo.
+        /// The segments on the sender's list, from oldest to newest.
         package let outstanding: [ClosedRange<Int>]
         package let repeats: Int
         package let retransmissions: Int
-        /// Quando o temporizador vence, se está correndo.
+        /// When the timer expires, if it is running.
         package let deadline: Int?
         package let rto: Int
-        /// Bytes que já entraram na fila de entrada, e quantos a aplicação leu.
+        /// Bytes that have entered the incoming queue, and how many the application has read.
         package let pushed: Int
         package let popped: Int
-        /// O que o receptor guarda depois de um buraco.
+        /// What the receiver holds after a gap.
         package let pending: [ClosedRange<Int>]
     }
 
     package let setup: Setup
     package let packets: [Packet]
     package let moments: [Moment]
-    /// A conversa parou sem entregar tudo, e nada mais vai acontecer.
+    /// The conversation stopped without delivering everything, and nothing else will happen.
     package let stuck: Bool
 
     package init(_ setup: Setup) {
@@ -110,12 +110,13 @@ package struct Exchange: Hashable, Sendable {
         stuck = machine.stuck
     }
 
-    /// Quando o último ack chega ao emissor.
+    /// When the last ack reaches the sender.
     package var end: Int {
         moments.last { if case .arrives(let id) = $0.happening { !packets[id].outbound } else { false } }?.time ?? 0
     }
 
-    /// O maior trecho em que nada anda no fio, entre a última chegada e a partida seguinte.
+    /// The longest stretch in which nothing moves on the wire, between the last arrival and the
+    /// next departure.
     package var silence: ClosedRange<Int>? {
         var last: Int?, best: ClosedRange<Int>?
         for moment in moments {
@@ -128,9 +129,11 @@ package struct Exchange: Hashable, Sendable {
 
     package static let segment = 1000
 
-    /// Os passos de uma figura: o índice do último momento de cada um. Envios seguidos andam juntos, e o que
-    /// acontece em web também; cada ack que chega ao emissor é um passo, com o que ele faz sair.
-    /// - splitting: cada chegada a web é um passo. - pausing: o primeiro envio, e o que um ack libera, também.
+    /// A figure's steps: the index of the last moment of each one. Consecutive sends move together,
+    /// and so does what happens on web; each ack that reaches the sender is a step, with what it
+    /// causes to leave.
+    /// - splitting: each arrival at web is a step. - pausing: the first send, and what an ack
+    ///   releases, are too.
     package func beats(splitting: Bool = false, pausing: Bool = false) -> [Int] {
         var beats: [Int] = []
         for (index, moment) in moments.enumerated() {
@@ -148,7 +151,7 @@ package struct Exchange: Hashable, Sendable {
             guard packets[id].outbound, !splitting, near, case .departs(let other) = before.happening else { return false }
             return !packets[other].outbound
         case .departs(let id) where packets[id].outbound:
-            // O que o temporizador manda é um passo só dele.
+            // What the timer sends is a step of its own.
             if packets[id].retransmit, moment.time != before.time { return false }
             return near && atSender(before)
         case .departs: return moment.time == before.time && !atSender(before)
@@ -168,12 +171,12 @@ package struct Exchange: Hashable, Sendable {
     }
 }
 
-/// A ponta que recebe: o `Reassembler` e o `TCPReceiver` do curso, em intervalos no lugar de bytes.
+/// The receiving end: the course's `Reassembler` and `TCPReceiver`, in ranges instead of bytes.
 package struct ReceivingEnd: Hashable, Sendable {
     package let capacity: Int
     package private(set) var pushed = 0
     package private(set) var popped = 0
-    /// O que chegou depois de um buraco, em números de sequência.
+    /// What arrived after a gap, in sequence numbers.
     package private(set) var pending: [ClosedRange<Int>] = []
     private var finAt: Int?
 
@@ -183,7 +186,7 @@ package struct ReceivingEnd: Hashable, Sendable {
     package var closed: Bool { finAt == pushed + 1 }
     package var ack: Int { pushed + 1 + (closed ? 1 : 0) }
     package var window: Int { min(capacity - unread, 65_535) }
-    /// O último número que ainda cabe.
+    /// The last number that still fits.
     package var limit: Int { popped + capacity }
 
     package mutating func absorb(_ seq: Int, length: Int, fin: Bool = false) {
@@ -226,7 +229,7 @@ private struct Machine {
     private var now = 0
     private var flying: [(at: Int, id: Int)] = []
 
-    // O emissor.
+    // The sender.
     private var written = 0
     private var next = 1
     private var acked = 1
@@ -238,15 +241,15 @@ private struct Machine {
     private var elapsed = 0
     private var retransmissions = 0
     private var repeats = 0
-    /// Até onde ia o que estava em voo quando a recuperação rápida começou.
+    /// How far what was in flight went when fast recovery began.
     private var recovering: Int?
     private var repaired: Set<Int> = []
 
-    // O receptor.
+    // The receiver.
     private var receiver: ReceivingEnd
     private var lastRead = Int.min / 2
     private var lastAck = 1
-    /// Os blocos que cada ack listaria com SACK.
+    /// The blocks each ack would list with SACK.
     private var blocks: [Int: [ClosedRange<Int>]] = [:]
 
     init(_ setup: Exchange.Setup) {
@@ -282,7 +285,7 @@ private struct Machine {
         }
     }
 
-    // MARK: O emissor
+    // MARK: The sender
 
     private mutating func write() {
         guard written < setup.bytes else { return }
@@ -321,13 +324,13 @@ private struct Machine {
             rto *= 2
         }
         elapsed = 0
-        // O RTO desfaz a recuperação rápida: o que falta sai pelo temporizador.
+        // The RTO undoes fast recovery: what's missing goes out through the timer.
         recovering = nil
         repeats = 0
         transmit(first, retransmit: true)
     }
 
-    /// Lê o ack e diz o que ele manda retransmitir na hora.
+    /// Reads the ack and says what it makes retransmit right away.
     private mutating func acknowledge(_ packet: Packet) -> [Segment] {
         window = packet.window
         let fast = setup.recovery != .timeout, held = blocks[packet.id] ?? []
@@ -365,7 +368,7 @@ private struct Machine {
         return [first]
     }
 
-    /// RFC 6675: um segmento é dado por perdido quando mais de dois segmentos cheios chegaram acima dele.
+    /// RFC 6675: a segment is deemed lost when more than two full segments' worth has arrived above it.
     private mutating func holes(under held: [ClosedRange<Int>]) -> [Segment] {
         outstanding.filter { segment in
             guard !repaired.contains(segment.seq), !held.contains(where: { $0.contains(segment.seq) }) else { return false }
@@ -376,7 +379,7 @@ private struct Machine {
         }
     }
 
-    // MARK: O receptor
+    // MARK: The receiver
 
     private mutating func reply(update: Bool = false) {
         let ack = receiver.ack, id = packets.count
@@ -395,7 +398,7 @@ private struct Machine {
         if shut, setup.announces { reply(update: true) }
     }
 
-    // MARK: O registro
+    // MARK: The log
 
     private mutating func depart(_ packet: Packet) {
         packets.append(packet)
@@ -428,7 +431,7 @@ private struct Machine {
 }
 
 extension Exchange.Setup {
-    /// O cenário Janela cheia: a fila de web guarda 2.000 bytes, e a aplicação lê 500 a cada 250 ms.
+    /// The Janela cheia scenario: web's queue holds 2,000 bytes, and the application reads 500 every 250 ms.
     package static var fullWindow: Self {
         var setup = Self()
         setup.bytes = 6000

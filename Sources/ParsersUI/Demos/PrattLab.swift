@@ -3,8 +3,8 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// "Laboratório de precedência": mexer no nível e na associatividade de cada operador e ver a
-/// árvore se reorganizar sem mudar o parser.
+/// "Precedence lab": change each operator's level and associativity and watch the tree rearrange
+/// itself without changing the parser.
 struct PrattLab: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -12,7 +12,7 @@ struct PrattLab: View {
     @Environment(\.demoRoom) private var room
     @State private var showTrace = false
 
-    // Cada par de entrada e tabela fica no cache do motor; abrir o rastro só redesenha.
+    // Each input and table pair stays in the engine's cache; opening the trace only redraws.
     var body: some View {
         @Bindable var app = app
         let source = app.prattExpression
@@ -100,7 +100,7 @@ struct PrattLab: View {
     }
 }
 
-/// O rastro como árvore: cada chamada de parseExpr com o que ela leu, e as chamadas que fez.
+/// The trace as a tree: each parseExpr call with what it read, and the calls it made.
 private struct PrattCallTree: View {
     @Environment(\.textScale) private var scale
     @Environment(\.demoRoom) private var room
@@ -111,7 +111,7 @@ private struct PrattCallTree: View {
         let nodes = lines.enumerated().map { index, line in
             OutlineNode(index, depth: run.log[index].depth, line.title, note: line.note, tint: line.tint)
         }
-        // Parênteses aninhados passam da largura do cartão: aí a árvore rola de lado.
+        // Nested parentheses go past the card's width: then the tree scrolls sideways.
         let indent = CGFloat(run.log.map(\.depth).max() ?? 0) * 24 * scale.figureScale
         let tree = OutlineTree(nodes, selected: Set(lines.indices.filter { !lines[$0].isPeek }))
         VStack(spacing: 8) {
@@ -134,12 +134,12 @@ private struct PrattCallTree: View {
     }
 }
 
-/// Uma linha do rastro do motor, com o token (ou a chamada) separado do que aconteceu com ele.
+/// A line of the engine's trace, with the token (or the call) separated from what happened to it.
 struct PrattCallLine: Equatable {
     var title: String
     var note: String?
     var tint: Color = Theme.tertiary
-    /// O operador só foi visto, e fica para quem chamou.
+    /// The operator was only peeked at, and is left for the caller.
     var isPeek = false
 
     init(_ line: PrattRun.LogLine) {

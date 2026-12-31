@@ -3,8 +3,8 @@ import LearnUI
 import SQLCore
 import SwiftUI
 
-/// A LSM-tree de brinquedo do capítulo com cada chave numa coluna: ler é descer uma coluna, compactar é
-/// passar por todas.
+/// The chapter's toy LSM-tree with each key in a column: reading is going down a column, compacting
+/// is going through all of them.
 struct LsmFigure: View {
     enum Job { case read, write, compact }
     enum Shape { case asIs, compacted, early }
@@ -49,7 +49,7 @@ struct LsmFigure: View {
         }
     }
 
-    // MARK: Ler
+    // MARK: Read
 
     private var tree: ToyLSM {
         var tree = ToyLSM()
@@ -91,7 +91,7 @@ struct LsmFigure: View {
         ]
     }
 
-    /// As versões mais velhas da mesma chave que a leitura nem chegou a ver.
+    /// The older versions of the same key that the read never even got to see.
     private func hiddenVersions(_ tree: ToyLSM, _ visit: ToyLSM.Visit) -> [String] {
         let seq: Int
         switch visit {
@@ -141,7 +141,7 @@ struct LsmFigure: View {
         }
     }
 
-    // MARK: Gravar
+    // MARK: Write
 
     private var writing: [LsmFrame] {
         var tree = ToyLSM()
@@ -178,7 +178,7 @@ struct LsmFigure: View {
         ]
     }
 
-    // MARK: Compactar
+    // MARK: Compact
 
     private var compacting: [LsmFrame] {
         var tree = ToyLSM()
@@ -189,7 +189,7 @@ struct LsmFigure: View {
         func versions(_ key: Int) -> [(table: ToyLSM.Table, entry: ToyLSM.Entry)] {
             old.tables.compactMap { table in table.entries.first { $0.key == key }.map { (table, $0) } }.sorted { $0.entry.seq > $1.entry.seq }
         }
-        // Chaves seguidas que só têm uma versão, na mesma SSTable, passam num passo só.
+        // Consecutive keys that have only one version, in the same SSTable, go by in a single step.
         var runs: [[Int]] = []
         for key in keys {
             let mine = versions(key)
@@ -233,13 +233,13 @@ struct LsmFigure: View {
     }
 }
 
-/// O que a cena mostra num passo.
+/// What the scene shows in one step.
 struct LsmFrame {
     enum Slot {
         case memtable([ToyLSM.Entry])
         case wal([ToyLSM.Entry])
         case table(ToyLSM.Table)
-        /// A SSTable que a compaction está gravando.
+        /// The SSTable compaction is writing.
         case result(Int, [ToyLSM.Entry])
         case deleted(ToyLSM.Table)
     }
@@ -247,13 +247,13 @@ struct LsmFrame {
     struct Chip { let name: String, value: String; var tint = TokenPalette.identifier }
 
     var slots: [Slot]
-    /// A coluna da chave procurada, e quantas fontes a busca já olhou.
+    /// The column of the searched key, and how many sources the search has already looked at.
     var column: Int?
     var visited: Int?
     var verdicts: [Verdict] = []
-    /// A escrita em destaque, pelo número.
+    /// The highlighted write, by number.
     var lit: Int?
-    /// As chaves deste passo da compaction e a última já tratada.
+    /// The keys of this compaction step and the last one already handled.
     var sweep: [Int] = []
     var cursor: Int?
     var note = ""
@@ -305,7 +305,7 @@ private struct LsmStage: View {
         .accessibilityValue(spoken)
     }
 
-    // MARK: Lugares
+    // MARK: Places
 
     private func x(_ key: Int) -> CGFloat { CGFloat(keys.firstIndex(of: key) ?? 0) * column }
     private func y(_ slot: Int) -> CGFloat { head + CGFloat(slot) * pitch }
@@ -314,7 +314,7 @@ private struct LsmStage: View {
 
     private struct Item { let id: String, entry: ToyLSM.Entry, look: SceneCell.Look, rect: CGRect, slot: Int }
 
-    /// Todas as versões à vista. O id é o número da escrita: no flush, a célula desce da memória para o disco.
+    /// All versions in view. The id is the write's number: on flush, the cell goes down from memory to disk.
     private var cells: [Item] {
         frame.slots.enumerated().flatMap { i, slot -> [Item] in
             let top = y(i) + title
@@ -339,7 +339,7 @@ private struct LsmStage: View {
         !frame.slots.contains { if case .table(let table) = $0 { table.entries.contains { $0.key == entry.key && $0.seq > entry.seq } } else { false } }
     }
 
-    /// A coluna da busca, que desce fonte a fonte, ou as da compaction, de cima a baixo.
+    /// The search's column, which goes down source by source, or the compaction's, from top to bottom.
     @ViewBuilder private var sweep: some View {
         if let first = frame.column ?? frame.sweep.first, let last = frame.column ?? frame.sweep.last {
             let bottom = frame.visited == 0 ? head : y(frame.visited ?? frame.slots.count) - 5 * k
@@ -375,7 +375,7 @@ private struct LsmStage: View {
             .overlay(shape.strokeBorder(slot.tint.opacity(gone ? 0.25 : 0.4), style: StrokeStyle(lineWidth: 1, dash: slot.isTable ? [] : [3, 3])))
     }
 
-    /// Uma SSTable ocupa a sua faixa, da menor à maior chave; o resto é linha inteira.
+    /// An SSTable takes up its band, from the smallest to the largest key; the rest is a whole row.
     private func stripRect(_ slot: LsmFrame.Slot, _ i: Int) -> CGRect {
         let row = CGRect(x: 0, y: y(i) + title, width: width, height: cell)
         guard let range = slot.range else { return row }
@@ -456,7 +456,7 @@ private extension LsmFrame.Slot {
     }
 }
 
-/// Uma versão: o valor e, embaixo, o número da escrita. A lápide é um xis.
+/// A version: the value and, below, the write's number. The tombstone is a cross.
 private struct LsmCell: View {
     @Environment(\.textScale) private var scale
     let entry: ToyLSM.Entry

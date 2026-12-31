@@ -16,7 +16,7 @@ func checkpointsLoadInOrder(language: AppLanguage) {
     }
 }
 
-/// Cada peça que o aluno escreve existe na referência: é ela que entra nos testes no lugar dele.
+/// Every piece the learner writes exists in the reference: that is what goes into the tests in its place.
 @Test func everyPieceIsExportedByTheReference() async throws {
     let exported = Set(try #require(await engine.pieces.perform { try? engine.pieces.exportedNames() }))
     for checkpoint in allCheckpoints(.en) {
@@ -38,7 +38,7 @@ func solutionPassesEveryTestInBothLanguages(id: String) async throws {
     }
 }
 
-/// Chamar uma peça que falta também lança erro: um teste só de recusas passaria com o arquivo vazio.
+/// Calling a missing piece also throws: a test made only of refusals would pass with an empty file.
 @Test(arguments: allIDs)
 func emptyFilePassesNoTest(id: String) async throws {
     for language in AppLanguage.allCases {
@@ -48,8 +48,8 @@ func emptyFilePassesNoTest(id: String) async throws {
     }
 }
 
-/// O código inicial carrega e falha numa conferência, com esperado e obtido, e não numa exceção
-/// nem por tempo.
+/// The starter code loads and fails on a check, with expected and actual values, not with an
+/// exception or a timeout.
 @Test(arguments: allIDs)
 func starterFailsOnAnExpectationInBothLanguages(id: String) async throws {
     for language in AppLanguage.allCases {
@@ -65,7 +65,7 @@ func starterFailsOnAnExpectationInBothLanguages(id: String) async throws {
     }
 }
 
-/// Os checkpoints com figura têm uma foto em cada passo que o teste desenha.
+/// Checkpoints with a figure have a picture for every step the test draws.
 @Test(arguments: allIDs)
 func picturesHaveTheShapeTheScreenDraws(id: String) async throws {
     let checkpoint = try #require(checkpoint(id, .en))
@@ -125,7 +125,7 @@ private let wrongAnswers: [WrongAnswer] = {
     }
 }
 
-/// Cada erro plausível é pego por algum teste, nos dois idiomas.
+/// Each plausible mistake is caught by some test, in both languages.
 @Test(arguments: wrongAnswers)
 func wrongAnswerFailsSomeTest(_ wrong: WrongAnswer) async throws {
     for language in AppLanguage.allCases {

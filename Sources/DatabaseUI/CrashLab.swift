@@ -3,12 +3,12 @@ import Foundation
 import LearnCore
 import Observation
 
-/// A Queda de energia: um roteiro gravado operação por operação de disco, cortado num ponto
-/// escolhido, e os arquivos reabertos com as peças em uso.
+/// The Power failure lab: a script recorded disk operation by disk operation, cut at a chosen
+/// point, and the files reopened with the pieces in use.
 @MainActor
 @Observable
 final class CrashLab {
-    /// O que acontece com as gravações que ainda estavam no cache do disco quando a energia acaba.
+    /// What happens to the writes that were still in the disk cache when the power goes out.
     enum Cache: String, CaseIterable, Hashable {
         case kept, lost, torn
         var lose: Bool { self == .lost }
@@ -31,7 +31,7 @@ final class CrashLab {
     var cache = Cache.kept {
         didSet { if cache != oldValue { Task { await cut() } } }
     }
-    /// Quantas operações do roteiro chegaram a acontecer antes do corte.
+    /// How many operations of the script got to happen before the cut.
     var point = 0 {
         didSet { if point != oldValue { Task { await cut() } } }
     }
@@ -41,23 +41,24 @@ final class CrashLab {
     private(set) var check: Check?
     private(set) var busy = false
     private(set) var runningAll = false
-    /// A conta de "Cortar em todo ponto" enquanto ela roda.
+    /// The tally of "Cut at every point" while it runs.
     private(set) var partial: CrashSummary?
 
-    /// O que a gravação à mostra usou: o roteiro, o modo, a abertura do motor e o idioma do veredito.
+    /// What the recording on show used: the script, the mode, the engine's opening, and the
+    /// verdict's language.
     private var recorded: (scenario: CrashScenario, mode: JournalMode, generation: Int, language: AppLanguage)?
-    /// Cada corte pede um número; só o último pedido muda a tela.
+    /// Each cut takes a number; only the last request changes the screen.
     private var ticket = 0
-    /// O `-step` vale para o roteiro aberto pelo `-scenario` até alguém trocar de roteiro ou de modo:
-    /// o motor abre e reabre ao começar, e cada abertura grava de novo.
+    /// `-step` applies to the script opened by `-scenario` until someone switches script or mode:
+    /// the engine opens and reopens on start, and each opening records again.
     private var launchPoint: Int?
     private var launchView: String?
 
     init(pocket: PocketLab, launch: LaunchOptions) {
         self.pocket = pocket
-        // `-scenario inserts` ou `-scenario inserts:off`; `-step 40` é o ponto de corte; `-view all`
-        // roda todo ponto, `-view sqlite` confere o corte com o sqlite3, `-view lost` e `-view torn`
-        // escolhem o que o cache do disco perde.
+        // `-scenario inserts` or `-scenario inserts:off`; `-step 40` is the cut point; `-view all`
+        // runs every point, `-view sqlite` checks the cut with sqlite3, `-view lost` and `-view
+        // torn` choose what the disk cache loses.
         if let name = launch.scenario?.split(separator: ":").first, let found = CrashScenario(rawValue: String(name)) {
             scenario = found
             if launch.scenario?.hasSuffix(":off") == true { mode = .off }
@@ -69,12 +70,13 @@ final class CrashLab {
 
     var commits: Int { recording.commits.count }
 
-    /// A operação que a energia não deixou acontecer: a primeira depois do corte.
+    /// The operation the power didn't let happen: the first after the cut.
     var nextOp: DiskOp? { point < recording.ops.count ? recording.ops[point] : nil }
 
-    /// Grava de novo quando o roteiro, o modo ou as peças mudaram desde a última vez. A tela chama
-    /// duas vezes seguidas ao abrir (antes e depois de o motor abrir), e as duas podem se cruzar:
-    /// o `record` marca o que grava antes de esperar, e a segunda chamada não grava outra vez.
+    /// Records again when the script, the mode, or the pieces have changed since the last time. The
+    /// screen calls it twice in a row on opening (before and after the engine opens), and the two
+    /// can cross: `record` marks what it is recording before waiting, and the second call doesn't
+    /// record again.
     func sync() async {
         await pocket.loadIfNeeded()
         if recorded?.scenario != scenario || recorded?.mode != mode || recorded?.generation != pocket.generation || recorded?.language != pocket.language {
@@ -91,7 +93,7 @@ final class CrashLab {
     }
 
     func record() async {
-        // O mesmo roteiro com outras peças ou noutro idioma segue cortado no mesmo ponto.
+        // The same script with other pieces or in another language stays cut at the same point.
         let same = recorded?.scenario == scenario && recorded?.mode == mode && !recording.ops.isEmpty
         let counted = same && recorded?.language != pocket.language && summary != nil
         recorded = (scenario, mode, pocket.generation, pocket.language)
@@ -116,7 +118,7 @@ final class CrashLab {
         check = nil
         var result = await pocket.engine.crashCut(point, lose: cache.lose, torn: cache.torn, language: pocket.language)
         if result == nil, !recording.ops.isEmpty {
-            // Os Desafios rodam os mesmos roteiros e apagam a gravação no caminho: grava de novo.
+            // The Challenges run the same scripts and erase the recording along the way: record again.
             _ = await pocket.engine.crashRecord(scenario, mode: mode, language: pocket.language)
             result = await pocket.engine.crashCut(point, lose: cache.lose, torn: cache.torn, language: pocket.language)
         }
@@ -124,8 +126,7 @@ final class CrashLab {
         verdict = result
     }
 
-    /// Todo ponto de corte, com o cache chegando ao disco, perdido e com a última gravação pela
-    /// metade.
+    /// Every cut point, with the cache reaching the disk, lost, and with the last write half done.
     func runAll() async {
         runningAll = true
         summary = nil

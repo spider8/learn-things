@@ -1,14 +1,15 @@
-/// Quatro sessões no mesmo `UPDATE` da mesma linha, com os dois locks por onde se espera: o `transactionid`
-/// de quem tem a linha e o `tuple`, que guarda o lugar do próximo.
+/// Four sessions on the same `UPDATE` of the same row, with the two locks used for waiting: the
+/// `transactionid` of whoever has the row and the `tuple`, which keeps the next one's place.
 ///
-/// Os momentos são montados à mão porque quem acorda não segue a fila: solta o `tuple` da versão velha e
-/// espera pela transação que ficou com a nova. O teste compara cada um com o `pg_locks`.
+/// The moments are built by hand because who wakes up doesn't follow the queue: it releases the
+/// `tuple` of the old version and waits for the transaction that got the new one. The test compares
+/// each one with `pg_locks`.
 public struct RowWaitStory: Sendable {
-    /// A versão da linha que vale para quem chega.
+    /// The version of the row that counts for whoever arrives.
     public struct Version: Sendable, Equatable {
         public let item: Int
         public let balance: Int
-        /// A sessão cujo xid está no `xmax`.
+        /// The session whose xid is in `xmax`.
         public let xmax: String?
     }
 
@@ -38,7 +39,8 @@ public struct RowWaitStory: Sendable {
             record(session, sql, .run)
         }
 
-        // A termina. B grava a versão nova e solta o `tuple` da velha; C e D seguem a cadeia e param na transação de B.
+        // A finishes. B writes the new version and releases the `tuple` of the old one; C and D
+        // follow the chain and stop at B's transaction.
         for session in ["A", "B", "C", "D"] { table.release(session) }
         table.request("B", Self.transaction, has)
         table.request("C", Self.tuple, has)
@@ -47,7 +49,7 @@ public struct RowWaitStory: Sendable {
         waiting["B"] = nil
         record("A", "COMMIT", .end, woken: ["B"])
 
-        // B termina e os dois acordam juntos. Na gravação, D gravou primeiro.
+        // B finishes and the two wake up together. In the recording, D wrote first.
         for session in ["B", "C", "D"] { table.release(session) }
         table.request("D", Self.transaction, has)
         table.request("C", Self.tuple, has)
