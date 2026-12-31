@@ -586,6 +586,10 @@ footer.end { margin-top: 72px; padding-top: 18px; border-top: 1px solid var(--ru
     <p class="toc-title">guia → seções</p>
     <ol>
       <li><a href="#conceito">O que um parser faz</a></li>
+      <li><a href="#tokenizador">Um tokenizador escrito à mão</a></li>
+      <li><a href="#posicoes">Posições, espaços e comentários</a></li>
+      <li><a href="#strings">Textos, escapes e erros</a></li>
+      <li><a href="#contexto">Quando o contexto muda os tokens</a></li>
       <li><a href="#gramaticas">Gramáticas</a></li>
       <li><a href="#familias">Duas famílias</a></li>
       <li class="sub"><a href="#descida-recursiva">Descida recursiva</a></li>
@@ -814,6 +818,266 @@ footer.end { margin-top: 72px; padding-top: 18px; border-top: 1px solid var(--ru
       <p>Um <strong>gerador de lexers</strong> recebe a lista de expressões regulares e escreve a máquina. O lex é de 1975; o flex é o sucessor livre, usado pelo PostgreSQL; o re2c gera código em vez de tabelas e é o do PHP. A vantagem é poder ler as regras como uma lista, com o maior casamento e o desempate já resolvidos.</p>
 
       <p>Go, Rust, Clang e TypeScript escrevem o lexer à mão: um <code>switch</code> sobre o primeiro caractere e um laço para cada classe, com o mesmo autômato escondido na posição do código. Ganham controle sobre as mensagens de erro e sobre os casos que não são regulares, como comentários aninhados e texto com <code>${…}</code>. A máquina que os dois caminhos executam é a mesma deste capítulo.</p>
+    </section>
+
+    <!-- ============================================================ -->
+    <section id="tokenizador">
+      <p class="eyebrow"><b>guia</b> → tokenizador</p>
+      <h2>Um tokenizador escrito à mão</h2>
+      <p>O capítulo do <a href="#lexico">lexer</a> mostrou a máquina. Este mostra o programa que quase todo mundo escreve no lugar dela: um laço, um desvio pelo primeiro caractere e um laço menor para cada tipo de token. Tokenizador, lexer e scanner são nomes da mesma peça. O módulo “O seu tokenizador”, nos exercícios, constrói um inteiro, na ordem destes quatro capítulos.</p>
+
+      <h3>O laço</h3>
+
+      <p>Há uma única variável que importa, <code>pos</code>, a posição do próximo caractere a ler. Cada volta do laço começa com ela no início de alguma coisa e termina com ela logo depois.</p>
+
+      <pre><code><span class="c-kw">function</span> <span class="c-fn">tokenize</span>(src) {
+  <span class="c-kw">const</span> tokens = [];
+  <span class="c-kw">let</span> pos = <span class="c-num">0</span>;
+  <span class="c-kw">while</span> (pos &lt; src.length) {
+    <span class="c-kw">const</span> start = pos;
+    <span class="c-kw">const</span> c = src[pos];
+    <span class="c-kw">if</span> (<span class="c-fn">isSpace</span>(c)) { pos++; <span class="c-kw">continue</span>; }
+    <span class="c-kw">let</span> type = <span class="c-str">'op'</span>;
+    <span class="c-kw">if</span> (<span class="c-fn">isDigit</span>(c)) type = <span class="c-fn">number</span>();
+    <span class="c-kw">else</span> <span class="c-kw">if</span> (<span class="c-fn">isLetter</span>(c)) type = <span class="c-fn">word</span>();
+    <span class="c-kw">else</span> <span class="c-fn">operator</span>();        <span class="c-com">// lança erro se não é nenhum</span>
+    tokens.<span class="c-fn">push</span>({ type, text: src.<span class="c-fn">slice</span>(start, pos), start });
+  }
+  <span class="c-kw">return</span> tokens;
+}</code></pre>
+
+      <p>Duas propriedades vêm de graça desse formato. <code>pos</code> nunca anda para trás, então cada caractere é lido um número pequeno e fixo de vezes, e o tempo cresce junto com o tamanho do texto. E toda volta consome pelo menos um caractere, então o laço sempre acaba.</p>
+
+      <figure class="fig" id="token-loop">
+        <div class="fig-head"><span class="fig-title">Olhar um caractere, escolher um caminho</span></div>
+        <figcaption>O primeiro caractere acende um caminho só, e o caminho leva a leitura até o fim do token. Digite outro texto, ou cole <code>a@b</code> para ver o que acontece quando nenhum caminho serve.</figcaption>
+      </figure>
+
+      <h3>O primeiro caractere decide</h3>
+
+      <p>As linguagens são desenhadas para que um caractere baste. É por isso que nomes não podem começar com dígito: se <code>1x</code> fosse um nome, ao ver o <code>1</code> o tokenizador não saberia se lê um número ou um nome.</p>
+
+      <div class="tbl-wrap"><table><thead><tr><th>primeiro caractere</th><th>o que é</th><th>onde para</th></tr></thead><tbody>
+<tr><th>dígito</th><td>número</td><td>no primeiro que não é dígito, salvo um ponto seguido de dígito</td></tr>
+<tr><th>letra ou <code>_</code></th><td>nome ou palavra-chave</td><td>no primeiro que não é letra, dígito nem <code>_</code></td></tr>
+<tr><th><code>"</code></th><td>texto</td><td>nas aspas que fecham</td></tr>
+<tr><th><code>&lt;</code></th><td>operador</td><td>depois do <code>=</code>, se ele vier em seguida; senão, ali mesmo</td></tr>
+<tr><th><code>/</code></th><td>divisão ou comentário</td><td>depende do caractere seguinte</td></tr>
+</tbody></table></div>
+
+      <p>Quando um não basta, olha-se mais um. O ponto do número é o caso clássico. Em Rust, <code>1..10</code> é um intervalo, e um tokenizador que aceita o ponto logo depois do <code>1</code> estraga os dois números. Por isso a pergunta é “um ponto <strong>e</strong> um dígito”, com dois caracteres à frente e nenhum consumido.</p>
+
+      <pre><code><span class="c-kw">function</span> <span class="c-fn">number</span>() {
+  <span class="c-kw">while</span> (<span class="c-fn">isDigit</span>(src[pos])) pos++;
+  <span class="c-kw">if</span> (src[pos] === <span class="c-str">'.'</span> &amp;&amp; <span class="c-fn">isDigit</span>(src[pos + <span class="c-num">1</span>])) {
+    pos++;
+    <span class="c-kw">while</span> (<span class="c-fn">isDigit</span>(src[pos])) pos++;
+  }
+  <span class="c-kw">return</span> <span class="c-str">'num'</span>;
+}</code></pre>
+
+      <p>O sinal fica de fora. Em <code>a-1</code>, um tokenizador que lê <code>-1</code> como número entrega dois operandos sem operador no meio. O menos é sempre um token à parte, e quem decide se ele é subtração ou negação é o parser. Já <code>12ab</code> é uma escolha da linguagem: pode ser um número e um nome colados, como nos exercícios, ou um erro, como no JavaScript, que proíbe uma letra logo depois de um número.</p>
+
+      <h3>Palavras-chave saem de uma tabela</h3>
+
+      <p>O código lê a palavra inteira e só depois pergunta se ela é reservada. Assim <code>iffy</code> continua sendo um nome, e acrescentar uma palavra-chave é acrescentar uma linha à tabela.</p>
+
+      <pre><code><span class="c-kw">const</span> KEYWORDS = <span class="c-kw">new</span> <span class="c-fn">Set</span>([<span class="c-str">'let'</span>, <span class="c-str">'if'</span>, <span class="c-str">'else'</span>, <span class="c-str">'while'</span>]);
+
+<span class="c-kw">function</span> <span class="c-fn">word</span>() {
+  <span class="c-kw">const</span> start = pos;
+  <span class="c-kw">while</span> (<span class="c-fn">isLetter</span>(src[pos]) || <span class="c-fn">isDigit</span>(src[pos])) pos++;
+  <span class="c-kw">return</span> KEYWORDS.<span class="c-fn">has</span>(src.<span class="c-fn">slice</span>(start, pos)) ? <span class="c-str">'kw'</span> : <span class="c-str">'ident'</span>;
+}</code></pre>
+
+      <h3>Operadores: o mais longo primeiro</h3>
+
+      <p>Aqui vale a mesma regra do <a href="#lexico">maior casamento</a>, sem precisar do autômato: com os operadores numa lista, basta que os de dois caracteres venham antes dos de um.</p>
+
+      <pre><code><span class="c-kw">const</span> OPERATORS = [<span class="c-str">'&lt;='</span>, <span class="c-str">'&gt;='</span>, <span class="c-str">'=='</span>, <span class="c-str">'!='</span>, <span class="c-str">'&lt;'</span>, <span class="c-str">'&gt;'</span>, <span class="c-str">'='</span>, <span class="c-str">'+'</span>, <span class="c-str">'-'</span>];
+
+<span class="c-kw">function</span> <span class="c-fn">operator</span>() {
+  <span class="c-kw">const</span> op = OPERATORS.<span class="c-fn">find</span>((op) =&gt; src.<span class="c-fn">startsWith</span>(op, pos));
+  <span class="c-kw">if</span> (!op) <span class="c-kw">throw</span> <span class="c-kw">new</span> <span class="c-fn">ParseError</span>(<span class="c-str">'caractere inesperado'</span>, pos);
+  pos += op.length;
+}</code></pre>
+
+      <p>A mesma armadilha aparece para quem junta tudo numa expressão regular. A alternativa <code>&lt;|&lt;=</code> do JavaScript não procura o casamento mais longo: ela fica com o <strong>primeiro</strong> que serve, e <code>&lt;=</code> nunca sai. Um gerador de lexers desempata pelo tamanho; o motor de expressões regulares da linguagem, pela ordem.</p>
+
+      <h3>Tudo de uma vez ou um por vez</h3>
+
+      <p><code>tokenize</code> devolve a lista inteira. É simples, dá para imprimir e testar sozinha, e deixa o parser voltar atrás: basta guardar um índice. A alternativa é uma função <code>nextToken()</code>, que lê o próximo só quando o parser pede. Ela ocupa menos memória e permite que o parser diga em que situação está, o que resolve parte dos casos do capítulo sobre <a href="#contexto">contexto</a>. Em troca, voltar atrás exige guardar a posição e ler de novo.</p>
+
+      <p>Nos dois formatos, é comum o último token ser um <code>eof</code>, com a posição do fim do texto. O parser compara tipos sem perguntar antes se ainda há tokens, e “faltou fechar o parêntese” ganha um lugar para apontar.</p>
+    </section>
+
+    <!-- ============================================================ -->
+    <section id="posicoes">
+      <p class="eyebrow"><b>guia</b> → tokenizador → posições</p>
+      <h2>Posições, espaços e comentários</h2>
+      <p>O parser só quer saber a classe dos tokens. Todo o resto quer saber <strong>onde</strong> eles estão: a mensagem de erro, o depurador, o editor que renomeia uma variável. Essa informação nasce no tokenizador, e uma vez descartada não volta.</p>
+
+      <h3>Dois números por token</h3>
+
+      <p>Basta guardar o começo e o fim, contados desde o início do texto. O fim aponta para <strong>depois</strong> do último caractere, e isso simplifica as contas: o tamanho é <code>end - start</code>, o texto é <code>src.slice(start, end)</code>, um token vazio tem os dois iguais, e o trecho de um nó da árvore vai do <code>start</code> do primeiro token ao <code>end</code> do último.</p>
+
+      <p>Linha e coluna não precisam estar no token. Elas saem da posição, e só fazem falta quando há algo a mostrar para uma pessoa.</p>
+
+      <h3>Da posição à linha e à coluna</h3>
+
+      <p>Uma passada pelo texto anota onde cada linha começa. Depois, a linha de uma posição é a última que começa nela ou antes dela. Como a lista está em ordem, a busca binária descarta metade das linhas a cada pergunta.</p>
+
+      <pre><code><span class="c-kw">function</span> <span class="c-fn">lineAndColumn</span>(starts, pos) {
+  <span class="c-kw">let</span> low = <span class="c-num">0</span>, high = starts.length - <span class="c-num">1</span>;
+  <span class="c-kw">while</span> (low &lt; high) {
+    <span class="c-kw">const</span> middle = Math.<span class="c-fn">ceil</span>((low + high) / <span class="c-num">2</span>);
+    <span class="c-kw">if</span> (starts[middle] &lt;= pos) low = middle;  <span class="c-com">// é ela ou uma depois</span>
+    <span class="c-kw">else</span> high = middle - <span class="c-num">1</span>;                   <span class="c-com">// é uma antes</span>
+  }
+  <span class="c-kw">return</span> [low + <span class="c-num">1</span>, pos - starts[low] + <span class="c-num">1</span>];    <span class="c-com">// contadas de 1</span>
+}</code></pre>
+
+      <figure class="fig" id="line-table">
+        <div class="fig-head"><span class="fig-title">Um número vira linha e coluna</span></div>
+        <figcaption>Clique em qualquer caractere. A tabela guarda só o começo de cada linha, e a busca pergunta “esta linha começa antes ou depois?” até sobrar uma.</figcaption>
+      </figure>
+
+      <p>A alternativa é manter um contador de linha durante a leitura. Funciona, mas todo lugar que consome uma quebra de linha precisa se lembrar dele: o espaço, o comentário de bloco, o texto de várias linhas. A tabela tem um lugar só para errar.</p>
+
+      <p>O que conta como quebra também é decisão da linguagem. O Windows grava <code>\r\n</code>, que é uma quebra e não duas, e contar só o <code>\n</code> já acerta. O JavaScript aceita ainda um <code>\r</code> sozinho e dois separadores do Unicode, U+2028 e U+2029.</p>
+
+      <h3>Coluna de quê?</h3>
+
+      <p>“Coluna 9” só tem sentido se os dois lados contam a mesma coisa, e há quatro coisas para contar. Enquanto o texto é ASCII, elas coincidem. Depois, não.</p>
+
+      <div class="tbl-wrap"><table><thead><tr><th>o que se vê</th><th>bytes em UTF-8</th><th>unidades UTF-16</th><th>pontos de código</th><th>caracteres</th></tr></thead><tbody>
+<tr><th><code>a</code></th><td>1</td><td>1</td><td>1</td><td>1</td></tr>
+<tr><th><code>é</code></th><td>2</td><td>1</td><td>1</td><td>1</td></tr>
+<tr><th>😀</th><td>4</td><td>2</td><td>1</td><td>1</td></tr>
+<tr><th>👨‍👩‍👧</th><td>18</td><td>8</td><td>5</td><td>1</td></tr>
+</tbody></table></div>
+
+      <p>Go e Rust guardam posições em bytes; JavaScript, Java e C#, em unidades UTF-16, porque é assim que indexam textos. O protocolo LSP, entre editores e servidores de linguagem, usa UTF-16 por padrão, e desde a versão 3.17 os dois lados podem combinar outra unidade. Escolha uma, a que a sua linguagem indexa sem custo, e converta só na hora de mostrar.</p>
+
+      <p>A tabulação é um caractere em todas as contas e ocupa de uma a oito colunas na tela. Quem desenha o <code>^</code> embaixo do erro costuma copiar as tabulações da linha, em vez de trocar cada uma por um espaço.</p>
+
+      <h3>O que fica entre os tokens</h3>
+
+      <p>Espaços, quebras de linha e comentários se chamam <strong>trivia</strong>. Para o parser não existem, e o jeito mais simples é pulá-los antes de cada token, num laço, porque eles se misturam: espaço, comentário, espaço de novo.</p>
+
+      <p>Um formatador não pode fazer isso, ou apagaria os comentários de quem o usa. As ferramentas que devolvem o texto inteiro guardam a trivia junto do token vizinho. No Roslyn, do C#, cada token tem a sua trivia de antes e a de depois. No TypeScript, o <code>pos</code> de um nó inclui a trivia que vem antes dele, e quem quer o começo de verdade chama <code>getStart()</code>.</p>
+
+      <p>Comentários de bloco guardam uma última escolha. Em C e em JavaScript eles não se encaixam: <code>/* a /* b */ c */</code> termina no primeiro <code>*/</code>, e o resto vira código. Em Rust e em Swift eles se encaixam, para que se possa comentar um trecho que já tem comentários. Aí uma expressão regular não basta mais: é preciso contar quantos estão abertos.</p>
+    </section>
+
+    <!-- ============================================================ -->
+    <section id="strings">
+      <p class="eyebrow"><b>guia</b> → tokenizador → textos e erros</p>
+      <h2>Textos, escapes e erros</h2>
+      <p>O texto entre aspas é o token mais trabalhoso. O que está escrito no arquivo não é o que o programa recebe, e é nele que mora o pior dos erros léxicos: as aspas que ninguém fechou.</p>
+
+      <h3>O escrito e o valor</h3>
+
+      <p>Dentro das aspas, a barra invertida avisa que o próximo caractere não vale o que costuma valer. <code>\n</code> é uma quebra de linha, <code>\"</code> é uma aspa que não fecha nada, <code>\\</code> é a própria barra e <code>\u0041</code> é o caractere de código 41 em hexadecimal, a letra A. O token guarda os dois lados: a faixa aponta para o que foi escrito, e <code>value</code> tem o resultado.</p>
+
+      <figure class="fig" id="string-escapes">
+        <div class="fig-head"><span class="fig-title">O mesmo texto, antes e depois</span></div>
+        <figcaption>Cada escape ocupa vários caracteres em cima e um só embaixo. Digite uma <code>\</code> seguida de outra letra para ver onde o erro é apontado.</figcaption>
+      </figure>
+
+      <p>A leitura vai da esquerda para a direita, um caractere ou um escape por vez. Atalhos falham. Procurar as próximas aspas corta <code>"a\"b"</code> no meio. Olhar se antes das aspas há uma barra erra em <code>"a\\"</code>, em que a segunda barra já foi gasta pela primeira.</p>
+
+      <pre><code><span class="c-kw">function</span> <span class="c-fn">string</span>() {
+  <span class="c-kw">const</span> start = pos++;                   <span class="c-com">// as aspas que abrem</span>
+  <span class="c-kw">let</span> value = <span class="c-str">''</span>;
+  <span class="c-kw">while</span> (src[pos] !== <span class="c-str">'"'</span>) {
+    <span class="c-kw">if</span> (pos &gt;= src.length || src[pos] === <span class="c-str">'\n'</span>) {
+      <span class="c-kw">throw</span> <span class="c-kw">new</span> <span class="c-fn">ParseError</span>(<span class="c-str">'texto que não fecha'</span>, start);
+    }
+    value += src[pos] === <span class="c-str">'\\'</span> ? <span class="c-fn">escape</span>() : src[pos++];
+  }
+  pos++;                                 <span class="c-com">// as aspas que fecham</span>
+  <span class="c-kw">return</span> value;
+}</code></pre>
+
+      <h3>Onde apontar</h3>
+
+      <p>Um erro tem dois lugares: onde foi <strong>percebido</strong> e onde está a <strong>causa</strong>. Num escape desconhecido eles quase coincidem, e o melhor é apontar a barra, que é onde o escape começa. No texto que não fecha eles se afastam: a leitura só percebe no fim da linha, mas a pessoa precisa olhar para as aspas que abriram. O mesmo vale para o comentário sem <code>*/</code>, que é percebido no fim do arquivo.</p>
+
+      <p>Parar na quebra de linha é o que mantém o problema pequeno. Se o texto pudesse atravessar linhas, umas aspas esquecidas engoliriam o código até as próximas aspas, e dali em diante o que era código viraria texto e o que era texto viraria código. As linguagens que têm textos de várias linhas costumam pedir outra marca para eles, como <code>"""</code> em Python e em Swift.</p>
+
+      <h3>Continuar depois do erro</h3>
+
+      <p>Parar no primeiro erro serve para um exercício. Um compilador quer mostrar todos, e um editor precisa colorir um arquivo que passa a maior parte do tempo incompleto. No tokenizador, continuar é barato: não há pilha a desfazer, só uma posição a avançar.</p>
+
+      <p>Três decisões bastam. Um caractere que não começa token nenhum é pulado, e a leitura <strong>tem de</strong> avançar, ou o laço fica parado nele para sempre. Vários seguidos viram um erro só, porque quem colou <code>€€€</code> cometeu um engano e não três. E o texto que não fecha sai como um token incompleto, para o parser encontrar um valor onde esperava um.</p>
+
+      <figure class="fig" id="lexer-recovery">
+        <div class="fig-head"><span class="fig-title">Três jeitos de reagir ao mesmo erro</span></div>
+        <figcaption>Troque a estratégia e compare os tokens que sobrevivem e o número de erros. Agrupar mantém os mesmos tokens que pular um a um, com menos mensagens.</figcaption>
+      </figure>
+
+      <p>Falta decidir quem escreve a mensagem. O tokenizador pode receber uma lista e anotar os erros nela, ou devolver um token de tipo <code>error</code> e deixar que outra camada fale. O segundo jeito mantém a peça pequena e serve ao editor, que quer a faixa e não a frase. A recuperação do parser, que é mais difícil, está em <a href="#producao">Erros e recuperação</a>.</p>
+    </section>
+
+    <!-- ============================================================ -->
+    <section id="contexto">
+      <p class="eyebrow"><b>guia</b> → tokenizador → contexto</p>
+      <h2>Quando o contexto muda os tokens</h2>
+      <p>Até aqui o tokenizador decidia olhando só para a frente. Em linguagens reais isso não basta: os mesmos caracteres formam tokens diferentes conforme o que veio antes.</p>
+
+      <div class="tbl-wrap"><table><thead><tr><th>caracteres</th><th>num lugar</th><th>em outro</th><th>quem sabe</th></tr></thead><tbody>
+<tr><th><code>}</code></th><td>fecha um bloco</td><td>volta ao texto interpolado</td><td>uma pilha no tokenizador</td></tr>
+<tr><th>espaço</th><td>separa tokens</td><td>no começo da linha, abre ou fecha um bloco</td><td>uma pilha no tokenizador</td></tr>
+<tr><th><code>&gt;&gt;</code></th><td>desloca bits</td><td>fecha dois tipos genéricos</td><td>o parser</td></tr>
+<tr><th><code>/</code></th><td>divide</td><td>abre uma expressão regular</td><td>o parser</td></tr>
+<tr><th><code>await</code></th><td>é uma palavra-chave</td><td>é um nome</td><td>o parser</td></tr>
+</tbody></table></div>
+
+      <p>As duas primeiras linhas se resolvem dentro do tokenizador, com memória. As outras três dependem da gramática, e o tokenizador sozinho só pode adivinhar.</p>
+
+      <h3>Modos numa pilha</h3>
+
+      <p>Em <code>"oi, {name}!"</code>, as letras de <code>oi</code> são texto e as de <code>name</code> são um nome. O tokenizador tem dois <strong>modos</strong>, cada um com as suas regras: no texto, só as aspas, a chave e a barra são especiais; no código, valem as de sempre. Como um código pode ter outro texto dentro, e esse texto, outro código, os modos ficam numa pilha.</p>
+
+      <pre><code><span class="c-kw">while</span> (pos &lt; src.length) {
+  <span class="c-kw">const</span> mode = modes.<span class="c-fn">at</span>(-<span class="c-num">1</span>);         <span class="c-com">// vazia: código</span>
+  <span class="c-kw">if</span> (mode === <span class="c-str">'text'</span>) <span class="c-fn">readText</span>();   <span class="c-com">// " desempilha, { empilha</span>
+  <span class="c-kw">else</span> <span class="c-fn">readCode</span>();                   <span class="c-com">// " e { empilham, } desempilha</span>
+}</code></pre>
+
+      <figure class="fig" id="mode-stack">
+        <div class="fig-head"><span class="fig-title">Texto e código, um dentro do outro</span></div>
+        <figcaption>O topo da pilha diz como ler o próximo caractere. Em <code>"{ {x} }"</code>, a primeira <code>}</code> fecha uma chave comum, e só a segunda volta ao texto.</figcaption>
+      </figure>
+
+      <p>Com a pilha, um texto interpolado deixa de ser um token e vira uma sequência deles, e o parser analisa a parte entre chaves com as mesmas regras do resto do programa. O JavaScript faz isso com os textos entre crases, e o Python, com as f-strings desde a versão 3.12. Antes dela, a f-string era um token só, e um segundo parser cuidava do que havia dentro.</p>
+
+      <h3>Indentação também é uma pilha</h3>
+
+      <p>Em Python, a memória é outra: a largura de cada bloco aberto. Uma linha mais recuada empilha e emite <code>INDENT</code>; uma menos recuada desempilha e emite um <code>DEDENT</code> por bloco. Entre parênteses a regra se desliga, e a quebra de linha volta a ser só espaço. O capítulo <a href="#producao">Erros e recuperação</a> tem a figura em que você arrasta as linhas.</p>
+
+      <p>Nos dois casos o tokenizador deixou de ser um autômato finito: ganhou uma pilha. Ele continua sem saber nada da gramática, e é isso que o mantém simples.</p>
+
+      <h3>Quando só o parser sabe</h3>
+
+      <p>Depois de <code>a</code>, uma <code>/</code> é divisão; depois de <code>(</code>, começa uma expressão regular. Olhar o token anterior resolve quase tudo, mas não depois de um <code>)</code>, que tanto fecha uma conta como a condição de um <code>if</code>. Há três saídas.</p>
+
+      <ul>
+        <li><strong>O parser pede.</strong> Com <code>nextToken()</code> sob demanda, o parser, que sabe se espera um operando ou um operador, diz qual regra usar. A especificação do JavaScript é escrita assim: ela tem uma gramática léxica para cada situação.</li>
+        <li><strong>O parser conserta.</strong> Ao fechar um tipo genérico e encontrar <code>&gt;&gt;</code>, ele consome metade do token e deixa a outra. É a regra do C++ desde 2011; antes, era preciso escrever <code>&gt; &gt;</code>.</li>
+        <li><strong>O tokenizador não decide.</strong> <code>await</code> sai sempre como nome, e o parser compara o texto dele onde a palavra-chave é permitida. São as palavras-chave <strong>contextuais</strong>, que deixam a linguagem crescer sem quebrar programas antigos.</li>
+      </ul>
+
+      <h3>Sem tokenizador</h3>
+
+      <p>Dá para pular a etapa inteira. Um parser <strong>sem scanner</strong> (<em>scannerless</em>) trata cada caractere como um terminal, e o contexto deixa de ser problema, porque quem lê o caractere já sabe onde está. É o caminho comum em <a href="#peg">PEG</a> e nos primeiros exercícios deste curso.</p>
+
+      <p>O preço é que o trabalho não some, só se espalha. Cada regra precisa dizer onde o espaço pode aparecer. <code>"if"</code> precisa conferir que a letra seguinte não continua o nome, ou <code>iffy</code> começa com uma palavra-chave. E cada decisão é tomada sobre caracteres, que são muitos mais que os tokens. Para uma data ou um endereço, vale a pena. Para uma linguagem de programação, a lista de tokens costuma se pagar.</p>
+
+      <h3>O que o parser recebe</h3>
+
+      <p>No fim, a fronteira é pequena: uma sequência de tokens, cada um com classe, valor e faixa. Não há espaço, comentário, escape nem indentação a contar. Os próximos capítulos partem daí, e quase sempre escrevem um token como uma letra só, porque daqui em diante a classe é tudo o que importa.</p>
     </section>
 
     <!-- ============================================================ -->
@@ -2942,6 +3206,12 @@ state 4
         <div><dt>token</dt><dd>Unidade produzida pelo lexer: um número, um nome, um operador. <a href="#lexico">O lexer</a></dd></div>
         <div><dt>autômato finito</dt><dd>Máquina com um número fixo de estados que lê um caractere por vez e não guarda mais nada. É o motor do lexer. <a href="#lexico">O lexer</a></dd></div>
         <div><dt>maior casamento</dt><dd>A regra do lexer de ficar com o token mais longo possível: <code>&lt;=</code> é um token, e não <code>&lt;</code> seguido de <code>=</code>. <a href="#lexico">O lexer</a></dd></div>
+        <div><dt>tokenizador</dt><dd>A peça que transforma o texto em tokens. Também se chama lexer ou scanner. <a href="#tokenizador">O tokenizador à mão</a></dd></div>
+        <div><dt>trivia</dt><dd>O que fica entre os tokens e o parser ignora: espaços, quebras de linha e comentários. <a href="#posicoes">Posições e comentários</a></dd></div>
+        <div><dt>tabela de linhas</dt><dd>A lista das posições em que cada linha começa. Com ela, uma posição vira linha e coluna. <a href="#posicoes">Posições e comentários</a></dd></div>
+        <div><dt>escape</dt><dd>Sequência que começa com <code>\</code> dentro de um texto e vale outro caractere, como <code>\n</code>. <a href="#strings">Textos e escapes</a></dd></div>
+        <div><dt>modo</dt><dd>O conjunto de regras com que o tokenizador lê agora: texto ou código, por exemplo. Os modos ficam numa pilha. <a href="#contexto">Tokens e contexto</a></dd></div>
+        <div><dt>sem scanner</dt><dd>Parser que lê caracteres direto, sem a etapa dos tokens. <a href="#contexto">Tokens e contexto</a></dd></div>
       </dl>
       <h3>Árvores e direções</h3>
       <dl class="gloss">
@@ -3003,6 +3273,11 @@ state 4
       <h2>Fontes e leituras</h2>
       <p>O guia combina conhecimento geral da área com as fontes abaixo, consultadas em novembro e dezembro de 2026. Todas estão em inglês.</p>
       <ul class="refs">
+        <li><a href="https://craftinginterpreters.com/scanning.html">Crafting Interpreters: Scanning</a><small>Robert Nystrom. Um tokenizador à mão, do laço às palavras-chave.</small></li>
+        <li><a href="https://go.dev/talks/2011/lex.slide">Lexical Scanning in Go</a><small>Rob Pike, 2011. Os modos como funções que devolvem o próximo modo.</small></li>
+        <li><a href="https://peps.python.org/pep-0701/">PEP 701: Syntactic formalization of f-strings</a><small>Galindo e outros, 2022. A pilha de modos do tokenizador do Python.</small></li>
+        <li><a href="https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/#position">Language Server Protocol: Position</a><small>Microsoft. Linha, coluna e a unidade em que ela é contada.</small></li>
+        <li><a href="https://tc39.es/ecma262/#sec-ecmascript-language-lexical-grammar">ECMAScript: Lexical Grammar</a><small>Ecma International. Uma gramática léxica para cada situação, por causa da barra e do texto interpolado.</small></li>
         <li><a href="https://craftinginterpreters.com/parsing-expressions.html">Crafting Interpreters</a><small>Robert Nystrom. Descida recursiva e Pratt, do zero.</small></li>
         <li><a href="https://matklad.github.io/2020/04/13/simple-but-powerful-pratt-parsing.html">Simple but Powerful Pratt Parsing</a><small>Alex Kladov. A formulação com pares de forças.</small></li>
         <li><a href="https://engineering.desmos.com/articles/pratt-parser/">How Desmos uses Pratt Parsers</a><small>Desmos Engineering.</small></li>

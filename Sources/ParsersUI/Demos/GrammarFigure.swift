@@ -4,12 +4,17 @@ import ParsersCore
 import SwiftUI
 
 /// As figuras dos capítulos de lexer, gramáticas e tabelas, pelo id que o guia dá a cada uma. Os dados saem de
-/// `ParsersCore/Grammars`, conferidos em `GrammarTableTests` e `GrammarFigureTests`.
+/// `ParsersCore/Grammars`, conferidos em `GrammarTableTests`, `GrammarFigureTests` e `TokenizerFigureTests`.
 enum GrammarFigure: String, CaseIterable {
     case pipeline = "pipeline-data"
     case subsets = "subset-construction"
     case subsetGrowth = "subset-growth"
     case munch = "maximal-munch-runner"
+    case tokenLoop = "token-loop"
+    case lineTable = "line-table"
+    case stringEscapes = "string-escapes"
+    case lexerRecovery = "lexer-recovery"
+    case modeStack = "mode-stack"
     case ladder = "chomsky-ladder"
     case derivation = "derivation-player"
     case readings = "ambiguity-counter"
@@ -32,6 +37,11 @@ enum GrammarFigure: String, CaseIterable {
         case .subsets: language.t("Subset construction", "Construção por subconjuntos")
         case .subsetGrowth: language.t("How many states", "Quantos estados")
         case .munch: language.t("Maximal munch", "Maior casamento")
+        case .tokenLoop: language.t("The tokenizer’s loop", "O laço do tokenizador")
+        case .lineTable: language.t("Line and column", "Linha e coluna")
+        case .stringEscapes: language.t("Escapes", "Escapes")
+        case .lexerRecovery: language.t("Carrying on after an error", "Continuar depois do erro")
+        case .modeStack: language.t("The stack of modes", "A pilha de modos")
         case .ladder: language.t("Chomsky’s ladder", "A escada de Chomsky")
         case .derivation: language.t("Derive it yourself", "Derive você mesmo")
         case .readings: language.t("Counting readings", "Contar leituras")
@@ -60,6 +70,11 @@ enum GrammarFigure: String, CaseIterable {
         case .subsetGrowth: SubsetGrowthFigure()
         case .munch: MunchFigure()
         case .pipeline: PipelineFigure()
+        case .tokenLoop: TokenLoopFigure()
+        case .lineTable: LineTableFigure()
+        case .stringEscapes: StringEscapesFigure()
+        case .lexerRecovery: LexerRecoveryFigure()
+        case .modeStack: ModeStackFigure()
         case .ladder: LadderFigure()
         case .derivation: DerivationFigure()
         case .readings: ReadingsFigure()

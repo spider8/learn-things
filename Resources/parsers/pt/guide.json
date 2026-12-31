@@ -573,6 +573,1791 @@
    ]
   },
   {
+   "id": "tokenizador",
+   "eyebrow": "guia → tokenizador",
+   "title": "Um tokenizador escrito à mão",
+   "blocks": [
+    {
+     "type": "prose",
+     "html": "<p>O capítulo do <a href=\"parsers://chapter/lexico\">lexer</a> mostrou a máquina. Este mostra o programa que quase todo mundo escreve no lugar dela: um laço, um desvio pelo primeiro caractere e um laço menor para cada tipo de token. Tokenizador, lexer e scanner são nomes da mesma peça. O módulo “O seu tokenizador”, nos exercícios, constrói um inteiro, na ordem destes quatro capítulos.</p>",
+     "note": false
+    },
+    {
+     "type": "heading",
+     "level": 3,
+     "text": "O laço",
+     "anchor": "o-laco"
+    },
+    {
+     "type": "prose",
+     "html": "<p>Há uma única variável que importa, <code>pos</code>, a posição do próximo caractere a ler. Cada volta do laço começa com ela no início de alguma coisa e termina com ela logo depois.</p>",
+     "note": false
+    },
+    {
+     "type": "code",
+     "grammar": false,
+     "segments": [
+      [
+       "function",
+       "keyword"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "tokenize",
+       "function"
+      ],
+      [
+       "(src) {\n  ",
+       null
+      ],
+      [
+       "const",
+       "keyword"
+      ],
+      [
+       " tokens = [];\n  ",
+       null
+      ],
+      [
+       "let",
+       "keyword"
+      ],
+      [
+       " pos = ",
+       null
+      ],
+      [
+       "0",
+       "number"
+      ],
+      [
+       ";\n  ",
+       null
+      ],
+      [
+       "while",
+       "keyword"
+      ],
+      [
+       " (pos < src.length) {\n    ",
+       null
+      ],
+      [
+       "const",
+       "keyword"
+      ],
+      [
+       " start = pos;\n    ",
+       null
+      ],
+      [
+       "const",
+       "keyword"
+      ],
+      [
+       " c = src[pos];\n    ",
+       null
+      ],
+      [
+       "if",
+       "keyword"
+      ],
+      [
+       " (",
+       null
+      ],
+      [
+       "isSpace",
+       "function"
+      ],
+      [
+       "(c)) { pos++; ",
+       null
+      ],
+      [
+       "continue",
+       "keyword"
+      ],
+      [
+       "; }\n    ",
+       null
+      ],
+      [
+       "let",
+       "keyword"
+      ],
+      [
+       " type = ",
+       null
+      ],
+      [
+       "'op'",
+       "string"
+      ],
+      [
+       ";\n    ",
+       null
+      ],
+      [
+       "if",
+       "keyword"
+      ],
+      [
+       " (",
+       null
+      ],
+      [
+       "isDigit",
+       "function"
+      ],
+      [
+       "(c)) type = ",
+       null
+      ],
+      [
+       "number",
+       "function"
+      ],
+      [
+       "();\n    ",
+       null
+      ],
+      [
+       "else",
+       "keyword"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "if",
+       "keyword"
+      ],
+      [
+       " (",
+       null
+      ],
+      [
+       "isLetter",
+       "function"
+      ],
+      [
+       "(c)) type = ",
+       null
+      ],
+      [
+       "word",
+       "function"
+      ],
+      [
+       "();\n    ",
+       null
+      ],
+      [
+       "else",
+       "keyword"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "operator",
+       "function"
+      ],
+      [
+       "();        ",
+       null
+      ],
+      [
+       "// lança erro se não é nenhum",
+       "comment"
+      ],
+      [
+       "\n    tokens.",
+       null
+      ],
+      [
+       "push",
+       "function"
+      ],
+      [
+       "({ type, text: src.",
+       null
+      ],
+      [
+       "slice",
+       "function"
+      ],
+      [
+       "(start, pos), start });\n  }\n  ",
+       null
+      ],
+      [
+       "return",
+       "keyword"
+      ],
+      [
+       " tokens;\n}",
+       null
+      ]
+     ]
+    },
+    {
+     "type": "prose",
+     "html": "<p>Duas propriedades vêm de graça desse formato. <code>pos</code> nunca anda para trás, então cada caractere é lido um número pequeno e fixo de vezes, e o tempo cresce junto com o tamanho do texto. E toda volta consome pelo menos um caractere, então o laço sempre acaba.</p>",
+     "note": false
+    },
+    {
+     "type": "demo",
+     "id": "token-loop",
+     "title": "Olhar um caractere, escolher um caminho",
+     "caption": "O primeiro caractere acende um caminho só, e o caminho leva a leitura até o fim do token. Digite outro texto, ou cole <code>a@b</code> para ver o que acontece quando nenhum caminho serve."
+    },
+    {
+     "type": "heading",
+     "level": 3,
+     "text": "O primeiro caractere decide",
+     "anchor": "o-primeiro-caractere-decide"
+    },
+    {
+     "type": "prose",
+     "html": "<p>As linguagens são desenhadas para que um caractere baste. É por isso que nomes não podem começar com dígito: se <code>1x</code> fosse um nome, ao ver o <code>1</code> o tokenizador não saberia se lê um número ou um nome.</p>",
+     "note": false
+    },
+    {
+     "type": "table",
+     "id": null,
+     "head": [
+      "primeiro caractere",
+      "o que é",
+      "onde para"
+     ],
+     "rows": [
+      {
+       "key": null,
+       "cells": [
+        {
+         "html": "dígito",
+         "header": true,
+         "tone": null
+        },
+        {
+         "html": "número",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "no primeiro que não é dígito, salvo um ponto seguido de dígito",
+         "header": false,
+         "tone": null
+        }
+       ]
+      },
+      {
+       "key": null,
+       "cells": [
+        {
+         "html": "letra ou <code>_</code>",
+         "header": true,
+         "tone": null
+        },
+        {
+         "html": "nome ou palavra-chave",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "no primeiro que não é letra, dígito nem <code>_</code>",
+         "header": false,
+         "tone": null
+        }
+       ]
+      },
+      {
+       "key": null,
+       "cells": [
+        {
+         "html": "<code>\"</code>",
+         "header": true,
+         "tone": null
+        },
+        {
+         "html": "texto",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "nas aspas que fecham",
+         "header": false,
+         "tone": null
+        }
+       ]
+      },
+      {
+       "key": null,
+       "cells": [
+        {
+         "html": "<code>&lt;</code>",
+         "header": true,
+         "tone": null
+        },
+        {
+         "html": "operador",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "depois do <code>=</code>, se ele vier em seguida; senão, ali mesmo",
+         "header": false,
+         "tone": null
+        }
+       ]
+      },
+      {
+       "key": null,
+       "cells": [
+        {
+         "html": "<code>/</code>",
+         "header": true,
+         "tone": null
+        },
+        {
+         "html": "divisão ou comentário",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "depende do caractere seguinte",
+         "header": false,
+         "tone": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "prose",
+     "html": "<p>Quando um não basta, olha-se mais um. O ponto do número é o caso clássico. Em Rust, <code>1..10</code> é um intervalo, e um tokenizador que aceita o ponto logo depois do <code>1</code> estraga os dois números. Por isso a pergunta é “um ponto <strong>e</strong> um dígito”, com dois caracteres à frente e nenhum consumido.</p>",
+     "note": false
+    },
+    {
+     "type": "code",
+     "grammar": false,
+     "segments": [
+      [
+       "function",
+       "keyword"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "number",
+       "function"
+      ],
+      [
+       "() {\n  ",
+       null
+      ],
+      [
+       "while",
+       "keyword"
+      ],
+      [
+       " (",
+       null
+      ],
+      [
+       "isDigit",
+       "function"
+      ],
+      [
+       "(src[pos])) pos++;\n  ",
+       null
+      ],
+      [
+       "if",
+       "keyword"
+      ],
+      [
+       " (src[pos] === ",
+       null
+      ],
+      [
+       "'.'",
+       "string"
+      ],
+      [
+       " && ",
+       null
+      ],
+      [
+       "isDigit",
+       "function"
+      ],
+      [
+       "(src[pos + ",
+       null
+      ],
+      [
+       "1",
+       "number"
+      ],
+      [
+       "])) {\n    pos++;\n    ",
+       null
+      ],
+      [
+       "while",
+       "keyword"
+      ],
+      [
+       " (",
+       null
+      ],
+      [
+       "isDigit",
+       "function"
+      ],
+      [
+       "(src[pos])) pos++;\n  }\n  ",
+       null
+      ],
+      [
+       "return",
+       "keyword"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "'num'",
+       "string"
+      ],
+      [
+       ";\n}",
+       null
+      ]
+     ]
+    },
+    {
+     "type": "prose",
+     "html": "<p>O sinal fica de fora. Em <code>a-1</code>, um tokenizador que lê <code>-1</code> como número entrega dois operandos sem operador no meio. O menos é sempre um token à parte, e quem decide se ele é subtração ou negação é o parser. Já <code>12ab</code> é uma escolha da linguagem: pode ser um número e um nome colados, como nos exercícios, ou um erro, como no JavaScript, que proíbe uma letra logo depois de um número.</p>",
+     "note": false
+    },
+    {
+     "type": "heading",
+     "level": 3,
+     "text": "Palavras-chave saem de uma tabela",
+     "anchor": "palavras-chave-saem-de-uma-tabela"
+    },
+    {
+     "type": "prose",
+     "html": "<p>O código lê a palavra inteira e só depois pergunta se ela é reservada. Assim <code>iffy</code> continua sendo um nome, e acrescentar uma palavra-chave é acrescentar uma linha à tabela.</p>",
+     "note": false
+    },
+    {
+     "type": "code",
+     "grammar": false,
+     "segments": [
+      [
+       "const",
+       "keyword"
+      ],
+      [
+       " KEYWORDS = ",
+       null
+      ],
+      [
+       "new",
+       "keyword"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "Set",
+       "function"
+      ],
+      [
+       "([",
+       null
+      ],
+      [
+       "'let'",
+       "string"
+      ],
+      [
+       ", ",
+       null
+      ],
+      [
+       "'if'",
+       "string"
+      ],
+      [
+       ", ",
+       null
+      ],
+      [
+       "'else'",
+       "string"
+      ],
+      [
+       ", ",
+       null
+      ],
+      [
+       "'while'",
+       "string"
+      ],
+      [
+       "]);\n\n",
+       null
+      ],
+      [
+       "function",
+       "keyword"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "word",
+       "function"
+      ],
+      [
+       "() {\n  ",
+       null
+      ],
+      [
+       "const",
+       "keyword"
+      ],
+      [
+       " start = pos;\n  ",
+       null
+      ],
+      [
+       "while",
+       "keyword"
+      ],
+      [
+       " (",
+       null
+      ],
+      [
+       "isLetter",
+       "function"
+      ],
+      [
+       "(src[pos]) || ",
+       null
+      ],
+      [
+       "isDigit",
+       "function"
+      ],
+      [
+       "(src[pos])) pos++;\n  ",
+       null
+      ],
+      [
+       "return",
+       "keyword"
+      ],
+      [
+       " KEYWORDS.",
+       null
+      ],
+      [
+       "has",
+       "function"
+      ],
+      [
+       "(src.",
+       null
+      ],
+      [
+       "slice",
+       "function"
+      ],
+      [
+       "(start, pos)) ? ",
+       null
+      ],
+      [
+       "'kw'",
+       "string"
+      ],
+      [
+       " : ",
+       null
+      ],
+      [
+       "'ident'",
+       "string"
+      ],
+      [
+       ";\n}",
+       null
+      ]
+     ]
+    },
+    {
+     "type": "heading",
+     "level": 3,
+     "text": "Operadores: o mais longo primeiro",
+     "anchor": "operadores-o-mais-longo-primeiro"
+    },
+    {
+     "type": "prose",
+     "html": "<p>Aqui vale a mesma regra do <a href=\"parsers://chapter/lexico\">maior casamento</a>, sem precisar do autômato: com os operadores numa lista, basta que os de dois caracteres venham antes dos de um.</p>",
+     "note": false
+    },
+    {
+     "type": "code",
+     "grammar": false,
+     "segments": [
+      [
+       "const",
+       "keyword"
+      ],
+      [
+       " OPERATORS = [",
+       null
+      ],
+      [
+       "'<='",
+       "string"
+      ],
+      [
+       ", ",
+       null
+      ],
+      [
+       "'>='",
+       "string"
+      ],
+      [
+       ", ",
+       null
+      ],
+      [
+       "'=='",
+       "string"
+      ],
+      [
+       ", ",
+       null
+      ],
+      [
+       "'!='",
+       "string"
+      ],
+      [
+       ", ",
+       null
+      ],
+      [
+       "'<'",
+       "string"
+      ],
+      [
+       ", ",
+       null
+      ],
+      [
+       "'>'",
+       "string"
+      ],
+      [
+       ", ",
+       null
+      ],
+      [
+       "'='",
+       "string"
+      ],
+      [
+       ", ",
+       null
+      ],
+      [
+       "'+'",
+       "string"
+      ],
+      [
+       ", ",
+       null
+      ],
+      [
+       "'-'",
+       "string"
+      ],
+      [
+       "];\n\n",
+       null
+      ],
+      [
+       "function",
+       "keyword"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "operator",
+       "function"
+      ],
+      [
+       "() {\n  ",
+       null
+      ],
+      [
+       "const",
+       "keyword"
+      ],
+      [
+       " op = OPERATORS.",
+       null
+      ],
+      [
+       "find",
+       "function"
+      ],
+      [
+       "((op) => src.",
+       null
+      ],
+      [
+       "startsWith",
+       "function"
+      ],
+      [
+       "(op, pos));\n  ",
+       null
+      ],
+      [
+       "if",
+       "keyword"
+      ],
+      [
+       " (!op) ",
+       null
+      ],
+      [
+       "throw",
+       "keyword"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "new",
+       "keyword"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "ParseError",
+       "function"
+      ],
+      [
+       "(",
+       null
+      ],
+      [
+       "'caractere inesperado'",
+       "string"
+      ],
+      [
+       ", pos);\n  pos += op.length;\n}",
+       null
+      ]
+     ]
+    },
+    {
+     "type": "prose",
+     "html": "<p>A mesma armadilha aparece para quem junta tudo numa expressão regular. A alternativa <code>&lt;|&lt;=</code> do JavaScript não procura o casamento mais longo: ela fica com o <strong>primeiro</strong> que serve, e <code>&lt;=</code> nunca sai. Um gerador de lexers desempata pelo tamanho; o motor de expressões regulares da linguagem, pela ordem.</p>",
+     "note": false
+    },
+    {
+     "type": "heading",
+     "level": 3,
+     "text": "Tudo de uma vez ou um por vez",
+     "anchor": "tudo-de-uma-vez-ou-um-por-vez"
+    },
+    {
+     "type": "prose",
+     "html": "<p><code>tokenize</code> devolve a lista inteira. É simples, dá para imprimir e testar sozinha, e deixa o parser voltar atrás: basta guardar um índice. A alternativa é uma função <code>nextToken()</code>, que lê o próximo só quando o parser pede. Ela ocupa menos memória e permite que o parser diga em que situação está, o que resolve parte dos casos do capítulo sobre <a href=\"parsers://chapter/contexto\">contexto</a>. Em troca, voltar atrás exige guardar a posição e ler de novo.</p>",
+     "note": false
+    },
+    {
+     "type": "prose",
+     "html": "<p>Nos dois formatos, é comum o último token ser um <code>eof</code>, com a posição do fim do texto. O parser compara tipos sem perguntar antes se ainda há tokens, e “faltou fechar o parêntese” ganha um lugar para apontar.</p>",
+     "note": false
+    }
+   ]
+  },
+  {
+   "id": "posicoes",
+   "eyebrow": "guia → tokenizador → posições",
+   "title": "Posições, espaços e comentários",
+   "blocks": [
+    {
+     "type": "prose",
+     "html": "<p>O parser só quer saber a classe dos tokens. Todo o resto quer saber <strong>onde</strong> eles estão: a mensagem de erro, o depurador, o editor que renomeia uma variável. Essa informação nasce no tokenizador, e uma vez descartada não volta.</p>",
+     "note": false
+    },
+    {
+     "type": "heading",
+     "level": 3,
+     "text": "Dois números por token",
+     "anchor": "dois-numeros-por-token"
+    },
+    {
+     "type": "prose",
+     "html": "<p>Basta guardar o começo e o fim, contados desde o início do texto. O fim aponta para <strong>depois</strong> do último caractere, e isso simplifica as contas: o tamanho é <code>end - start</code>, o texto é <code>src.slice(start, end)</code>, um token vazio tem os dois iguais, e o trecho de um nó da árvore vai do <code>start</code> do primeiro token ao <code>end</code> do último.</p>",
+     "note": false
+    },
+    {
+     "type": "prose",
+     "html": "<p>Linha e coluna não precisam estar no token. Elas saem da posição, e só fazem falta quando há algo a mostrar para uma pessoa.</p>",
+     "note": false
+    },
+    {
+     "type": "heading",
+     "level": 3,
+     "text": "Da posição à linha e à coluna",
+     "anchor": "da-posicao-a-linha-e-a-coluna"
+    },
+    {
+     "type": "prose",
+     "html": "<p>Uma passada pelo texto anota onde cada linha começa. Depois, a linha de uma posição é a última que começa nela ou antes dela. Como a lista está em ordem, a busca binária descarta metade das linhas a cada pergunta.</p>",
+     "note": false
+    },
+    {
+     "type": "code",
+     "grammar": false,
+     "segments": [
+      [
+       "function",
+       "keyword"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "lineAndColumn",
+       "function"
+      ],
+      [
+       "(starts, pos) {\n  ",
+       null
+      ],
+      [
+       "let",
+       "keyword"
+      ],
+      [
+       " low = ",
+       null
+      ],
+      [
+       "0",
+       "number"
+      ],
+      [
+       ", high = starts.length - ",
+       null
+      ],
+      [
+       "1",
+       "number"
+      ],
+      [
+       ";\n  ",
+       null
+      ],
+      [
+       "while",
+       "keyword"
+      ],
+      [
+       " (low < high) {\n    ",
+       null
+      ],
+      [
+       "const",
+       "keyword"
+      ],
+      [
+       " middle = Math.",
+       null
+      ],
+      [
+       "ceil",
+       "function"
+      ],
+      [
+       "((low + high) / ",
+       null
+      ],
+      [
+       "2",
+       "number"
+      ],
+      [
+       ");\n    ",
+       null
+      ],
+      [
+       "if",
+       "keyword"
+      ],
+      [
+       " (starts[middle] <= pos) low = middle;  ",
+       null
+      ],
+      [
+       "// é ela ou uma depois",
+       "comment"
+      ],
+      [
+       "\n    ",
+       null
+      ],
+      [
+       "else",
+       "keyword"
+      ],
+      [
+       " high = middle - ",
+       null
+      ],
+      [
+       "1",
+       "number"
+      ],
+      [
+       ";                   ",
+       null
+      ],
+      [
+       "// é uma antes",
+       "comment"
+      ],
+      [
+       "\n  }\n  ",
+       null
+      ],
+      [
+       "return",
+       "keyword"
+      ],
+      [
+       " [low + ",
+       null
+      ],
+      [
+       "1",
+       "number"
+      ],
+      [
+       ", pos - starts[low] + ",
+       null
+      ],
+      [
+       "1",
+       "number"
+      ],
+      [
+       "];    ",
+       null
+      ],
+      [
+       "// contadas de 1",
+       "comment"
+      ],
+      [
+       "\n}",
+       null
+      ]
+     ]
+    },
+    {
+     "type": "demo",
+     "id": "line-table",
+     "title": "Um número vira linha e coluna",
+     "caption": "Clique em qualquer caractere. A tabela guarda só o começo de cada linha, e a busca pergunta “esta linha começa antes ou depois?” até sobrar uma."
+    },
+    {
+     "type": "prose",
+     "html": "<p>A alternativa é manter um contador de linha durante a leitura. Funciona, mas todo lugar que consome uma quebra de linha precisa se lembrar dele: o espaço, o comentário de bloco, o texto de várias linhas. A tabela tem um lugar só para errar.</p>",
+     "note": false
+    },
+    {
+     "type": "prose",
+     "html": "<p>O que conta como quebra também é decisão da linguagem. O Windows grava <code>\\r\\n</code>, que é uma quebra e não duas, e contar só o <code>\\n</code> já acerta. O JavaScript aceita ainda um <code>\\r</code> sozinho e dois separadores do Unicode, U+2028 e U+2029.</p>",
+     "note": false
+    },
+    {
+     "type": "heading",
+     "level": 3,
+     "text": "Coluna de quê?",
+     "anchor": "coluna-de-que"
+    },
+    {
+     "type": "prose",
+     "html": "<p>“Coluna 9” só tem sentido se os dois lados contam a mesma coisa, e há quatro coisas para contar. Enquanto o texto é ASCII, elas coincidem. Depois, não.</p>",
+     "note": false
+    },
+    {
+     "type": "table",
+     "id": null,
+     "head": [
+      "o que se vê",
+      "bytes em UTF-8",
+      "unidades UTF-16",
+      "pontos de código",
+      "caracteres"
+     ],
+     "rows": [
+      {
+       "key": null,
+       "cells": [
+        {
+         "html": "<code>a</code>",
+         "header": true,
+         "tone": null
+        },
+        {
+         "html": "1",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "1",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "1",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "1",
+         "header": false,
+         "tone": null
+        }
+       ]
+      },
+      {
+       "key": null,
+       "cells": [
+        {
+         "html": "<code>é</code>",
+         "header": true,
+         "tone": null
+        },
+        {
+         "html": "2",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "1",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "1",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "1",
+         "header": false,
+         "tone": null
+        }
+       ]
+      },
+      {
+       "key": null,
+       "cells": [
+        {
+         "html": "😀",
+         "header": true,
+         "tone": null
+        },
+        {
+         "html": "4",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "2",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "1",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "1",
+         "header": false,
+         "tone": null
+        }
+       ]
+      },
+      {
+       "key": null,
+       "cells": [
+        {
+         "html": "👨‍👩‍👧",
+         "header": true,
+         "tone": null
+        },
+        {
+         "html": "18",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "8",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "5",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "1",
+         "header": false,
+         "tone": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "prose",
+     "html": "<p>Go e Rust guardam posições em bytes; JavaScript, Java e C#, em unidades UTF-16, porque é assim que indexam textos. O protocolo LSP, entre editores e servidores de linguagem, usa UTF-16 por padrão, e desde a versão 3.17 os dois lados podem combinar outra unidade. Escolha uma, a que a sua linguagem indexa sem custo, e converta só na hora de mostrar.</p>",
+     "note": false
+    },
+    {
+     "type": "prose",
+     "html": "<p>A tabulação é um caractere em todas as contas e ocupa de uma a oito colunas na tela. Quem desenha o <code>^</code> embaixo do erro costuma copiar as tabulações da linha, em vez de trocar cada uma por um espaço.</p>",
+     "note": false
+    },
+    {
+     "type": "heading",
+     "level": 3,
+     "text": "O que fica entre os tokens",
+     "anchor": "o-que-fica-entre-os-tokens"
+    },
+    {
+     "type": "prose",
+     "html": "<p>Espaços, quebras de linha e comentários se chamam <strong>trivia</strong>. Para o parser não existem, e o jeito mais simples é pulá-los antes de cada token, num laço, porque eles se misturam: espaço, comentário, espaço de novo.</p>",
+     "note": false
+    },
+    {
+     "type": "prose",
+     "html": "<p>Um formatador não pode fazer isso, ou apagaria os comentários de quem o usa. As ferramentas que devolvem o texto inteiro guardam a trivia junto do token vizinho. No Roslyn, do C#, cada token tem a sua trivia de antes e a de depois. No TypeScript, o <code>pos</code> de um nó inclui a trivia que vem antes dele, e quem quer o começo de verdade chama <code>getStart()</code>.</p>",
+     "note": false
+    },
+    {
+     "type": "prose",
+     "html": "<p>Comentários de bloco guardam uma última escolha. Em C e em JavaScript eles não se encaixam: <code>/* a /* b */ c */</code> termina no primeiro <code>*/</code>, e o resto vira código. Em Rust e em Swift eles se encaixam, para que se possa comentar um trecho que já tem comentários. Aí uma expressão regular não basta mais: é preciso contar quantos estão abertos.</p>",
+     "note": false
+    }
+   ]
+  },
+  {
+   "id": "strings",
+   "eyebrow": "guia → tokenizador → textos e erros",
+   "title": "Textos, escapes e erros",
+   "blocks": [
+    {
+     "type": "prose",
+     "html": "<p>O texto entre aspas é o token mais trabalhoso. O que está escrito no arquivo não é o que o programa recebe, e é nele que mora o pior dos erros léxicos: as aspas que ninguém fechou.</p>",
+     "note": false
+    },
+    {
+     "type": "heading",
+     "level": 3,
+     "text": "O escrito e o valor",
+     "anchor": "o-escrito-e-o-valor"
+    },
+    {
+     "type": "prose",
+     "html": "<p>Dentro das aspas, a barra invertida avisa que o próximo caractere não vale o que costuma valer. <code>\\n</code> é uma quebra de linha, <code>\\\"</code> é uma aspa que não fecha nada, <code>\\\\</code> é a própria barra e <code>\\u0041</code> é o caractere de código 41 em hexadecimal, a letra A. O token guarda os dois lados: a faixa aponta para o que foi escrito, e <code>value</code> tem o resultado.</p>",
+     "note": false
+    },
+    {
+     "type": "demo",
+     "id": "string-escapes",
+     "title": "O mesmo texto, antes e depois",
+     "caption": "Cada escape ocupa vários caracteres em cima e um só embaixo. Digite uma <code>\\</code> seguida de outra letra para ver onde o erro é apontado."
+    },
+    {
+     "type": "prose",
+     "html": "<p>A leitura vai da esquerda para a direita, um caractere ou um escape por vez. Atalhos falham. Procurar as próximas aspas corta <code>\"a\\\"b\"</code> no meio. Olhar se antes das aspas há uma barra erra em <code>\"a\\\\\"</code>, em que a segunda barra já foi gasta pela primeira.</p>",
+     "note": false
+    },
+    {
+     "type": "code",
+     "grammar": false,
+     "segments": [
+      [
+       "function",
+       "keyword"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "string",
+       "function"
+      ],
+      [
+       "() {\n  ",
+       null
+      ],
+      [
+       "const",
+       "keyword"
+      ],
+      [
+       " start = pos++;                   ",
+       null
+      ],
+      [
+       "// as aspas que abrem",
+       "comment"
+      ],
+      [
+       "\n  ",
+       null
+      ],
+      [
+       "let",
+       "keyword"
+      ],
+      [
+       " value = ",
+       null
+      ],
+      [
+       "''",
+       "string"
+      ],
+      [
+       ";\n  ",
+       null
+      ],
+      [
+       "while",
+       "keyword"
+      ],
+      [
+       " (src[pos] !== ",
+       null
+      ],
+      [
+       "'\"'",
+       "string"
+      ],
+      [
+       ") {\n    ",
+       null
+      ],
+      [
+       "if",
+       "keyword"
+      ],
+      [
+       " (pos >= src.length || src[pos] === ",
+       null
+      ],
+      [
+       "'\\n'",
+       "string"
+      ],
+      [
+       ") {\n      ",
+       null
+      ],
+      [
+       "throw",
+       "keyword"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "new",
+       "keyword"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "ParseError",
+       "function"
+      ],
+      [
+       "(",
+       null
+      ],
+      [
+       "'texto que não fecha'",
+       "string"
+      ],
+      [
+       ", start);\n    }\n    value += src[pos] === ",
+       null
+      ],
+      [
+       "'\\\\'",
+       "string"
+      ],
+      [
+       " ? ",
+       null
+      ],
+      [
+       "escape",
+       "function"
+      ],
+      [
+       "() : src[pos++];\n  }\n  pos++;                                 ",
+       null
+      ],
+      [
+       "// as aspas que fecham",
+       "comment"
+      ],
+      [
+       "\n  ",
+       null
+      ],
+      [
+       "return",
+       "keyword"
+      ],
+      [
+       " value;\n}",
+       null
+      ]
+     ]
+    },
+    {
+     "type": "heading",
+     "level": 3,
+     "text": "Onde apontar",
+     "anchor": "onde-apontar"
+    },
+    {
+     "type": "prose",
+     "html": "<p>Um erro tem dois lugares: onde foi <strong>percebido</strong> e onde está a <strong>causa</strong>. Num escape desconhecido eles quase coincidem, e o melhor é apontar a barra, que é onde o escape começa. No texto que não fecha eles se afastam: a leitura só percebe no fim da linha, mas a pessoa precisa olhar para as aspas que abriram. O mesmo vale para o comentário sem <code>*/</code>, que é percebido no fim do arquivo.</p>",
+     "note": false
+    },
+    {
+     "type": "prose",
+     "html": "<p>Parar na quebra de linha é o que mantém o problema pequeno. Se o texto pudesse atravessar linhas, umas aspas esquecidas engoliriam o código até as próximas aspas, e dali em diante o que era código viraria texto e o que era texto viraria código. As linguagens que têm textos de várias linhas costumam pedir outra marca para eles, como <code>\"\"\"</code> em Python e em Swift.</p>",
+     "note": false
+    },
+    {
+     "type": "heading",
+     "level": 3,
+     "text": "Continuar depois do erro",
+     "anchor": "continuar-depois-do-erro"
+    },
+    {
+     "type": "prose",
+     "html": "<p>Parar no primeiro erro serve para um exercício. Um compilador quer mostrar todos, e um editor precisa colorir um arquivo que passa a maior parte do tempo incompleto. No tokenizador, continuar é barato: não há pilha a desfazer, só uma posição a avançar.</p>",
+     "note": false
+    },
+    {
+     "type": "prose",
+     "html": "<p>Três decisões bastam. Um caractere que não começa token nenhum é pulado, e a leitura <strong>tem de</strong> avançar, ou o laço fica parado nele para sempre. Vários seguidos viram um erro só, porque quem colou <code>€€€</code> cometeu um engano e não três. E o texto que não fecha sai como um token incompleto, para o parser encontrar um valor onde esperava um.</p>",
+     "note": false
+    },
+    {
+     "type": "demo",
+     "id": "lexer-recovery",
+     "title": "Três jeitos de reagir ao mesmo erro",
+     "caption": "Troque a estratégia e compare os tokens que sobrevivem e o número de erros. Agrupar mantém os mesmos tokens que pular um a um, com menos mensagens."
+    },
+    {
+     "type": "prose",
+     "html": "<p>Falta decidir quem escreve a mensagem. O tokenizador pode receber uma lista e anotar os erros nela, ou devolver um token de tipo <code>error</code> e deixar que outra camada fale. O segundo jeito mantém a peça pequena e serve ao editor, que quer a faixa e não a frase. A recuperação do parser, que é mais difícil, está em <a href=\"parsers://chapter/producao\">Erros e recuperação</a>.</p>",
+     "note": false
+    }
+   ]
+  },
+  {
+   "id": "contexto",
+   "eyebrow": "guia → tokenizador → contexto",
+   "title": "Quando o contexto muda os tokens",
+   "blocks": [
+    {
+     "type": "prose",
+     "html": "<p>Até aqui o tokenizador decidia olhando só para a frente. Em linguagens reais isso não basta: os mesmos caracteres formam tokens diferentes conforme o que veio antes.</p>",
+     "note": false
+    },
+    {
+     "type": "table",
+     "id": null,
+     "head": [
+      "caracteres",
+      "num lugar",
+      "em outro",
+      "quem sabe"
+     ],
+     "rows": [
+      {
+       "key": null,
+       "cells": [
+        {
+         "html": "<code>}</code>",
+         "header": true,
+         "tone": null
+        },
+        {
+         "html": "fecha um bloco",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "volta ao texto interpolado",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "uma pilha no tokenizador",
+         "header": false,
+         "tone": null
+        }
+       ]
+      },
+      {
+       "key": null,
+       "cells": [
+        {
+         "html": "espaço",
+         "header": true,
+         "tone": null
+        },
+        {
+         "html": "separa tokens",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "no começo da linha, abre ou fecha um bloco",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "uma pilha no tokenizador",
+         "header": false,
+         "tone": null
+        }
+       ]
+      },
+      {
+       "key": null,
+       "cells": [
+        {
+         "html": "<code>&gt;&gt;</code>",
+         "header": true,
+         "tone": null
+        },
+        {
+         "html": "desloca bits",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "fecha dois tipos genéricos",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "o parser",
+         "header": false,
+         "tone": null
+        }
+       ]
+      },
+      {
+       "key": null,
+       "cells": [
+        {
+         "html": "<code>/</code>",
+         "header": true,
+         "tone": null
+        },
+        {
+         "html": "divide",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "abre uma expressão regular",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "o parser",
+         "header": false,
+         "tone": null
+        }
+       ]
+      },
+      {
+       "key": null,
+       "cells": [
+        {
+         "html": "<code>await</code>",
+         "header": true,
+         "tone": null
+        },
+        {
+         "html": "é uma palavra-chave",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "é um nome",
+         "header": false,
+         "tone": null
+        },
+        {
+         "html": "o parser",
+         "header": false,
+         "tone": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "prose",
+     "html": "<p>As duas primeiras linhas se resolvem dentro do tokenizador, com memória. As outras três dependem da gramática, e o tokenizador sozinho só pode adivinhar.</p>",
+     "note": false
+    },
+    {
+     "type": "heading",
+     "level": 3,
+     "text": "Modos numa pilha",
+     "anchor": "modos-numa-pilha"
+    },
+    {
+     "type": "prose",
+     "html": "<p>Em <code>\"oi, {name}!\"</code>, as letras de <code>oi</code> são texto e as de <code>name</code> são um nome. O tokenizador tem dois <strong>modos</strong>, cada um com as suas regras: no texto, só as aspas, a chave e a barra são especiais; no código, valem as de sempre. Como um código pode ter outro texto dentro, e esse texto, outro código, os modos ficam numa pilha.</p>",
+     "note": false
+    },
+    {
+     "type": "code",
+     "grammar": false,
+     "segments": [
+      [
+       "while",
+       "keyword"
+      ],
+      [
+       " (pos < src.length) {\n  ",
+       null
+      ],
+      [
+       "const",
+       "keyword"
+      ],
+      [
+       " mode = modes.",
+       null
+      ],
+      [
+       "at",
+       "function"
+      ],
+      [
+       "(-",
+       null
+      ],
+      [
+       "1",
+       "number"
+      ],
+      [
+       ");         ",
+       null
+      ],
+      [
+       "// vazia: código",
+       "comment"
+      ],
+      [
+       "\n  ",
+       null
+      ],
+      [
+       "if",
+       "keyword"
+      ],
+      [
+       " (mode === ",
+       null
+      ],
+      [
+       "'text'",
+       "string"
+      ],
+      [
+       ") ",
+       null
+      ],
+      [
+       "readText",
+       "function"
+      ],
+      [
+       "();   ",
+       null
+      ],
+      [
+       "// \" desempilha, { empilha",
+       "comment"
+      ],
+      [
+       "\n  ",
+       null
+      ],
+      [
+       "else",
+       "keyword"
+      ],
+      [
+       " ",
+       null
+      ],
+      [
+       "readCode",
+       "function"
+      ],
+      [
+       "();                   ",
+       null
+      ],
+      [
+       "// \" e { empilham, } desempilha",
+       "comment"
+      ],
+      [
+       "\n}",
+       null
+      ]
+     ]
+    },
+    {
+     "type": "demo",
+     "id": "mode-stack",
+     "title": "Texto e código, um dentro do outro",
+     "caption": "O topo da pilha diz como ler o próximo caractere. Em <code>\"{ {x} }\"</code>, a primeira <code>}</code> fecha uma chave comum, e só a segunda volta ao texto."
+    },
+    {
+     "type": "prose",
+     "html": "<p>Com a pilha, um texto interpolado deixa de ser um token e vira uma sequência deles, e o parser analisa a parte entre chaves com as mesmas regras do resto do programa. O JavaScript faz isso com os textos entre crases, e o Python, com as f-strings desde a versão 3.12. Antes dela, a f-string era um token só, e um segundo parser cuidava do que havia dentro.</p>",
+     "note": false
+    },
+    {
+     "type": "heading",
+     "level": 3,
+     "text": "Indentação também é uma pilha",
+     "anchor": "indentacao-tambem-e-uma-pilha"
+    },
+    {
+     "type": "prose",
+     "html": "<p>Em Python, a memória é outra: a largura de cada bloco aberto. Uma linha mais recuada empilha e emite <code>INDENT</code>; uma menos recuada desempilha e emite um <code>DEDENT</code> por bloco. Entre parênteses a regra se desliga, e a quebra de linha volta a ser só espaço. O capítulo <a href=\"parsers://chapter/producao\">Erros e recuperação</a> tem a figura em que você arrasta as linhas.</p>",
+     "note": false
+    },
+    {
+     "type": "prose",
+     "html": "<p>Nos dois casos o tokenizador deixou de ser um autômato finito: ganhou uma pilha. Ele continua sem saber nada da gramática, e é isso que o mantém simples.</p>",
+     "note": false
+    },
+    {
+     "type": "heading",
+     "level": 3,
+     "text": "Quando só o parser sabe",
+     "anchor": "quando-so-o-parser-sabe"
+    },
+    {
+     "type": "prose",
+     "html": "<p>Depois de <code>a</code>, uma <code>/</code> é divisão; depois de <code>(</code>, começa uma expressão regular. Olhar o token anterior resolve quase tudo, mas não depois de um <code>)</code>, que tanto fecha uma conta como a condição de um <code>if</code>. Há três saídas.</p>",
+     "note": false
+    },
+    {
+     "type": "prose",
+     "html": "<ul> <li><strong>O parser pede.</strong> Com <code>nextToken()</code> sob demanda, o parser, que sabe se espera um operando ou um operador, diz qual regra usar. A especificação do JavaScript é escrita assim: ela tem uma gramática léxica para cada situação.</li> <li><strong>O parser conserta.</strong> Ao fechar um tipo genérico e encontrar <code>&gt;&gt;</code>, ele consome metade do token e deixa a outra. É a regra do C++ desde 2011; antes, era preciso escrever <code>&gt; &gt;</code>.</li> <li><strong>O tokenizador não decide.</strong> <code>await</code> sai sempre como nome, e o parser compara o texto dele onde a palavra-chave é permitida. São as palavras-chave <strong>contextuais</strong>, que deixam a linguagem crescer sem quebrar programas antigos.</li> </ul>",
+     "note": false
+    },
+    {
+     "type": "heading",
+     "level": 3,
+     "text": "Sem tokenizador",
+     "anchor": "sem-tokenizador"
+    },
+    {
+     "type": "prose",
+     "html": "<p>Dá para pular a etapa inteira. Um parser <strong>sem scanner</strong> (<em>scannerless</em>) trata cada caractere como um terminal, e o contexto deixa de ser problema, porque quem lê o caractere já sabe onde está. É o caminho comum em <a href=\"parsers://chapter/peg\">PEG</a> e nos primeiros exercícios deste curso.</p>",
+     "note": false
+    },
+    {
+     "type": "prose",
+     "html": "<p>O preço é que o trabalho não some, só se espalha. Cada regra precisa dizer onde o espaço pode aparecer. <code>\"if\"</code> precisa conferir que a letra seguinte não continua o nome, ou <code>iffy</code> começa com uma palavra-chave. E cada decisão é tomada sobre caracteres, que são muitos mais que os tokens. Para uma data ou um endereço, vale a pena. Para uma linguagem de programação, a lista de tokens costuma se pagar.</p>",
+     "note": false
+    },
+    {
+     "type": "heading",
+     "level": 3,
+     "text": "O que o parser recebe",
+     "anchor": "o-que-o-parser-recebe"
+    },
+    {
+     "type": "prose",
+     "html": "<p>No fim, a fronteira é pequena: uma sequência de tokens, cada um com classe, valor e faixa. Não há espaço, comentário, escape nem indentação a contar. Os próximos capítulos partem daí, e quase sempre escrevem um token como uma letra só, porque daqui em diante a classe é tudo o que importa.</p>",
+     "note": false
+    }
+   ]
+  },
+  {
    "id": "gramaticas",
    "eyebrow": "guia → gramáticas",
    "title": "Gramáticas: o contrato do parser",
@@ -18363,6 +20148,30 @@
       [
        "maior casamento",
        "A regra do lexer de ficar com o token mais longo possível: <code>&lt;=</code> é um token, e não <code>&lt;</code> seguido de <code>=</code>. <a href=\"parsers://chapter/lexico\">O lexer</a>"
+      ],
+      [
+       "tokenizador",
+       "A peça que transforma o texto em tokens. Também se chama lexer ou scanner. <a href=\"parsers://chapter/tokenizador\">O tokenizador à mão</a>"
+      ],
+      [
+       "trivia",
+       "O que fica entre os tokens e o parser ignora: espaços, quebras de linha e comentários. <a href=\"parsers://chapter/posicoes\">Posições e comentários</a>"
+      ],
+      [
+       "tabela de linhas",
+       "A lista das posições em que cada linha começa. Com ela, uma posição vira linha e coluna. <a href=\"parsers://chapter/posicoes\">Posições e comentários</a>"
+      ],
+      [
+       "escape",
+       "Sequência que começa com <code>\\</code> dentro de um texto e vale outro caractere, como <code>\\n</code>. <a href=\"parsers://chapter/strings\">Textos e escapes</a>"
+      ],
+      [
+       "modo",
+       "O conjunto de regras com que o tokenizador lê agora: texto ou código, por exemplo. Os modos ficam numa pilha. <a href=\"parsers://chapter/contexto\">Tokens e contexto</a>"
+      ],
+      [
+       "sem scanner",
+       "Parser que lê caracteres direto, sem a etapa dos tokens. <a href=\"parsers://chapter/contexto\">Tokens e contexto</a>"
       ]
      ]
     },
@@ -18583,6 +20392,31 @@
     {
      "type": "refs",
      "items": [
+      {
+       "title": "Crafting Interpreters: Scanning",
+       "url": "https://craftinginterpreters.com/scanning.html",
+       "note": "Robert Nystrom. Um tokenizador à mão, do laço às palavras-chave."
+      },
+      {
+       "title": "Lexical Scanning in Go",
+       "url": "https://go.dev/talks/2011/lex.slide",
+       "note": "Rob Pike, 2011. Os modos como funções que devolvem o próximo modo."
+      },
+      {
+       "title": "PEP 701: Syntactic formalization of f-strings",
+       "url": "https://peps.python.org/pep-0701/",
+       "note": "Galindo e outros, 2022. A pilha de modos do tokenizador do Python."
+      },
+      {
+       "title": "Language Server Protocol: Position",
+       "url": "https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/#position",
+       "note": "Microsoft. Linha, coluna e a unidade em que ela é contada."
+      },
+      {
+       "title": "ECMAScript: Lexical Grammar",
+       "url": "https://tc39.es/ecma262/#sec-ecmascript-language-lexical-grammar",
+       "note": "Ecma International. Uma gramática léxica para cada situação, por causa da barra e do texto interpolado."
+      },
       {
        "title": "Crafting Interpreters",
        "url": "https://craftinginterpreters.com/parsing-expressions.html",

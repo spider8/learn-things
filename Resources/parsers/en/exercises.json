@@ -2,6 +2,7 @@
  "modules": [
   "First steps",
   "Recursion and structure",
+  "Your tokenizer",
   "Expressions",
   "Pratt in depth",
   "Real languages",
@@ -1104,8 +1105,3540 @@
    "mundo": "Statements that begin with a name are the classic case. In C, Go, or JavaScript, only after reading <code>x</code> does the parser discover whether an assignment, a call, or just an expression follows."
   },
   {
-   "id": "subtracao",
+   "id": "tok-posicoes",
    "mod": 2,
+   "title": "Numbers, names and symbols",
+   "concept": "the loop that cuts text into tokens",
+   "tags": [
+    "tokenizer",
+    "positions"
+   ],
+   "summary": "This is where your <b>tokenizer</b> starts, also called a lexer: the function that takes the text and returns the list of tokens. Over the eight exercises of this module it grows one part at a time, until it feeds a parser. The first part is the loop and the three classes every language has.",
+   "grammar": "(* whitespace (\" \", \\t, \\n, \\r) between tokens is discarded *)\ninput  = { token } ;\ntoken  = number | ident | symbol ;\nnumber = digit { digit } [ \".\" digit { digit } ] ;\nident  = ( letter | \"_\" ) { letter | digit | \"_\" } ;\nsymbol = \"+\" | \"-\" | \"*\" | \"/\" | \"=\" | \"(\" | \")\" | \"{\" | \"}\" | \",\" | \";\" ;\nletter = \"a\"..\"z\" | \"A\"..\"Z\" ;\ndigit  = \"0\"..\"9\" ;",
+   "returns": "The list of tokens. <code>lex</code> returns objects <code>{ type, value, start, end }</code>, with <code>type</code> equal to <code>num</code>, <code>ident</code> or <code>op</code>, and the ready-made <code>show</code> function turns each one into a short text for you to check. <code>end</code> is the position <b>right after</b> the last character. A character no rule accepts throws <code>ParseError</code> at its position.",
+   "dts": "/** The token as text: type, value, start and end. A string comes out in quotes. */\ndeclare function show(t: Token): string;",
+   "prelude": "// num:12@0-2 is the number 12, read\n// between positions 0 and 2\nfunction show(t) {\n  let v = t.value;\n  if (t.type === 'str' ||\n    (t.type === 'num' &&\n      typeof v !== 'number'))\n    v = JSON.stringify(v);\n  return t.type + ':' + v +\n    '@' + t.start + '-' + t.end;\n}",
+   "exemplos": [
+    [
+     "x1 = 12.5",
+     "[\"ident:x1@0-2\", \"op:=@3-4\", \"num:12.5@5-9\"]"
+    ],
+    [
+     "12ab",
+     "[\"num:12@0-2\", \"ident:ab@2-4\"]",
+     "nothing requires a space between tokens"
+    ],
+    [
+     "007",
+     "[\"num:7@0-3\"]",
+     "the value is 7, but the token takes up three positions"
+    ]
+   ],
+   "theory": "<p>Every handwritten tokenizer has the same shape: a loop that skips whitespace, looks at the <b>first character</b> and decides which kind of token starts there. A digit can only start a number; a letter or <code>_</code>, a name; anything else is a symbol or an error. Once the class is chosen, another loop, or a regular expression, carries the token to its end.</p><p>Save <code>start</code> <b>before</b> consuming and read <code>end</code> <b>after</b>. With the end outside the range, the token’s length is <code>end - start</code>, its text is <code>src.slice(start, end)</code>, and two adjacent tokens have one’s end equal to the other’s start.</p><p>The tokenizer doesn’t judge order. <code>) 2 = (</code> makes no sense, but it is four valid tokens; complaining is the parser’s job.</p>",
+   "hints": [
+    "The loop in <code>lex</code> is ready. What’s missing is <code>nextToken</code>: three attempts, one per class, each with <code>s.match(/…/)</code>. <code>match</code> returns the text it read, or <code>null</code> without moving.",
+    "The number is <code>/[0-9]+(\\.[0-9]+)?/</code>. The optional group includes the dot <b>and</b> the digits: in <code>12.</code> it doesn’t match, the number is <code>12</code> and the error is at the dot. The value is <code>Number(text)</code>, not the text.",
+    "Inside <code>[…]</code>, a <code>-</code> in the middle creates a range. Put it first: <code>/[-+*\\/=(){},;]/</code>. If all three attempts fail, call <code>s.error('…')</code>, which already uses the current position."
+   ],
+   "sample": "total = (x1 + 12.5) * 2;",
+   "starter": "let s: Scanner;\n\nfunction parse(src: string): string[] {\n  return lex(src).map(show);\n}\n\nfunction lex(src: string): Token[] {\n  s = new Scanner(src);\n  const tokens: Token[] = [];\n  s.skipWs();\n  while (!s.eof()) {\n    tokens.push(nextToken());\n    s.skipWs();\n  }\n  return tokens;\n}\n\nfunction nextToken(): Token {\n  const start = s.pos;\n  // TODO: number (type 'num') and name (type 'ident')\n  // TODO: only the grammar's symbols; the rest is an error\n  return { type: 'op', value: s.next(), start, end: s.pos };\n}\n",
+   "solution": "let s: Scanner;\n\nfunction parse(src: string): string[] {\n  return lex(src).map(show);\n}\n\nfunction lex(src: string): Token[] {\n  s = new Scanner(src);\n  const tokens: Token[] = [];\n  s.skipWs();\n  while (!s.eof()) {\n    tokens.push(nextToken());\n    s.skipWs();\n  }\n  return tokens;\n}\n\nfunction nextToken(): Token {\n  const start = s.pos;\n  let text;\n  if ((text = s.match(/[0-9]+(\\.[0-9]+)?/))) {\n    return { type: 'num', value: Number(text), start, end: s.pos };\n  }\n  if ((text = s.match(/[A-Za-z_][A-Za-z0-9_]*/))) {\n    return { type: 'ident', value: text, start, end: s.pos };\n  }\n  if ((text = s.match(/[-+*\\/=(){},;]/))) {\n    return { type: 'op', value: text, start, end: s.pos };\n  }\n  s.error('unexpected character: ' + JSON.stringify(s.peek()));\n}\n",
+   "tests": [
+    {
+     "in": "x1 = 12.5",
+     "out": [
+      "ident:x1@0-2",
+      "op:=@3-4",
+      "num:12.5@5-9"
+     ],
+     "outShort": "[\"ident:x1@0-2\", \"op:=@3-4\", \"num:12.5@5-9\"]",
+     "outPretty": "[\"ident:x1@0-2\", \"op:=@3-4\", \"num:12.5@5-9\"]"
+    },
+    {
+     "in": "12ab",
+     "out": [
+      "num:12@0-2",
+      "ident:ab@2-4"
+     ],
+     "outShort": "[\"num:12@0-2\", \"ident:ab@2-4\"]",
+     "outPretty": "[\"num:12@0-2\", \"ident:ab@2-4\"]"
+    },
+    {
+     "in": "007",
+     "out": [
+      "num:7@0-3"
+     ],
+     "outShort": "[\"num:7@0-3\"]",
+     "outPretty": "[\"num:7@0-3\"]"
+    },
+    {
+     "in": "",
+     "out": [],
+     "outShort": "[]",
+     "outPretty": "[]"
+    },
+    {
+     "in": " \t\r\n ",
+     "out": [],
+     "outShort": "[]",
+     "outPretty": "[]"
+    },
+    {
+     "in": "a",
+     "out": [
+      "ident:a@0-1"
+     ],
+     "outShort": "[\"ident:a@0-1\"]",
+     "outPretty": "[\"ident:a@0-1\"]"
+    },
+    {
+     "in": "_",
+     "out": [
+      "ident:_@0-1"
+     ],
+     "outShort": "[\"ident:_@0-1\"]",
+     "outPretty": "[\"ident:_@0-1\"]"
+    },
+    {
+     "in": "_x1",
+     "out": [
+      "ident:_x1@0-3"
+     ],
+     "outShort": "[\"ident:_x1@0-3\"]",
+     "outPretty": "[\"ident:_x1@0-3\"]"
+    },
+    {
+     "in": "Total",
+     "out": [
+      "ident:Total@0-5"
+     ],
+     "outShort": "[\"ident:Total@0-5\"]",
+     "outPretty": "[\"ident:Total@0-5\"]"
+    },
+    {
+     "in": "7",
+     "out": [
+      "num:7@0-1"
+     ],
+     "outShort": "[\"num:7@0-1\"]",
+     "outPretty": "[\"num:7@0-1\"]"
+    },
+    {
+     "in": "12.50",
+     "out": [
+      "num:12.5@0-5"
+     ],
+     "outShort": "[\"num:12.5@0-5\"]",
+     "outPretty": "[\"num:12.5@0-5\"]"
+    },
+    {
+     "in": "1+2",
+     "out": [
+      "num:1@0-1",
+      "op:+@1-2",
+      "num:2@2-3"
+     ],
+     "outShort": "[\"num:1@0-1\", \"op:+@1-2\", \"num:2@2-3\"]",
+     "outPretty": "[\"num:1@0-1\", \"op:+@1-2\", \"num:2@2-3\"]"
+    },
+    {
+     "in": "1 + 2",
+     "out": [
+      "num:1@0-1",
+      "op:+@2-3",
+      "num:2@4-5"
+     ],
+     "outShort": "[\"num:1@0-1\", \"op:+@2-3\", \"num:2@4-5\"]",
+     "outPretty": "[\"num:1@0-1\", \"op:+@2-3\", \"num:2@4-5\"]"
+    },
+    {
+     "in": "-3",
+     "out": [
+      "op:-@0-1",
+      "num:3@1-2"
+     ],
+     "outShort": "[\"op:-@0-1\", \"num:3@1-2\"]",
+     "outPretty": "[\"op:-@0-1\", \"num:3@1-2\"]"
+    },
+    {
+     "in": "f(x, 2);",
+     "out": [
+      "ident:f@0-1",
+      "op:(@1-2",
+      "ident:x@2-3",
+      "op:,@3-4",
+      "num:2@5-6",
+      "op:)@6-7",
+      "op:;@7-8"
+     ],
+     "outShort": "[\"ident:f@0-1\", \"op:(@1-2\", \"ident:x@2-3\", \"op:,@3-4\", \"num:2@5-6\", \"op:)@6-7\", \"op:;@7-8\"]",
+     "outPretty": "[\n  \"ident:f@0-1\",\n  \"op:(@1-2\",\n  \"ident:x@2-3\",\n  \"op:,@3-4\",\n  \"num:2@5-6\",\n  \"op:)@6-7\",\n  \"op:;@7-8\"\n]"
+    },
+    {
+     "in": "{ a }",
+     "out": [
+      "op:{@0-1",
+      "ident:a@2-3",
+      "op:}@4-5"
+     ],
+     "outShort": "[\"op:{@0-1\", \"ident:a@2-3\", \"op:}@4-5\"]",
+     "outPretty": "[\"op:{@0-1\", \"ident:a@2-3\", \"op:}@4-5\"]"
+    },
+    {
+     "in": ") 2 = (",
+     "out": [
+      "op:)@0-1",
+      "num:2@2-3",
+      "op:=@4-5",
+      "op:(@6-7"
+     ],
+     "outShort": "[\"op:)@0-1\", \"num:2@2-3\", \"op:=@4-5\", \"op:(@6-7\"]",
+     "outPretty": "[\"op:)@0-1\", \"num:2@2-3\", \"op:=@4-5\", \"op:(@6-7\"]"
+    },
+    {
+     "in": "a\n\tb\r\nc",
+     "out": [
+      "ident:a@0-1",
+      "ident:b@3-4",
+      "ident:c@6-7"
+     ],
+     "outShort": "[\"ident:a@0-1\", \"ident:b@3-4\", \"ident:c@6-7\"]",
+     "outPretty": "[\"ident:a@0-1\", \"ident:b@3-4\", \"ident:c@6-7\"]"
+    },
+    {
+     "in": "x*y/z",
+     "out": [
+      "ident:x@0-1",
+      "op:*@1-2",
+      "ident:y@2-3",
+      "op:/@3-4",
+      "ident:z@4-5"
+     ],
+     "outShort": "[\"ident:x@0-1\", \"op:*@1-2\", \"ident:y@2-3\", \"op:/@3-4\", \"ident:z@4-5\"]",
+     "outPretty": "[\n  \"ident:x@0-1\",\n  \"op:*@1-2\",\n  \"ident:y@2-3\",\n  \"op:/@3-4\",\n  \"ident:z@4-5\"\n]"
+    },
+    {
+     "in": "a_b c",
+     "out": [
+      "ident:a_b@0-3",
+      "ident:c@4-5"
+     ],
+     "outShort": "[\"ident:a_b@0-3\", \"ident:c@4-5\"]",
+     "outPretty": "[\"ident:a_b@0-3\", \"ident:c@4-5\"]"
+    },
+    {
+     "in": "1 2",
+     "out": [
+      "num:1@0-1",
+      "num:2@2-3"
+     ],
+     "outShort": "[\"num:1@0-1\", \"num:2@2-3\"]",
+     "outPretty": "[\"num:1@0-1\", \"num:2@2-3\"]"
+    },
+    {
+     "in": "3x4",
+     "out": [
+      "num:3@0-1",
+      "ident:x4@1-3"
+     ],
+     "outShort": "[\"num:3@0-1\", \"ident:x4@1-3\"]",
+     "outPretty": "[\"num:3@0-1\", \"ident:x4@1-3\"]"
+    },
+    {
+     "in": "==",
+     "out": [
+      "op:=@0-1",
+      "op:=@1-2"
+     ],
+     "outShort": "[\"op:=@0-1\", \"op:=@1-2\"]",
+     "outPretty": "[\"op:=@0-1\", \"op:=@1-2\"]"
+    },
+    {
+     "in": "0.0",
+     "out": [
+      "num:0@0-3"
+     ],
+     "outShort": "[\"num:0@0-3\"]",
+     "outPretty": "[\"num:0@0-3\"]"
+    },
+    {
+     "in": "12.",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": ".5",
+     "reject": true,
+     "pos": 0
+    },
+    {
+     "in": "1.5.5",
+     "reject": true,
+     "pos": 3
+    },
+    {
+     "in": "a.b",
+     "reject": true,
+     "pos": 1
+    },
+    {
+     "in": "a @ b",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "  #",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "a é",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "x[0]",
+     "reject": true,
+     "pos": 1
+    },
+    {
+     "in": "1 + 2 < 3",
+     "reject": true,
+     "pos": 6
+    },
+    {
+     "in": "\"a\"",
+     "reject": true,
+     "pos": 0
+    },
+    {
+     "in": "a b",
+     "reject": true,
+     "pos": 1
+    }
+   ],
+   "nivel": 2,
+   "mundo": "Compilers store each token’s range compactly, because there are millions of them. In the Rust compiler, a <code>Span</code> fits in 8 bytes. In Go, a <code>token.Pos</code> is a single integer, and the line is computed later, when someone needs it.",
+   "links": [
+    [
+     "Crafting Interpreters: Scanning",
+     "https://craftinginterpreters.com/scanning.html",
+     "Robert Nystrom: a whole tokenizer written by hand, character by character."
+    ]
+   ]
+  },
+  {
+   "id": "tok-operadores",
+   "mod": 2,
+   "title": "Keywords and operators",
+   "concept": "a word table and the maximal munch",
+   "tags": [
+    "tokenizer",
+    "maximal munch"
+   ],
+   "summary": "Two doubts show up as soon as the language grows: is <code>if</code> a name or a keyword? And is <code>&lt;=</code> one token or two? The first is settled with a table, the second with the order in which you try the operators.",
+   "grammar": "(* whitespace between tokens is discarded; the longest token always wins *)\ninput   = { token } ;\ntoken   = number | keyword | ident | op ;\nkeyword = \"let\" | \"if\" | \"else\" | \"while\" ;\nident   = ( letter | \"_\" ) { letter | digit | \"_\" } ;   (* that is not a keyword *)\nop      = \"<\" | \"<=\" | \">\" | \">=\" | \"=\" | \"==\" | \"!\" | \"!=\" | \"&&\" | \"||\"\n        | \"+\" | \"-\" | \"*\" | \"/\" | \"(\" | \")\" | \"{\" | \"}\" | \",\" | \";\" ;\nnumber  = digit { digit } [ \".\" digit { digit } ] ;\nletter  = \"a\"..\"z\" | \"A\"..\"Z\" ;\ndigit   = \"0\"..\"9\" ;",
+   "returns": "The list of tokens, in the format of the previous exercise. Keywords have <code>type</code> equal to <code>kw</code>. Case matters: <code>If</code> is a name. A lone <code>&amp;</code> or <code>|</code> isn’t a token at all: throw <code>ParseError</code> at its position.",
+   "dts": "/** The token as text: type, value, start and end. A string comes out in quotes. */\ndeclare function show(t: Token): string;",
+   "prelude": "// num:12@0-2 is the number 12, read\n// between positions 0 and 2\nfunction show(t) {\n  let v = t.value;\n  if (t.type === 'str' ||\n    (t.type === 'num' &&\n      typeof v !== 'number'))\n    v = JSON.stringify(v);\n  return t.type + ':' + v +\n    '@' + t.start + '-' + t.end;\n}",
+   "exemplos": [
+    [
+     "if a<=b",
+     "[\"kw:if@0-2\", \"ident:a@3-4\", \"op:<=@4-6\", \"ident:b@6-7\"]"
+    ],
+    [
+     "iffy",
+     "[\"ident:iffy@0-4\"]",
+     "starts with if, but is a single name"
+    ],
+    [
+     "a===b",
+     "[\"ident:a@0-1\", \"op:==@1-3\", \"op:=@3-4\", \"ident:b@4-5\"]",
+     "the longest first, from left to right"
+    ]
+   ],
+   "theory": "<p>A keyword has the shape of a name. Looking for <code>if</code> before looking for names seems natural, and it breaks <code>iffy</code> into <code>if</code> and <code>fy</code>. The safe way is to read the <b>whole name</b> and only then ask the table whether it is reserved. That way the table grows without the code changing.</p><p>For operators the rule is the <b>maximal munch</b>: if <code>&lt;=</code> fits, it beats <code>&lt;</code>. In a list, just try the two-character ones before the one-character ones. In a <code>switch</code>, you read the <code>&lt;</code> and ask whether <code>=</code> follows. Either way the tokenizer decides on its own, without knowing what the parser wanted.</p><p>The table must hold only what you put in it. In a plain object, <code>words['constructor']</code> exists, inherited by every object, and an innocent name becomes a keyword. A <code>Set</code> doesn’t have that problem.</p>",
+   "hints": [
+    "Read the name as before. The only change is the type: <code>KEYWORDS.has(text) ? 'kw' : 'ident'</code>.",
+    "Keep the operators in a list and walk it with <code>for (const op of OPERATORS)</code>. The first <code>s.match(op)</code> that works is the token, so <code>'&lt;='</code> has to come before <code>'&lt;'</code>.",
+    "<code>&amp;&amp;</code> goes in the list and <code>&amp;</code> doesn’t. With that, <code>a &amp; b</code> matches nothing and falls through to the error, at the right position, with no special case."
+   ],
+   "sample": "while (i <= 10 && !done) { let x = i; }",
+   "starter": "let s: Scanner;\n\nfunction parse(src: string): string[] {\n  return lex(src).map(show);\n}\n\nconst KEYWORDS = new Set(['let', 'if', 'else', 'while']);\n\nfunction lex(src: string): Token[] {\n  s = new Scanner(src);\n  const tokens: Token[] = [];\n  s.skipWs();\n  while (!s.eof()) {\n    tokens.push(nextToken());\n    s.skipWs();\n  }\n  return tokens;\n}\n\nfunction nextToken(): Token {\n  const start = s.pos;\n  let text;\n  if ((text = s.match(/[0-9]+(\\.[0-9]+)?/))) {\n    return { type: 'num', value: Number(text), start, end: s.pos };\n  }\n  if ((text = s.match(/[A-Za-z_][A-Za-z0-9_]*/))) {\n    // TODO: if it is in KEYWORDS, the type is 'kw'\n    return { type: 'ident', value: text, start, end: s.pos };\n  }\n  // TODO: the two-character operators\n  if ((text = s.match(/[-+*\\/=(){},;<>!]/))) {\n    return { type: 'op', value: text, start, end: s.pos };\n  }\n  s.error('unexpected character: ' + JSON.stringify(s.peek()));\n}\n",
+   "solution": "let s: Scanner;\n\nfunction parse(src: string): string[] {\n  return lex(src).map(show);\n}\n\nconst KEYWORDS = new Set(['let', 'if', 'else', 'while']);\n// the two-character ones come first\nconst OPERATORS = [\n  '<=', '>=', '==', '!=', '&&', '||',\n  '<', '>', '=', '!', '+', '-', '*', '/',\n  '(', ')', '{', '}', ',', ';',\n];\n\nfunction lex(src: string): Token[] {\n  s = new Scanner(src);\n  const tokens: Token[] = [];\n  s.skipWs();\n  while (!s.eof()) {\n    tokens.push(nextToken());\n    s.skipWs();\n  }\n  return tokens;\n}\n\nfunction nextToken(): Token {\n  const start = s.pos;\n  let text;\n  if ((text = s.match(/[0-9]+(\\.[0-9]+)?/))) {\n    return { type: 'num', value: Number(text), start, end: s.pos };\n  }\n  if ((text = s.match(/[A-Za-z_][A-Za-z0-9_]*/))) {\n    const type = KEYWORDS.has(text) ? 'kw' : 'ident';\n    return { type, value: text, start, end: s.pos };\n  }\n  for (const op of OPERATORS) {\n    if (s.match(op)) return { type: 'op', value: op, start, end: s.pos };\n  }\n  s.error('unexpected character: ' + JSON.stringify(s.peek()));\n}\n",
+   "tests": [
+    {
+     "in": "if a<=b",
+     "out": [
+      "kw:if@0-2",
+      "ident:a@3-4",
+      "op:<=@4-6",
+      "ident:b@6-7"
+     ],
+     "outShort": "[\"kw:if@0-2\", \"ident:a@3-4\", \"op:<=@4-6\", \"ident:b@6-7\"]",
+     "outPretty": "[\"kw:if@0-2\", \"ident:a@3-4\", \"op:<=@4-6\", \"ident:b@6-7\"]"
+    },
+    {
+     "in": "iffy",
+     "out": [
+      "ident:iffy@0-4"
+     ],
+     "outShort": "[\"ident:iffy@0-4\"]",
+     "outPretty": "[\"ident:iffy@0-4\"]"
+    },
+    {
+     "in": "a===b",
+     "out": [
+      "ident:a@0-1",
+      "op:==@1-3",
+      "op:=@3-4",
+      "ident:b@4-5"
+     ],
+     "outShort": "[\"ident:a@0-1\", \"op:==@1-3\", \"op:=@3-4\", \"ident:b@4-5\"]",
+     "outPretty": "[\"ident:a@0-1\", \"op:==@1-3\", \"op:=@3-4\", \"ident:b@4-5\"]"
+    },
+    {
+     "in": "",
+     "out": [],
+     "outShort": "[]",
+     "outPretty": "[]"
+    },
+    {
+     "in": "let x = 1;",
+     "out": [
+      "kw:let@0-3",
+      "ident:x@4-5",
+      "op:=@6-7",
+      "num:1@8-9",
+      "op:;@9-10"
+     ],
+     "outShort": "[\"kw:let@0-3\", \"ident:x@4-5\", \"op:=@6-7\", \"num:1@8-9\", \"op:;@9-10\"]",
+     "outPretty": "[\n  \"kw:let@0-3\",\n  \"ident:x@4-5\",\n  \"op:=@6-7\",\n  \"num:1@8-9\",\n  \"op:;@9-10\"\n]"
+    },
+    {
+     "in": "else",
+     "out": [
+      "kw:else@0-4"
+     ],
+     "outShort": "[\"kw:else@0-4\"]",
+     "outPretty": "[\"kw:else@0-4\"]"
+    },
+    {
+     "in": "while",
+     "out": [
+      "kw:while@0-5"
+     ],
+     "outShort": "[\"kw:while@0-5\"]",
+     "outPretty": "[\"kw:while@0-5\"]"
+    },
+    {
+     "in": "If",
+     "out": [
+      "ident:If@0-2"
+     ],
+     "outShort": "[\"ident:If@0-2\"]",
+     "outPretty": "[\"ident:If@0-2\"]"
+    },
+    {
+     "in": "LET",
+     "out": [
+      "ident:LET@0-3"
+     ],
+     "outShort": "[\"ident:LET@0-3\"]",
+     "outPretty": "[\"ident:LET@0-3\"]"
+    },
+    {
+     "in": "if2",
+     "out": [
+      "ident:if2@0-3"
+     ],
+     "outShort": "[\"ident:if2@0-3\"]",
+     "outPretty": "[\"ident:if2@0-3\"]"
+    },
+    {
+     "in": "_if",
+     "out": [
+      "ident:_if@0-3"
+     ],
+     "outShort": "[\"ident:_if@0-3\"]",
+     "outPretty": "[\"ident:_if@0-3\"]"
+    },
+    {
+     "in": "let_",
+     "out": [
+      "ident:let_@0-4"
+     ],
+     "outShort": "[\"ident:let_@0-4\"]",
+     "outPretty": "[\"ident:let_@0-4\"]"
+    },
+    {
+     "in": "else if",
+     "out": [
+      "kw:else@0-4",
+      "kw:if@5-7"
+     ],
+     "outShort": "[\"kw:else@0-4\", \"kw:if@5-7\"]",
+     "outPretty": "[\"kw:else@0-4\", \"kw:if@5-7\"]"
+    },
+    {
+     "in": "elseif",
+     "out": [
+      "ident:elseif@0-6"
+     ],
+     "outShort": "[\"ident:elseif@0-6\"]",
+     "outPretty": "[\"ident:elseif@0-6\"]"
+    },
+    {
+     "in": "a<b",
+     "out": [
+      "ident:a@0-1",
+      "op:<@1-2",
+      "ident:b@2-3"
+     ],
+     "outShort": "[\"ident:a@0-1\", \"op:<@1-2\", \"ident:b@2-3\"]",
+     "outPretty": "[\"ident:a@0-1\", \"op:<@1-2\", \"ident:b@2-3\"]"
+    },
+    {
+     "in": "a < = b",
+     "out": [
+      "ident:a@0-1",
+      "op:<@2-3",
+      "op:=@4-5",
+      "ident:b@6-7"
+     ],
+     "outShort": "[\"ident:a@0-1\", \"op:<@2-3\", \"op:=@4-5\", \"ident:b@6-7\"]",
+     "outPretty": "[\"ident:a@0-1\", \"op:<@2-3\", \"op:=@4-5\", \"ident:b@6-7\"]"
+    },
+    {
+     "in": "a<==b",
+     "out": [
+      "ident:a@0-1",
+      "op:<=@1-3",
+      "op:=@3-4",
+      "ident:b@4-5"
+     ],
+     "outShort": "[\"ident:a@0-1\", \"op:<=@1-3\", \"op:=@3-4\", \"ident:b@4-5\"]",
+     "outPretty": "[\"ident:a@0-1\", \"op:<=@1-3\", \"op:=@3-4\", \"ident:b@4-5\"]"
+    },
+    {
+     "in": "a>=b",
+     "out": [
+      "ident:a@0-1",
+      "op:>=@1-3",
+      "ident:b@3-4"
+     ],
+     "outShort": "[\"ident:a@0-1\", \"op:>=@1-3\", \"ident:b@3-4\"]",
+     "outPretty": "[\"ident:a@0-1\", \"op:>=@1-3\", \"ident:b@3-4\"]"
+    },
+    {
+     "in": "a>b",
+     "out": [
+      "ident:a@0-1",
+      "op:>@1-2",
+      "ident:b@2-3"
+     ],
+     "outShort": "[\"ident:a@0-1\", \"op:>@1-2\", \"ident:b@2-3\"]",
+     "outPretty": "[\"ident:a@0-1\", \"op:>@1-2\", \"ident:b@2-3\"]"
+    },
+    {
+     "in": "a!=b",
+     "out": [
+      "ident:a@0-1",
+      "op:!=@1-3",
+      "ident:b@3-4"
+     ],
+     "outShort": "[\"ident:a@0-1\", \"op:!=@1-3\", \"ident:b@3-4\"]",
+     "outPretty": "[\"ident:a@0-1\", \"op:!=@1-3\", \"ident:b@3-4\"]"
+    },
+    {
+     "in": "!a",
+     "out": [
+      "op:!@0-1",
+      "ident:a@1-2"
+     ],
+     "outShort": "[\"op:!@0-1\", \"ident:a@1-2\"]",
+     "outPretty": "[\"op:!@0-1\", \"ident:a@1-2\"]"
+    },
+    {
+     "in": "!!a",
+     "out": [
+      "op:!@0-1",
+      "op:!@1-2",
+      "ident:a@2-3"
+     ],
+     "outShort": "[\"op:!@0-1\", \"op:!@1-2\", \"ident:a@2-3\"]",
+     "outPretty": "[\"op:!@0-1\", \"op:!@1-2\", \"ident:a@2-3\"]"
+    },
+    {
+     "in": "a!==b",
+     "out": [
+      "ident:a@0-1",
+      "op:!=@1-3",
+      "op:=@3-4",
+      "ident:b@4-5"
+     ],
+     "outShort": "[\"ident:a@0-1\", \"op:!=@1-3\", \"op:=@3-4\", \"ident:b@4-5\"]",
+     "outPretty": "[\"ident:a@0-1\", \"op:!=@1-3\", \"op:=@3-4\", \"ident:b@4-5\"]"
+    },
+    {
+     "in": "a&&b",
+     "out": [
+      "ident:a@0-1",
+      "op:&&@1-3",
+      "ident:b@3-4"
+     ],
+     "outShort": "[\"ident:a@0-1\", \"op:&&@1-3\", \"ident:b@3-4\"]",
+     "outPretty": "[\"ident:a@0-1\", \"op:&&@1-3\", \"ident:b@3-4\"]"
+    },
+    {
+     "in": "a || b",
+     "out": [
+      "ident:a@0-1",
+      "op:||@2-4",
+      "ident:b@5-6"
+     ],
+     "outShort": "[\"ident:a@0-1\", \"op:||@2-4\", \"ident:b@5-6\"]",
+     "outPretty": "[\"ident:a@0-1\", \"op:||@2-4\", \"ident:b@5-6\"]"
+    },
+    {
+     "in": "if(x){y}",
+     "out": [
+      "kw:if@0-2",
+      "op:(@2-3",
+      "ident:x@3-4",
+      "op:)@4-5",
+      "op:{@5-6",
+      "ident:y@6-7",
+      "op:}@7-8"
+     ],
+     "outShort": "[\"kw:if@0-2\", \"op:(@2-3\", \"ident:x@3-4\", \"op:)@4-5\", \"op:{@5-6\", \"ident:y@6-7\", \"op:}@7-8\"]",
+     "outPretty": "[\n  \"kw:if@0-2\",\n  \"op:(@2-3\",\n  \"ident:x@3-4\",\n  \"op:)@4-5\",\n  \"op:{@5-6\",\n  \"ident:y@6-7\",\n  \"op:}@7-8\"\n]"
+    },
+    {
+     "in": "1<=2",
+     "out": [
+      "num:1@0-1",
+      "op:<=@1-3",
+      "num:2@3-4"
+     ],
+     "outShort": "[\"num:1@0-1\", \"op:<=@1-3\", \"num:2@3-4\"]",
+     "outPretty": "[\"num:1@0-1\", \"op:<=@1-3\", \"num:2@3-4\"]"
+    },
+    {
+     "in": ">>=",
+     "out": [
+      "op:>@0-1",
+      "op:>=@1-3"
+     ],
+     "outShort": "[\"op:>@0-1\", \"op:>=@1-3\"]",
+     "outPretty": "[\"op:>@0-1\", \"op:>=@1-3\"]"
+    },
+    {
+     "in": "<>",
+     "out": [
+      "op:<@0-1",
+      "op:>@1-2"
+     ],
+     "outShort": "[\"op:<@0-1\", \"op:>@1-2\"]",
+     "outPretty": "[\"op:<@0-1\", \"op:>@1-2\"]"
+    },
+    {
+     "in": "constructor",
+     "out": [
+      "ident:constructor@0-11"
+     ],
+     "outShort": "[\"ident:constructor@0-11\"]",
+     "outPretty": "[\"ident:constructor@0-11\"]"
+    },
+    {
+     "in": "toString",
+     "out": [
+      "ident:toString@0-8"
+     ],
+     "outShort": "[\"ident:toString@0-8\"]",
+     "outPretty": "[\"ident:toString@0-8\"]"
+    },
+    {
+     "in": "a\n<=\tb",
+     "out": [
+      "ident:a@0-1",
+      "op:<=@2-4",
+      "ident:b@5-6"
+     ],
+     "outShort": "[\"ident:a@0-1\", \"op:<=@2-4\", \"ident:b@5-6\"]",
+     "outPretty": "[\"ident:a@0-1\", \"op:<=@2-4\", \"ident:b@5-6\"]"
+    },
+    {
+     "in": "=<",
+     "out": [
+      "op:=@0-1",
+      "op:<@1-2"
+     ],
+     "outShort": "[\"op:=@0-1\", \"op:<@1-2\"]",
+     "outPretty": "[\"op:=@0-1\", \"op:<@1-2\"]"
+    },
+    {
+     "in": "&&&&",
+     "out": [
+      "op:&&@0-2",
+      "op:&&@2-4"
+     ],
+     "outShort": "[\"op:&&@0-2\", \"op:&&@2-4\"]",
+     "outPretty": "[\"op:&&@0-2\", \"op:&&@2-4\"]"
+    },
+    {
+     "in": "12.5>=x",
+     "out": [
+      "num:12.5@0-4",
+      "op:>=@4-6",
+      "ident:x@6-7"
+     ],
+     "outShort": "[\"num:12.5@0-4\", \"op:>=@4-6\", \"ident:x@6-7\"]",
+     "outPretty": "[\"num:12.5@0-4\", \"op:>=@4-6\", \"ident:x@6-7\"]"
+    },
+    {
+     "in": "a & b",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "a|b",
+     "reject": true,
+     "pos": 1
+    },
+    {
+     "in": "a &&& b",
+     "reject": true,
+     "pos": 4
+    },
+    {
+     "in": "|||",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "@",
+     "reject": true,
+     "pos": 0
+    },
+    {
+     "in": "a ? b",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "12.",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "if #",
+     "reject": true,
+     "pos": 3
+    }
+   ],
+   "nivel": 2,
+   "mundo": "Go’s tokenizer reads the whole name and only then calls <code>token.Lookup</code>, which looks it up in a map of keywords. Maximal munch also has a well-known price: until C++11, you had to write <code>vector&lt;vector&lt;int> ></code> with a space, because <code>>></code> became an operator.",
+   "links": [
+    [
+     "The Go Programming Language Specification: Tokens",
+     "https://go.dev/ref/spec#Tokens",
+     "The longest-token rule, written in the specification."
+    ]
+   ]
+  },
+  {
+   "id": "tok-trivia",
+   "mod": 2,
+   "title": "Comments, line and column",
+   "concept": "skipping without losing the position",
+   "tags": [
+    "tokenizer",
+    "comments",
+    "positions"
+   ],
+   "summary": "Whitespace and comments don’t become tokens, but they take up room in the text. Make the tokenizer skip both and, at the end, translate each token’s position into what a person reads in an error message: <b>line and column</b>.",
+   "grammar": "(* trivia may appear before, between and after tokens *)\ninput   = { token } ;\ntrivia  = \" \" | \"\\t\" | \"\\r\" | \"\\n\" | line | block ;\nline    = \"//\" { ? any character except \\n ? } ;\nblock   = \"/*\" ? the text up to the first */ ? \"*/\" ;\ntoken   = number | ident | symbol ;\nnumber  = digit { digit } ;\nident   = ( letter | \"_\" ) { letter | digit | \"_\" } ;\nsymbol  = \"+\" | \"-\" | \"*\" | \"/\" | \"=\" | \"(\" | \")\" | \";\" ;\nletter  = \"a\"..\"z\" | \"A\"..\"Z\" ;\ndigit   = \"0\"..\"9\" ;",
+   "returns": "Each token’s text and its place, as in <code>x@2:5</code>: line 2, column 5, both counted from 1. A new line starts after each <code>\\n</code>. The column counts units of the string, the same as <code>s.pos</code>: a tab is worth 1, and an emoji such as 😀 is worth 2. A <code>/*</code> that never closes throws <code>ParseError</code> at the position where it <b>opened</b>.",
+   "exemplos": [
+    [
+     "a = 1;\nb = 2;",
+     "[\"a@1:1\", \"=@1:3\", \"1@1:5\", \";@1:6\", \"b@2:1\", \"=@2:3\", \"2@2:5\", \";@2:6\"]"
+    ],
+    [
+     "x /* 1\n2 */ y",
+     "[\"x@1:1\", \"y@2:6\"]",
+     "the comment has a line break inside"
+    ],
+    [
+     "a // b\n  c",
+     "[\"a@1:1\", \"c@2:3\"]"
+    ]
+   ],
+   "theory": "<p>What sits between tokens is called <b>trivia</b>. It can come in any amount and mixed: a space, a comment, a space, another comment. So it is a loop that only ends when none of the forms shows up anymore. And a lone <code>/</code> is still division, so look at two characters before deciding.</p><p>Counting lines inside the reading loop scatters <code>line++</code> over every place that consumes a <code>\\n</code>, including the middle of a comment, and forgetting one is enough. The way out is to store only the position and compute the line <b>when someone asks</b>. One pass over the text notes where each line starts: in <code>ab\\nc\\n\\nd</code> the starts are 0, 3, 5 and 6. The line of position <code>p</code> is the last one that starts at <code>p</code> or before, and the column is the distance to that start, plus 1.</p><p>The list of starts is in order, so <b>binary search</b> finds the line in a few comparisons: 17 are enough for a file of a hundred thousand lines. Walking the list also passes the tests.</p>",
+   "hints": [
+    "In <code>skipTrivia</code>, use <code>for (;;)</code>: if whitespace matched, <code>continue</code>; if <code>/\\/\\/[^\\n]*/</code> matched, <code>continue</code>; if <code>/*</code> doesn’t follow, <code>return</code>.",
+    "For the block, save <code>start</code>, consume the <code>/*</code> and look for the end with <code>s.src.indexOf('*/', s.pos)</code>. Searching only after consuming matters: in <code>/*/</code> the same asterisk can’t open and close. If it gives -1, the error is at <code>start</code>.",
+    "In <code>lineCol</code>, find the largest <code>i</code> with <code>lineStarts[i] &lt;= pos</code>. The line is <code>i + 1</code> and the column, <code>pos - lineStarts[i] + 1</code>."
+   ],
+   "sample": "a = 1; // one\n/* two\n   three */ b = a / 2;",
+   "starter": "let s: Scanner;\nlet lineStarts: number[];\n\nfunction parse(src: string): string[] {\n  // TODO: note the position where each line starts\n  lineStarts = [0];\n  return lex(src).map((t) => t.value + '@' + lineCol(t.start));\n}\n\nfunction lineCol(pos: number): string {\n  // TODO: the last line that starts at pos or before\n  return '1:' + (pos + 1);\n}\n\nfunction skipTrivia(): void {\n  // TODO: skip // and /* */ too, in any order\n  s.skipWs();\n}\n\nfunction lex(src: string): Token[] {\n  s = new Scanner(src);\n  const tokens: Token[] = [];\n  skipTrivia();\n  while (!s.eof()) {\n    tokens.push(nextToken());\n    skipTrivia();\n  }\n  return tokens;\n}\n\nfunction nextToken(): Token {\n  const start = s.pos;\n  const value = s.match(/[0-9]+|[A-Za-z_][A-Za-z0-9_]*|[-+*\\/=();]/);\n  if (value === null) s.error('unexpected character: ' + JSON.stringify(s.peek()));\n  return { type: 'token', value, start, end: s.pos };\n}\n",
+   "solution": "let s: Scanner;\nlet lineStarts: number[];\n\nfunction parse(src: string): string[] {\n  lineStarts = [0];\n  for (let i = 0; i < src.length; i++) {\n    if (src[i] === '\\n') lineStarts.push(i + 1);\n  }\n  return lex(src).map((t) => t.value + '@' + lineCol(t.start));\n}\n\n// binary search: the last line that starts at pos or before\nfunction lineCol(pos: number): string {\n  let low = 0, high = lineStarts.length - 1;\n  while (low < high) {\n    const middle = Math.ceil((low + high) / 2);\n    if (lineStarts[middle] <= pos) low = middle;\n    else high = middle - 1;\n  }\n  return (low + 1) + ':' + (pos - lineStarts[low] + 1);\n}\n\nfunction skipTrivia(): void {\n  for (;;) {\n    if (s.match(/[ \\t\\r\\n]+/)) continue;\n    if (s.match(/\\/\\/[^\\n]*/)) continue;\n    const start = s.pos;\n    if (!s.match('/*')) return;\n    const end = s.src.indexOf('*/', s.pos);\n    if (end < 0) s.error('unclosed comment', start);\n    s.pos = end + 2;\n  }\n}\n\nfunction lex(src: string): Token[] {\n  s = new Scanner(src);\n  const tokens: Token[] = [];\n  skipTrivia();\n  while (!s.eof()) {\n    tokens.push(nextToken());\n    skipTrivia();\n  }\n  return tokens;\n}\n\nfunction nextToken(): Token {\n  const start = s.pos;\n  const value = s.match(/[0-9]+|[A-Za-z_][A-Za-z0-9_]*|[-+*\\/=();]/);\n  if (value === null) s.error('unexpected character: ' + JSON.stringify(s.peek()));\n  return { type: 'token', value, start, end: s.pos };\n}\n",
+   "tests": [
+    {
+     "in": "a = 1;\nb = 2;",
+     "out": [
+      "a@1:1",
+      "=@1:3",
+      "1@1:5",
+      ";@1:6",
+      "b@2:1",
+      "=@2:3",
+      "2@2:5",
+      ";@2:6"
+     ],
+     "outShort": "[\"a@1:1\", \"=@1:3\", \"1@1:5\", \";@1:6\", \"b@2:1\", \"=@2:3\", \"2@2:5\", \";@2:6\"]",
+     "outPretty": "[\n  \"a@1:1\",\n  \"=@1:3\",\n  \"1@1:5\",\n  \";@1:6\",\n  \"b@2:1\",\n  \"=@2:3\",\n  \"2@2:5\",\n  \";@2:6\"\n]"
+    },
+    {
+     "in": "x /* 1\n2 */ y",
+     "out": [
+      "x@1:1",
+      "y@2:6"
+     ],
+     "outShort": "[\"x@1:1\", \"y@2:6\"]",
+     "outPretty": "[\"x@1:1\", \"y@2:6\"]"
+    },
+    {
+     "in": "a // b\n  c",
+     "out": [
+      "a@1:1",
+      "c@2:3"
+     ],
+     "outShort": "[\"a@1:1\", \"c@2:3\"]",
+     "outPretty": "[\"a@1:1\", \"c@2:3\"]"
+    },
+    {
+     "in": "",
+     "out": [],
+     "outShort": "[]",
+     "outPretty": "[]"
+    },
+    {
+     "in": "\n\n",
+     "out": [],
+     "outShort": "[]",
+     "outPretty": "[]"
+    },
+    {
+     "in": "// a",
+     "out": [],
+     "outShort": "[]",
+     "outPretty": "[]"
+    },
+    {
+     "in": "/**/",
+     "out": [],
+     "outShort": "[]",
+     "outPretty": "[]"
+    },
+    {
+     "in": "a",
+     "out": [
+      "a@1:1"
+     ],
+     "outShort": "[\"a@1:1\"]",
+     "outPretty": "[\"a@1:1\"]"
+    },
+    {
+     "in": "  a",
+     "out": [
+      "a@1:3"
+     ],
+     "outShort": "[\"a@1:3\"]",
+     "outPretty": "[\"a@1:3\"]"
+    },
+    {
+     "in": "\n a",
+     "out": [
+      "a@2:2"
+     ],
+     "outShort": "[\"a@2:2\"]",
+     "outPretty": "[\"a@2:2\"]"
+    },
+    {
+     "in": "a\n\n\nb",
+     "out": [
+      "a@1:1",
+      "b@4:1"
+     ],
+     "outShort": "[\"a@1:1\", \"b@4:1\"]",
+     "outPretty": "[\"a@1:1\", \"b@4:1\"]"
+    },
+    {
+     "in": "a\r\nb",
+     "out": [
+      "a@1:1",
+      "b@2:1"
+     ],
+     "outShort": "[\"a@1:1\", \"b@2:1\"]",
+     "outPretty": "[\"a@1:1\", \"b@2:1\"]"
+    },
+    {
+     "in": "\ta\n\tb",
+     "out": [
+      "a@1:2",
+      "b@2:2"
+     ],
+     "outShort": "[\"a@1:2\", \"b@2:2\"]",
+     "outPretty": "[\"a@1:2\", \"b@2:2\"]"
+    },
+    {
+     "in": "a/b",
+     "out": [
+      "a@1:1",
+      "/@1:2",
+      "b@1:3"
+     ],
+     "outShort": "[\"a@1:1\", \"/@1:2\", \"b@1:3\"]",
+     "outPretty": "[\"a@1:1\", \"/@1:2\", \"b@1:3\"]"
+    },
+    {
+     "in": "a / b",
+     "out": [
+      "a@1:1",
+      "/@1:3",
+      "b@1:5"
+     ],
+     "outShort": "[\"a@1:1\", \"/@1:3\", \"b@1:5\"]",
+     "outPretty": "[\"a@1:1\", \"/@1:3\", \"b@1:5\"]"
+    },
+    {
+     "in": "a//b",
+     "out": [
+      "a@1:1"
+     ],
+     "outShort": "[\"a@1:1\"]",
+     "outPretty": "[\"a@1:1\"]"
+    },
+    {
+     "in": "a // b\r\nc",
+     "out": [
+      "a@1:1",
+      "c@2:1"
+     ],
+     "outShort": "[\"a@1:1\", \"c@2:1\"]",
+     "outPretty": "[\"a@1:1\", \"c@2:1\"]"
+    },
+    {
+     "in": "1/**/2",
+     "out": [
+      "1@1:1",
+      "2@1:6"
+     ],
+     "outShort": "[\"1@1:1\", \"2@1:6\"]",
+     "outPretty": "[\"1@1:1\", \"2@1:6\"]"
+    },
+    {
+     "in": "/* a */ /* b */ c",
+     "out": [
+      "c@1:17"
+     ],
+     "outShort": "[\"c@1:17\"]",
+     "outPretty": "[\"c@1:17\"]"
+    },
+    {
+     "in": "/* a */// b\nc",
+     "out": [
+      "c@2:1"
+     ],
+     "outShort": "[\"c@2:1\"]",
+     "outPretty": "[\"c@2:1\"]"
+    },
+    {
+     "in": "// a\n// b\nc",
+     "out": [
+      "c@3:1"
+     ],
+     "outShort": "[\"c@3:1\"]",
+     "outPretty": "[\"c@3:1\"]"
+    },
+    {
+     "in": "/* // */ a",
+     "out": [
+      "a@1:10"
+     ],
+     "outShort": "[\"a@1:10\"]",
+     "outPretty": "[\"a@1:10\"]"
+    },
+    {
+     "in": "// /* a\nb",
+     "out": [
+      "b@2:1"
+     ],
+     "outShort": "[\"b@2:1\"]",
+     "outPretty": "[\"b@2:1\"]"
+    },
+    {
+     "in": "/* /* */ a",
+     "out": [
+      "a@1:10"
+     ],
+     "outShort": "[\"a@1:10\"]",
+     "outPretty": "[\"a@1:10\"]"
+    },
+    {
+     "in": "/***/ a",
+     "out": [
+      "a@1:7"
+     ],
+     "outShort": "[\"a@1:7\"]",
+     "outPretty": "[\"a@1:7\"]"
+    },
+    {
+     "in": "/* a **/ b",
+     "out": [
+      "b@1:10"
+     ],
+     "outShort": "[\"b@1:10\"]",
+     "outPretty": "[\"b@1:10\"]"
+    },
+    {
+     "in": "*/",
+     "out": [
+      "*@1:1",
+      "/@1:2"
+     ],
+     "outShort": "[\"*@1:1\", \"/@1:2\"]",
+     "outPretty": "[\"*@1:1\", \"/@1:2\"]"
+    },
+    {
+     "in": "/* 😀 */ x",
+     "out": [
+      "x@1:10"
+     ],
+     "outShort": "[\"x@1:10\"]",
+     "outPretty": "[\"x@1:10\"]"
+    },
+    {
+     "in": "a\n/*\n\n*/ b\nc",
+     "out": [
+      "a@1:1",
+      "b@4:4",
+      "c@5:1"
+     ],
+     "outShort": "[\"a@1:1\", \"b@4:4\", \"c@5:1\"]",
+     "outPretty": "[\"a@1:1\", \"b@4:4\", \"c@5:1\"]"
+    },
+    {
+     "in": "a = b\n  / c;",
+     "out": [
+      "a@1:1",
+      "=@1:3",
+      "b@1:5",
+      "/@2:3",
+      "c@2:5",
+      ";@2:6"
+     ],
+     "outShort": "[\"a@1:1\", \"=@1:3\", \"b@1:5\", \"/@2:3\", \"c@2:5\", \";@2:6\"]",
+     "outPretty": "[\"a@1:1\", \"=@1:3\", \"b@1:5\", \"/@2:3\", \"c@2:5\", \";@2:6\"]"
+    },
+    {
+     "in": "(\n(\n(",
+     "out": [
+      "(@1:1",
+      "(@2:1",
+      "(@3:1"
+     ],
+     "outShort": "[\"(@1:1\", \"(@2:1\", \"(@3:1\"]",
+     "outPretty": "[\"(@1:1\", \"(@2:1\", \"(@3:1\"]"
+    },
+    {
+     "in": "a\n",
+     "out": [
+      "a@1:1"
+     ],
+     "outShort": "[\"a@1:1\"]",
+     "outPretty": "[\"a@1:1\"]"
+    },
+    {
+     "in": "/* a",
+     "reject": true,
+     "pos": 0
+    },
+    {
+     "in": "a /* b",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "a\n/* b\n",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "/*/",
+     "reject": true,
+     "pos": 0
+    },
+    {
+     "in": "/* a * /",
+     "reject": true,
+     "pos": 0
+    },
+    {
+     "in": "a\n b @",
+     "reject": true,
+     "pos": 5
+    },
+    {
+     "in": "// ok\n#",
+     "reject": true,
+     "pos": 6
+    },
+    {
+     "in": "/* a */ $",
+     "reject": true,
+     "pos": 8
+    }
+   ],
+   "nivel": 2,
+   "mundo": "The protocol that connects editors to language servers, LSP, exchanges positions as line and column counted from 0, and the column counts, by default, UTF-16 units, like the one in this exercise. Whoever shows the number to a person adds 1.",
+   "links": [
+    [
+     "Language Server Protocol: Position",
+     "https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/#position",
+     "How a position is defined, and why the column’s unit had to be negotiated."
+    ]
+   ]
+  },
+  {
+   "id": "tok-strings",
+   "mod": 2,
+   "title": "Strings with escapes",
+   "concept": "the value is not the source text",
+   "tags": [
+    "tokenizer",
+    "strings",
+    "escapes"
+   ],
+   "summary": "The file says <code>\"a\\nb\"</code>, with six characters. The program wants three: <code>a</code>, a line break and <code>b</code>. The tokenizer does this translation while it reads, without losing track of how much room the string took in the original.",
+   "grammar": "(* whitespace between tokens is discarded; inside a string, it is not *)\ninput  = { string | ident | symbol } ;\nstring = '\"' { char | escape } '\"' ;\nchar   = ? any character except quote, backslash and \\n ? ;\nescape = \"\\\" ( \"n\" | \"t\" | '\"' | \"\\\" | \"u\" hex hex hex hex ) ;\nident  = ( letter | \"_\" ) { letter | digit | \"_\" } ;\nsymbol = \"=\" | \"+\" | \"(\" | \")\" | \",\" ;\nhex    = digit | \"a\"..\"f\" | \"A\"..\"F\" ;\nletter = \"a\"..\"z\" | \"A\"..\"Z\" ;\ndigit  = \"0\"..\"9\" ;",
+   "returns": "The list of tokens. A string has <code>type</code> equal to <code>str</code>, the <b>translated value</b> in <code>value</code> and, in <code>start</code> and <code>end</code>, its range in the source, quotes included. There are two errors: if the string doesn’t close before the end of the line or of the input, <code>ParseError</code> at the position of the quote that <b>opened</b> it; if the <code>\\</code> doesn’t start one of the escapes above, <code>ParseError</code> at the position of the <code>\\</code>.",
+   "dts": "/** The token as text: type, value, start and end. A string comes out in quotes. */\ndeclare function show(t: Token): string;",
+   "prelude": "// num:12@0-2 is the number 12, read\n// between positions 0 and 2\nfunction show(t) {\n  let v = t.value;\n  if (t.type === 'str' ||\n    (t.type === 'num' &&\n      typeof v !== 'number'))\n    v = JSON.stringify(v);\n  return t.type + ':' + v +\n    '@' + t.start + '-' + t.end;\n}",
+   "exemplos": [
+    [
+     "\"ok\"",
+     "[\"str:\\\"ok\\\"@0-4\"]"
+    ],
+    [
+     "\"a\\nb\"",
+     "[\"str:\\\"a\\\\nb\\\"@0-6\"]",
+     "show writes the value back in quotes"
+    ],
+    [
+     "\"\\u0041\"",
+     "[\"str:\\\"A\\\"@0-8\"]",
+     "six characters in the source, one in the value"
+    ]
+   ],
+   "theory": "<p>The quotes mark where the string ends, so putting a quote <b>inside</b> it takes a warning: the backslash. It says the next character doesn’t play its usual role. Searching for the next <code>\"</code> and cutting there fails right away on <code>\"a\\\"b\"</code>, and checking whether the previous character is a <code>\\</code> fails on <code>\"a\\\\\"</code>, where the second backslash was already used by the first. Reading left to right, one escape at a time, the doubt doesn’t exist.</p><p>The token keeps both versions: <code>value</code> is what the program uses, and the range points at what the person wrote. The lengths differ, and computing one from the other is a common mistake.</p><p>When the closing quote is missing, the reader only notices at the end of the line, far from the problem. Pointing at the start helps more: that’s where the person will look. And forbidding <code>\\n</code> inside the string limits the damage, because without it one forgotten quote swallows the whole file.</p>",
+   "hints": [
+    "Save <code>start</code>, consume the quote and repeat <b>while</b> <code>!s.match('\"')</code>. On each turn, add one piece to <code>value</code>: either a character, with <code>s.next()</code>, or the result of <code>readEscape()</code>.",
+    "The first thing inside the loop is the emergency exit: <code>if (s.eof() || s.check('\\n')) s.error('…', start)</code>. Without it, <code>s.next()</code> complains at the end of the text, in the wrong place.",
+    "For <code>\\u0041</code>, try <code>s.match(/u[0-9a-fA-F]{4}/)</code> and convert with <code>String.fromCharCode(parseInt(hex.slice(1), 16))</code>. For the others, a table from one character to another. Save the position of the <code>\\</code> before consuming it."
+   ],
+   "sample": "msg = \"she said \\\"hi\\\"\\n\" + name",
+   "starter": "let s: Scanner;\n\nfunction parse(src: string): string[] {\n  return lex(src).map(show);\n}\n\nfunction lex(src: string): Token[] {\n  s = new Scanner(src);\n  const tokens: Token[] = [];\n  s.skipWs();\n  while (!s.eof()) {\n    tokens.push(nextToken());\n    s.skipWs();\n  }\n  return tokens;\n}\n\nfunction nextToken(): Token {\n  const start = s.pos;\n  if (s.check('\"')) return readString();\n  let text;\n  if ((text = s.match(/[A-Za-z_][A-Za-z0-9_]*/))) {\n    return { type: 'ident', value: text, start, end: s.pos };\n  }\n  if ((text = s.match(/[=+(),]/))) {\n    return { type: 'op', value: text, start, end: s.pos };\n  }\n  s.error('unexpected character: ' + JSON.stringify(s.peek()));\n}\n\nfunction readString(): Token {\n  const start = s.pos;\n  // TODO: read one character or one escape at a time\n  // TODO: with no closing quote, the error is at start\n  const text = s.expect(/\"[^\"]*\"/);\n  return { type: 'str', value: text.slice(1, -1), start, end: s.pos };\n}\n",
+   "solution": "let s: Scanner;\n\nfunction parse(src: string): string[] {\n  return lex(src).map(show);\n}\n\nfunction lex(src: string): Token[] {\n  s = new Scanner(src);\n  const tokens: Token[] = [];\n  s.skipWs();\n  while (!s.eof()) {\n    tokens.push(nextToken());\n    s.skipWs();\n  }\n  return tokens;\n}\n\nfunction nextToken(): Token {\n  const start = s.pos;\n  if (s.check('\"')) return readString();\n  let text;\n  if ((text = s.match(/[A-Za-z_][A-Za-z0-9_]*/))) {\n    return { type: 'ident', value: text, start, end: s.pos };\n  }\n  if ((text = s.match(/[=+(),]/))) {\n    return { type: 'op', value: text, start, end: s.pos };\n  }\n  s.error('unexpected character: ' + JSON.stringify(s.peek()));\n}\n\nfunction readString(): Token {\n  const start = s.pos;\n  s.expect('\"');\n  let value = '';\n  while (!s.match('\"')) {\n    if (s.eof() || s.check('\\n')) s.error('unclosed string', start);\n    value += s.check('\\\\') ? readEscape() : s.next();\n  }\n  return { type: 'str', value, start, end: s.pos };\n}\n\nconst ESCAPES = new Map([['n', '\\n'], ['t', '\\t'], ['\"', '\"'], ['\\\\', '\\\\']]);\n\nfunction readEscape(): string {\n  const start = s.pos;\n  s.expect('\\\\');\n  const hex = s.match(/u[0-9a-fA-F]{4}/);\n  if (hex) return String.fromCharCode(parseInt(hex.slice(1), 16));\n  const char = ESCAPES.get(s.peek());\n  if (char === undefined) s.error('unknown escape', start);\n  s.next();\n  return char;\n}\n",
+   "tests": [
+    {
+     "in": "\"ok\"",
+     "out": [
+      "str:\"ok\"@0-4"
+     ],
+     "outShort": "[\"str:\\\"ok\\\"@0-4\"]",
+     "outPretty": "[\"str:\\\"ok\\\"@0-4\"]"
+    },
+    {
+     "in": "\"a\\nb\"",
+     "out": [
+      "str:\"a\\nb\"@0-6"
+     ],
+     "outShort": "[\"str:\\\"a\\\\nb\\\"@0-6\"]",
+     "outPretty": "[\"str:\\\"a\\\\nb\\\"@0-6\"]"
+    },
+    {
+     "in": "\"\\u0041\"",
+     "out": [
+      "str:\"A\"@0-8"
+     ],
+     "outShort": "[\"str:\\\"A\\\"@0-8\"]",
+     "outPretty": "[\"str:\\\"A\\\"@0-8\"]"
+    },
+    {
+     "in": "",
+     "out": [],
+     "outShort": "[]",
+     "outPretty": "[]"
+    },
+    {
+     "in": "\"\"",
+     "out": [
+      "str:\"\"@0-2"
+     ],
+     "outShort": "[\"str:\\\"\\\"@0-2\"]",
+     "outPretty": "[\"str:\\\"\\\"@0-2\"]"
+    },
+    {
+     "in": "\"a b\"",
+     "out": [
+      "str:\"a b\"@0-5"
+     ],
+     "outShort": "[\"str:\\\"a b\\\"@0-5\"]",
+     "outPretty": "[\"str:\\\"a b\\\"@0-5\"]"
+    },
+    {
+     "in": "\"  a  \"",
+     "out": [
+      "str:\"  a  \"@0-7"
+     ],
+     "outShort": "[\"str:\\\"  a  \\\"@0-7\"]",
+     "outPretty": "[\"str:\\\"  a  \\\"@0-7\"]"
+    },
+    {
+     "in": "\"a\" \"b\"",
+     "out": [
+      "str:\"a\"@0-3",
+      "str:\"b\"@4-7"
+     ],
+     "outShort": "[\"str:\\\"a\\\"@0-3\", \"str:\\\"b\\\"@4-7\"]",
+     "outPretty": "[\"str:\\\"a\\\"@0-3\", \"str:\\\"b\\\"@4-7\"]"
+    },
+    {
+     "in": "\"a\"\"b\"",
+     "out": [
+      "str:\"a\"@0-3",
+      "str:\"b\"@3-6"
+     ],
+     "outShort": "[\"str:\\\"a\\\"@0-3\", \"str:\\\"b\\\"@3-6\"]",
+     "outPretty": "[\"str:\\\"a\\\"@0-3\", \"str:\\\"b\\\"@3-6\"]"
+    },
+    {
+     "in": "x = \"a\"",
+     "out": [
+      "ident:x@0-1",
+      "op:=@2-3",
+      "str:\"a\"@4-7"
+     ],
+     "outShort": "[\"ident:x@0-1\", \"op:=@2-3\", \"str:\\\"a\\\"@4-7\"]",
+     "outPretty": "[\"ident:x@0-1\", \"op:=@2-3\", \"str:\\\"a\\\"@4-7\"]"
+    },
+    {
+     "in": "(\"a\", b)",
+     "out": [
+      "op:(@0-1",
+      "str:\"a\"@1-4",
+      "op:,@4-5",
+      "ident:b@6-7",
+      "op:)@7-8"
+     ],
+     "outShort": "[\"op:(@0-1\", \"str:\\\"a\\\"@1-4\", \"op:,@4-5\", \"ident:b@6-7\", \"op:)@7-8\"]",
+     "outPretty": "[\n  \"op:(@0-1\",\n  \"str:\\\"a\\\"@1-4\",\n  \"op:,@4-5\",\n  \"ident:b@6-7\",\n  \"op:)@7-8\"\n]"
+    },
+    {
+     "in": "\"a\\tb\"",
+     "out": [
+      "str:\"a\\tb\"@0-6"
+     ],
+     "outShort": "[\"str:\\\"a\\\\tb\\\"@0-6\"]",
+     "outPretty": "[\"str:\\\"a\\\\tb\\\"@0-6\"]"
+    },
+    {
+     "in": "\"\\\"\"",
+     "out": [
+      "str:\"\\\"\"@0-4"
+     ],
+     "outShort": "[\"str:\\\"\\\\\\\"\\\"@0-4\"]",
+     "outPretty": "[\"str:\\\"\\\\\\\"\\\"@0-4\"]"
+    },
+    {
+     "in": "\"a\\\"b\"",
+     "out": [
+      "str:\"a\\\"b\"@0-6"
+     ],
+     "outShort": "[\"str:\\\"a\\\\\\\"b\\\"@0-6\"]",
+     "outPretty": "[\"str:\\\"a\\\\\\\"b\\\"@0-6\"]"
+    },
+    {
+     "in": "\"\\\\\"",
+     "out": [
+      "str:\"\\\\\"@0-4"
+     ],
+     "outShort": "[\"str:\\\"\\\\\\\\\\\"@0-4\"]",
+     "outPretty": "[\"str:\\\"\\\\\\\\\\\"@0-4\"]"
+    },
+    {
+     "in": "\"a\\\\\" + b",
+     "out": [
+      "str:\"a\\\\\"@0-5",
+      "op:+@6-7",
+      "ident:b@8-9"
+     ],
+     "outShort": "[\"str:\\\"a\\\\\\\\\\\"@0-5\", \"op:+@6-7\", \"ident:b@8-9\"]",
+     "outPretty": "[\"str:\\\"a\\\\\\\\\\\"@0-5\", \"op:+@6-7\", \"ident:b@8-9\"]"
+    },
+    {
+     "in": "\"\\\\n\"",
+     "out": [
+      "str:\"\\\\n\"@0-5"
+     ],
+     "outShort": "[\"str:\\\"\\\\\\\\n\\\"@0-5\"]",
+     "outPretty": "[\"str:\\\"\\\\\\\\n\\\"@0-5\"]"
+    },
+    {
+     "in": "\"\\\\\\\\\"",
+     "out": [
+      "str:\"\\\\\\\\\"@0-6"
+     ],
+     "outShort": "[\"str:\\\"\\\\\\\\\\\\\\\\\\\"@0-6\"]",
+     "outPretty": "[\"str:\\\"\\\\\\\\\\\\\\\\\\\"@0-6\"]"
+    },
+    {
+     "in": "\"\\u00e9\"",
+     "out": [
+      "str:\"é\"@0-8"
+     ],
+     "outShort": "[\"str:\\\"é\\\"@0-8\"]",
+     "outPretty": "[\"str:\\\"é\\\"@0-8\"]"
+    },
+    {
+     "in": "\"\\u00E9\\u00e9\"",
+     "out": [
+      "str:\"éé\"@0-14"
+     ],
+     "outShort": "[\"str:\\\"éé\\\"@0-14\"]",
+     "outPretty": "[\"str:\\\"éé\\\"@0-14\"]"
+    },
+    {
+     "in": "\"\\u00411\"",
+     "out": [
+      "str:\"A1\"@0-9"
+     ],
+     "outShort": "[\"str:\\\"A1\\\"@0-9\"]",
+     "outPretty": "[\"str:\\\"A1\\\"@0-9\"]"
+    },
+    {
+     "in": "\"\\ud83d\\ude00\"",
+     "out": [
+      "str:\"😀\"@0-14"
+     ],
+     "outShort": "[\"str:\\\"😀\\\"@0-14\"]",
+     "outPretty": "[\"str:\\\"😀\\\"@0-14\"]"
+    },
+    {
+     "in": "\"😀\"",
+     "out": [
+      "str:\"😀\"@0-4"
+     ],
+     "outShort": "[\"str:\\\"😀\\\"@0-4\"]",
+     "outPretty": "[\"str:\\\"😀\\\"@0-4\"]"
+    },
+    {
+     "in": "\"a\tb\"",
+     "out": [
+      "str:\"a\\tb\"@0-5"
+     ],
+     "outShort": "[\"str:\\\"a\\\\tb\\\"@0-5\"]",
+     "outPretty": "[\"str:\\\"a\\\\tb\\\"@0-5\"]"
+    },
+    {
+     "in": "\"é\" x",
+     "out": [
+      "str:\"é\"@0-3",
+      "ident:x@4-5"
+     ],
+     "outShort": "[\"str:\\\"é\\\"@0-3\", \"ident:x@4-5\"]",
+     "outPretty": "[\"str:\\\"é\\\"@0-3\", \"ident:x@4-5\"]"
+    },
+    {
+     "in": "\"// a\"",
+     "out": [
+      "str:\"// a\"@0-6"
+     ],
+     "outShort": "[\"str:\\\"// a\\\"@0-6\"]",
+     "outPretty": "[\"str:\\\"// a\\\"@0-6\"]"
+    },
+    {
+     "in": "\"a\"\n\t\"b\"",
+     "out": [
+      "str:\"a\"@0-3",
+      "str:\"b\"@5-8"
+     ],
+     "outShort": "[\"str:\\\"a\\\"@0-3\", \"str:\\\"b\\\"@5-8\"]",
+     "outPretty": "[\"str:\\\"a\\\"@0-3\", \"str:\\\"b\\\"@5-8\"]"
+    },
+    {
+     "in": "\"n\" n",
+     "out": [
+      "str:\"n\"@0-3",
+      "ident:n@4-5"
+     ],
+     "outShort": "[\"str:\\\"n\\\"@0-3\", \"ident:n@4-5\"]",
+     "outPretty": "[\"str:\\\"n\\\"@0-3\", \"ident:n@4-5\"]"
+    },
+    {
+     "in": "\"'\"",
+     "out": [
+      "str:\"'\"@0-3"
+     ],
+     "outShort": "[\"str:\\\"'\\\"@0-3\"]",
+     "outPretty": "[\"str:\\\"'\\\"@0-3\"]"
+    },
+    {
+     "in": "a+\"b\"+c",
+     "out": [
+      "ident:a@0-1",
+      "op:+@1-2",
+      "str:\"b\"@2-5",
+      "op:+@5-6",
+      "ident:c@6-7"
+     ],
+     "outShort": "[\"ident:a@0-1\", \"op:+@1-2\", \"str:\\\"b\\\"@2-5\", \"op:+@5-6\", \"ident:c@6-7\"]",
+     "outPretty": "[\n  \"ident:a@0-1\",\n  \"op:+@1-2\",\n  \"str:\\\"b\\\"@2-5\",\n  \"op:+@5-6\",\n  \"ident:c@6-7\"\n]"
+    },
+    {
+     "in": "\"",
+     "reject": true,
+     "pos": 0
+    },
+    {
+     "in": "\"a",
+     "reject": true,
+     "pos": 0
+    },
+    {
+     "in": "x = \"a",
+     "reject": true,
+     "pos": 4
+    },
+    {
+     "in": "\"a\nb\"",
+     "reject": true,
+     "pos": 0
+    },
+    {
+     "in": "\"a\" \"b",
+     "reject": true,
+     "pos": 4
+    },
+    {
+     "in": "a \"b\n",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "\"\\\"",
+     "reject": true,
+     "pos": 0
+    },
+    {
+     "in": "\"\\x\"",
+     "reject": true,
+     "pos": 1
+    },
+    {
+     "in": "\"ab\\q\"",
+     "reject": true,
+     "pos": 3
+    },
+    {
+     "in": "\"\\u12\"",
+     "reject": true,
+     "pos": 1
+    },
+    {
+     "in": "\"\\u00g0\"",
+     "reject": true,
+     "pos": 1
+    },
+    {
+     "in": "\"\\N\"",
+     "reject": true,
+     "pos": 1
+    },
+    {
+     "in": "\"a\\u\"",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "x \"\\0\"",
+     "reject": true,
+     "pos": 3
+    },
+    {
+     "in": "\"\\' \"",
+     "reject": true,
+     "pos": 1
+    },
+    {
+     "in": "\"a\\",
+     "reject": true
+    },
+    {
+     "in": "\"a\\\n\"",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "'a'",
+     "reject": true,
+     "pos": 0
+    },
+    {
+     "in": "\"a\" ;",
+     "reject": true,
+     "pos": 4
+    }
+   ],
+   "nivel": 2,
+   "mundo": "Each language decides what to do with an escape it doesn’t know. JSON refuses it. Python keeps the backslash in the string and, since version 3.12, shows a <code>SyntaxWarning</code>, because accepting it silently hid mistakes for decades.",
+   "links": [
+    [
+     "Python: Lexical analysis",
+     "https://docs.python.org/3/reference/lexical_analysis.html#string-and-bytes-literals",
+     "Python’s table of escapes and what happens to unknown ones."
+    ]
+   ]
+  },
+  {
+   "id": "tok-erros",
+   "mod": 2,
+   "title": "Carrying on after an error",
+   "concept": "the tokenizer that never gives up",
+   "tags": [
+    "tokenizer",
+    "several errors"
+   ],
+   "summary": "While someone is typing, the file is almost always wrong, and still the editor colors the rest of it. One stray character can’t wipe out the tokens that come after it. Trade the <code>throw</code> for a list of errors and move on.",
+   "grammar": "(* whitespace (\" \", \\t, \\r, \\n) between tokens is discarded *)\ninput  = { token } ;\ntoken  = number | ident | string | symbol ;\nnumber = digit { digit } ;\nident  = ( letter | \"_\" ) { letter | digit | \"_\" } ;\nstring = '\"' { ? any character except quote and \\n ? } '\"' ;\nsymbol = \"+\" | \"-\" | \"*\" | \"/\" | \"=\" | \"(\" | \")\" | \",\" | \";\" ;\nletter = \"a\"..\"z\" | \"A\"..\"Z\" ;\ndigit  = \"0\"..\"9\" ;",
+   "returns": "Always an object, <b>without throwing</b> <code>ParseError</code>: <code>tokens</code>, with the tokens that could be read, and <code>errors</code>, with the position of each error, in order. There are two possible errors:<br><br>• A stretch of characters that start no token. Invalid characters <b>in a row</b> count as <b>a single error</b>, at the position of the first, and produce no token.<br>• A string that doesn’t close by the end of the line or of the input. The error is at the quote that opened it, and the <code>str</code> token comes out anyway, with what was there so far.<br><br>In the Try it tab, the error positions are marked in the input.",
+   "dts": "/** The token as text: type, value, start and end. A string comes out in quotes. */\ndeclare function show(t: Token): string;",
+   "prelude": "// num:12@0-2 is the number 12, read\n// between positions 0 and 2\nfunction show(t) {\n  let v = t.value;\n  if (t.type === 'str' ||\n    (t.type === 'num' &&\n      typeof v !== 'number'))\n    v = JSON.stringify(v);\n  return t.type + ':' + v +\n    '@' + t.start + '-' + t.end;\n}",
+   "exemplos": [
+    [
+     "a @ b",
+     "{ tokens: [\"ident:a@0-1\", \"ident:b@4-5\"], errors: [2] }"
+    ],
+    [
+     "a @#$ b",
+     "{ tokens: [\"ident:a@0-1\", \"ident:b@6-7\"], errors: [2] }",
+     "three characters, one error"
+    ],
+    [
+     "\"ok\nb",
+     "{ tokens: [\"str:\\\"ok\\\"@0-3\", \"ident:b@4-5\"], errors: [0] }",
+     "the next line is still alive"
+    ]
+   ],
+   "theory": "<p>A lexical error is the easiest one to get past, because the tokenizer has no stack or context to unwind: just move on and try again. The only requirement is to <b>guarantee progress</b>. If no rule fits and nobody consumes anything, the next turn finds the same character, and the loop never ends.</p><p>Skipping one character at a time works, but someone who pastes <code>€€€€</code> gets four messages about the same mistake. An emoji is worse: 😀 takes up two positions, and one error for each half means nothing. So the whole invalid stretch becomes a single error. It ends where there is whitespace or something that <b>could start</b> a token.</p><p>For the string that doesn’t close there is a choice: throw away what was read or return an incomplete token. Returning is better. The parser sees a <code>str</code> where it expected a value and doesn’t make up a second error because of the first.</p>",
+   "hints": [
+    "Make <code>nextToken</code> return <code>Token | null</code>. When nothing fits, it notes the position in <code>errors</code>, skips the stretch and returns <code>null</code>; the loop only keeps what isn’t <code>null</code>.",
+    "The invalid stretch fits in a negated regular expression: everything that is <b>not</b> whitespace nor the start of a token, <code>/[^ \\t\\r\\n0-9A-Za-z_\"+\\-*\\/=(),;]+/</code>. The final <code>+</code> is what joins the ones in a row.",
+    "For the string: consume the quote, read <code>/[^\"\\n]*/</code> and ask <code>s.match('\"')</code>. If the answer is <code>null</code>, note <code>start</code> in <code>errors</code>. The token comes out either way."
+   ],
+   "sample": "price = 10 € + tax;\nname = \"pen;\ntotal = 2 @@ 3;",
+   "starter": "let s: Scanner;\n\ntype Result = { tokens: string[]; errors: number[] };\n\nfunction parse(src: string): Result {\n  s = new Scanner(src);\n  const result: Result = { tokens: [], errors: [] };\n  s.skipWs();\n  while (!s.eof()) {\n    // TODO: note the errors in result.errors and carry on\n    result.tokens.push(show(nextToken()));\n    s.skipWs();\n  }\n  return result;\n}\n\nfunction nextToken(): Token {\n  const start = s.pos;\n  let text;\n  if ((text = s.match(/[0-9]+/))) {\n    return { type: 'num', value: Number(text), start, end: s.pos };\n  }\n  if ((text = s.match(/[A-Za-z_][A-Za-z0-9_]*/))) {\n    return { type: 'ident', value: text, start, end: s.pos };\n  }\n  if ((text = s.match(/[-+*\\/=(),;]/))) {\n    return { type: 'op', value: text, start, end: s.pos };\n  }\n  if (s.match('\"')) {\n    const value = s.match(/[^\"\\n]*/);\n    // TODO: not closed? note the error, return the token\n    s.expect('\"');\n    return { type: 'str', value, start, end: s.pos };\n  }\n  // TODO: skip the whole invalid stretch\n  s.error('unexpected character');\n}\n",
+   "solution": "let s: Scanner;\n\ntype Result = { tokens: string[]; errors: number[] };\n\nfunction parse(src: string): Result {\n  s = new Scanner(src);\n  const result: Result = { tokens: [], errors: [] };\n  s.skipWs();\n  while (!s.eof()) {\n    const token = nextToken(result.errors);\n    if (token) result.tokens.push(show(token));\n    s.skipWs();\n  }\n  return result;\n}\n\nfunction nextToken(errors: number[]): Token | null {\n  const start = s.pos;\n  let text;\n  if ((text = s.match(/[0-9]+/))) {\n    return { type: 'num', value: Number(text), start, end: s.pos };\n  }\n  if ((text = s.match(/[A-Za-z_][A-Za-z0-9_]*/))) {\n    return { type: 'ident', value: text, start, end: s.pos };\n  }\n  if ((text = s.match(/[-+*\\/=(),;]/))) {\n    return { type: 'op', value: text, start, end: s.pos };\n  }\n  if (s.match('\"')) {\n    const value = s.match(/[^\"\\n]*/);\n    if (!s.match('\"')) errors.push(start);\n    return { type: 'str', value, start, end: s.pos };\n  }\n  // nothing fits: a single error for the whole stretch\n  errors.push(start);\n  s.expect(/[^ \\t\\r\\n0-9A-Za-z_\"+\\-*\\/=(),;]+/);\n  return null;\n}\n",
+   "tests": [
+    {
+     "in": "a @ b",
+     "out": {
+      "tokens": [
+       "ident:a@0-1",
+       "ident:b@4-5"
+      ],
+      "errors": [
+       2
+      ]
+     },
+     "outShort": "{ tokens: [\"ident:a@0-1\", \"ident:b@4-5\"], errors: [2] }",
+     "outPretty": "{ tokens: [\"ident:a@0-1\", \"ident:b@4-5\"], errors: [2] }"
+    },
+    {
+     "in": "a @#$ b",
+     "out": {
+      "tokens": [
+       "ident:a@0-1",
+       "ident:b@6-7"
+      ],
+      "errors": [
+       2
+      ]
+     },
+     "outShort": "{ tokens: [\"ident:a@0-1\", \"ident:b@6-7\"], errors: [2] }",
+     "outPretty": "{ tokens: [\"ident:a@0-1\", \"ident:b@6-7\"], errors: [2] }"
+    },
+    {
+     "in": "\"ok\nb",
+     "out": {
+      "tokens": [
+       "str:\"ok\"@0-3",
+       "ident:b@4-5"
+      ],
+      "errors": [
+       0
+      ]
+     },
+     "outShort": "{ tokens: [\"str:\\\"ok\\\"@0-3\", \"ident:b@4-5\"], errors: [0] }",
+     "outPretty": "{ tokens: [\"str:\\\"ok\\\"@0-3\", \"ident:b@4-5\"], errors: [0] }"
+    },
+    {
+     "in": "",
+     "out": {
+      "tokens": [],
+      "errors": []
+     },
+     "outShort": "{ tokens: [], errors: [] }",
+     "outPretty": "{ tokens: [], errors: [] }"
+    },
+    {
+     "in": " \n\t",
+     "out": {
+      "tokens": [],
+      "errors": []
+     },
+     "outShort": "{ tokens: [], errors: [] }",
+     "outPretty": "{ tokens: [], errors: [] }"
+    },
+    {
+     "in": "a = 1;",
+     "out": {
+      "tokens": [
+       "ident:a@0-1",
+       "op:=@2-3",
+       "num:1@4-5",
+       "op:;@5-6"
+      ],
+      "errors": []
+     },
+     "outShort": "{ tokens: [\"ident:a@0-1\", \"op:=@2-3\", \"num:1@4-5\", \"op:;@5-6\"], errors: [] }",
+     "outPretty": "{\n  tokens: [\"ident:a@0-1\", \"op:=@2-3\", \"num:1@4-5\", \"op:;@5-6\"],\n  errors: []\n}"
+    },
+    {
+     "in": "\"a b\"",
+     "out": {
+      "tokens": [
+       "str:\"a b\"@0-5"
+      ],
+      "errors": []
+     },
+     "outShort": "{ tokens: [\"str:\\\"a b\\\"@0-5\"], errors: [] }",
+     "outPretty": "{ tokens: [\"str:\\\"a b\\\"@0-5\"], errors: [] }"
+    },
+    {
+     "in": "\"\"",
+     "out": {
+      "tokens": [
+       "str:\"\"@0-2"
+      ],
+      "errors": []
+     },
+     "outShort": "{ tokens: [\"str:\\\"\\\"@0-2\"], errors: [] }",
+     "outPretty": "{ tokens: [\"str:\\\"\\\"@0-2\"], errors: [] }"
+    },
+    {
+     "in": "@",
+     "out": {
+      "tokens": [],
+      "errors": [
+       0
+      ]
+     },
+     "outShort": "{ tokens: [], errors: [0] }",
+     "outPretty": "{ tokens: [], errors: [0] }"
+    },
+    {
+     "in": "@@@",
+     "out": {
+      "tokens": [],
+      "errors": [
+       0
+      ]
+     },
+     "outShort": "{ tokens: [], errors: [0] }",
+     "outPretty": "{ tokens: [], errors: [0] }"
+    },
+    {
+     "in": "@ @",
+     "out": {
+      "tokens": [],
+      "errors": [
+       0,
+       2
+      ]
+     },
+     "outShort": "{ tokens: [], errors: [0, 2] }",
+     "outPretty": "{ tokens: [], errors: [0, 2] }"
+    },
+    {
+     "in": "@\n@",
+     "out": {
+      "tokens": [],
+      "errors": [
+       0,
+       2
+      ]
+     },
+     "outShort": "{ tokens: [], errors: [0, 2] }",
+     "outPretty": "{ tokens: [], errors: [0, 2] }"
+    },
+    {
+     "in": "@a@",
+     "out": {
+      "tokens": [
+       "ident:a@1-2"
+      ],
+      "errors": [
+       0,
+       2
+      ]
+     },
+     "outShort": "{ tokens: [\"ident:a@1-2\"], errors: [0, 2] }",
+     "outPretty": "{ tokens: [\"ident:a@1-2\"], errors: [0, 2] }"
+    },
+    {
+     "in": "1@2",
+     "out": {
+      "tokens": [
+       "num:1@0-1",
+       "num:2@2-3"
+      ],
+      "errors": [
+       1
+      ]
+     },
+     "outShort": "{ tokens: [\"num:1@0-1\", \"num:2@2-3\"], errors: [1] }",
+     "outPretty": "{ tokens: [\"num:1@0-1\", \"num:2@2-3\"], errors: [1] }"
+    },
+    {
+     "in": "a@\"b\"",
+     "out": {
+      "tokens": [
+       "ident:a@0-1",
+       "str:\"b\"@2-5"
+      ],
+      "errors": [
+       1
+      ]
+     },
+     "outShort": "{ tokens: [\"ident:a@0-1\", \"str:\\\"b\\\"@2-5\"], errors: [1] }",
+     "outPretty": "{ tokens: [\"ident:a@0-1\", \"str:\\\"b\\\"@2-5\"], errors: [1] }"
+    },
+    {
+     "in": "😀",
+     "out": {
+      "tokens": [],
+      "errors": [
+       0
+      ]
+     },
+     "outShort": "{ tokens: [], errors: [0] }",
+     "outPretty": "{ tokens: [], errors: [0] }"
+    },
+    {
+     "in": "a 😀 b",
+     "out": {
+      "tokens": [
+       "ident:a@0-1",
+       "ident:b@5-6"
+      ],
+      "errors": [
+       2
+      ]
+     },
+     "outShort": "{ tokens: [\"ident:a@0-1\", \"ident:b@5-6\"], errors: [2] }",
+     "outPretty": "{ tokens: [\"ident:a@0-1\", \"ident:b@5-6\"], errors: [2] }"
+    },
+    {
+     "in": "😀😀",
+     "out": {
+      "tokens": [],
+      "errors": [
+       0
+      ]
+     },
+     "outShort": "{ tokens: [], errors: [0] }",
+     "outPretty": "{ tokens: [], errors: [0] }"
+    },
+    {
+     "in": "\"",
+     "out": {
+      "tokens": [
+       "str:\"\"@0-1"
+      ],
+      "errors": [
+       0
+      ]
+     },
+     "outShort": "{ tokens: [\"str:\\\"\\\"@0-1\"], errors: [0] }",
+     "outPretty": "{ tokens: [\"str:\\\"\\\"@0-1\"], errors: [0] }"
+    },
+    {
+     "in": "\"a",
+     "out": {
+      "tokens": [
+       "str:\"a\"@0-2"
+      ],
+      "errors": [
+       0
+      ]
+     },
+     "outShort": "{ tokens: [\"str:\\\"a\\\"@0-2\"], errors: [0] }",
+     "outPretty": "{ tokens: [\"str:\\\"a\\\"@0-2\"], errors: [0] }"
+    },
+    {
+     "in": "\"a\n\"b",
+     "out": {
+      "tokens": [
+       "str:\"a\"@0-2",
+       "str:\"b\"@3-5"
+      ],
+      "errors": [
+       0,
+       3
+      ]
+     },
+     "outShort": "{ tokens: [\"str:\\\"a\\\"@0-2\", \"str:\\\"b\\\"@3-5\"], errors: [0, 3] }",
+     "outPretty": "{ tokens: [\"str:\\\"a\\\"@0-2\", \"str:\\\"b\\\"@3-5\"], errors: [0, 3] }"
+    },
+    {
+     "in": "\"a\n\"b\"",
+     "out": {
+      "tokens": [
+       "str:\"a\"@0-2",
+       "str:\"b\"@3-6"
+      ],
+      "errors": [
+       0
+      ]
+     },
+     "outShort": "{ tokens: [\"str:\\\"a\\\"@0-2\", \"str:\\\"b\\\"@3-6\"], errors: [0] }",
+     "outPretty": "{ tokens: [\"str:\\\"a\\\"@0-2\", \"str:\\\"b\\\"@3-6\"], errors: [0] }"
+    },
+    {
+     "in": "x = \"a\ny = 1;",
+     "out": {
+      "tokens": [
+       "ident:x@0-1",
+       "op:=@2-3",
+       "str:\"a\"@4-6",
+       "ident:y@7-8",
+       "op:=@9-10",
+       "num:1@11-12",
+       "op:;@12-13"
+      ],
+      "errors": [
+       4
+      ]
+     },
+     "outShort": "{ tokens: [\"ident:x@0-1\", \"op:=@2-3\", \"str:\\\"a\\\"@4-6\", \"ident:y@7-8\", \"op:=@9-10\", \"num:1@11-12\", \"op:;@12-13\"], errors: [4] }",
+     "outPretty": "{\n  tokens: [\n    \"ident:x@0-1\",\n    \"op:=@2-3\",\n    \"str:\\\"a\\\"@4-6\",\n    \"ident:y@7-8\",\n    \"op:=@9-10\",\n    \"num:1@11-12\",\n    \"op:;@12-13\"\n  ],\n  errors: [4]\n}"
+    },
+    {
+     "in": "\"\n\"",
+     "out": {
+      "tokens": [
+       "str:\"\"@0-1",
+       "str:\"\"@2-3"
+      ],
+      "errors": [
+       0,
+       2
+      ]
+     },
+     "outShort": "{ tokens: [\"str:\\\"\\\"@0-1\", \"str:\\\"\\\"@2-3\"], errors: [0, 2] }",
+     "outPretty": "{ tokens: [\"str:\\\"\\\"@0-1\", \"str:\\\"\\\"@2-3\"], errors: [0, 2] }"
+    },
+    {
+     "in": "é",
+     "out": {
+      "tokens": [],
+      "errors": [
+       0
+      ]
+     },
+     "outShort": "{ tokens: [], errors: [0] }",
+     "outPretty": "{ tokens: [], errors: [0] }"
+    },
+    {
+     "in": "ação",
+     "out": {
+      "tokens": [
+       "ident:a@0-1",
+       "ident:o@3-4"
+      ],
+      "errors": [
+       1
+      ]
+     },
+     "outShort": "{ tokens: [\"ident:a@0-1\", \"ident:o@3-4\"], errors: [1] }",
+     "outPretty": "{ tokens: [\"ident:a@0-1\", \"ident:o@3-4\"], errors: [1] }"
+    },
+    {
+     "in": "1.5",
+     "out": {
+      "tokens": [
+       "num:1@0-1",
+       "num:5@2-3"
+      ],
+      "errors": [
+       1
+      ]
+     },
+     "outShort": "{ tokens: [\"num:1@0-1\", \"num:5@2-3\"], errors: [1] }",
+     "outPretty": "{ tokens: [\"num:1@0-1\", \"num:5@2-3\"], errors: [1] }"
+    },
+    {
+     "in": "a & b | c",
+     "out": {
+      "tokens": [
+       "ident:a@0-1",
+       "ident:b@4-5",
+       "ident:c@8-9"
+      ],
+      "errors": [
+       2,
+       6
+      ]
+     },
+     "outShort": "{ tokens: [\"ident:a@0-1\", \"ident:b@4-5\", \"ident:c@8-9\"], errors: [2, 6] }",
+     "outPretty": "{\n  tokens: [\"ident:a@0-1\", \"ident:b@4-5\", \"ident:c@8-9\"],\n  errors: [2, 6]\n}"
+    },
+    {
+     "in": "[1, 2]",
+     "out": {
+      "tokens": [
+       "num:1@1-2",
+       "op:,@2-3",
+       "num:2@4-5"
+      ],
+      "errors": [
+       0,
+       5
+      ]
+     },
+     "outShort": "{ tokens: [\"num:1@1-2\", \"op:,@2-3\", \"num:2@4-5\"], errors: [0, 5] }",
+     "outPretty": "{\n  tokens: [\"num:1@1-2\", \"op:,@2-3\", \"num:2@4-5\"],\n  errors: [0, 5]\n}"
+    },
+    {
+     "in": "#\"a",
+     "out": {
+      "tokens": [
+       "str:\"a\"@1-3"
+      ],
+      "errors": [
+       0,
+       1
+      ]
+     },
+     "outShort": "{ tokens: [\"str:\\\"a\\\"@1-3\"], errors: [0, 1] }",
+     "outPretty": "{ tokens: [\"str:\\\"a\\\"@1-3\"], errors: [0, 1] }"
+    },
+    {
+     "in": "a \"@\" b",
+     "out": {
+      "tokens": [
+       "ident:a@0-1",
+       "str:\"@\"@2-5",
+       "ident:b@6-7"
+      ],
+      "errors": []
+     },
+     "outShort": "{ tokens: [\"ident:a@0-1\", \"str:\\\"@\\\"@2-5\", \"ident:b@6-7\"], errors: [] }",
+     "outPretty": "{\n  tokens: [\"ident:a@0-1\", \"str:\\\"@\\\"@2-5\", \"ident:b@6-7\"],\n  errors: []\n}"
+    },
+    {
+     "in": "\"a\"\"b",
+     "out": {
+      "tokens": [
+       "str:\"a\"@0-3",
+       "str:\"b\"@3-5"
+      ],
+      "errors": [
+       3
+      ]
+     },
+     "outShort": "{ tokens: [\"str:\\\"a\\\"@0-3\", \"str:\\\"b\\\"@3-5\"], errors: [3] }",
+     "outPretty": "{ tokens: [\"str:\\\"a\\\"@0-3\", \"str:\\\"b\\\"@3-5\"], errors: [3] }"
+    },
+    {
+     "in": "{ }\t{ }",
+     "out": {
+      "tokens": [],
+      "errors": [
+       0,
+       2,
+       4,
+       6
+      ]
+     },
+     "outShort": "{ tokens: [], errors: [0, 2, 4, 6] }",
+     "outPretty": "{ tokens: [], errors: [0, 2, 4, 6] }"
+    },
+    {
+     "in": "x = 3 $ 4\r\ny = \"ok\"",
+     "out": {
+      "tokens": [
+       "ident:x@0-1",
+       "op:=@2-3",
+       "num:3@4-5",
+       "num:4@8-9",
+       "ident:y@11-12",
+       "op:=@13-14",
+       "str:\"ok\"@15-19"
+      ],
+      "errors": [
+       6
+      ]
+     },
+     "outShort": "{ tokens: [\"ident:x@0-1\", \"op:=@2-3\", \"num:3@4-5\", \"num:4@8-9\", \"ident:y@11-12\", \"op:=@13-14\", \"str:\\\"ok\\\"@15-19\"], errors: [6] }",
+     "outPretty": "{\n  tokens: [\n    \"ident:x@0-1\",\n    \"op:=@2-3\",\n    \"num:3@4-5\",\n    \"num:4@8-9\",\n    \"ident:y@11-12\",\n    \"op:=@13-14\",\n    \"str:\\\"ok\\\"@15-19\"\n  ],\n  errors: [6]\n}"
+    },
+    {
+     "in": "   @",
+     "out": {
+      "tokens": [],
+      "errors": [
+       3
+      ]
+     },
+     "outShort": "{ tokens: [], errors: [3] }",
+     "outPretty": "{ tokens: [], errors: [3] }"
+    }
+   ],
+   "nivel": 2,
+   "mundo": "The Rust compiler’s tokenizer emits no errors at all: a strange character becomes an <code>Unknown</code> token, and a string that doesn’t close comes out marked <code>terminated: false</code>. Writing the message is up to the layer above, which knows the file.",
+   "links": [
+    [
+     "rustc_lexer",
+     "https://doc.rust-lang.org/nightly/nightly-rustc/rustc_lexer/index.html",
+     "The documentation of Rust’s tokenizer, with the list of tokens it returns."
+    ]
+   ],
+   "marksField": "errors"
+  },
+  {
+   "id": "tok-indent",
+   "mod": 2,
+   "title": "Indentation as tokens",
+   "concept": "a stack inside the tokenizer",
+   "tags": [
+    "tokenizer",
+    "indentation",
+    "context"
+   ],
+   "summary": "In Python, what opens and closes a block is the space at the start of the line. The parser doesn’t want to count spaces, so the tokenizer does it for it and delivers two tokens that aren’t written in the text: <code>INDENT</code> and <code>DEDENT</code>.",
+   "grammar": "(* lexical part *)\nword    = ( letter | \"_\" ) { letter | digit | \"_\" } | digit { digit } ;\nsymbol  = \":\" | \"=\" | \"+\" | \",\" | \"(\" | \")\" ;\ncomment = \"#\" { ? any character except \\n ? } ;\nletter  = \"a\"..\"z\" | \"A\"..\"Z\" ;\ndigit   = \"0\"..\"9\" ;\n\n(* tokens that aren't in the text\n   NEWLINE  end of a line that has a token\n   INDENT   the line starts further in than the previous one\n   DEDENT   a block closed *)",
+   "returns": "The list of tokens: the text of each word or symbol, and <code>NEWLINE</code>, <code>INDENT</code> and <code>DEDENT</code> in the right places. The rules:<br><br>• The indentation is the number of spaces at the start of the line. If it is larger than the current block’s, <b>one</b> <code>INDENT</code> comes out. If it is smaller, one <code>DEDENT</code> comes out per closed block, and it must equal that of some open block: otherwise, <code>ParseError</code> at the position of the first character after the spaces.<br>• A tab in the indentation is a <code>ParseError</code> at its position. Between tokens, it separates like a space.<br>• A blank line, or one with only a comment, produces nothing, whatever its indentation.<br>• Inside parentheses, a line break is just whitespace: no <code>NEWLINE</code>, no <code>INDENT</code>, no <code>DEDENT</code>.<br>• At the end, the last line gets its <code>NEWLINE</code>, even without a <code>\\n</code>, and each block still open gets a <code>DEDENT</code>.",
+   "exemplos": [
+    [
+     "if a:\n  b\nc",
+     "[\"if\", \"a\", \":\", \"NEWLINE\", \"INDENT\", \"b\", \"NEWLINE\", \"DEDENT\", \"c\", \"NEWLINE\"]"
+    ],
+    [
+     "a:\n  b:\n    c",
+     "[\"a\", \":\", \"NEWLINE\", \"INDENT\", \"b\", \":\", \"NEWLINE\", \"INDENT\", \"c\", \"NEWLINE\", \"DEDENT\", \"DEDENT\"]",
+     "two blocks close at the end"
+    ],
+    [
+     "f(a,\n    b)",
+     "[\"f\", \"(\", \"a\", \",\", \"b\", \")\", \"NEWLINE\"]",
+     "inside parentheses, the line goes on"
+    ]
+   ],
+   "theory": "<p>The same character changed roles. In the middle of a line, a space only separates; at the start, it says which block you are in. The tokenizer has to know <b>where</b> it is in order to decide, and that no longer fits in a regular expression.</p><p>The memory it needs is a <b>stack</b> with the width of each open block, which starts as <code>[0]</code>. More space than the top: push and emit <code>INDENT</code>. Less: pop, emitting one <code>DEDENT</code> per level, until the top isn’t larger. If it ended up <b>smaller</b> than the line, the line doesn’t align with any open block, and that is an error. A single number in place of the stack wouldn’t do: on the way back, you need to know how many blocks closed.</p><p>After that, to the parser, <code>INDENT</code> and <code>DEDENT</code> are a brace that opens and one that closes. The grammar of blocks is the usual one again.</p>",
+   "hints": [
+    "Handle the blank line first: at the start of a line, <code>s.match(/[ \\t\\r]*(#[^\\n]*)?(\\n|$)/)</code> consumes the whole line if there’s nothing in it, and a <code>continue</code> moves to the next one.",
+    "In <code>indentation</code>, with <code>levels.at(-1)</code> on top: larger, <code>push</code> and one <code>INDENT</code>; otherwise, <code>while (width &lt; levels.at(-1))</code>, <code>pop</code> and one <code>DEDENT</code>. After the loop, if <code>width !== levels.at(-1)</code>, it’s an error.",
+    "Count the open parentheses in <code>depth</code>. On a <code>\\n</code>, only emit <code>NEWLINE</code> and set <code>lineStart</code> if <code>depth</code> is 0. An extra <code>)</code> is the parser’s problem: here, <code>depth</code> just can’t go negative."
+   ],
+   "sample": "if x:\n    y = f(1,\n  2)\n    # note\n\n    while z:\n        w\nend",
+   "starter": "let s: Scanner;\n\nfunction parse(src: string): string[] {\n  s = new Scanner(src);\n  const out: string[] = [];\n  const levels = [0];       // the width of each open block\n  let lineStart = true;\n  while (!s.eof()) {\n    if (lineStart) {\n      // TODO: a blank or comment-only line doesn't count\n      indentation(levels, out);\n      lineStart = false;\n    }\n    if (s.match(/[ \\t\\r]+/) || s.match(/#[^\\n]*/)) continue;\n    if (s.match('\\n')) {\n      // TODO: inside parentheses, \\n is just whitespace\n      out.push('NEWLINE');\n      lineStart = true;\n      continue;\n    }\n    const text = s.match(/[A-Za-z_][A-Za-z0-9_]*|[0-9]+|[:=+,()]/);\n    if (text === null) s.error('unexpected character: ' + JSON.stringify(s.peek()));\n    out.push(text);\n  }\n  if (!lineStart) out.push('NEWLINE');\n  // TODO: close the blocks still open\n  return out;\n}\n\nfunction indentation(levels: number[], out: string[]): void {\n  s.match(/ +/);\n  // TODO: compare with levels.at(-1): INDENT, DEDENT or error\n}\n",
+   "solution": "let s: Scanner;\n\nfunction parse(src: string): string[] {\n  s = new Scanner(src);\n  const out: string[] = [];\n  const levels = [0];       // the width of each open block\n  let lineStart = true;\n  let depth = 0;            // open parentheses\n  while (!s.eof()) {\n    if (lineStart) {\n      if (s.match(/[ \\t\\r]*(#[^\\n]*)?(\\n|$)/)) continue;\n      indentation(levels, out);\n      lineStart = false;\n    }\n    if (s.match(/[ \\t\\r]+/) || s.match(/#[^\\n]*/)) continue;\n    if (s.match('\\n')) {\n      if (depth > 0) continue;\n      out.push('NEWLINE');\n      lineStart = true;\n      continue;\n    }\n    const text = s.match(/[A-Za-z_][A-Za-z0-9_]*|[0-9]+|[:=+,()]/);\n    if (text === null) s.error('unexpected character: ' + JSON.stringify(s.peek()));\n    if (text === '(') depth++;\n    if (text === ')') depth = Math.max(0, depth - 1);\n    out.push(text);\n  }\n  if (!lineStart) out.push('NEWLINE');\n  for (const width of levels) if (width > 0) out.push('DEDENT');\n  return out;\n}\n\nfunction indentation(levels: number[], out: string[]): void {\n  const width = (s.match(/ +/) ?? '').length;\n  if (s.check('\\t')) s.error('tab in the indentation');\n  if (width > levels.at(-1)) {\n    levels.push(width);\n    out.push('INDENT');\n    return;\n  }\n  while (width < levels.at(-1)) {\n    levels.pop();\n    out.push('DEDENT');\n  }\n  if (width !== levels.at(-1)) s.error('the line doesn\\'t align with any open block');\n}\n",
+   "tests": [
+    {
+     "in": "if a:\n  b\nc",
+     "out": [
+      "if",
+      "a",
+      ":",
+      "NEWLINE",
+      "INDENT",
+      "b",
+      "NEWLINE",
+      "DEDENT",
+      "c",
+      "NEWLINE"
+     ],
+     "outShort": "[\"if\", \"a\", \":\", \"NEWLINE\", \"INDENT\", \"b\", \"NEWLINE\", \"DEDENT\", \"c\", \"NEWLINE\"]",
+     "outPretty": "[\n  \"if\",\n  \"a\",\n  \":\",\n  \"NEWLINE\",\n  \"INDENT\",\n  \"b\",\n  \"NEWLINE\",\n  \"DEDENT\",\n  \"c\",\n  \"NEWLINE\"\n]"
+    },
+    {
+     "in": "a:\n  b:\n    c",
+     "out": [
+      "a",
+      ":",
+      "NEWLINE",
+      "INDENT",
+      "b",
+      ":",
+      "NEWLINE",
+      "INDENT",
+      "c",
+      "NEWLINE",
+      "DEDENT",
+      "DEDENT"
+     ],
+     "outShort": "[\"a\", \":\", \"NEWLINE\", \"INDENT\", \"b\", \":\", \"NEWLINE\", \"INDENT\", \"c\", \"NEWLINE\", \"DEDENT\", \"DEDENT\"]",
+     "outPretty": "[\n  \"a\",\n  \":\",\n  \"NEWLINE\",\n  \"INDENT\",\n  \"b\",\n  \":\",\n  \"NEWLINE\",\n  \"INDENT\",\n  \"c\",\n  \"NEWLINE\",\n  \"DEDENT\",\n  \"DEDENT\"\n]"
+    },
+    {
+     "in": "f(a,\n    b)",
+     "out": [
+      "f",
+      "(",
+      "a",
+      ",",
+      "b",
+      ")",
+      "NEWLINE"
+     ],
+     "outShort": "[\"f\", \"(\", \"a\", \",\", \"b\", \")\", \"NEWLINE\"]",
+     "outPretty": "[\"f\", \"(\", \"a\", \",\", \"b\", \")\", \"NEWLINE\"]"
+    },
+    {
+     "in": "",
+     "out": [],
+     "outShort": "[]",
+     "outPretty": "[]"
+    },
+    {
+     "in": "\n\n",
+     "out": [],
+     "outShort": "[]",
+     "outPretty": "[]"
+    },
+    {
+     "in": "   ",
+     "out": [],
+     "outShort": "[]",
+     "outPretty": "[]"
+    },
+    {
+     "in": "# a",
+     "out": [],
+     "outShort": "[]",
+     "outPretty": "[]"
+    },
+    {
+     "in": "a",
+     "out": [
+      "a",
+      "NEWLINE"
+     ],
+     "outShort": "[\"a\", \"NEWLINE\"]",
+     "outPretty": "[\"a\", \"NEWLINE\"]"
+    },
+    {
+     "in": "a\n",
+     "out": [
+      "a",
+      "NEWLINE"
+     ],
+     "outShort": "[\"a\", \"NEWLINE\"]",
+     "outPretty": "[\"a\", \"NEWLINE\"]"
+    },
+    {
+     "in": "a\nb",
+     "out": [
+      "a",
+      "NEWLINE",
+      "b",
+      "NEWLINE"
+     ],
+     "outShort": "[\"a\", \"NEWLINE\", \"b\", \"NEWLINE\"]",
+     "outPretty": "[\"a\", \"NEWLINE\", \"b\", \"NEWLINE\"]"
+    },
+    {
+     "in": "a b\tc",
+     "out": [
+      "a",
+      "b",
+      "c",
+      "NEWLINE"
+     ],
+     "outShort": "[\"a\", \"b\", \"c\", \"NEWLINE\"]",
+     "outPretty": "[\"a\", \"b\", \"c\", \"NEWLINE\"]"
+    },
+    {
+     "in": "a:\n  b\n  c",
+     "out": [
+      "a",
+      ":",
+      "NEWLINE",
+      "INDENT",
+      "b",
+      "NEWLINE",
+      "c",
+      "NEWLINE",
+      "DEDENT"
+     ],
+     "outShort": "[\"a\", \":\", \"NEWLINE\", \"INDENT\", \"b\", \"NEWLINE\", \"c\", \"NEWLINE\", \"DEDENT\"]",
+     "outPretty": "[\n  \"a\",\n  \":\",\n  \"NEWLINE\",\n  \"INDENT\",\n  \"b\",\n  \"NEWLINE\",\n  \"c\",\n  \"NEWLINE\",\n  \"DEDENT\"\n]"
+    },
+    {
+     "in": "a:\n  b\n\n  c",
+     "out": [
+      "a",
+      ":",
+      "NEWLINE",
+      "INDENT",
+      "b",
+      "NEWLINE",
+      "c",
+      "NEWLINE",
+      "DEDENT"
+     ],
+     "outShort": "[\"a\", \":\", \"NEWLINE\", \"INDENT\", \"b\", \"NEWLINE\", \"c\", \"NEWLINE\", \"DEDENT\"]",
+     "outPretty": "[\n  \"a\",\n  \":\",\n  \"NEWLINE\",\n  \"INDENT\",\n  \"b\",\n  \"NEWLINE\",\n  \"c\",\n  \"NEWLINE\",\n  \"DEDENT\"\n]"
+    },
+    {
+     "in": "a:\n  b\n# c\n  d",
+     "out": [
+      "a",
+      ":",
+      "NEWLINE",
+      "INDENT",
+      "b",
+      "NEWLINE",
+      "d",
+      "NEWLINE",
+      "DEDENT"
+     ],
+     "outShort": "[\"a\", \":\", \"NEWLINE\", \"INDENT\", \"b\", \"NEWLINE\", \"d\", \"NEWLINE\", \"DEDENT\"]",
+     "outPretty": "[\n  \"a\",\n  \":\",\n  \"NEWLINE\",\n  \"INDENT\",\n  \"b\",\n  \"NEWLINE\",\n  \"d\",\n  \"NEWLINE\",\n  \"DEDENT\"\n]"
+    },
+    {
+     "in": "a:\n  b\n      # c\n  d",
+     "out": [
+      "a",
+      ":",
+      "NEWLINE",
+      "INDENT",
+      "b",
+      "NEWLINE",
+      "d",
+      "NEWLINE",
+      "DEDENT"
+     ],
+     "outShort": "[\"a\", \":\", \"NEWLINE\", \"INDENT\", \"b\", \"NEWLINE\", \"d\", \"NEWLINE\", \"DEDENT\"]",
+     "outPretty": "[\n  \"a\",\n  \":\",\n  \"NEWLINE\",\n  \"INDENT\",\n  \"b\",\n  \"NEWLINE\",\n  \"d\",\n  \"NEWLINE\",\n  \"DEDENT\"\n]"
+    },
+    {
+     "in": "a:\n  b\n \t \nc",
+     "out": [
+      "a",
+      ":",
+      "NEWLINE",
+      "INDENT",
+      "b",
+      "NEWLINE",
+      "DEDENT",
+      "c",
+      "NEWLINE"
+     ],
+     "outShort": "[\"a\", \":\", \"NEWLINE\", \"INDENT\", \"b\", \"NEWLINE\", \"DEDENT\", \"c\", \"NEWLINE\"]",
+     "outPretty": "[\n  \"a\",\n  \":\",\n  \"NEWLINE\",\n  \"INDENT\",\n  \"b\",\n  \"NEWLINE\",\n  \"DEDENT\",\n  \"c\",\n  \"NEWLINE\"\n]"
+    },
+    {
+     "in": "a:\n  b:\n    c\nd",
+     "out": [
+      "a",
+      ":",
+      "NEWLINE",
+      "INDENT",
+      "b",
+      ":",
+      "NEWLINE",
+      "INDENT",
+      "c",
+      "NEWLINE",
+      "DEDENT",
+      "DEDENT",
+      "d",
+      "NEWLINE"
+     ],
+     "outShort": "[\"a\", \":\", \"NEWLINE\", \"INDENT\", \"b\", \":\", \"NEWLINE\", \"INDENT\", \"c\", \"NEWLINE\", \"DEDENT\", \"DEDENT\", \"d\", \"NEWLINE\"]",
+     "outPretty": "[\n  \"a\",\n  \":\",\n  \"NEWLINE\",\n  \"INDENT\",\n  \"b\",\n  \":\",\n  \"NEWLINE\",\n  \"INDENT\",\n  \"c\",\n  \"NEWLINE\",\n  \"DEDENT\",\n  \"DEDENT\",\n  \"d\",\n  \"NEWLINE\"\n]"
+    },
+    {
+     "in": "a:\n  b:\n    c\n  d",
+     "out": [
+      "a",
+      ":",
+      "NEWLINE",
+      "INDENT",
+      "b",
+      ":",
+      "NEWLINE",
+      "INDENT",
+      "c",
+      "NEWLINE",
+      "DEDENT",
+      "d",
+      "NEWLINE",
+      "DEDENT"
+     ],
+     "outShort": "[\"a\", \":\", \"NEWLINE\", \"INDENT\", \"b\", \":\", \"NEWLINE\", \"INDENT\", \"c\", \"NEWLINE\", \"DEDENT\", \"d\", \"NEWLINE\", \"DEDENT\"]",
+     "outPretty": "[\n  \"a\",\n  \":\",\n  \"NEWLINE\",\n  \"INDENT\",\n  \"b\",\n  \":\",\n  \"NEWLINE\",\n  \"INDENT\",\n  \"c\",\n  \"NEWLINE\",\n  \"DEDENT\",\n  \"d\",\n  \"NEWLINE\",\n  \"DEDENT\"\n]"
+    },
+    {
+     "in": "a:\n b\nc:\n     d",
+     "out": [
+      "a",
+      ":",
+      "NEWLINE",
+      "INDENT",
+      "b",
+      "NEWLINE",
+      "DEDENT",
+      "c",
+      ":",
+      "NEWLINE",
+      "INDENT",
+      "d",
+      "NEWLINE",
+      "DEDENT"
+     ],
+     "outShort": "[\"a\", \":\", \"NEWLINE\", \"INDENT\", \"b\", \"NEWLINE\", \"DEDENT\", \"c\", \":\", \"NEWLINE\", \"INDENT\", \"d\", \"NEWLINE\", \"DEDENT\"]",
+     "outPretty": "[\n  \"a\",\n  \":\",\n  \"NEWLINE\",\n  \"INDENT\",\n  \"b\",\n  \"NEWLINE\",\n  \"DEDENT\",\n  \"c\",\n  \":\",\n  \"NEWLINE\",\n  \"INDENT\",\n  \"d\",\n  \"NEWLINE\",\n  \"DEDENT\"\n]"
+    },
+    {
+     "in": "  a",
+     "out": [
+      "INDENT",
+      "a",
+      "NEWLINE",
+      "DEDENT"
+     ],
+     "outShort": "[\"INDENT\", \"a\", \"NEWLINE\", \"DEDENT\"]",
+     "outPretty": "[\"INDENT\", \"a\", \"NEWLINE\", \"DEDENT\"]"
+    },
+    {
+     "in": "  a\nb",
+     "out": [
+      "INDENT",
+      "a",
+      "NEWLINE",
+      "DEDENT",
+      "b",
+      "NEWLINE"
+     ],
+     "outShort": "[\"INDENT\", \"a\", \"NEWLINE\", \"DEDENT\", \"b\", \"NEWLINE\"]",
+     "outPretty": "[\"INDENT\", \"a\", \"NEWLINE\", \"DEDENT\", \"b\", \"NEWLINE\"]"
+    },
+    {
+     "in": "a # b\nc",
+     "out": [
+      "a",
+      "NEWLINE",
+      "c",
+      "NEWLINE"
+     ],
+     "outShort": "[\"a\", \"NEWLINE\", \"c\", \"NEWLINE\"]",
+     "outPretty": "[\"a\", \"NEWLINE\", \"c\", \"NEWLINE\"]"
+    },
+    {
+     "in": "a:\r\n  b\r\nc",
+     "out": [
+      "a",
+      ":",
+      "NEWLINE",
+      "INDENT",
+      "b",
+      "NEWLINE",
+      "DEDENT",
+      "c",
+      "NEWLINE"
+     ],
+     "outShort": "[\"a\", \":\", \"NEWLINE\", \"INDENT\", \"b\", \"NEWLINE\", \"DEDENT\", \"c\", \"NEWLINE\"]",
+     "outPretty": "[\n  \"a\",\n  \":\",\n  \"NEWLINE\",\n  \"INDENT\",\n  \"b\",\n  \"NEWLINE\",\n  \"DEDENT\",\n  \"c\",\n  \"NEWLINE\"\n]"
+    },
+    {
+     "in": "a:\n  f(\nb\n)\n  c",
+     "out": [
+      "a",
+      ":",
+      "NEWLINE",
+      "INDENT",
+      "f",
+      "(",
+      "b",
+      ")",
+      "NEWLINE",
+      "c",
+      "NEWLINE",
+      "DEDENT"
+     ],
+     "outShort": "[\"a\", \":\", \"NEWLINE\", \"INDENT\", \"f\", \"(\", \"b\", \")\", \"NEWLINE\", \"c\", \"NEWLINE\", \"DEDENT\"]",
+     "outPretty": "[\n  \"a\",\n  \":\",\n  \"NEWLINE\",\n  \"INDENT\",\n  \"f\",\n  \"(\",\n  \"b\",\n  \")\",\n  \"NEWLINE\",\n  \"c\",\n  \"NEWLINE\",\n  \"DEDENT\"\n]"
+    },
+    {
+     "in": "(a\n(b\n)\n)\nc",
+     "out": [
+      "(",
+      "a",
+      "(",
+      "b",
+      ")",
+      ")",
+      "NEWLINE",
+      "c",
+      "NEWLINE"
+     ],
+     "outShort": "[\"(\", \"a\", \"(\", \"b\", \")\", \")\", \"NEWLINE\", \"c\", \"NEWLINE\"]",
+     "outPretty": "[\"(\", \"a\", \"(\", \"b\", \")\", \")\", \"NEWLINE\", \"c\", \"NEWLINE\"]"
+    },
+    {
+     "in": "a)\n  b",
+     "out": [
+      "a",
+      ")",
+      "NEWLINE",
+      "INDENT",
+      "b",
+      "NEWLINE",
+      "DEDENT"
+     ],
+     "outShort": "[\"a\", \")\", \"NEWLINE\", \"INDENT\", \"b\", \"NEWLINE\", \"DEDENT\"]",
+     "outPretty": "[\"a\", \")\", \"NEWLINE\", \"INDENT\", \"b\", \"NEWLINE\", \"DEDENT\"]"
+    },
+    {
+     "in": "a)\nf(b\nc)",
+     "out": [
+      "a",
+      ")",
+      "NEWLINE",
+      "f",
+      "(",
+      "b",
+      "c",
+      ")",
+      "NEWLINE"
+     ],
+     "outShort": "[\"a\", \")\", \"NEWLINE\", \"f\", \"(\", \"b\", \"c\", \")\", \"NEWLINE\"]",
+     "outPretty": "[\"a\", \")\", \"NEWLINE\", \"f\", \"(\", \"b\", \"c\", \")\", \"NEWLINE\"]"
+    },
+    {
+     "in": "x = 10",
+     "out": [
+      "x",
+      "=",
+      "10",
+      "NEWLINE"
+     ],
+     "outShort": "[\"x\", \"=\", \"10\", \"NEWLINE\"]",
+     "outPretty": "[\"x\", \"=\", \"10\", \"NEWLINE\"]"
+    },
+    {
+     "in": "a:\n  b\n   ",
+     "out": [
+      "a",
+      ":",
+      "NEWLINE",
+      "INDENT",
+      "b",
+      "NEWLINE",
+      "DEDENT"
+     ],
+     "outShort": "[\"a\", \":\", \"NEWLINE\", \"INDENT\", \"b\", \"NEWLINE\", \"DEDENT\"]",
+     "outPretty": "[\"a\", \":\", \"NEWLINE\", \"INDENT\", \"b\", \"NEWLINE\", \"DEDENT\"]"
+    },
+    {
+     "in": "a:\n        b\nc",
+     "out": [
+      "a",
+      ":",
+      "NEWLINE",
+      "INDENT",
+      "b",
+      "NEWLINE",
+      "DEDENT",
+      "c",
+      "NEWLINE"
+     ],
+     "outShort": "[\"a\", \":\", \"NEWLINE\", \"INDENT\", \"b\", \"NEWLINE\", \"DEDENT\", \"c\", \"NEWLINE\"]",
+     "outPretty": "[\n  \"a\",\n  \":\",\n  \"NEWLINE\",\n  \"INDENT\",\n  \"b\",\n  \"NEWLINE\",\n  \"DEDENT\",\n  \"c\",\n  \"NEWLINE\"\n]"
+    },
+    {
+     "in": "a:\n    b\n  c",
+     "reject": true,
+     "pos": 11
+    },
+    {
+     "in": "a:\n  b:\n      c\n    d",
+     "reject": true,
+     "pos": 20
+    },
+    {
+     "in": "  a\n b",
+     "reject": true,
+     "pos": 5
+    },
+    {
+     "in": "a:\n\tb",
+     "reject": true,
+     "pos": 3
+    },
+    {
+     "in": "a:\n  \tb",
+     "reject": true,
+     "pos": 5
+    },
+    {
+     "in": "a:\n  b ? c",
+     "reject": true,
+     "pos": 7
+    },
+    {
+     "in": "a - b",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "a:\n  $",
+     "reject": true,
+     "pos": 5
+    }
+   ],
+   "nivel": 3,
+   "mundo": "It’s the algorithm in Python’s documentation, which describes the same stack, with the same 0 at the bottom. There a tab is accepted, as long as the meaning of the code doesn’t depend on how many spaces it is worth: if it does, you get a <code>TabError</code>.",
+   "links": [
+    [
+     "Python: Indentation",
+     "https://docs.python.org/3/reference/lexical_analysis.html#indentation",
+     "The full rule, with an example of wrong indentation."
+    ]
+   ]
+  },
+  {
+   "id": "tok-interpolacao",
+   "mod": 2,
+   "title": "Code inside a string",
+   "concept": "reading modes on a stack",
+   "tags": [
+    "tokenizer",
+    "interpolation",
+    "context"
+   ],
+   "summary": "In <code>\"hi, {name}!\"</code>, what’s between the braces is code, with its own names, numbers and even other strings. The tokenizer now has <b>two modes</b> of reading, and it must remember which one to go back to.",
+   "grammar": "(* in code, whitespace is discarded; in a string, it is part of it *)\ninput  = { code } ;\ncode   = ident | number | symbol | string | \"{\" { code } \"}\" ;\nstring = '\"' { char | escape | \"{\" { code } \"}\" } '\"' ;\nchar   = ? any character except quote, \"{\" and backslash ? ;\nescape = \"\\\" ( '\"' | \"{\" | \"\\\" ) ;\nident  = ( letter | \"_\" ) { letter | digit | \"_\" } ;\nnumber = digit { digit } ;\nsymbol = \"+\" | \"-\" | \"*\" | \"/\" | \"(\" | \")\" | \".\" | \",\" | \":\" ;\nletter = \"a\"..\"z\" | \"A\"..\"Z\" ;\ndigit  = \"0\"..\"9\" ;",
+   "returns": "The list of tokens, without the positions. In code: <code>ident:x</code>, <code>num:1</code>, <code>op:+</code>, and also <code>op:{</code> and <code>op:}</code> for plain braces. A string becomes several tokens: <code>begin</code> and <code>end</code> at the quotes, <code>open</code> and <code>close</code> at the interpolation braces and, for each non-empty stretch of text, <code>text:</code> followed by the value in quotes, with the escapes already gone.<br><br>Errors, with <code>ParseError</code>: a <code>\\</code> that doesn’t start an escape, at its position, and a string, an interpolation or a plain brace that never closes, at the position where it <b>opened</b> (if more than one is open, the inner one). A <code>}</code> that opened nothing is an error at its position.",
+   "exemplos": [
+    [
+     "\"a {b} c\"",
+     "[\"begin\", \"text:\\\"a \\\"\", \"open\", \"ident:b\", \"close\", \"text:\\\" c\\\"\", \"end\"]"
+    ],
+    [
+     "\"{ {x} }\"",
+     "[\"begin\", \"open\", \"op:{\", \"ident:x\", \"op:}\", \"close\", \"end\"]",
+     "the first } closes the plain brace"
+    ],
+    [
+     "\"a{\"b\"}\"",
+     "[\"begin\", \"text:\\\"a\\\"\", \"open\", \"begin\", \"text:\\\"b\\\"\", \"end\", \"close\", \"end\"]",
+     "the inner quotes open another string"
+    ]
+   ],
+   "theory": "<p>The character <code>\"</code> means two things: in code, it opens a string; in a string, it closes one. The <code>+</code> is an operator on one side and just a sign on the other. What decides is the <b>mode</b>, and the mode changes in the middle of reading.</p><p>A variable holding the current mode isn’t enough, because modes nest: a string inside code, inside a string. It takes a <b>stack of modes</b>. The quote and the brace push, the closing ones pop, and the top says how to read the next character.</p><p>One detail is missing. Inside the interpolation there may be a plain brace, and its <code>}</code> doesn’t send anyone back to the string. Each plain brace has to be counted too: either as a number in each level of the stack, or as a level of its own.</p>",
+   "hints": [
+    "Push one object per open thing: <code>{ kind, start }</code>, with <code>kind</code> equal to <code>text</code>, <code>code</code> or <code>brace</code>. With an empty stack, or with <code>code</code> or <code>brace</code> on top, read code. With <code>text</code>, read text.",
+    "In a string there are four cases: a plain stretch, <code>/([^\"{\\\\]|\\\\[\"{\\\\])+/</code>, which already includes the escapes; <code>\"</code>, which pops; <code>{</code>, which pushes <code>code</code>; and, if none of those fit, an invalid <code>\\</code>.",
+    "At the <code>}</code>, pop and see what came out: <code>code</code> gives <code>close</code>, <code>brace</code> gives <code>op:}</code>, and nothing is an error. At the end, if the stack isn’t empty, the error is at the <code>start</code> of the top."
+   ],
+   "sample": "\"hello, {user.name}: {f(\"a{1 + 2}\")}\"",
+   "starter": "let s: Scanner;\n\ntype Mode = { kind: 'text' | 'code' | 'brace'; start: number };\nlet modes: Mode[];   // what is open; the top is the innermost\n\nfunction parse(src: string): string[] {\n  s = new Scanner(src);\n  modes = [];\n  const out: string[] = [];\n  s.skipWs();\n  while (!s.eof()) {\n    // TODO: if the top of modes is 'text', call readText\n    readCode(out);\n    s.skipWs();      // only in code: a string keeps its spaces\n  }\n  // TODO: something still open? the error is where it opened\n  return out;\n}\n\nfunction readText(out: string[]): void {\n  // TODO: a stretch, the closing \" or the opening {\n}\n\nfunction readCode(out: string[]): void {\n  // TODO: \" pushes 'text', { pushes 'brace', } pops\n  const word = s.match(/[A-Za-z_][A-Za-z0-9_]*/);\n  if (word) { out.push('ident:' + word); return; }\n  const number = s.match(/[0-9]+/);\n  if (number) { out.push('num:' + number); return; }\n  out.push('op:' + s.expect(/[-+*\\/().,:]/, 'a token'));\n}\n",
+   "solution": "let s: Scanner;\n\ntype Mode = { kind: 'text' | 'code' | 'brace'; start: number };\nlet modes: Mode[];   // what is open; the top is the innermost\n\nfunction parse(src: string): string[] {\n  s = new Scanner(src);\n  modes = [];\n  const out: string[] = [];\n  for (;;) {\n    const inText = modes.at(-1)?.kind === 'text';\n    if (!inText) s.skipWs();\n    if (s.eof()) break;\n    if (inText) readText(out);\n    else readCode(out);\n  }\n  if (modes.length > 0) s.error('opened and never closed', modes.at(-1).start);\n  return out;\n}\n\nfunction readText(out: string[]): void {\n  const start = s.pos;\n  const text = s.match(/([^\"{\\\\]|\\\\[\"{\\\\])+/);\n  if (text) {\n    out.push('text:' + JSON.stringify(text.replace(/\\\\(.)/g, '$1')));\n  } else if (s.match('\"')) {\n    modes.pop();\n    out.push('end');\n  } else if (s.match('{')) {\n    modes.push({ kind: 'code', start });\n    out.push('open');\n  } else {\n    s.error('unknown escape');\n  }\n}\n\nfunction readCode(out: string[]): void {\n  const start = s.pos;\n  if (s.match('\"')) {\n    modes.push({ kind: 'text', start });\n    out.push('begin');\n    return;\n  }\n  if (s.match('{')) {\n    modes.push({ kind: 'brace', start });\n    out.push('op:{');\n    return;\n  }\n  if (s.match('}')) {\n    const closed = modes.pop();\n    if (!closed) s.error('this brace closes nothing', start);\n    out.push(closed.kind === 'code' ? 'close' : 'op:}');\n    return;\n  }\n  const word = s.match(/[A-Za-z_][A-Za-z0-9_]*/);\n  if (word) { out.push('ident:' + word); return; }\n  const number = s.match(/[0-9]+/);\n  if (number) { out.push('num:' + number); return; }\n  out.push('op:' + s.expect(/[-+*\\/().,:]/, 'a token'));\n}\n",
+   "tests": [
+    {
+     "in": "\"a {b} c\"",
+     "out": [
+      "begin",
+      "text:\"a \"",
+      "open",
+      "ident:b",
+      "close",
+      "text:\" c\"",
+      "end"
+     ],
+     "outShort": "[\"begin\", \"text:\\\"a \\\"\", \"open\", \"ident:b\", \"close\", \"text:\\\" c\\\"\", \"end\"]",
+     "outPretty": "[\n  \"begin\",\n  \"text:\\\"a \\\"\",\n  \"open\",\n  \"ident:b\",\n  \"close\",\n  \"text:\\\" c\\\"\",\n  \"end\"\n]"
+    },
+    {
+     "in": "\"{ {x} }\"",
+     "out": [
+      "begin",
+      "open",
+      "op:{",
+      "ident:x",
+      "op:}",
+      "close",
+      "end"
+     ],
+     "outShort": "[\"begin\", \"open\", \"op:{\", \"ident:x\", \"op:}\", \"close\", \"end\"]",
+     "outPretty": "[\"begin\", \"open\", \"op:{\", \"ident:x\", \"op:}\", \"close\", \"end\"]"
+    },
+    {
+     "in": "\"a{\"b\"}\"",
+     "out": [
+      "begin",
+      "text:\"a\"",
+      "open",
+      "begin",
+      "text:\"b\"",
+      "end",
+      "close",
+      "end"
+     ],
+     "outShort": "[\"begin\", \"text:\\\"a\\\"\", \"open\", \"begin\", \"text:\\\"b\\\"\", \"end\", \"close\", \"end\"]",
+     "outPretty": "[\n  \"begin\",\n  \"text:\\\"a\\\"\",\n  \"open\",\n  \"begin\",\n  \"text:\\\"b\\\"\",\n  \"end\",\n  \"close\",\n  \"end\"\n]"
+    },
+    {
+     "in": "",
+     "out": [],
+     "outShort": "[]",
+     "outPretty": "[]"
+    },
+    {
+     "in": " \t\n ",
+     "out": [],
+     "outShort": "[]",
+     "outPretty": "[]"
+    },
+    {
+     "in": "a + 1",
+     "out": [
+      "ident:a",
+      "op:+",
+      "num:1"
+     ],
+     "outShort": "[\"ident:a\", \"op:+\", \"num:1\"]",
+     "outPretty": "[\"ident:a\", \"op:+\", \"num:1\"]"
+    },
+    {
+     "in": "\"\"",
+     "out": [
+      "begin",
+      "end"
+     ],
+     "outShort": "[\"begin\", \"end\"]",
+     "outPretty": "[\"begin\", \"end\"]"
+    },
+    {
+     "in": "\"a\"",
+     "out": [
+      "begin",
+      "text:\"a\"",
+      "end"
+     ],
+     "outShort": "[\"begin\", \"text:\\\"a\\\"\", \"end\"]",
+     "outPretty": "[\"begin\", \"text:\\\"a\\\"\", \"end\"]"
+    },
+    {
+     "in": "\" a  b \"",
+     "out": [
+      "begin",
+      "text:\" a  b \"",
+      "end"
+     ],
+     "outShort": "[\"begin\", \"text:\\\" a  b \\\"\", \"end\"]",
+     "outPretty": "[\"begin\", \"text:\\\" a  b \\\"\", \"end\"]"
+    },
+    {
+     "in": "\"a+1\"",
+     "out": [
+      "begin",
+      "text:\"a+1\"",
+      "end"
+     ],
+     "outShort": "[\"begin\", \"text:\\\"a+1\\\"\", \"end\"]",
+     "outPretty": "[\"begin\", \"text:\\\"a+1\\\"\", \"end\"]"
+    },
+    {
+     "in": "\"{a}\"",
+     "out": [
+      "begin",
+      "open",
+      "ident:a",
+      "close",
+      "end"
+     ],
+     "outShort": "[\"begin\", \"open\", \"ident:a\", \"close\", \"end\"]",
+     "outPretty": "[\"begin\", \"open\", \"ident:a\", \"close\", \"end\"]"
+    },
+    {
+     "in": "\"{a}{b}\"",
+     "out": [
+      "begin",
+      "open",
+      "ident:a",
+      "close",
+      "open",
+      "ident:b",
+      "close",
+      "end"
+     ],
+     "outShort": "[\"begin\", \"open\", \"ident:a\", \"close\", \"open\", \"ident:b\", \"close\", \"end\"]",
+     "outPretty": "[\n  \"begin\",\n  \"open\",\n  \"ident:a\",\n  \"close\",\n  \"open\",\n  \"ident:b\",\n  \"close\",\n  \"end\"\n]"
+    },
+    {
+     "in": "\"{ a } \"",
+     "out": [
+      "begin",
+      "open",
+      "ident:a",
+      "close",
+      "text:\" \"",
+      "end"
+     ],
+     "outShort": "[\"begin\", \"open\", \"ident:a\", \"close\", \"text:\\\" \\\"\", \"end\"]",
+     "outPretty": "[\"begin\", \"open\", \"ident:a\", \"close\", \"text:\\\" \\\"\", \"end\"]"
+    },
+    {
+     "in": "\"{}\"",
+     "out": [
+      "begin",
+      "open",
+      "close",
+      "end"
+     ],
+     "outShort": "[\"begin\", \"open\", \"close\", \"end\"]",
+     "outPretty": "[\"begin\", \"open\", \"close\", \"end\"]"
+    },
+    {
+     "in": "{ a }",
+     "out": [
+      "op:{",
+      "ident:a",
+      "op:}"
+     ],
+     "outShort": "[\"op:{\", \"ident:a\", \"op:}\"]",
+     "outPretty": "[\"op:{\", \"ident:a\", \"op:}\"]"
+    },
+    {
+     "in": "{ { } }",
+     "out": [
+      "op:{",
+      "op:{",
+      "op:}",
+      "op:}"
+     ],
+     "outShort": "[\"op:{\", \"op:{\", \"op:}\", \"op:}\"]",
+     "outPretty": "[\"op:{\", \"op:{\", \"op:}\", \"op:}\"]"
+    },
+    {
+     "in": "\"a}b\"",
+     "out": [
+      "begin",
+      "text:\"a}b\"",
+      "end"
+     ],
+     "outShort": "[\"begin\", \"text:\\\"a}b\\\"\", \"end\"]",
+     "outPretty": "[\"begin\", \"text:\\\"a}b\\\"\", \"end\"]"
+    },
+    {
+     "in": "\"a\\\"b\"",
+     "out": [
+      "begin",
+      "text:\"a\\\"b\"",
+      "end"
+     ],
+     "outShort": "[\"begin\", \"text:\\\"a\\\\\\\"b\\\"\", \"end\"]",
+     "outPretty": "[\"begin\", \"text:\\\"a\\\\\\\"b\\\"\", \"end\"]"
+    },
+    {
+     "in": "\"\\{a}\"",
+     "out": [
+      "begin",
+      "text:\"{a}\"",
+      "end"
+     ],
+     "outShort": "[\"begin\", \"text:\\\"{a}\\\"\", \"end\"]",
+     "outPretty": "[\"begin\", \"text:\\\"{a}\\\"\", \"end\"]"
+    },
+    {
+     "in": "\"\\\\{a}\"",
+     "out": [
+      "begin",
+      "text:\"\\\\\"",
+      "open",
+      "ident:a",
+      "close",
+      "end"
+     ],
+     "outShort": "[\"begin\", \"text:\\\"\\\\\\\\\\\"\", \"open\", \"ident:a\", \"close\", \"end\"]",
+     "outPretty": "[\"begin\", \"text:\\\"\\\\\\\\\\\"\", \"open\", \"ident:a\", \"close\", \"end\"]"
+    },
+    {
+     "in": "\"\\\\\\{\"",
+     "out": [
+      "begin",
+      "text:\"\\\\{\"",
+      "end"
+     ],
+     "outShort": "[\"begin\", \"text:\\\"\\\\\\\\{\\\"\", \"end\"]",
+     "outPretty": "[\"begin\", \"text:\\\"\\\\\\\\{\\\"\", \"end\"]"
+    },
+    {
+     "in": "\"{\"{\"{x}\"}\"}\"",
+     "out": [
+      "begin",
+      "open",
+      "begin",
+      "open",
+      "begin",
+      "open",
+      "ident:x",
+      "close",
+      "end",
+      "close",
+      "end",
+      "close",
+      "end"
+     ],
+     "outShort": "[\"begin\", \"open\", \"begin\", \"open\", \"begin\", \"open\", \"ident:x\", \"close\", \"end\", \"close\", \"end\", \"close\", \"end\"]",
+     "outPretty": "[\n  \"begin\",\n  \"open\",\n  \"begin\",\n  \"open\",\n  \"begin\",\n  \"open\",\n  \"ident:x\",\n  \"close\",\n  \"end\",\n  \"close\",\n  \"end\",\n  \"close\",\n  \"end\"\n]"
+    },
+    {
+     "in": "\"a{b{c}d}e\"",
+     "out": [
+      "begin",
+      "text:\"a\"",
+      "open",
+      "ident:b",
+      "op:{",
+      "ident:c",
+      "op:}",
+      "ident:d",
+      "close",
+      "text:\"e\"",
+      "end"
+     ],
+     "outShort": "[\"begin\", \"text:\\\"a\\\"\", \"open\", \"ident:b\", \"op:{\", \"ident:c\", \"op:}\", \"ident:d\", \"close\", \"text:\\\"e\\\"\", \"end\"]",
+     "outPretty": "[\n  \"begin\",\n  \"text:\\\"a\\\"\",\n  \"open\",\n  \"ident:b\",\n  \"op:{\",\n  \"ident:c\",\n  \"op:}\",\n  \"ident:d\",\n  \"close\",\n  \"text:\\\"e\\\"\",\n  \"end\"\n]"
+    },
+    {
+     "in": "\"a\" + \"b\"",
+     "out": [
+      "begin",
+      "text:\"a\"",
+      "end",
+      "op:+",
+      "begin",
+      "text:\"b\"",
+      "end"
+     ],
+     "outShort": "[\"begin\", \"text:\\\"a\\\"\", \"end\", \"op:+\", \"begin\", \"text:\\\"b\\\"\", \"end\"]",
+     "outPretty": "[\n  \"begin\",\n  \"text:\\\"a\\\"\",\n  \"end\",\n  \"op:+\",\n  \"begin\",\n  \"text:\\\"b\\\"\",\n  \"end\"\n]"
+    },
+    {
+     "in": "\"a\nb{\n1\t}\"",
+     "out": [
+      "begin",
+      "text:\"a\\nb\"",
+      "open",
+      "num:1",
+      "close",
+      "end"
+     ],
+     "outShort": "[\"begin\", \"text:\\\"a\\\\nb\\\"\", \"open\", \"num:1\", \"close\", \"end\"]",
+     "outPretty": "[\"begin\", \"text:\\\"a\\\\nb\\\"\", \"open\", \"num:1\", \"close\", \"end\"]"
+    },
+    {
+     "in": "\"{f(\"x\", 2)}\"",
+     "out": [
+      "begin",
+      "open",
+      "ident:f",
+      "op:(",
+      "begin",
+      "text:\"x\"",
+      "end",
+      "op:,",
+      "num:2",
+      "op:)",
+      "close",
+      "end"
+     ],
+     "outShort": "[\"begin\", \"open\", \"ident:f\", \"op:(\", \"begin\", \"text:\\\"x\\\"\", \"end\", \"op:,\", \"num:2\", \"op:)\", \"close\", \"end\"]",
+     "outPretty": "[\n  \"begin\",\n  \"open\",\n  \"ident:f\",\n  \"op:(\",\n  \"begin\",\n  \"text:\\\"x\\\"\",\n  \"end\",\n  \"op:,\",\n  \"num:2\",\n  \"op:)\",\n  \"close\",\n  \"end\"\n]"
+    },
+    {
+     "in": "\"{ {} {} }!\"",
+     "out": [
+      "begin",
+      "open",
+      "op:{",
+      "op:}",
+      "op:{",
+      "op:}",
+      "close",
+      "text:\"!\"",
+      "end"
+     ],
+     "outShort": "[\"begin\", \"open\", \"op:{\", \"op:}\", \"op:{\", \"op:}\", \"close\", \"text:\\\"!\\\"\", \"end\"]",
+     "outPretty": "[\n  \"begin\",\n  \"open\",\n  \"op:{\",\n  \"op:}\",\n  \"op:{\",\n  \"op:}\",\n  \"close\",\n  \"text:\\\"!\\\"\",\n  \"end\"\n]"
+    },
+    {
+     "in": "\"😀{a}\"",
+     "out": [
+      "begin",
+      "text:\"😀\"",
+      "open",
+      "ident:a",
+      "close",
+      "end"
+     ],
+     "outShort": "[\"begin\", \"text:\\\"😀\\\"\", \"open\", \"ident:a\", \"close\", \"end\"]",
+     "outPretty": "[\"begin\", \"text:\\\"😀\\\"\", \"open\", \"ident:a\", \"close\", \"end\"]"
+    },
+    {
+     "in": "\"{a.b}\" . c",
+     "out": [
+      "begin",
+      "open",
+      "ident:a",
+      "op:.",
+      "ident:b",
+      "close",
+      "end",
+      "op:.",
+      "ident:c"
+     ],
+     "outShort": "[\"begin\", \"open\", \"ident:a\", \"op:.\", \"ident:b\", \"close\", \"end\", \"op:.\", \"ident:c\"]",
+     "outPretty": "[\n  \"begin\",\n  \"open\",\n  \"ident:a\",\n  \"op:.\",\n  \"ident:b\",\n  \"close\",\n  \"end\",\n  \"op:.\",\n  \"ident:c\"\n]"
+    },
+    {
+     "in": "f({ a: \"{b}\" })",
+     "out": [
+      "ident:f",
+      "op:(",
+      "op:{",
+      "ident:a",
+      "op::",
+      "begin",
+      "open",
+      "ident:b",
+      "close",
+      "end",
+      "op:}",
+      "op:)"
+     ],
+     "outShort": "[\"ident:f\", \"op:(\", \"op:{\", \"ident:a\", \"op::\", \"begin\", \"open\", \"ident:b\", \"close\", \"end\", \"op:}\", \"op:)\"]",
+     "outPretty": "[\n  \"ident:f\",\n  \"op:(\",\n  \"op:{\",\n  \"ident:a\",\n  \"op::\",\n  \"begin\",\n  \"open\",\n  \"ident:b\",\n  \"close\",\n  \"end\",\n  \"op:}\",\n  \"op:)\"\n]"
+    },
+    {
+     "in": "\"begin{end}\"",
+     "out": [
+      "begin",
+      "text:\"begin\"",
+      "open",
+      "ident:end",
+      "close",
+      "end"
+     ],
+     "outShort": "[\"begin\", \"text:\\\"begin\\\"\", \"open\", \"ident:end\", \"close\", \"end\"]",
+     "outPretty": "[\"begin\", \"text:\\\"begin\\\"\", \"open\", \"ident:end\", \"close\", \"end\"]"
+    },
+    {
+     "in": "\"",
+     "reject": true,
+     "pos": 0
+    },
+    {
+     "in": "\"a",
+     "reject": true,
+     "pos": 0
+    },
+    {
+     "in": "\"a{",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "\"a{b",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "{",
+     "reject": true,
+     "pos": 0
+    },
+    {
+     "in": "{ a",
+     "reject": true,
+     "pos": 0
+    },
+    {
+     "in": "}",
+     "reject": true,
+     "pos": 0
+    },
+    {
+     "in": "\"{a}}\" }",
+     "reject": true,
+     "pos": 7
+    },
+    {
+     "in": "\"{ {a }",
+     "reject": true,
+     "pos": 1
+    },
+    {
+     "in": "a \"b",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "\"a\\n\"",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "\"\\}\"",
+     "reject": true,
+     "pos": 1
+    },
+    {
+     "in": "\"{a}\" ; b",
+     "reject": true,
+     "pos": 6
+    },
+    {
+     "in": "\"{#}\"",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "\"a\" @",
+     "reject": true,
+     "pos": 4
+    }
+   ],
+   "nivel": 3,
+   "mundo": "Until Python 3.11, an f-string was a single token, analyzed later by a separate parser. Version 3.12 started splitting it into <code>FSTRING_START</code>, <code>FSTRING_MIDDLE</code> and <code>FSTRING_END</code>, with a stack of modes in the tokenizer, and only then did it become possible to reuse the same quotes inside the braces.",
+   "links": [
+    [
+     "PEP 701: Syntactic formalization of f-strings",
+     "https://peps.python.org/pep-0701/",
+     "The proposal that moved interpolation into the tokenizer, with the algorithm of the modes."
+    ]
+   ]
+  },
+  {
+   "id": "tok-parser",
+   "mod": 2,
+   "title": "From token to tree",
+   "concept": "the parser that consumes your tokens",
+   "tags": [
+    "tokenizer",
+    "parser",
+    "tree"
+   ],
+   "summary": "The tokenizer is ready: numbers, names, keywords, strings, comments and positions. What’s missing is someone to use the tokens. Write the parser for a small configuration file, which doesn’t see a single character, only tokens, and returns the tree.",
+   "grammar": "(* syntax: over tokens *)\nfile   = { entry } ;\nentry  = ident ( \"=\" value \";\" | \"{\" { entry } \"}\" ) ;\nvalue  = number | string | \"true\" | \"false\"\n       | \"[\" [ value { \",\" value } ] \"]\" ;\n\n(* lexical part, ready; whitespace and // comments are discarded *)\nnumber = digit { digit } [ \".\" digit { digit } ] ;\nstring = '\"' { char | \"\\\" ( \"n\" | \"t\" | '\"' | \"\\\" ) } '\"' ;\nchar   = ? any character except quote, backslash and \\n ? ;\nident  = ( letter | \"_\" ) { letter | digit | \"_\" } ;   (* that is neither true nor false *)\nletter = \"a\"..\"z\" | \"A\"..\"Z\" ;\ndigit  = \"0\"..\"9\" ;",
+   "returns": "The list of entries. <code>port = 80;</code> becomes <code>{ name: 'port', value: 80 }</code>, and a block, <code>{ name, body }</code>, where <code>body</code> is its list of entries. The values are JavaScript’s: number, string, <code>true</code>, <code>false</code> and list. <code>true</code> and <code>false</code> are keywords and can’t be names. An error throws <code>ParseError</code> at the start of the token that didn’t fit, <b>in the original text</b>, or at the end of the text, if the tokens ran out too soon.",
+   "exemplos": [
+    [
+     "port = 80;",
+     "[{ name: \"port\", value: 80 }]"
+    ],
+    [
+     "db { on = true; }",
+     "[{ name: \"db\", body: [{ name: \"on\", value: true }] }]"
+    ],
+    [
+     "a = [1, \"b\"];",
+     "[{ name: \"a\", value: [1, \"b\"] }]"
+    ]
+   ],
+   "theory": "<p>The parser talks to the tokenizer through a narrow door: “what’s the next token?” and “move along”. The library’s <code>TokenStream</code> is that door. It has the <code>Scanner</code>’s methods, but compares <b>type and value</b>: <code>ts.match('op', '{')</code>, <code>ts.expect('ident')</code>.</p><p>Notice what vanished from the parser: there’s no <code>skipWs</code>, no comment and no escape. If tomorrow the language gains <code>/* */</code>, only the tokenizer changes. In exchange, it has to deliver everything the parser will want to know, and this is where <code>start</code> pays off: the error is found at a token, and the message points at a place in the file.</p><p>The grammar was designed to decide with a single token. After the name, <code>=</code> or <code>{</code>; in the value, the token’s type already tells which alternative it is. What is recursive in it, blocks inside blocks and lists inside lists, is exactly what the tokenizer couldn’t do.</p>",
+   "hints": [
+    "In <code>entry</code>, read the name with <code>ts.expect('ident').value</code>. If <code>ts.match('op', '{')</code>, the body is <code>entries()</code>, and then comes <code>ts.expect('op', '}')</code>. Otherwise, require the <code>=</code>, the value and the <code>;</code>.",
+    "In <code>value</code>, look at <code>ts.peek().type</code>. The value of a <code>kw</code> is the text <code>'true'</code>, not the boolean: return <code>ts.next().value === 'true'</code>.",
+    "The list: after the <code>[</code>, if a <code>]</code> already follows, it is empty. Otherwise, one value and, <b>while</b> there is a <code>,</code>, one more. That way <code>[1,]</code> fails at the <code>]</code>, as the grammar asks."
+   ],
+   "sample": "// server\nserver {\n  host = \"localhost\";\n  ports = [80, 443];\n  tls { on = true; }\n}",
+   "starter": "type Value = number | string | boolean | Value[];\ntype Entry = { name: string; value: Value } | { name: string; body: Entry[] };\n\nlet ts: TokenStream;\n\nfunction parse(src: string): Entry[] {\n  ts = new TokenStream(lex(src), src);\n  const file = entries();\n  ts.expectEnd();\n  return file;\n}\n\nfunction entries(): Entry[] {\n  const list: Entry[] = [];\n  while (ts.check('ident')) list.push(entry());\n  return list;\n}\n\nfunction entry(): Entry {\n  const name = ts.expect('ident').value;\n  // TODO: if \"{\" follows, it is a block with other entries\n  ts.expect('op', '=');\n  const result = { name, value: value() };\n  ts.expect('op', ';');\n  return result;\n}\n\nfunction value(): Value {\n  // TODO: string, true, false and list\n  return ts.expect('num').value;\n}\n\n// ---------- tokenizer (ready) ----------\nconst ESCAPES = new Map([['n', '\\n'], ['t', '\\t'], ['\"', '\"'], ['\\\\', '\\\\']]);\n\nfunction lex(src: string): Token[] {\n  const s = new Scanner(src);\n  const tokens: Token[] = [];\n  for (;;) {\n    if (s.match(/[ \\t\\r\\n]+/) || s.match(/\\/\\/[^\\n]*/)) continue;\n    if (s.eof()) return tokens;\n    const start = s.pos;\n    let type = 'op', value: any;\n    if ((value = s.match(/[0-9]+(\\.[0-9]+)?/))) {\n      type = 'num';\n      value = Number(value);\n    } else if ((value = s.match(/[A-Za-z_][A-Za-z0-9_]*/))) {\n      type = value === 'true' || value === 'false' ? 'kw' : 'ident';\n    } else if (s.check('\"')) {\n      type = 'str';\n      value = readString(s);\n    } else if (!(value = s.match(/[={}\\[\\],;]/))) {\n      s.error('unexpected character: ' + JSON.stringify(s.peek()));\n    }\n    tokens.push({ type, value, start, end: s.pos });\n  }\n}\n\nfunction readString(s: Scanner): string {\n  const start = s.pos;\n  s.expect('\"');\n  let value = '';\n  while (!s.match('\"')) {\n    if (s.eof() || s.check('\\n')) s.error('unclosed string', start);\n    const at = s.pos;\n    let char = s.next();\n    if (char === '\\\\') {\n      char = ESCAPES.get(s.peek()) ?? s.error('unknown escape', at);\n      s.next();\n    }\n    value += char;\n  }\n  return value;\n}\n",
+   "solution": "type Value = number | string | boolean | Value[];\ntype Entry = { name: string; value: Value } | { name: string; body: Entry[] };\n\nlet ts: TokenStream;\n\nfunction parse(src: string): Entry[] {\n  ts = new TokenStream(lex(src), src);\n  const file = entries();\n  ts.expectEnd();\n  return file;\n}\n\nfunction entries(): Entry[] {\n  const list: Entry[] = [];\n  while (ts.check('ident')) list.push(entry());\n  return list;\n}\n\nfunction entry(): Entry {\n  const name = ts.expect('ident').value;\n  if (ts.match('op', '{')) {\n    const body = entries();\n    ts.expect('op', '}');\n    return { name, body };\n  }\n  ts.expect('op', '=');\n  const result = { name, value: value() };\n  ts.expect('op', ';');\n  return result;\n}\n\nfunction value(): Value {\n  const { type } = ts.peek();\n  if (type === 'num' || type === 'str') return ts.next().value;\n  if (type === 'kw') return ts.next().value === 'true';\n  if (ts.match('op', '[')) return list();\n  ts.error('expected a value');\n}\n\n// the \"[\" was already consumed\nfunction list(): Value[] {\n  const items: Value[] = [];\n  if (ts.match('op', ']')) return items;\n  do items.push(value()); while (ts.match('op', ','));\n  ts.expect('op', ']');\n  return items;\n}\n\n// ---------- tokenizer (ready) ----------\nconst ESCAPES = new Map([['n', '\\n'], ['t', '\\t'], ['\"', '\"'], ['\\\\', '\\\\']]);\n\nfunction lex(src: string): Token[] {\n  const s = new Scanner(src);\n  const tokens: Token[] = [];\n  for (;;) {\n    if (s.match(/[ \\t\\r\\n]+/) || s.match(/\\/\\/[^\\n]*/)) continue;\n    if (s.eof()) return tokens;\n    const start = s.pos;\n    let type = 'op', value: any;\n    if ((value = s.match(/[0-9]+(\\.[0-9]+)?/))) {\n      type = 'num';\n      value = Number(value);\n    } else if ((value = s.match(/[A-Za-z_][A-Za-z0-9_]*/))) {\n      type = value === 'true' || value === 'false' ? 'kw' : 'ident';\n    } else if (s.check('\"')) {\n      type = 'str';\n      value = readString(s);\n    } else if (!(value = s.match(/[={}\\[\\],;]/))) {\n      s.error('unexpected character: ' + JSON.stringify(s.peek()));\n    }\n    tokens.push({ type, value, start, end: s.pos });\n  }\n}\n\nfunction readString(s: Scanner): string {\n  const start = s.pos;\n  s.expect('\"');\n  let value = '';\n  while (!s.match('\"')) {\n    if (s.eof() || s.check('\\n')) s.error('unclosed string', start);\n    const at = s.pos;\n    let char = s.next();\n    if (char === '\\\\') {\n      char = ESCAPES.get(s.peek()) ?? s.error('unknown escape', at);\n      s.next();\n    }\n    value += char;\n  }\n  return value;\n}\n",
+   "tests": [
+    {
+     "in": "port = 80;",
+     "out": [
+      {
+       "name": "port",
+       "value": 80
+      }
+     ],
+     "outShort": "[{ name: \"port\", value: 80 }]",
+     "outPretty": "[{ name: \"port\", value: 80 }]"
+    },
+    {
+     "in": "db { on = true; }",
+     "out": [
+      {
+       "name": "db",
+       "body": [
+        {
+         "name": "on",
+         "value": true
+        }
+       ]
+      }
+     ],
+     "outShort": "[{ name: \"db\", body: [{ name: \"on\", value: true }] }]",
+     "outPretty": "[{ name: \"db\", body: [{ name: \"on\", value: true }] }]"
+    },
+    {
+     "in": "a = [1, \"b\"];",
+     "out": [
+      {
+       "name": "a",
+       "value": [
+        1,
+        "b"
+       ]
+      }
+     ],
+     "outShort": "[{ name: \"a\", value: [1, \"b\"] }]",
+     "outPretty": "[{ name: \"a\", value: [1, \"b\"] }]"
+    },
+    {
+     "in": "",
+     "out": [],
+     "outShort": "[]",
+     "outPretty": "[]"
+    },
+    {
+     "in": " \t\r\n",
+     "out": [],
+     "outShort": "[]",
+     "outPretty": "[]"
+    },
+    {
+     "in": "// a",
+     "out": [],
+     "outShort": "[]",
+     "outPretty": "[]"
+    },
+    {
+     "in": "a = 1.5;",
+     "out": [
+      {
+       "name": "a",
+       "value": 1.5
+      }
+     ],
+     "outShort": "[{ name: \"a\", value: 1.5 }]",
+     "outPretty": "[{ name: \"a\", value: 1.5 }]"
+    },
+    {
+     "in": "a = \"\";",
+     "out": [
+      {
+       "name": "a",
+       "value": ""
+      }
+     ],
+     "outShort": "[{ name: \"a\", value: \"\" }]",
+     "outPretty": "[{ name: \"a\", value: \"\" }]"
+    },
+    {
+     "in": "a = \"x\\n\\\"y\\\"\";",
+     "out": [
+      {
+       "name": "a",
+       "value": "x\n\"y\""
+      }
+     ],
+     "outShort": "[{ name: \"a\", value: \"x\\n\\\"y\\\"\" }]",
+     "outPretty": "[{ name: \"a\", value: \"x\\n\\\"y\\\"\" }]"
+    },
+    {
+     "in": "a = false;",
+     "out": [
+      {
+       "name": "a",
+       "value": false
+      }
+     ],
+     "outShort": "[{ name: \"a\", value: false }]",
+     "outPretty": "[{ name: \"a\", value: false }]"
+    },
+    {
+     "in": "a = \"true\";",
+     "out": [
+      {
+       "name": "a",
+       "value": "true"
+      }
+     ],
+     "outShort": "[{ name: \"a\", value: \"true\" }]",
+     "outPretty": "[{ name: \"a\", value: \"true\" }]"
+    },
+    {
+     "in": "a = [];",
+     "out": [
+      {
+       "name": "a",
+       "value": []
+      }
+     ],
+     "outShort": "[{ name: \"a\", value: [] }]",
+     "outPretty": "[{ name: \"a\", value: [] }]"
+    },
+    {
+     "in": "a = [[1], [], [2, [3]]];",
+     "out": [
+      {
+       "name": "a",
+       "value": [
+        [
+         1
+        ],
+        [],
+        [
+         2,
+         [
+          3
+         ]
+        ]
+       ]
+      }
+     ],
+     "outShort": "[{ name: \"a\", value: [[1], [], [2, [3]]] }]",
+     "outPretty": "[{ name: \"a\", value: [[1], [], [2, [3]]] }]"
+    },
+    {
+     "in": "a = [true, false];",
+     "out": [
+      {
+       "name": "a",
+       "value": [
+        true,
+        false
+       ]
+      }
+     ],
+     "outShort": "[{ name: \"a\", value: [true, false] }]",
+     "outPretty": "[{ name: \"a\", value: [true, false] }]"
+    },
+    {
+     "in": "a {}",
+     "out": [
+      {
+       "name": "a",
+       "body": []
+      }
+     ],
+     "outShort": "[{ name: \"a\", body: [] }]",
+     "outPretty": "[{ name: \"a\", body: [] }]"
+    },
+    {
+     "in": "a { b {} }",
+     "out": [
+      {
+       "name": "a",
+       "body": [
+        {
+         "name": "b",
+         "body": []
+        }
+       ]
+      }
+     ],
+     "outShort": "[{ name: \"a\", body: [{ name: \"b\", body: [] }] }]",
+     "outPretty": "[{ name: \"a\", body: [{ name: \"b\", body: [] }] }]"
+    },
+    {
+     "in": "a { b { c = 1; } d = 2; } e = 3;",
+     "out": [
+      {
+       "name": "a",
+       "body": [
+        {
+         "name": "b",
+         "body": [
+          {
+           "name": "c",
+           "value": 1
+          }
+         ]
+        },
+        {
+         "name": "d",
+         "value": 2
+        }
+       ]
+      },
+      {
+       "name": "e",
+       "value": 3
+      }
+     ],
+     "outShort": "[{ name: \"a\", body: [{ name: \"b\", body: [{ name: \"c\", value: 1 }] }, { name: \"d\", value: 2 }] }, { name: \"e\", value: 3 }]",
+     "outPretty": "[\n  {\n    name: \"a\",\n    body: [\n      { name: \"b\", body: [{ name: \"c\", value: 1 }] },\n      { name: \"d\", value: 2 }\n    ]\n  },\n  { name: \"e\", value: 3 }\n]"
+    },
+    {
+     "in": "a = 1; a = 2;",
+     "out": [
+      {
+       "name": "a",
+       "value": 1
+      },
+      {
+       "name": "a",
+       "value": 2
+      }
+     ],
+     "outShort": "[{ name: \"a\", value: 1 }, { name: \"a\", value: 2 }]",
+     "outPretty": "[{ name: \"a\", value: 1 }, { name: \"a\", value: 2 }]"
+    },
+    {
+     "in": "a=1;b=2;",
+     "out": [
+      {
+       "name": "a",
+       "value": 1
+      },
+      {
+       "name": "b",
+       "value": 2
+      }
+     ],
+     "outShort": "[{ name: \"a\", value: 1 }, { name: \"b\", value: 2 }]",
+     "outPretty": "[{ name: \"a\", value: 1 }, { name: \"b\", value: 2 }]"
+    },
+    {
+     "in": "\n\ta\n=\t1 ; // b\n",
+     "out": [
+      {
+       "name": "a",
+       "value": 1
+      }
+     ],
+     "outShort": "[{ name: \"a\", value: 1 }]",
+     "outPretty": "[{ name: \"a\", value: 1 }]"
+    },
+    {
+     "in": "a = \"// b\"; // c",
+     "out": [
+      {
+       "name": "a",
+       "value": "// b"
+      }
+     ],
+     "outShort": "[{ name: \"a\", value: \"// b\" }]",
+     "outPretty": "[{ name: \"a\", value: \"// b\" }]"
+    },
+    {
+     "in": "truth = 1;",
+     "out": [
+      {
+       "name": "truth",
+       "value": 1
+      }
+     ],
+     "outShort": "[{ name: \"truth\", value: 1 }]",
+     "outPretty": "[{ name: \"truth\", value: 1 }]"
+    },
+    {
+     "in": "a = [ // b\n 1 ];",
+     "out": [
+      {
+       "name": "a",
+       "value": [
+        1
+       ]
+      }
+     ],
+     "outShort": "[{ name: \"a\", value: [1] }]",
+     "outPretty": "[{ name: \"a\", value: [1] }]"
+    },
+    {
+     "in": "value = 1;",
+     "out": [
+      {
+       "name": "value",
+       "value": 1
+      }
+     ],
+     "outShort": "[{ name: \"value\", value: 1 }]",
+     "outPretty": "[{ name: \"value\", value: 1 }]"
+    },
+    {
+     "in": "a",
+     "reject": true,
+     "pos": 1
+    },
+    {
+     "in": "a = ;",
+     "reject": true,
+     "pos": 4
+    },
+    {
+     "in": "a = 1",
+     "reject": true,
+     "pos": 5
+    },
+    {
+     "in": "a = 1 ",
+     "reject": true,
+     "pos": 6
+    },
+    {
+     "in": "a 1;",
+     "reject": true,
+     "pos": 2
+    },
+    {
+     "in": "a = 1 b = 2;",
+     "reject": true,
+     "pos": 6
+    },
+    {
+     "in": "a = b;",
+     "reject": true,
+     "pos": 4
+    },
+    {
+     "in": "= 1;",
+     "reject": true,
+     "pos": 0
+    },
+    {
+     "in": "true = 1;",
+     "reject": true,
+     "pos": 0
+    },
+    {
+     "in": "1 = a;",
+     "reject": true,
+     "pos": 0
+    },
+    {
+     "in": "a = [1,];",
+     "reject": true,
+     "pos": 7
+    },
+    {
+     "in": "a = [,];",
+     "reject": true,
+     "pos": 5
+    },
+    {
+     "in": "a = [1 2];",
+     "reject": true,
+     "pos": 7
+    },
+    {
+     "in": "a = [1, 2;",
+     "reject": true,
+     "pos": 9
+    },
+    {
+     "in": "a {",
+     "reject": true,
+     "pos": 3
+    },
+    {
+     "in": "a { b = 1;",
+     "reject": true,
+     "pos": 10
+    },
+    {
+     "in": "a { b = 1; ",
+     "reject": true,
+     "pos": 11
+    },
+    {
+     "in": "}",
+     "reject": true,
+     "pos": 0
+    },
+    {
+     "in": "a {} }",
+     "reject": true,
+     "pos": 5
+    },
+    {
+     "in": "a {};",
+     "reject": true,
+     "pos": 4
+    },
+    {
+     "in": "a = {};",
+     "reject": true,
+     "pos": 4
+    },
+    {
+     "in": "a = \"b",
+     "reject": true,
+     "pos": 4
+    },
+    {
+     "in": "// c\na = ;",
+     "reject": true,
+     "pos": 9
+    },
+    {
+     "in": "a = 1; @",
+     "reject": true,
+     "pos": 7
+    },
+    {
+     "in": "a = [1]]; ",
+     "reject": true,
+     "pos": 7
+    },
+    {
+     "in": "a { b }",
+     "reject": true,
+     "pos": 6
+    },
+    {
+     "in": "a = \"\\q\";",
+     "reject": true,
+     "pos": 5
+    }
+   ],
+   "nivel": 2,
+   "mundo": "The nginx configuration file has this shape: directives that end in <code>;</code> and blocks in braces, one inside another. The split in two stages is also what large compilers do. In Go, the packages <code>go/scanner</code> and <code>go/parser</code> are separate, and the first is enough on its own for anyone who only wants to color code.",
+   "links": [
+    [
+     "Go: package scanner",
+     "https://pkg.go.dev/go/scanner",
+     "A real tokenizer with this module’s interface: position, token and text."
+    ]
+   ]
+  },
+  {
+   "id": "subtracao",
+   "mod": 3,
    "title": "Left recursion",
    "concept": "replacing recursion with a loop",
    "tags": [
@@ -1248,7 +4781,7 @@
   },
   {
    "id": "precedencia",
-   "mod": 2,
+   "mod": 3,
    "title": "Precedence",
    "concept": "one level per rule",
    "tags": [
@@ -1461,7 +4994,7 @@
   },
   {
    "id": "potencia",
-   "mod": 2,
+   "mod": 3,
    "title": "Right-associativity",
    "concept": "exponentiation, unary minus, and whitespace",
    "tags": [
@@ -1732,7 +5265,7 @@
   },
   {
    "id": "posfixo",
-   "mod": 2,
+   "mod": 3,
    "title": "Postfix chains",
    "concept": "access, index, and call in a loop",
    "tags": [
@@ -2365,7 +5898,7 @@
   },
   {
    "id": "pratt-nucleo",
-   "mod": 3,
+   "mod": 4,
    "title": "The Pratt loop",
    "concept": "lbp, rbp, and minBp",
    "tags": [
@@ -2597,7 +6130,7 @@
   },
   {
    "id": "pratt-direita",
-   "mod": 3,
+   "mod": 4,
    "title": "Right side and prefix",
    "concept": "flipped pairs and a prefix nud",
    "tags": [
@@ -2815,7 +6348,7 @@
   },
   {
    "id": "pratt-tabela",
-   "mod": 3,
+   "mod": 4,
    "title": "nud and led in a table",
    "concept": "a loop that knows no operator",
    "tags": [
@@ -3075,7 +6608,7 @@
   },
   {
    "id": "pratt-led",
-   "mod": 3,
+   "mod": 4,
    "title": "Leds that are not binary",
    "concept": "postfix, call, index, and member",
    "tags": [
@@ -3495,7 +7028,7 @@
   },
   {
    "id": "pratt-ternario",
-   "mod": 3,
+   "mod": 4,
    "title": "Ternary and assignment",
    "concept": "leds that require a token and check their target",
    "tags": [
@@ -3830,7 +7363,7 @@
   },
   {
    "id": "shunting",
-   "mod": 3,
+   "mod": 4,
    "title": "Shunting-yard",
    "concept": "the same table, without recursion",
    "tags": [
@@ -4093,7 +7626,7 @@
   },
   {
    "id": "operadores",
-   "mod": 3,
+   "mod": 4,
    "title": "Precedence table",
    "concept": "Pratt parser",
    "tags": [
@@ -4569,7 +8102,7 @@
   },
   {
    "id": "calculadora",
-   "mod": 4,
+   "mod": 5,
    "title": "Lexer and tokens",
    "concept": "separating lexing from syntax",
    "tags": [
@@ -4581,7 +8114,7 @@
    "returns": "The numeric value, using the global constant <code>ENV</code>: <code>ENV.vars</code> has <code>pi</code>, <code>e</code>, <code>x = 3</code>, and <code>y = 4</code>; <code>ENV.fns</code> has <code>sqrt</code>, <code>max</code>, <code>min</code>, <code>abs</code>, and <code>hypot</code>. An unknown name throws <code>ParseError</code> at the position where the name begins.",
    "dts": "/** Calculator environment: the variables and functions available in expressions. */\ndeclare const ENV: {\n  /** pi, e, x = 3, and y = 4 */\n  readonly vars: { readonly pi: number; readonly e: number; readonly x: number; readonly y: number };\n  /** sqrt, max, min, abs, and hypot (from Math) */\n  readonly fns: { readonly sqrt: (x: number) => number; readonly max: (...v: number[]) => number; readonly min: (...v: number[]) => number; readonly abs: (x: number) => number; readonly hypot: (...v: number[]) => number };\n};",
    "prelude": "const ENV = Object.freeze({\n  vars: { pi: Math.PI, e: Math.E, x: 3, y: 4 },\n  fns: { sqrt: Math.sqrt, max: Math.max, min: Math.min, abs: Math.abs, hypot: Math.hypot },\n});",
-   "theory": "<p>Up to now the parser read characters directly. With whitespace, numbers, and names, it is cleaner to split the job: the <b>lexer</b> is a simple loop that produces a list of tokens <code>{ type, value, start, end }</code>; the parser consumes that list without worrying about whitespace or digits.</p><p>The library provides a <code>TokenStream</code> with the same interface as Scanner (<code>peek</code>, <code>check</code>, <code>match</code>, <code>expect</code>), except it matches by token type and value: <code>ts.match('op', '+')</code>.</p><p>Storing <code>start</code> on each token is what makes precise errors possible: <code>ts.error(msg)</code> points to the start of the current token in the original text, and <code>ts.error(msg, t)</code> points to token <code>t</code>.</p>",
+   "theory": "<p>In the tokenizer exercises, the two stages already worked apart. Here you write both for a language with precedence: the <b>lexer</b> is a simple loop that produces a list of tokens <code>{ type, value, start, end }</code>; the parser consumes that list without thinking about spaces or digits.</p><p>The library provides a <code>TokenStream</code> with the same interface as Scanner (<code>peek</code>, <code>check</code>, <code>match</code>, <code>expect</code>), except it matches by token type and value: <code>ts.match('op', '+')</code>.</p><p>Storing <code>start</code> on each token is what makes precise errors possible: <code>ts.error(msg)</code> points to the start of the current token in the original text, and <code>ts.error(msg, t)</code> points to token <code>t</code>.</p>",
    "hints": [
     "Lexer: skip whitespace; try a number, then <code>/[a-zA-Z][a-zA-Z0-9_]*/</code> for names, then <code>/[-+*\\/^(),]/</code> for symbols. If nothing matches, call <code>s.error('unexpected character')</code>.",
     "<code>primary()</code> with a name: save the token; if <code>(</code> follows, look the name up in <code>ENV.fns</code> with <code>Object.hasOwn</code>, read the arguments and call <code>ENV.fns[t.value](...args)</code>; otherwise, look it up in <code>ENV.vars</code> the same way.",
@@ -4918,7 +8451,7 @@
   },
   {
    "id": "json",
-   "mod": 4,
+   "mod": 5,
    "title": "Full JSON",
    "concept": "a real-world specification",
    "tags": [
@@ -5404,7 +8937,7 @@
   },
   {
    "id": "sql",
-   "mod": 4,
+   "mod": 5,
    "title": "SQL SELECT",
    "concept": "keywords and AST",
    "tags": [
@@ -6472,7 +10005,7 @@
   },
   {
    "id": "regex",
-   "mod": 4,
+   "mod": 5,
    "title": "Regex parser",
    "concept": "concatenation without an operator",
    "tags": [
@@ -7402,7 +10935,7 @@
   },
   {
    "id": "setas",
-   "mod": 5,
+   "mod": 6,
    "title": "Try and backtrack",
    "concept": "backtracking when one symbol is not enough",
    "tags": [
@@ -7960,7 +11493,7 @@
   },
   {
    "id": "mini",
-   "mod": 5,
+   "mod": 6,
    "title": "Mini-language",
    "concept": "AST and interpreter",
    "tags": [
@@ -8507,7 +12040,7 @@
   },
   {
    "id": "panico",
-   "mod": 5,
+   "mod": 6,
    "title": "Error recovery",
    "concept": "panic mode and synchronization",
    "tags": [
@@ -8869,7 +12402,7 @@
   },
   {
    "id": "lexer-maximo",
-   "mod": 6,
+   "mod": 7,
    "title": "Maximal munch",
    "concept": "an automaton with a mark on the last accepting state",
    "tags": [
@@ -9077,7 +12610,7 @@
   },
   {
    "id": "first-follow",
-   "mod": 6,
+   "mod": 7,
    "title": "Until nothing changes",
    "concept": "FIRST and FOLLOW as a fixed point",
    "tags": [
@@ -9430,7 +12963,7 @@
   },
   {
    "id": "ll1-laco",
-   "mod": 6,
+   "mod": 7,
    "title": "A stack instead of calls",
    "concept": "table-driven LL(1)",
    "tags": [
@@ -9728,7 +13261,7 @@
   },
   {
    "id": "lr-fecho",
-   "mod": 6,
+   "mod": 7,
    "title": "Closure and goto",
    "concept": "the states of the LR automaton",
    "tags": [
@@ -9958,7 +13491,7 @@
   },
   {
    "id": "lr-laco",
-   "mod": 6,
+   "mod": 7,
    "title": "Shift and reduce",
    "concept": "the loop of an LR parser",
    "tags": [
@@ -10116,7 +13649,7 @@
   },
   {
    "id": "packrat",
-   "mod": 6,
+   "mod": 7,
    "title": "Ask only once",
    "concept": "packrat: backtracking with a memory",
    "tags": [
@@ -10331,7 +13864,7 @@
   },
   {
    "id": "earley",
-   "mod": 6,
+   "mod": 7,
    "title": "Predict, scan, complete",
    "concept": "the three operations of Earley’s algorithm",
    "tags": [

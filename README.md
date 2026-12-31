@@ -11,7 +11,7 @@ reading with a lab where your code runs and gets graded by tests:
 |---|---|---|
 | [**Networking**](https://github.com/spider8/build-your-tcp) | a network card's driver, the packets, a TCP/IP stack and an HTTP server, piece by piece, in TypeScript | Full Path, Pocket Network, Sender, Challenges |
 | [**SQL**](https://github.com/spider8/learn-sql) | SQL from the relational model to indexes, plans and concurrency, on a real PostgreSQL | runnable examples, plan and concurrency labs |
-| [**Parsers**](https://github.com/spider8/parsers) | grammars and the main parsing techniques, from recursive descent to Earley | animated diagrams, parsing bench, scanner library |
+| [**Tokenizers and Parsers**](https://github.com/spider8/parsers) | a tokenizer written by hand, grammars and the main parsing techniques, from recursive descent to Earley | animated diagrams, parsing bench, scanner library |
 | [**Rust**](https://github.com/spider8/learn-rust) | Rust with the compiler at your side | exercises, predictions, a Cargo playground |
 | [**Go**](https://github.com/spider8/learn-go) | Go with the compiler at your side | exercises, predictions, a playground |
 | [**Shell**](https://github.com/spider8/learn-shell) | shell scripts, from `printf` to functions | exercises, pipelines step by step, a playground |
@@ -142,9 +142,9 @@ DB* or *script manages tx*).
 
 ![SQL](docs/screenshots/sql.png)
 
-**Parsers.** Chapters on each technique, with the grammar you are editing in the sidebar.
+**Tokenizers and Parsers.** Chapters on each technique, with the grammar you are editing in the sidebar.
 
-![Parsers](docs/screenshots/parsers.png)
+![Tokenizers and Parsers](docs/screenshots/parsers.png)
 
 **Rust.** An exercise: rustc compiles your file together with the tests.
 

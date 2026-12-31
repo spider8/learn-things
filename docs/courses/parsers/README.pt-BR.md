@@ -1,13 +1,13 @@
-<h1 align="center">Parsers na prática</h1>
+<h1 align="center">Tokenizers e Parsers na prática</h1>
 
 <p align="center"><em>do texto à árvore</em></p>
 
 <p align="center"><a href="README.md">English</a> · <strong>Português</strong></p>
 
 <p align="center">
-Um curso sobre como um parser funciona, num app nativo para macOS. Dezessete capítulos vão do lexer e das gramáticas<br>
-à descida recursiva, ao Pratt, ao LR, ao PEG e ao Earley, com 42 diagramas para mexer, a maioria rodando um parser de verdade sobre a sua entrada.<br>
-Depois você faz 32 exercícios em TypeScript, de um horário ao laço de um parser LR, e 1.201 testes os corrigem enquanto você digita.
+Um curso sobre como o texto vira tokens e os tokens viram árvore, num app nativo para macOS. Vinte e um capítulos vão de<br>
+um tokenizador escrito à mão à descida recursiva, ao Pratt, ao LR, ao PEG e ao Earley, com 47 diagramas para mexer, a maioria rodando um parser de verdade sobre a sua entrada.<br>
+Depois você faz 40 exercícios em TypeScript, de um horário ao laço de um parser LR, e 1.538 testes os corrigem enquanto você digita.
 </p>
 
 <p align="center">
@@ -23,9 +23,9 @@ Parte do [Learn Things](../../../README.pt-BR.md), dez cursos práticos num app 
 
 ## O que tem dentro
 
-- **17 capítulos** em quatro grupos da barra lateral: Fundamentos (o que um parser faz, o lexer, gramáticas, as duas famílias), Técnicas (descida recursiva, LL(1) por tabela, Pratt, LR e LALR, a construção da tabela LR, PEG e packrat, combinadores, Earley e GLR), Construa seu parser (erros e recuperação) e Referência (comparativo, quem usa o quê, um glossário de 48 termos e 36 fontes).
-- **42 diagramas para mexer** dentro dos capítulos. A maioria roda a técnica no motor do próprio guia: você escolhe ou digita uma entrada e vê o que o parser faz com ela, passo a passo quando há passos.
-- **32 exercícios em 7 módulos**, com 1.201 testes no total e 3 ou 4 dicas cada um. Você escreve o parser em TypeScript no editor do app, e no último módulo, o laço que roda sobre um autômato ou uma tabela prontos; ele roda no JavaScriptCore, sem Node e sem servidor.
+- **21 capítulos** em cinco grupos da barra lateral: Do texto aos tokens (o que um parser faz, o lexer, o tokenizador à mão, posições e comentários, textos e escapes, tokens e contexto), Dos tokens à árvore (gramáticas, as duas famílias), Técnicas (descida recursiva, LL(1) por tabela, Pratt, LR e LALR, a construção da tabela LR, PEG e packrat, combinadores, Earley e GLR), Construa seu parser (erros e recuperação) e Referência (comparativo, quem usa o quê, um glossário de 54 termos e 41 fontes).
+- **47 diagramas para mexer** dentro dos capítulos. A maioria roda a técnica no motor do próprio guia: você escolhe ou digita uma entrada e vê o que o parser faz com ela, passo a passo quando há passos.
+- **40 exercícios em 8 módulos**, com 1.538 testes no total e 3 ou 4 dicas cada um. Um módulo constrói um tokenizador em oito passos, e o último põe um parser em cima dele. Você escreve o código em TypeScript no editor do app, e no último módulo, o laço que roda sobre um autômato ou uma tabela prontos; ele roda no JavaScriptCore, sem Node e sem servidor.
 - **Gramática:** o `calc.gram`, a gramática de uma calculadora em EBNF, com seis regras, que você pode editar; o app a analisa enquanto você digita e a desenha em diagramas de sintaxe.
 - **Bancada de parsing:** uma expressão analisada por descida recursiva, Pratt ou shift-reduce, que dá para voltar passo a passo.
 - **Biblioteca do Scanner:** a referência dos objetos `Scanner`, `TokenStream` e `ParseError` que todo exercício usa, com um laboratório que aplica os métodos a um texto.
@@ -45,6 +45,10 @@ O capítulo de Pratt é o mais longo, com 45 seções: força de ligação, `nud
 | --- | --- |
 | O que um parser faz | o mesmo programa em cinco formas; uma linha de código dos caracteres aos tokens e à árvore; a mesma entrada como CST e como AST |
 | O lexer | a construção por subconjuntos; o maior casamento, com a marca no último estado final; quanto a construção pode crescer |
+| O tokenizador à mão | o laço, com o caminho que o primeiro caractere escolhe |
+| Posições e comentários | a tabela dos começos de linha e a busca que transforma uma posição em linha e coluna |
+| Textos e escapes | o texto como foi escrito e o valor dele; três jeitos de reagir ao mesmo erro |
+| Tokens e contexto | a pilha de modos de um texto com código dentro |
 | Gramáticas | uma derivação feita por você; um texto, duas leituras; quantas árvores cabem numa expressão; de quem é o `else`; onde cada máquina perde a conta; o mapa das classes de gramática |
 | Duas famílias | quem precisa escolher primeiro, de cima para baixo ou de baixo para cima |
 | Descida recursiva | as três funções, a pilha de chamadas e as árvores montadas na volta de cada chamada; a recursão à esquerda, que não sai do lugar |
@@ -69,11 +73,12 @@ Os diagramas passo a passo têm um reprodutor (início, passo anterior, reproduz
 | --- | --- | --- |
 | 1. Primeiros passos | Sequência, Alternativas, Repetição, Opcional | 62 |
 | 2. Recursão e estrutura | Recursão, Listas e erros precisos, Fatoração à esquerda | 63 |
-| 3. Expressões | Recursão à esquerda, Precedência, Associação à direita, Cadeias pós-fixas | 135 |
-| 4. Pratt a fundo | O laço do Pratt, Direita e prefixo, nud e led em tabela, Led que não é binário, Ternário e atribuição, Shunting-yard, Tabela de precedência | 315 |
-| 5. Linguagens de verdade | Lexer e tokens, JSON completo, SELECT de SQL, Parser de regex | 256 |
-| 6. Técnicas de produção | Tentativa e retorno, Mini-linguagem, Recuperação de erros | 147 |
-| 7. Tabelas e autômatos | O maior casamento, Até nada mudar, A pilha no lugar das chamadas, Fecho e desvio, Empilhar e reduzir, Perguntar uma vez só, “Prever, ler, completar” | 135 |
+| 3. O seu tokenizador | Números, nomes e símbolos, Palavras-chave e operadores, Comentários, linha e coluna, Textos com escapes, Continuar depois do erro, Indentação em tokens, Código dentro do texto, Do token à árvore | 337 |
+| 4. Expressões | Recursão à esquerda, Precedência, Associação à direita, Cadeias pós-fixas | 135 |
+| 5. Pratt a fundo | O laço do Pratt, Direita e prefixo, nud e led em tabela, Led que não é binário, Ternário e atribuição, Shunting-yard, Tabela de precedência | 315 |
+| 6. Linguagens de verdade | Lexer e tokens, JSON completo, SELECT de SQL, Parser de regex | 256 |
+| 7. Técnicas de produção | Tentativa e retorno, Mini-linguagem, Recuperação de erros | 147 |
+| 8. Tabelas e autômatos | O maior casamento, Até nada mudar, A pilha no lugar das chamadas, Fecho e desvio, Empilhar e reduzir, Perguntar uma vez só, “Prever, ler, completar” | 135 |
 
 ![O exercício JSON completo resolvido: o editor de TypeScript com o parser, os 85 testes aprovados embaixo dele, e o painel com a tarefa e a gramática em diagramas de sintaxe](../../screenshots/pt-BR/courses/parsers/exercise.png)
 

@@ -11,7 +11,7 @@ leitura e um laboratório em que o seu código roda e é corrigido por testes:
 |---|---|---|
 | [**Redes**](https://github.com/spider8/build-your-tcp/blob/main/README.pt-BR.md) | o driver de uma placa de rede, os pacotes, uma pilha TCP/IP e um servidor HTTP, peça por peça, em TypeScript | Caminho completo, Rede de bolso, Emissor, Desafios |
 | [**SQL**](https://github.com/spider8/learn-sql/blob/main/README.pt-BR.md) | SQL do modelo relacional a índices, planos e concorrência, num PostgreSQL de verdade | exemplos que rodam, laboratórios de plano e de concorrência |
-| [**Parsers**](https://github.com/spider8/parsers/blob/main/README.pt-BR.md) | gramáticas e as principais técnicas de parsing, da descida recursiva ao Earley | diagramas animados, bancada de parsing, biblioteca do scanner |
+| [**Tokenizers e Parsers**](https://github.com/spider8/parsers/blob/main/README.pt-BR.md) | um tokenizador escrito à mão, gramáticas e as principais técnicas de parsing, da descida recursiva ao Earley | diagramas animados, bancada de parsing, biblioteca do scanner |
 | [**Rust**](https://github.com/spider8/learn-rust/blob/main/README.pt-BR.md) | Rust com o compilador ao lado | exercícios, previsões, um rascunho com Cargo |
 | [**Go**](https://github.com/spider8/learn-go/blob/main/README.pt-BR.md) | Go com o compilador ao lado | exercícios, previsões, um rascunho |
 | [**Shell**](https://github.com/spider8/learn-shell/blob/main/README.pt-BR.md) | scripts de shell, do `printf` às funções | exercícios, pipelines passo a passo, um rascunho |
@@ -141,9 +141,9 @@ script controla a transação*).
 
 ![SQL](docs/screenshots/pt-BR/sql.png)
 
-**Parsers.** Um capítulo por técnica, com a gramática que você está editando na barra lateral.
+**Tokenizers e Parsers.** Um capítulo por técnica, com a gramática que você está editando na barra lateral.
 
-![Parsers](docs/screenshots/pt-BR/parsers.png)
+![Tokenizers e Parsers](docs/screenshots/pt-BR/parsers.png)
 
 **Rust.** Um exercício: o rustc compila o seu arquivo junto com os testes.
 

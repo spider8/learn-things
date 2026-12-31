@@ -12,7 +12,7 @@ public enum CourseID: String, CaseIterable, Codable, Sendable, Identifiable {
         switch self {
         case .tcp: language.t("Networking", "Redes")
         case .sql: "SQL"
-        case .parsers: "Parsers"
+        case .parsers: language.t("Tokenizers and Parsers", "Tokenizers e Parsers")
         case .rust: "Rust"
         case .go: "Go"
         case .shell: "Shell"

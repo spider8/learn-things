@@ -23,7 +23,7 @@ each method in both languages, but nothing connects them to the editor.
 ## How the type is found
 
 From the text, without compiling: the annotation (`let s: Scanner`, `function f(t: Token)`), the
-`new Scanner(…)` and the return of a known method (`ts.peek().` is a `Token`). All 32 Parsers
+`new Scanner(…)` and the return of a known method (`ts.peek().` is a `Token`). All 40 Parsers
 exercises already declare `s: Scanner` or `ts: TokenStream` in the starter code, so the reported case
 is covered in all of them.
 

@@ -1854,7 +1854,7 @@ const Y = (i) => ({ in: i });
 const N = (i, pos) => (pos === undefined ? { in: i, reject: true } : { in: i, reject: true, pos });
 const J = (i) => { try { return A(i, JSON.parse(i)); } catch (e) { return N(i); } };
 
-const MODULES = ['Primeiros passos', 'Recursão e estrutura', 'Expressões', 'Pratt a fundo', 'Linguagens de verdade', 'Técnicas de produção', 'Tabelas e autômatos'];
+const MODULES = ['Primeiros passos', 'Recursão e estrutura', 'O seu tokenizador', 'Expressões', 'Pratt a fundo', 'Linguagens de verdade', 'Técnicas de produção', 'Tabelas e autômatos'];
 
 /* helpers para as ASTs do SQL */
 const Q = (o) => Object.assign({ select: '*', from: 't', where: null, orderBy: [], limit: null }, o);
@@ -2426,7 +2426,1380 @@ function integer(): number {
 },
 /* ------------------------------------------------------------------ 8 */
 {
-  id: 'subtracao', mod: 2, title: 'Recursão à esquerda', concept: 'trocar recursão por laço',
+  id: 'tok-posicoes', mod: 2, title: 'Números, nomes e símbolos', concept: 'o laço que corta o texto em tokens',
+  tags: ['tokenizer', 'posições'],
+  summary: R`Aqui começa o seu <b>tokenizador</b>, também chamado de lexer: a função que recebe o texto e devolve a lista de tokens. Nos oito exercícios deste módulo ele cresce uma parte por vez, até alimentar um parser. A primeira parte é o laço e as três classes que toda linguagem tem.`,
+  grammar: R`(* espaços (" ", \t, \n, \r) entre tokens são descartados *)
+input  = { token } ;
+token  = number | ident | symbol ;
+number = digit { digit } [ "." digit { digit } ] ;
+ident  = ( letter | "_" ) { letter | digit | "_" } ;
+symbol = "+" | "-" | "*" | "/" | "=" | "(" | ")" | "{" | "}" | "," | ";" ;
+letter = "a".."z" | "A".."Z" ;
+digit  = "0".."9" ;`,
+  returns: R`A lista de tokens. <code>lex</code> devolve objetos <code>{ type, value, start, end }</code>, com <code>type</code> igual a <code>num</code>, <code>ident</code> ou <code>op</code>, e a função <code>show</code>, já pronta, transforma cada um num texto curto para você conferir. <code>end</code> é a posição <b>logo depois</b> do último caractere. Um caractere que nenhuma regra aceita lança <code>ParseError</code> na posição dele.`,
+  dts: R`/** O token como texto: classe, valor, início e fim. Um texto sai entre aspas. */
+declare function show(t: Token): string;`,
+  prelude: R`// num:12@0-2 é o número 12, lido
+// entre as posições 0 e 2
+function show(t) {
+  let v = t.value;
+  if (t.type === 'str' ||
+    (t.type === 'num' &&
+      typeof v !== 'number'))
+    v = JSON.stringify(v);
+  return t.type + ':' + v +
+    '@' + t.start + '-' + t.end;
+}`,
+  exemplos: [
+    ['x1 = 12.5', '["ident:x1@0-2", "op:=@3-4", "num:12.5@5-9"]'],
+    ['12ab', '["num:12@0-2", "ident:ab@2-4"]', 'nada obriga a haver espaço entre tokens'],
+    ['007', '["num:7@0-3"]', 'o valor é 7, mas o token ocupa três posições'],
+  ],
+  theory: R`<p>Todo tokenizador escrito à mão tem o mesmo formato: um laço que pula o espaço, olha o <b>primeiro caractere</b> e decide que tipo de token começa ali. Um dígito só pode começar um número; uma letra ou <code>_</code>, um nome; o resto é símbolo ou erro. Escolhida a classe, outro laço, ou uma expressão regular, leva o token até o fim.</p><p>Guarde <code>start</code> <b>antes</b> de consumir e leia <code>end</code> <b>depois</b>. Com o fim fora da faixa, o tamanho do token é <code>end - start</code>, o texto dele é <code>src.slice(start, end)</code>, e dois tokens colados têm o fim de um igual ao começo do outro.</p><p>O tokenizador não julga a ordem. <code>) 2 = (</code> não faz sentido, mas são quatro tokens válidos; quem reclama é o parser.</p>`,
+  hints: [
+    R`O laço de <code>lex</code> está pronto. Falta <code>nextToken</code>: três tentativas, uma por classe, cada uma com <code>s.match(/…/)</code>. <code>match</code> devolve o texto lido, ou <code>null</code> sem sair do lugar.`,
+    R`O número é <code>/[0-9]+(\.[0-9]+)?/</code>. O grupo opcional inclui o ponto <b>e</b> os dígitos: em <code>12.</code> ele não casa, o número é <code>12</code> e o erro fica no ponto. O valor é <code>Number(text)</code>, não o texto.`,
+    R`Num <code>[…]</code>, o <code>-</code> no meio cria uma faixa. Ponha-o no começo: <code>/[-+*\/=(){},;]/</code>. Se as três tentativas falharem, chame <code>s.error('…')</code>, que já usa a posição atual.`,
+  ],
+  sample: 'total = (x1 + 12.5) * 2;',
+  starter: R`let s: Scanner;
+
+function parse(src: string): string[] {
+  return lex(src).map(show);
+}
+
+function lex(src: string): Token[] {
+  s = new Scanner(src);
+  const tokens: Token[] = [];
+  s.skipWs();
+  while (!s.eof()) {
+    tokens.push(nextToken());
+    s.skipWs();
+  }
+  return tokens;
+}
+
+function nextToken(): Token {
+  const start = s.pos;
+  // TODO: número (type 'num') e nome (type 'ident')
+  // TODO: só os símbolos da gramática; o resto é erro
+  return { type: 'op', value: s.next(), start, end: s.pos };
+}
+`,
+  solution: R`let s: Scanner;
+
+function parse(src: string): string[] {
+  return lex(src).map(show);
+}
+
+function lex(src: string): Token[] {
+  s = new Scanner(src);
+  const tokens: Token[] = [];
+  s.skipWs();
+  while (!s.eof()) {
+    tokens.push(nextToken());
+    s.skipWs();
+  }
+  return tokens;
+}
+
+function nextToken(): Token {
+  const start = s.pos;
+  let text;
+  if ((text = s.match(/[0-9]+(\.[0-9]+)?/))) {
+    return { type: 'num', value: Number(text), start, end: s.pos };
+  }
+  if ((text = s.match(/[A-Za-z_][A-Za-z0-9_]*/))) {
+    return { type: 'ident', value: text, start, end: s.pos };
+  }
+  if ((text = s.match(/[-+*\/=(){},;]/))) {
+    return { type: 'op', value: text, start, end: s.pos };
+  }
+  s.error('caractere inesperado: ' + JSON.stringify(s.peek()));
+}
+`,
+  tests: [
+    A('x1 = 12.5', ['ident:x1@0-2', 'op:=@3-4', 'num:12.5@5-9']),
+    A('12ab', ['num:12@0-2', 'ident:ab@2-4']),
+    A('007', ['num:7@0-3']),
+    A('', []),
+    A(' \t\r\n ', []),
+    A('a', ['ident:a@0-1']),
+    A('_', ['ident:_@0-1']),
+    A('_x1', ['ident:_x1@0-3']),
+    A('Total', ['ident:Total@0-5']),
+    A('7', ['num:7@0-1']),
+    A('12.50', ['num:12.5@0-5']),
+    A('1+2', ['num:1@0-1', 'op:+@1-2', 'num:2@2-3']),
+    A('1 + 2', ['num:1@0-1', 'op:+@2-3', 'num:2@4-5']),
+    A('-3', ['op:-@0-1', 'num:3@1-2']),
+    A('f(x, 2);', ['ident:f@0-1', 'op:(@1-2', 'ident:x@2-3', 'op:,@3-4', 'num:2@5-6', 'op:)@6-7', 'op:;@7-8']),
+    A('{ a }', ['op:{@0-1', 'ident:a@2-3', 'op:}@4-5']),
+    A(') 2 = (', ['op:)@0-1', 'num:2@2-3', 'op:=@4-5', 'op:(@6-7']),
+    A('a\n\tb\r\nc', ['ident:a@0-1', 'ident:b@3-4', 'ident:c@6-7']),
+    A('x*y/z', ['ident:x@0-1', 'op:*@1-2', 'ident:y@2-3', 'op:/@3-4', 'ident:z@4-5']),
+    A('a_b c', ['ident:a_b@0-3', 'ident:c@4-5']),
+    A('1 2', ['num:1@0-1', 'num:2@2-3']),
+    A('3x4', ['num:3@0-1', 'ident:x4@1-3']),
+    A('==', ['op:=@0-1', 'op:=@1-2']),
+    A('0.0', ['num:0@0-3']),
+    N('12.', 2),
+    N('.5', 0),
+    N('1.5.5', 3),
+    N('a.b', 1),
+    N('a @ b', 2),
+    N('  #', 2),
+    N('a é', 2),
+    N('x[0]', 1),
+    N('1 + 2 < 3', 6),
+    N('"a"', 0),
+    N('a b', 1),
+  ],
+},
+/* ------------------------------------------------------------------ 9 */
+{
+  id: 'tok-operadores', mod: 2, title: 'Palavras-chave e operadores', concept: 'tabela de palavras e maior casamento',
+  tags: ['tokenizer', 'maior casamento'],
+  summary: R`Duas dúvidas aparecem assim que a linguagem cresce: <code>if</code> é um nome ou uma palavra-chave? E <code>&lt;=</code> é um token ou são dois? A primeira se resolve com uma tabela, a segunda com a ordem em que você tenta os operadores.`,
+  grammar: R`(* espaços entre tokens são descartados; vence sempre o token mais longo *)
+input   = { token } ;
+token   = number | keyword | ident | op ;
+keyword = "let" | "if" | "else" | "while" ;
+ident   = ( letter | "_" ) { letter | digit | "_" } ;   (* que não seja keyword *)
+op      = "<" | "<=" | ">" | ">=" | "=" | "==" | "!" | "!=" | "&&" | "||"
+        | "+" | "-" | "*" | "/" | "(" | ")" | "{" | "}" | "," | ";" ;
+number  = digit { digit } [ "." digit { digit } ] ;
+letter  = "a".."z" | "A".."Z" ;
+digit   = "0".."9" ;`,
+  returns: R`A lista de tokens, no formato do exercício anterior. As palavras-chave têm <code>type</code> igual a <code>kw</code>. Maiúsculas contam: <code>If</code> é um nome. Um <code>&amp;</code> ou um <code>|</code> sozinho não é token nenhum: lance <code>ParseError</code> na posição dele.`,
+  dts: R`/** O token como texto: classe, valor, início e fim. Um texto sai entre aspas. */
+declare function show(t: Token): string;`,
+  prelude: R`// num:12@0-2 é o número 12, lido
+// entre as posições 0 e 2
+function show(t) {
+  let v = t.value;
+  if (t.type === 'str' ||
+    (t.type === 'num' &&
+      typeof v !== 'number'))
+    v = JSON.stringify(v);
+  return t.type + ':' + v +
+    '@' + t.start + '-' + t.end;
+}`,
+  exemplos: [
+    ['if a<=b', '["kw:if@0-2", "ident:a@3-4", "op:<=@4-6", "ident:b@6-7"]'],
+    ['iffy', '["ident:iffy@0-4"]', 'começa com if, mas é um nome só'],
+    ['a===b', '["ident:a@0-1", "op:==@1-3", "op:=@3-4", "ident:b@4-5"]', 'o mais longo primeiro, da esquerda para a direita'],
+  ],
+  theory: R`<p>Uma palavra-chave tem a forma de um nome. Procurar <code>if</code> antes de procurar nomes parece natural, e quebra <code>iffy</code> em <code>if</code> e <code>fy</code>. O jeito seguro é ler o <b>nome inteiro</b> e só então perguntar à tabela se ele é reservado. Assim a tabela cresce sem que o código mude.</p><p>Com os operadores vale o <b>maior casamento</b>: se <code>&lt;=</code> serve, ele vence <code>&lt;</code>. Numa lista, basta tentar os de dois caracteres antes dos de um. Num <code>switch</code>, lê-se o <code>&lt;</code> e pergunta-se se vem <code>=</code>. Nos dois casos o tokenizador decide sozinho, sem saber o que o parser queria.</p><p>A tabela precisa conter só o que você pôs nela. Num objeto comum, <code>words['constructor']</code> existe, herdado de todo objeto, e um nome inocente vira palavra-chave. Um <code>Set</code> não tem esse problema.</p>`,
+  hints: [
+    R`Leia o nome como antes. A única mudança é a classe: <code>KEYWORDS.has(text) ? 'kw' : 'ident'</code>.`,
+    R`Guarde os operadores numa lista e percorra com <code>for (const op of OPERATORS)</code>. O primeiro <code>s.match(op)</code> que der certo é o token, por isso <code>'&lt;='</code> tem de vir antes de <code>'&lt;'</code>.`,
+    R`<code>&amp;&amp;</code> entra na lista e <code>&amp;</code> não. Com isso, <code>a &amp; b</code> não casa com nada e cai no erro, na posição certa, sem nenhum caso especial.`,
+  ],
+  sample: 'while (i <= 10 && !done) { let x = i; }',
+  starter: R`let s: Scanner;
+
+function parse(src: string): string[] {
+  return lex(src).map(show);
+}
+
+const KEYWORDS = new Set(['let', 'if', 'else', 'while']);
+
+function lex(src: string): Token[] {
+  s = new Scanner(src);
+  const tokens: Token[] = [];
+  s.skipWs();
+  while (!s.eof()) {
+    tokens.push(nextToken());
+    s.skipWs();
+  }
+  return tokens;
+}
+
+function nextToken(): Token {
+  const start = s.pos;
+  let text;
+  if ((text = s.match(/[0-9]+(\.[0-9]+)?/))) {
+    return { type: 'num', value: Number(text), start, end: s.pos };
+  }
+  if ((text = s.match(/[A-Za-z_][A-Za-z0-9_]*/))) {
+    // TODO: se está em KEYWORDS, o type é 'kw'
+    return { type: 'ident', value: text, start, end: s.pos };
+  }
+  // TODO: os operadores de dois caracteres
+  if ((text = s.match(/[-+*\/=(){},;<>!]/))) {
+    return { type: 'op', value: text, start, end: s.pos };
+  }
+  s.error('caractere inesperado: ' + JSON.stringify(s.peek()));
+}
+`,
+  solution: R`let s: Scanner;
+
+function parse(src: string): string[] {
+  return lex(src).map(show);
+}
+
+const KEYWORDS = new Set(['let', 'if', 'else', 'while']);
+// os de dois caracteres vêm antes
+const OPERATORS = [
+  '<=', '>=', '==', '!=', '&&', '||',
+  '<', '>', '=', '!', '+', '-', '*', '/',
+  '(', ')', '{', '}', ',', ';',
+];
+
+function lex(src: string): Token[] {
+  s = new Scanner(src);
+  const tokens: Token[] = [];
+  s.skipWs();
+  while (!s.eof()) {
+    tokens.push(nextToken());
+    s.skipWs();
+  }
+  return tokens;
+}
+
+function nextToken(): Token {
+  const start = s.pos;
+  let text;
+  if ((text = s.match(/[0-9]+(\.[0-9]+)?/))) {
+    return { type: 'num', value: Number(text), start, end: s.pos };
+  }
+  if ((text = s.match(/[A-Za-z_][A-Za-z0-9_]*/))) {
+    const type = KEYWORDS.has(text) ? 'kw' : 'ident';
+    return { type, value: text, start, end: s.pos };
+  }
+  for (const op of OPERATORS) {
+    if (s.match(op)) return { type: 'op', value: op, start, end: s.pos };
+  }
+  s.error('caractere inesperado: ' + JSON.stringify(s.peek()));
+}
+`,
+  tests: [
+    A('if a<=b', ['kw:if@0-2', 'ident:a@3-4', 'op:<=@4-6', 'ident:b@6-7']),
+    A('iffy', ['ident:iffy@0-4']),
+    A('a===b', ['ident:a@0-1', 'op:==@1-3', 'op:=@3-4', 'ident:b@4-5']),
+    A('', []),
+    A('let x = 1;', ['kw:let@0-3', 'ident:x@4-5', 'op:=@6-7', 'num:1@8-9', 'op:;@9-10']),
+    A('else', ['kw:else@0-4']),
+    A('while', ['kw:while@0-5']),
+    A('If', ['ident:If@0-2']),
+    A('LET', ['ident:LET@0-3']),
+    A('if2', ['ident:if2@0-3']),
+    A('_if', ['ident:_if@0-3']),
+    A('let_', ['ident:let_@0-4']),
+    A('else if', ['kw:else@0-4', 'kw:if@5-7']),
+    A('elseif', ['ident:elseif@0-6']),
+    A('a<b', ['ident:a@0-1', 'op:<@1-2', 'ident:b@2-3']),
+    A('a < = b', ['ident:a@0-1', 'op:<@2-3', 'op:=@4-5', 'ident:b@6-7']),
+    A('a<==b', ['ident:a@0-1', 'op:<=@1-3', 'op:=@3-4', 'ident:b@4-5']),
+    A('a>=b', ['ident:a@0-1', 'op:>=@1-3', 'ident:b@3-4']),
+    A('a>b', ['ident:a@0-1', 'op:>@1-2', 'ident:b@2-3']),
+    A('a!=b', ['ident:a@0-1', 'op:!=@1-3', 'ident:b@3-4']),
+    A('!a', ['op:!@0-1', 'ident:a@1-2']),
+    A('!!a', ['op:!@0-1', 'op:!@1-2', 'ident:a@2-3']),
+    A('a!==b', ['ident:a@0-1', 'op:!=@1-3', 'op:=@3-4', 'ident:b@4-5']),
+    A('a&&b', ['ident:a@0-1', 'op:&&@1-3', 'ident:b@3-4']),
+    A('a || b', ['ident:a@0-1', 'op:||@2-4', 'ident:b@5-6']),
+    A('if(x){y}', ['kw:if@0-2', 'op:(@2-3', 'ident:x@3-4', 'op:)@4-5', 'op:{@5-6', 'ident:y@6-7', 'op:}@7-8']),
+    A('1<=2', ['num:1@0-1', 'op:<=@1-3', 'num:2@3-4']),
+    A('>>=', ['op:>@0-1', 'op:>=@1-3']),
+    A('<>', ['op:<@0-1', 'op:>@1-2']),
+    A('constructor', ['ident:constructor@0-11']),
+    A('toString', ['ident:toString@0-8']),
+    A('a\n<=\tb', ['ident:a@0-1', 'op:<=@2-4', 'ident:b@5-6']),
+    A('=<', ['op:=@0-1', 'op:<@1-2']),
+    A('&&&&', ['op:&&@0-2', 'op:&&@2-4']),
+    A('12.5>=x', ['num:12.5@0-4', 'op:>=@4-6', 'ident:x@6-7']),
+    N('a & b', 2),
+    N('a|b', 1),
+    N('a &&& b', 4),
+    N('|||', 2),
+    N('@', 0),
+    N('a ? b', 2),
+    N('12.', 2),
+    N('if #', 3),
+  ],
+},
+/* ------------------------------------------------------------------ 10 */
+{
+  id: 'tok-trivia', mod: 2, title: 'Comentários, linha e coluna', concept: 'pular sem perder a posição',
+  tags: ['tokenizer', 'comentários', 'posições'],
+  summary: R`Espaços e comentários não viram token, mas ocupam lugar no texto. Faça o tokenizador pular os dois e, no fim, traduza a posição de cada token para o que uma pessoa lê numa mensagem de erro: <b>linha e coluna</b>.`,
+  grammar: R`(* trivia pode aparecer antes, entre e depois dos tokens *)
+input   = { token } ;
+trivia  = " " | "\t" | "\r" | "\n" | line | block ;
+line    = "//" { ? qualquer caractere exceto \n ? } ;
+block   = "/*" ? o texto até o primeiro */ ? "*/" ;
+token   = number | ident | symbol ;
+number  = digit { digit } ;
+ident   = ( letter | "_" ) { letter | digit | "_" } ;
+symbol  = "+" | "-" | "*" | "/" | "=" | "(" | ")" | ";" ;
+letter  = "a".."z" | "A".."Z" ;
+digit   = "0".."9" ;`,
+  returns: R`O texto de cada token e o lugar dele, como em <code>x@2:5</code>: linha 2, coluna 5, as duas contadas a partir de 1. Uma linha nova começa depois de cada <code>\n</code>. A coluna conta unidades do texto, as mesmas de <code>s.pos</code>: uma tabulação vale 1, e um emoji como 😀 vale 2. Um <code>/*</code> que não fecha lança <code>ParseError</code> na posição em que ele <b>abriu</b>.`,
+  exemplos: [
+    ['a = 1;\nb = 2;', '["a@1:1", "=@1:3", "1@1:5", ";@1:6", "b@2:1", "=@2:3", "2@2:5", ";@2:6"]'],
+    ['x /* 1\n2 */ y', '["x@1:1", "y@2:6"]', 'o comentário tem uma quebra de linha dentro'],
+    ['a // b\n  c', '["a@1:1", "c@2:3"]'],
+  ],
+  theory: R`<p>O que fica entre os tokens se chama <b>trivia</b>. Ela pode vir em qualquer quantidade e misturada: espaço, comentário, espaço, outro comentário. Por isso é um laço que só termina quando nenhuma das formas aparece mais. E o <code>/</code> sozinho continua sendo divisão, então olhe dois caracteres antes de decidir.</p><p>Contar linhas dentro do laço de leitura espalha <code>line++</code> por todo lugar que consome um <code>\n</code>, inclusive no meio de um comentário, e basta esquecer um. A saída é guardar só a posição e calcular a linha <b>quando alguém perguntar</b>. Uma passada pelo texto anota onde cada linha começa: em <code>ab\nc\n\nd</code> os começos são 0, 3, 5 e 6. A linha da posição <code>p</code> é a última que começa em <code>p</code> ou antes, e a coluna é a distância até esse começo, mais 1.</p><p>A lista de começos está em ordem, então a <b>busca binária</b> acha a linha em poucas comparações: 17 bastam para um arquivo de cem mil linhas. Percorrer a lista também passa nos testes.</p>`,
+  hints: [
+    R`Em <code>skipTrivia</code>, use <code>for (;;)</code>: se casou espaço, <code>continue</code>; se casou <code>/\/\/[^\n]*/</code>, <code>continue</code>; se não vem <code>/*</code>, <code>return</code>.`,
+    R`Para o bloco, guarde <code>start</code>, consuma o <code>/*</code> e procure o fim com <code>s.src.indexOf('*/', s.pos)</code>. Procurar só depois de consumir importa: em <code>/*/</code> o mesmo asterisco não abre e fecha. Se der -1, o erro é em <code>start</code>.`,
+    R`Em <code>lineCol</code>, ache o maior <code>i</code> com <code>lineStarts[i] &lt;= pos</code>. A linha é <code>i + 1</code> e a coluna, <code>pos - lineStarts[i] + 1</code>.`,
+  ],
+  sample: 'a = 1; // um\n/* dois\n   três */ b = a / 2;',
+  starter: R`let s: Scanner;
+let lineStarts: number[];
+
+function parse(src: string): string[] {
+  // TODO: anote a posição em que cada linha começa
+  lineStarts = [0];
+  return lex(src).map((t) => t.value + '@' + lineCol(t.start));
+}
+
+function lineCol(pos: number): string {
+  // TODO: a última linha que começa em pos ou antes
+  return '1:' + (pos + 1);
+}
+
+function skipTrivia(): void {
+  // TODO: pule também // e /* */, em qualquer ordem
+  s.skipWs();
+}
+
+function lex(src: string): Token[] {
+  s = new Scanner(src);
+  const tokens: Token[] = [];
+  skipTrivia();
+  while (!s.eof()) {
+    tokens.push(nextToken());
+    skipTrivia();
+  }
+  return tokens;
+}
+
+function nextToken(): Token {
+  const start = s.pos;
+  const value = s.match(/[0-9]+|[A-Za-z_][A-Za-z0-9_]*|[-+*\/=();]/);
+  if (value === null) s.error('caractere inesperado: ' + JSON.stringify(s.peek()));
+  return { type: 'token', value, start, end: s.pos };
+}
+`,
+  solution: R`let s: Scanner;
+let lineStarts: number[];
+
+function parse(src: string): string[] {
+  lineStarts = [0];
+  for (let i = 0; i < src.length; i++) {
+    if (src[i] === '\n') lineStarts.push(i + 1);
+  }
+  return lex(src).map((t) => t.value + '@' + lineCol(t.start));
+}
+
+// busca binária: a última linha que começa em pos ou antes
+function lineCol(pos: number): string {
+  let low = 0, high = lineStarts.length - 1;
+  while (low < high) {
+    const middle = Math.ceil((low + high) / 2);
+    if (lineStarts[middle] <= pos) low = middle;
+    else high = middle - 1;
+  }
+  return (low + 1) + ':' + (pos - lineStarts[low] + 1);
+}
+
+function skipTrivia(): void {
+  for (;;) {
+    if (s.match(/[ \t\r\n]+/)) continue;
+    if (s.match(/\/\/[^\n]*/)) continue;
+    const start = s.pos;
+    if (!s.match('/*')) return;
+    const end = s.src.indexOf('*/', s.pos);
+    if (end < 0) s.error('comentário que não fecha', start);
+    s.pos = end + 2;
+  }
+}
+
+function lex(src: string): Token[] {
+  s = new Scanner(src);
+  const tokens: Token[] = [];
+  skipTrivia();
+  while (!s.eof()) {
+    tokens.push(nextToken());
+    skipTrivia();
+  }
+  return tokens;
+}
+
+function nextToken(): Token {
+  const start = s.pos;
+  const value = s.match(/[0-9]+|[A-Za-z_][A-Za-z0-9_]*|[-+*\/=();]/);
+  if (value === null) s.error('caractere inesperado: ' + JSON.stringify(s.peek()));
+  return { type: 'token', value, start, end: s.pos };
+}
+`,
+  tests: [
+    A('a = 1;\nb = 2;', ['a@1:1', '=@1:3', '1@1:5', ';@1:6', 'b@2:1', '=@2:3', '2@2:5', ';@2:6']),
+    A('x /* 1\n2 */ y', ['x@1:1', 'y@2:6']),
+    A('a // b\n  c', ['a@1:1', 'c@2:3']),
+    A('', []),
+    A('\n\n', []),
+    A('// a', []),
+    A('/**/', []),
+    A('a', ['a@1:1']),
+    A('  a', ['a@1:3']),
+    A('\n a', ['a@2:2']),
+    A('a\n\n\nb', ['a@1:1', 'b@4:1']),
+    A('a\r\nb', ['a@1:1', 'b@2:1']),
+    A('\ta\n\tb', ['a@1:2', 'b@2:2']),
+    A('a/b', ['a@1:1', '/@1:2', 'b@1:3']),
+    A('a / b', ['a@1:1', '/@1:3', 'b@1:5']),
+    A('a//b', ['a@1:1']),
+    A('a // b\r\nc', ['a@1:1', 'c@2:1']),
+    A('1/**/2', ['1@1:1', '2@1:6']),
+    A('/* a */ /* b */ c', ['c@1:17']),
+    A('/* a */// b\nc', ['c@2:1']),
+    A('// a\n// b\nc', ['c@3:1']),
+    A('/* // */ a', ['a@1:10']),
+    A('// /* a\nb', ['b@2:1']),
+    A('/* /* */ a', ['a@1:10']),
+    A('/***/ a', ['a@1:7']),
+    A('/* a **/ b', ['b@1:10']),
+    A('*/', ['*@1:1', '/@1:2']),
+    A('/* 😀 */ x', ['x@1:10']),
+    A('a\n/*\n\n*/ b\nc', ['a@1:1', 'b@4:4', 'c@5:1']),
+    A('a = b\n  / c;', ['a@1:1', '=@1:3', 'b@1:5', '/@2:3', 'c@2:5', ';@2:6']),
+    A('(\n(\n(', ['(@1:1', '(@2:1', '(@3:1']),
+    A('a\n', ['a@1:1']),
+    N('/* a', 0),
+    N('a /* b', 2),
+    N('a\n/* b\n', 2),
+    N('/*/', 0),
+    N('/* a * /', 0),
+    N('a\n b @', 5),
+    N('// ok\n#', 6),
+    N('/* a */ $', 8),
+  ],
+},
+/* ------------------------------------------------------------------ 11 */
+{
+  id: 'tok-strings', mod: 2, title: 'Textos com escapes', concept: 'o valor não é o texto do código',
+  tags: ['tokenizer', 'strings', 'escapes'],
+  summary: R`No arquivo está escrito <code>"a\nb"</code>, com seis caracteres. O programa quer três: <code>a</code>, uma quebra de linha e <code>b</code>. O tokenizador faz essa tradução enquanto lê, sem deixar de saber quanto espaço o texto ocupava no original.`,
+  grammar: R`(* espaços entre tokens são descartados; dentro de um texto, não *)
+input  = { string | ident | symbol } ;
+string = '"' { char | escape } '"' ;
+char   = ? qualquer caractere exceto aspas, barra invertida e \n ? ;
+escape = "\" ( "n" | "t" | '"' | "\" | "u" hex hex hex hex ) ;
+ident  = ( letter | "_" ) { letter | digit | "_" } ;
+symbol = "=" | "+" | "(" | ")" | "," ;
+hex    = digit | "a".."f" | "A".."F" ;
+letter = "a".."z" | "A".."Z" ;
+digit  = "0".."9" ;`,
+  returns: R`A lista de tokens. Um texto tem <code>type</code> igual a <code>str</code>, o <b>valor já traduzido</b> em <code>value</code> e, em <code>start</code> e <code>end</code>, a faixa no código, com as aspas. Há dois erros: se o texto não fecha antes do fim da linha ou da entrada, <code>ParseError</code> na posição das aspas que o <b>abriram</b>; se a <code>\</code> não começa um dos escapes acima, <code>ParseError</code> na posição da <code>\</code>.`,
+  dts: R`/** O token como texto: classe, valor, início e fim. Um texto sai entre aspas. */
+declare function show(t: Token): string;`,
+  prelude: R`// num:12@0-2 é o número 12, lido
+// entre as posições 0 e 2
+function show(t) {
+  let v = t.value;
+  if (t.type === 'str' ||
+    (t.type === 'num' &&
+      typeof v !== 'number'))
+    v = JSON.stringify(v);
+  return t.type + ':' + v +
+    '@' + t.start + '-' + t.end;
+}`,
+  exemplos: [
+    ['"ok"', '["str:\\"ok\\"@0-4"]'],
+    ['"a\\nb"', '["str:\\"a\\\\nb\\"@0-6"]', 'show escreve o valor de volta entre aspas'],
+    ['"\\u0041"', '["str:\\"A\\"@0-8"]', 'seis caracteres no código, um no valor'],
+  ],
+  theory: R`<p>As aspas marcam onde o texto acaba, então pôr aspas <b>dentro</b> dele exige um aviso: a barra invertida. Ela diz que o próximo caractere não tem o papel de sempre. Procurar o próximo <code>"</code> e cortar ali falha logo em <code>"a\"b"</code>, e olhar se o caractere anterior é <code>\</code> falha em <code>"a\\"</code>, em que a segunda barra já foi usada pela primeira. Lendo da esquerda para a direita, um escape por vez, a dúvida não existe.</p><p>O token guarda as duas versões: <code>value</code> é o que o programa usa, e a faixa aponta o que a pessoa escreveu. Os tamanhos são diferentes, e calcular um a partir do outro é um erro comum.</p><p>Quando falta fechar, a leitura só percebe no fim da linha, longe do problema. Apontar o começo ajuda mais: é lá que a pessoa vai olhar. E proibir <code>\n</code> dentro do texto limita o estrago, porque sem isso umas aspas esquecidas engolem o arquivo inteiro.</p>`,
+  hints: [
+    R`Guarde <code>start</code>, consuma as aspas e repita <b>enquanto</b> <code>!s.match('"')</code>. A cada volta, some um pedaço a <code>value</code>: ou um caractere, com <code>s.next()</code>, ou o resultado de <code>readEscape()</code>.`,
+    R`A primeira coisa dentro do laço é a saída de emergência: <code>if (s.eof() || s.check('\n')) s.error('…', start)</code>. Sem ela, <code>s.next()</code> reclama no fim do texto, no lugar errado.`,
+    R`Para <code>\u0041</code>, tente <code>s.match(/u[0-9a-fA-F]{4}/)</code> e converta com <code>String.fromCharCode(parseInt(hex.slice(1), 16))</code>. Para os outros, uma tabela de um caractere para outro. Guarde a posição da <code>\</code> antes de consumi-la.`,
+  ],
+  sample: 'msg = "ela disse \\"oi\\"\\n" + name',
+  starter: R`let s: Scanner;
+
+function parse(src: string): string[] {
+  return lex(src).map(show);
+}
+
+function lex(src: string): Token[] {
+  s = new Scanner(src);
+  const tokens: Token[] = [];
+  s.skipWs();
+  while (!s.eof()) {
+    tokens.push(nextToken());
+    s.skipWs();
+  }
+  return tokens;
+}
+
+function nextToken(): Token {
+  const start = s.pos;
+  if (s.check('"')) return readString();
+  let text;
+  if ((text = s.match(/[A-Za-z_][A-Za-z0-9_]*/))) {
+    return { type: 'ident', value: text, start, end: s.pos };
+  }
+  if ((text = s.match(/[=+(),]/))) {
+    return { type: 'op', value: text, start, end: s.pos };
+  }
+  s.error('caractere inesperado: ' + JSON.stringify(s.peek()));
+}
+
+function readString(): Token {
+  const start = s.pos;
+  // TODO: leia um caractere ou um escape por vez
+  // TODO: sem aspas no fim, o erro é em start
+  const text = s.expect(/"[^"]*"/);
+  return { type: 'str', value: text.slice(1, -1), start, end: s.pos };
+}
+`,
+  solution: R`let s: Scanner;
+
+function parse(src: string): string[] {
+  return lex(src).map(show);
+}
+
+function lex(src: string): Token[] {
+  s = new Scanner(src);
+  const tokens: Token[] = [];
+  s.skipWs();
+  while (!s.eof()) {
+    tokens.push(nextToken());
+    s.skipWs();
+  }
+  return tokens;
+}
+
+function nextToken(): Token {
+  const start = s.pos;
+  if (s.check('"')) return readString();
+  let text;
+  if ((text = s.match(/[A-Za-z_][A-Za-z0-9_]*/))) {
+    return { type: 'ident', value: text, start, end: s.pos };
+  }
+  if ((text = s.match(/[=+(),]/))) {
+    return { type: 'op', value: text, start, end: s.pos };
+  }
+  s.error('caractere inesperado: ' + JSON.stringify(s.peek()));
+}
+
+function readString(): Token {
+  const start = s.pos;
+  s.expect('"');
+  let value = '';
+  while (!s.match('"')) {
+    if (s.eof() || s.check('\n')) s.error('texto que não fecha', start);
+    value += s.check('\\') ? readEscape() : s.next();
+  }
+  return { type: 'str', value, start, end: s.pos };
+}
+
+const ESCAPES = new Map([['n', '\n'], ['t', '\t'], ['"', '"'], ['\\', '\\']]);
+
+function readEscape(): string {
+  const start = s.pos;
+  s.expect('\\');
+  const hex = s.match(/u[0-9a-fA-F]{4}/);
+  if (hex) return String.fromCharCode(parseInt(hex.slice(1), 16));
+  const char = ESCAPES.get(s.peek());
+  if (char === undefined) s.error('escape desconhecido', start);
+  s.next();
+  return char;
+}
+`,
+  tests: [
+    A('"ok"', ['str:"ok"@0-4']),
+    A('"a\\nb"', ['str:"a\\nb"@0-6']),
+    A('"\\u0041"', ['str:"A"@0-8']),
+    A('', []),
+    A('""', ['str:""@0-2']),
+    A('"a b"', ['str:"a b"@0-5']),
+    A('"  a  "', ['str:"  a  "@0-7']),
+    A('"a" "b"', ['str:"a"@0-3', 'str:"b"@4-7']),
+    A('"a""b"', ['str:"a"@0-3', 'str:"b"@3-6']),
+    A('x = "a"', ['ident:x@0-1', 'op:=@2-3', 'str:"a"@4-7']),
+    A('("a", b)', ['op:(@0-1', 'str:"a"@1-4', 'op:,@4-5', 'ident:b@6-7', 'op:)@7-8']),
+    A('"a\\tb"', ['str:"a\\tb"@0-6']),
+    A('"\\""', ['str:"\\""@0-4']),
+    A('"a\\"b"', ['str:"a\\"b"@0-6']),
+    A('"\\\\"', ['str:"\\\\"@0-4']),
+    A('"a\\\\" + b', ['str:"a\\\\"@0-5', 'op:+@6-7', 'ident:b@8-9']),
+    A('"\\\\n"', ['str:"\\\\n"@0-5']),
+    A('"\\\\\\\\"', ['str:"\\\\\\\\"@0-6']),
+    A('"\\u00e9"', ['str:"é"@0-8']),
+    A('"\\u00E9\\u00e9"', ['str:"éé"@0-14']),
+    A('"\\u00411"', ['str:"A1"@0-9']),
+    A('"\\ud83d\\ude00"', ['str:"😀"@0-14']),
+    A('"😀"', ['str:"😀"@0-4']),
+    A('"a\tb"', ['str:"a\\tb"@0-5']),
+    A('"é" x', ['str:"é"@0-3', 'ident:x@4-5']),
+    A('"// a"', ['str:"// a"@0-6']),
+    A('"a"\n\t"b"', ['str:"a"@0-3', 'str:"b"@5-8']),
+    A('"n" n', ['str:"n"@0-3', 'ident:n@4-5']),
+    A('"\'"', ['str:"\'"@0-3']),
+    A('a+"b"+c', ['ident:a@0-1', 'op:+@1-2', 'str:"b"@2-5', 'op:+@5-6', 'ident:c@6-7']),
+    N('"', 0),
+    N('"a', 0),
+    N('x = "a', 4),
+    N('"a\nb"', 0),
+    N('"a" "b', 4),
+    N('a "b\n', 2),
+    N('"\\"', 0),
+    N('"\\x"', 1),
+    N('"ab\\q"', 3),
+    N('"\\u12"', 1),
+    N('"\\u00g0"', 1),
+    N('"\\N"', 1),
+    N('"a\\u"', 2),
+    N('x "\\0"', 3),
+    N('"\\\' "', 1),
+    N('"a\\'),
+    N('"a\\\n"', 2),
+    N('\'a\'', 0),
+    N('"a" ;', 4),
+  ],
+},
+/* ------------------------------------------------------------------ 12 */
+{
+  id: 'tok-erros', mod: 2, title: 'Continuar depois do erro', concept: 'o tokenizador que nunca desiste',
+  /* no Experimentar, as posições devolvidas em errors aparecem marcadas na entrada */
+  marks: (v) => (v && Array.isArray(v.errors) ? v.errors.filter((p) => Number.isInteger(p)) : []),
+  tags: ['tokenizer', 'vários erros'],
+  summary: R`Enquanto alguém digita, o arquivo está quase sempre errado, e mesmo assim o editor colore o resto dele. Um caractere perdido não pode apagar os tokens que vêm depois. Troque o <code>throw</code> por uma lista de erros e siga em frente.`,
+  grammar: R`(* espaços (" ", \t, \r, \n) entre tokens são descartados *)
+input  = { token } ;
+token  = number | ident | string | symbol ;
+number = digit { digit } ;
+ident  = ( letter | "_" ) { letter | digit | "_" } ;
+string = '"' { ? qualquer caractere exceto aspas e \n ? } '"' ;
+symbol = "+" | "-" | "*" | "/" | "=" | "(" | ")" | "," | ";" ;
+letter = "a".."z" | "A".."Z" ;
+digit  = "0".."9" ;`,
+  returns: R`Sempre um objeto, <b>sem lançar</b> <code>ParseError</code>: <code>tokens</code>, com os tokens que deu para ler, e <code>errors</code>, com a posição de cada erro, na ordem. São dois os erros possíveis:<br><br>• Um trecho de caracteres que não começam token nenhum. Caracteres inválidos <b>seguidos</b> contam como <b>um erro só</b>, na posição do primeiro, e não geram token.<br>• Um texto que não fecha até o fim da linha ou da entrada. O erro fica nas aspas que o abriram, e o token <code>str</code> sai mesmo assim, com o que havia até ali.<br><br>Na aba Experimentar, as posições dos erros ficam marcadas na entrada.`,
+  dts: R`/** O token como texto: classe, valor, início e fim. Um texto sai entre aspas. */
+declare function show(t: Token): string;`,
+  prelude: R`// num:12@0-2 é o número 12, lido
+// entre as posições 0 e 2
+function show(t) {
+  let v = t.value;
+  if (t.type === 'str' ||
+    (t.type === 'num' &&
+      typeof v !== 'number'))
+    v = JSON.stringify(v);
+  return t.type + ':' + v +
+    '@' + t.start + '-' + t.end;
+}`,
+  exemplos: [
+    ['a @ b', '{ tokens: ["ident:a@0-1", "ident:b@4-5"], errors: [2] }'],
+    ['a @#$ b', '{ tokens: ["ident:a@0-1", "ident:b@6-7"], errors: [2] }', 'três caracteres, um erro'],
+    ['"ok\nb', '{ tokens: ["str:\\"ok\\"@0-3", "ident:b@4-5"], errors: [0] }', 'a linha seguinte continua viva'],
+  ],
+  theory: R`<p>O erro léxico é o mais fácil de superar, porque o tokenizador não tem pilha nem contexto a desfazer: basta sair do lugar e tentar de novo. A única exigência é <b>garantir progresso</b>. Se nenhuma regra serve e ninguém consome nada, a próxima volta encontra o mesmo caractere, e o laço não termina.</p><p>Pular um caractere por vez funciona, mas quem cola <code>€€€€</code> recebe quatro mensagens sobre o mesmo engano. Um emoji é pior: 😀 ocupa duas posições, e um erro para cada metade não quer dizer nada. Por isso o trecho inválido inteiro vira um erro só. Ele acaba onde aparece um espaço ou algo que <b>possa começar</b> um token.</p><p>No texto que não fecha há uma escolha: jogar fora o que foi lido ou devolver um token incompleto. Devolver é melhor. O parser vê um <code>str</code> onde esperava um valor e não inventa um segundo erro por causa do primeiro.</p>`,
+  hints: [
+    R`Faça <code>nextToken</code> devolver <code>Token | null</code>. Quando nada serve, ela anota a posição em <code>errors</code>, pula o trecho e devolve <code>null</code>; o laço só guarda o que não for <code>null</code>.`,
+    R`O trecho inválido cabe numa expressão regular negada: tudo o que <b>não</b> é espaço nem começo de token, <code>/[^ \t\r\n0-9A-Za-z_"+\-*\/=(),;]+/</code>. O <code>+</code> do fim é o que junta os seguidos.`,
+    R`Para o texto: consuma as aspas, leia <code>/[^"\n]*/</code> e pergunte <code>s.match('"')</code>. Se a resposta for <code>null</code>, anote <code>start</code> em <code>errors</code>. O token sai nos dois casos.`,
+  ],
+  sample: 'price = 10 € + tax;\nname = "caneta;\ntotal = 2 @@ 3;',
+  starter: R`let s: Scanner;
+
+type Result = { tokens: string[]; errors: number[] };
+
+function parse(src: string): Result {
+  s = new Scanner(src);
+  const result: Result = { tokens: [], errors: [] };
+  s.skipWs();
+  while (!s.eof()) {
+    // TODO: anote os erros em result.errors e continue
+    result.tokens.push(show(nextToken()));
+    s.skipWs();
+  }
+  return result;
+}
+
+function nextToken(): Token {
+  const start = s.pos;
+  let text;
+  if ((text = s.match(/[0-9]+/))) {
+    return { type: 'num', value: Number(text), start, end: s.pos };
+  }
+  if ((text = s.match(/[A-Za-z_][A-Za-z0-9_]*/))) {
+    return { type: 'ident', value: text, start, end: s.pos };
+  }
+  if ((text = s.match(/[-+*\/=(),;]/))) {
+    return { type: 'op', value: text, start, end: s.pos };
+  }
+  if (s.match('"')) {
+    const value = s.match(/[^"\n]*/);
+    // TODO: não fechou? anote o erro e devolva o token
+    s.expect('"');
+    return { type: 'str', value, start, end: s.pos };
+  }
+  // TODO: pule o trecho inválido inteiro
+  s.error('caractere inesperado');
+}
+`,
+  solution: R`let s: Scanner;
+
+type Result = { tokens: string[]; errors: number[] };
+
+function parse(src: string): Result {
+  s = new Scanner(src);
+  const result: Result = { tokens: [], errors: [] };
+  s.skipWs();
+  while (!s.eof()) {
+    const token = nextToken(result.errors);
+    if (token) result.tokens.push(show(token));
+    s.skipWs();
+  }
+  return result;
+}
+
+function nextToken(errors: number[]): Token | null {
+  const start = s.pos;
+  let text;
+  if ((text = s.match(/[0-9]+/))) {
+    return { type: 'num', value: Number(text), start, end: s.pos };
+  }
+  if ((text = s.match(/[A-Za-z_][A-Za-z0-9_]*/))) {
+    return { type: 'ident', value: text, start, end: s.pos };
+  }
+  if ((text = s.match(/[-+*\/=(),;]/))) {
+    return { type: 'op', value: text, start, end: s.pos };
+  }
+  if (s.match('"')) {
+    const value = s.match(/[^"\n]*/);
+    if (!s.match('"')) errors.push(start);
+    return { type: 'str', value, start, end: s.pos };
+  }
+  // nada serve: um erro só para o trecho inteiro
+  errors.push(start);
+  s.expect(/[^ \t\r\n0-9A-Za-z_"+\-*\/=(),;]+/);
+  return null;
+}
+`,
+  tests: [
+    A('a @ b', { tokens: ['ident:a@0-1', 'ident:b@4-5'], errors: [2] }),
+    A('a @#$ b', { tokens: ['ident:a@0-1', 'ident:b@6-7'], errors: [2] }),
+    A('"ok\nb', { tokens: ['str:"ok"@0-3', 'ident:b@4-5'], errors: [0] }),
+    A('', { tokens: [], errors: [] }),
+    A(' \n\t', { tokens: [], errors: [] }),
+    A('a = 1;', { tokens: ['ident:a@0-1', 'op:=@2-3', 'num:1@4-5', 'op:;@5-6'], errors: [] }),
+    A('"a b"', { tokens: ['str:"a b"@0-5'], errors: [] }),
+    A('""', { tokens: ['str:""@0-2'], errors: [] }),
+    A('@', { tokens: [], errors: [0] }),
+    A('@@@', { tokens: [], errors: [0] }),
+    A('@ @', { tokens: [], errors: [0, 2] }),
+    A('@\n@', { tokens: [], errors: [0, 2] }),
+    A('@a@', { tokens: ['ident:a@1-2'], errors: [0, 2] }),
+    A('1@2', { tokens: ['num:1@0-1', 'num:2@2-3'], errors: [1] }),
+    A('a@"b"', { tokens: ['ident:a@0-1', 'str:"b"@2-5'], errors: [1] }),
+    A('😀', { tokens: [], errors: [0] }),
+    A('a 😀 b', { tokens: ['ident:a@0-1', 'ident:b@5-6'], errors: [2] }),
+    A('😀😀', { tokens: [], errors: [0] }),
+    A('"', { tokens: ['str:""@0-1'], errors: [0] }),
+    A('"a', { tokens: ['str:"a"@0-2'], errors: [0] }),
+    A('"a\n"b', { tokens: ['str:"a"@0-2', 'str:"b"@3-5'], errors: [0, 3] }),
+    A('"a\n"b"', { tokens: ['str:"a"@0-2', 'str:"b"@3-6'], errors: [0] }),
+    A('x = "a\ny = 1;', { tokens: ['ident:x@0-1', 'op:=@2-3', 'str:"a"@4-6', 'ident:y@7-8', 'op:=@9-10', 'num:1@11-12', 'op:;@12-13'], errors: [4] }),
+    A('"\n"', { tokens: ['str:""@0-1', 'str:""@2-3'], errors: [0, 2] }),
+    A('é', { tokens: [], errors: [0] }),
+    A('ação', { tokens: ['ident:a@0-1', 'ident:o@3-4'], errors: [1] }),
+    A('1.5', { tokens: ['num:1@0-1', 'num:5@2-3'], errors: [1] }),
+    A('a & b | c', { tokens: ['ident:a@0-1', 'ident:b@4-5', 'ident:c@8-9'], errors: [2, 6] }),
+    A('[1, 2]', { tokens: ['num:1@1-2', 'op:,@2-3', 'num:2@4-5'], errors: [0, 5] }),
+    A('#"a', { tokens: ['str:"a"@1-3'], errors: [0, 1] }),
+    A('a "@" b', { tokens: ['ident:a@0-1', 'str:"@"@2-5', 'ident:b@6-7'], errors: [] }),
+    A('"a""b', { tokens: ['str:"a"@0-3', 'str:"b"@3-5'], errors: [3] }),
+    A('{ }\t{ }', { tokens: [], errors: [0, 2, 4, 6] }),
+    A('x = 3 $ 4\r\ny = "ok"', { tokens: ['ident:x@0-1', 'op:=@2-3', 'num:3@4-5', 'num:4@8-9', 'ident:y@11-12', 'op:=@13-14', 'str:"ok"@15-19'], errors: [6] }),
+    A('   @', { tokens: [], errors: [3] }),
+  ],
+},
+/* ------------------------------------------------------------------ 13 */
+{
+  id: 'tok-indent', mod: 2, title: 'Indentação em tokens', concept: 'uma pilha dentro do tokenizador',
+  tags: ['tokenizer', 'indentação', 'contexto'],
+  summary: R`Em Python, quem abre e fecha um bloco é o espaço no começo da linha. O parser não quer contar espaços, então o tokenizador faz isso por ele e entrega dois tokens que não estão escritos no texto: <code>INDENT</code> e <code>DEDENT</code>.`,
+  grammar: R`(* léxico *)
+word    = ( letter | "_" ) { letter | digit | "_" } | digit { digit } ;
+symbol  = ":" | "=" | "+" | "," | "(" | ")" ;
+comment = "#" { ? qualquer caractere exceto \n ? } ;
+letter  = "a".."z" | "A".."Z" ;
+digit   = "0".."9" ;
+
+(* tokens que não estão no texto
+   NEWLINE  fim de uma linha que tem token
+   INDENT   a linha começa mais para dentro que a anterior
+   DEDENT   um bloco fechou *)`,
+  returns: R`A lista de tokens: o texto de cada palavra ou símbolo, e <code>NEWLINE</code>, <code>INDENT</code> e <code>DEDENT</code> nos lugares certos. As regras:<br><br>• A indentação é o número de espaços no começo da linha. Se for maior que a do bloco atual, sai <b>um</b> <code>INDENT</code>. Se for menor, sai um <code>DEDENT</code> por bloco fechado, e ela precisa ser igual à de algum bloco aberto: senão, <code>ParseError</code> na posição do primeiro caractere depois dos espaços.<br>• Uma tabulação na indentação é <code>ParseError</code> na posição dela. Entre tokens, ela separa como o espaço.<br>• Linha em branco ou só com comentário não gera nada, tenha a indentação que tiver.<br>• Entre parênteses, a quebra de linha é só espaço: nem <code>NEWLINE</code>, nem <code>INDENT</code>, nem <code>DEDENT</code>.<br>• No fim, a última linha ganha seu <code>NEWLINE</code>, mesmo sem <code>\n</code>, e cada bloco ainda aberto ganha um <code>DEDENT</code>.`,
+  exemplos: [
+    ['if a:\n  b\nc', '["if", "a", ":", "NEWLINE", "INDENT", "b", "NEWLINE", "DEDENT", "c", "NEWLINE"]'],
+    ['a:\n  b:\n    c', '["a", ":", "NEWLINE", "INDENT", "b", ":", "NEWLINE", "INDENT", "c", "NEWLINE", "DEDENT", "DEDENT"]', 'dois blocos fecham no fim'],
+    ['f(a,\n    b)', '["f", "(", "a", ",", "b", ")", "NEWLINE"]', 'entre parênteses, a linha continua'],
+  ],
+  theory: R`<p>O mesmo caractere mudou de papel. No meio da linha, o espaço só separa; no começo, ele diz em que bloco você está. O tokenizador precisa saber <b>onde</b> está para decidir, e isso já não cabe numa expressão regular.</p><p>A memória necessária é uma <b>pilha</b> com a largura de cada bloco aberto, que começa em <code>[0]</code>. Mais espaço que o topo: empilha e emite <code>INDENT</code>. Menos: desempilha, emitindo um <code>DEDENT</code> por andar, até o topo não ser maior. Se ele ficou <b>menor</b> que a linha, ela não se alinha com nenhum bloco aberto, e isso é um erro. Um número só no lugar da pilha não bastaria: ao voltar, é preciso saber quantos blocos fecharam.</p><p>Depois disso, para o parser, <code>INDENT</code> e <code>DEDENT</code> são uma chave que abre e outra que fecha. A gramática de blocos volta a ser a de sempre.</p>`,
+  hints: [
+    R`Trate a linha em branco primeiro: no começo da linha, <code>s.match(/[ \t\r]*(#[^\n]*)?(\n|$)/)</code> consome a linha inteira se não há nada nela, e um <code>continue</code> vai para a próxima.`,
+    R`Em <code>indentation</code>, com <code>levels.at(-1)</code> no topo: maior, <code>push</code> e um <code>INDENT</code>; senão, <code>while (width &lt; levels.at(-1))</code>, <code>pop</code> e um <code>DEDENT</code>. Depois do laço, se <code>width !== levels.at(-1)</code>, é erro.`,
+    R`Conte os parênteses abertos em <code>depth</code>. No <code>\n</code>, só emita <code>NEWLINE</code> e marque <code>lineStart</code> se <code>depth</code> for 0. Um <code>)</code> a mais é problema do parser: aqui, <code>depth</code> só não pode ficar negativo.`,
+  ],
+  sample: 'if x:\n    y = f(1,\n  2)\n    # nota\n\n    while z:\n        w\nend',
+  starter: R`let s: Scanner;
+
+function parse(src: string): string[] {
+  s = new Scanner(src);
+  const out: string[] = [];
+  const levels = [0];       // a largura de cada bloco aberto
+  let lineStart = true;
+  while (!s.eof()) {
+    if (lineStart) {
+      // TODO: linha em branco ou só com comentário não conta
+      indentation(levels, out);
+      lineStart = false;
+    }
+    if (s.match(/[ \t\r]+/) || s.match(/#[^\n]*/)) continue;
+    if (s.match('\n')) {
+      // TODO: entre parênteses, \n é só espaço
+      out.push('NEWLINE');
+      lineStart = true;
+      continue;
+    }
+    const text = s.match(/[A-Za-z_][A-Za-z0-9_]*|[0-9]+|[:=+,()]/);
+    if (text === null) s.error('caractere inesperado: ' + JSON.stringify(s.peek()));
+    out.push(text);
+  }
+  if (!lineStart) out.push('NEWLINE');
+  // TODO: feche os blocos que ficaram abertos
+  return out;
+}
+
+function indentation(levels: number[], out: string[]): void {
+  s.match(/ +/);
+  // TODO: compare com levels.at(-1): INDENT, DEDENT ou erro
+}
+`,
+  solution: R`let s: Scanner;
+
+function parse(src: string): string[] {
+  s = new Scanner(src);
+  const out: string[] = [];
+  const levels = [0];       // a largura de cada bloco aberto
+  let lineStart = true;
+  let depth = 0;            // parênteses abertos
+  while (!s.eof()) {
+    if (lineStart) {
+      if (s.match(/[ \t\r]*(#[^\n]*)?(\n|$)/)) continue;
+      indentation(levels, out);
+      lineStart = false;
+    }
+    if (s.match(/[ \t\r]+/) || s.match(/#[^\n]*/)) continue;
+    if (s.match('\n')) {
+      if (depth > 0) continue;
+      out.push('NEWLINE');
+      lineStart = true;
+      continue;
+    }
+    const text = s.match(/[A-Za-z_][A-Za-z0-9_]*|[0-9]+|[:=+,()]/);
+    if (text === null) s.error('caractere inesperado: ' + JSON.stringify(s.peek()));
+    if (text === '(') depth++;
+    if (text === ')') depth = Math.max(0, depth - 1);
+    out.push(text);
+  }
+  if (!lineStart) out.push('NEWLINE');
+  for (const width of levels) if (width > 0) out.push('DEDENT');
+  return out;
+}
+
+function indentation(levels: number[], out: string[]): void {
+  const width = (s.match(/ +/) ?? '').length;
+  if (s.check('\t')) s.error('tabulação na indentação');
+  if (width > levels.at(-1)) {
+    levels.push(width);
+    out.push('INDENT');
+    return;
+  }
+  while (width < levels.at(-1)) {
+    levels.pop();
+    out.push('DEDENT');
+  }
+  if (width !== levels.at(-1)) s.error('a linha não se alinha com nenhum bloco aberto');
+}
+`,
+  tests: [
+    A('if a:\n  b\nc', ['if', 'a', ':', 'NEWLINE', 'INDENT', 'b', 'NEWLINE', 'DEDENT', 'c', 'NEWLINE']),
+    A('a:\n  b:\n    c', ['a', ':', 'NEWLINE', 'INDENT', 'b', ':', 'NEWLINE', 'INDENT', 'c', 'NEWLINE', 'DEDENT', 'DEDENT']),
+    A('f(a,\n    b)', ['f', '(', 'a', ',', 'b', ')', 'NEWLINE']),
+    A('', []),
+    A('\n\n', []),
+    A('   ', []),
+    A('# a', []),
+    A('a', ['a', 'NEWLINE']),
+    A('a\n', ['a', 'NEWLINE']),
+    A('a\nb', ['a', 'NEWLINE', 'b', 'NEWLINE']),
+    A('a b\tc', ['a', 'b', 'c', 'NEWLINE']),
+    A('a:\n  b\n  c', ['a', ':', 'NEWLINE', 'INDENT', 'b', 'NEWLINE', 'c', 'NEWLINE', 'DEDENT']),
+    A('a:\n  b\n\n  c', ['a', ':', 'NEWLINE', 'INDENT', 'b', 'NEWLINE', 'c', 'NEWLINE', 'DEDENT']),
+    A('a:\n  b\n# c\n  d', ['a', ':', 'NEWLINE', 'INDENT', 'b', 'NEWLINE', 'd', 'NEWLINE', 'DEDENT']),
+    A('a:\n  b\n      # c\n  d', ['a', ':', 'NEWLINE', 'INDENT', 'b', 'NEWLINE', 'd', 'NEWLINE', 'DEDENT']),
+    A('a:\n  b\n \t \nc', ['a', ':', 'NEWLINE', 'INDENT', 'b', 'NEWLINE', 'DEDENT', 'c', 'NEWLINE']),
+    A('a:\n  b:\n    c\nd', ['a', ':', 'NEWLINE', 'INDENT', 'b', ':', 'NEWLINE', 'INDENT', 'c', 'NEWLINE', 'DEDENT', 'DEDENT', 'd', 'NEWLINE']),
+    A('a:\n  b:\n    c\n  d', ['a', ':', 'NEWLINE', 'INDENT', 'b', ':', 'NEWLINE', 'INDENT', 'c', 'NEWLINE', 'DEDENT', 'd', 'NEWLINE', 'DEDENT']),
+    A('a:\n b\nc:\n     d', ['a', ':', 'NEWLINE', 'INDENT', 'b', 'NEWLINE', 'DEDENT', 'c', ':', 'NEWLINE', 'INDENT', 'd', 'NEWLINE', 'DEDENT']),
+    A('  a', ['INDENT', 'a', 'NEWLINE', 'DEDENT']),
+    A('  a\nb', ['INDENT', 'a', 'NEWLINE', 'DEDENT', 'b', 'NEWLINE']),
+    A('a # b\nc', ['a', 'NEWLINE', 'c', 'NEWLINE']),
+    A('a:\r\n  b\r\nc', ['a', ':', 'NEWLINE', 'INDENT', 'b', 'NEWLINE', 'DEDENT', 'c', 'NEWLINE']),
+    A('a:\n  f(\nb\n)\n  c', ['a', ':', 'NEWLINE', 'INDENT', 'f', '(', 'b', ')', 'NEWLINE', 'c', 'NEWLINE', 'DEDENT']),
+    A('(a\n(b\n)\n)\nc', ['(', 'a', '(', 'b', ')', ')', 'NEWLINE', 'c', 'NEWLINE']),
+    A('a)\n  b', ['a', ')', 'NEWLINE', 'INDENT', 'b', 'NEWLINE', 'DEDENT']),
+    A('a)\nf(b\nc)', ['a', ')', 'NEWLINE', 'f', '(', 'b', 'c', ')', 'NEWLINE']),
+    A('x = 10', ['x', '=', '10', 'NEWLINE']),
+    A('a:\n  b\n   ', ['a', ':', 'NEWLINE', 'INDENT', 'b', 'NEWLINE', 'DEDENT']),
+    A('a:\n        b\nc', ['a', ':', 'NEWLINE', 'INDENT', 'b', 'NEWLINE', 'DEDENT', 'c', 'NEWLINE']),
+    N('a:\n    b\n  c', 11),
+    N('a:\n  b:\n      c\n    d', 20),
+    N('  a\n b', 5),
+    N('a:\n\tb', 3),
+    N('a:\n  \tb', 5),
+    N('a:\n  b ? c', 7),
+    N('a - b', 2),
+    N('a:\n  $', 5),
+  ],
+},
+/* ------------------------------------------------------------------ 14 */
+{
+  id: 'tok-interpolacao', mod: 2, title: 'Código dentro do texto', concept: 'modos de leitura numa pilha',
+  tags: ['tokenizer', 'interpolação', 'contexto'],
+  summary: R`Em <code>"oi, {name}!"</code>, o que está entre chaves é código, com seus próprios nomes, números e até outros textos. O tokenizador passa a ter <b>dois modos</b> de ler, e precisa lembrar para qual voltar.`,
+  grammar: R`(* no código, espaços são descartados; no texto, fazem parte dele *)
+input  = { code } ;
+code   = ident | number | symbol | string | "{" { code } "}" ;
+string = '"' { char | escape | "{" { code } "}" } '"' ;
+char   = ? qualquer caractere exceto aspas, "{" e barra invertida ? ;
+escape = "\" ( '"' | "{" | "\" ) ;
+ident  = ( letter | "_" ) { letter | digit | "_" } ;
+number = digit { digit } ;
+symbol = "+" | "-" | "*" | "/" | "(" | ")" | "." | "," | ":" ;
+letter = "a".."z" | "A".."Z" ;
+digit  = "0".."9" ;`,
+  returns: R`A lista de tokens, sem as posições. No código: <code>ident:x</code>, <code>num:1</code>, <code>op:+</code>, e também <code>op:{</code> e <code>op:}</code> para chaves comuns. Um texto vira vários tokens: <code>begin</code> e <code>end</code> nas aspas, <code>open</code> e <code>close</code> nas chaves da interpolação e, para cada trecho de texto que não seja vazio, <code>text:</code> seguido do valor entre aspas, já sem os escapes.<br><br>Erros, com <code>ParseError</code>: uma <code>\</code> que não começa escape, na posição dela, e um texto, uma interpolação ou uma chave comum que não fecha, na posição em que <b>abriu</b> (se houver mais de um aberto, o de dentro). Uma <code>}</code> que não abriu nada é erro na posição dela.`,
+  exemplos: [
+    ['"a {b} c"', '["begin", "text:\\"a \\"", "open", "ident:b", "close", "text:\\" c\\"", "end"]'],
+    ['"{ {x} }"', '["begin", "open", "op:{", "ident:x", "op:}", "close", "end"]', 'a primeira } fecha a chave comum'],
+    ['"a{"b"}"', '["begin", "text:\\"a\\"", "open", "begin", "text:\\"b\\"", "end", "close", "end"]', 'as aspas de dentro abrem outro texto'],
+  ],
+  theory: R`<p>O caractere <code>"</code> significa duas coisas: no código, abre um texto; no texto, fecha. O <code>+</code> é operador num lado e só um sinal no outro. Quem decide é o <b>modo</b>, e o modo muda no meio da leitura.</p><p>Uma variável com o modo atual não resolve, porque os modos se encaixam: um texto dentro do código, dentro de um texto. É preciso uma <b>pilha de modos</b>. As aspas e a chave empilham, as que fecham desempilham, e o topo diz como ler o próximo caractere.</p><p>Falta um detalhe. Dentro da interpolação pode haver uma chave comum, e a <code>}</code> dela não devolve ninguém ao texto. Cada chave comum também entra na conta: ou como um número em cada andar da pilha, ou como um andar próprio.</p>`,
+  hints: [
+    R`Empilhe um objeto por coisa aberta: <code>{ kind, start }</code>, com <code>kind</code> igual a <code>text</code>, <code>code</code> ou <code>brace</code>. Com a pilha vazia, ou com <code>code</code> ou <code>brace</code> no topo, leia código. Com <code>text</code>, leia texto.`,
+    R`No texto há quatro casos: um trecho comum, <code>/([^"{\\]|\\["{\\])+/</code>, que já inclui os escapes; <code>"</code>, que desempilha; <code>{</code>, que empilha <code>code</code>; e, se nada disso serviu, uma <code>\</code> inválida.`,
+    R`Na <code>}</code>, desempilhe e veja o que saiu: <code>code</code> dá <code>close</code>, <code>brace</code> dá <code>op:}</code>, e nada é erro. No fim, se a pilha não está vazia, o erro fica no <code>start</code> do topo.`,
+  ],
+  sample: '"olá, {user.name}: {f("a{1 + 2}")}"',
+  starter: R`let s: Scanner;
+
+type Mode = { kind: 'text' | 'code' | 'brace'; start: number };
+let modes: Mode[];   // o que está aberto; o topo é o de dentro
+
+function parse(src: string): string[] {
+  s = new Scanner(src);
+  modes = [];
+  const out: string[] = [];
+  s.skipWs();
+  while (!s.eof()) {
+    // TODO: se o topo de modes é 'text', chame readText
+    readCode(out);
+    s.skipWs();      // só no código: no texto, o espaço conta
+  }
+  // TODO: algo ficou aberto? o erro é onde abriu
+  return out;
+}
+
+function readText(out: string[]): void {
+  // TODO: um trecho, a " que fecha ou a { que abre
+}
+
+function readCode(out: string[]): void {
+  // TODO: " empilha 'text', { empilha 'brace', } desempilha
+  const word = s.match(/[A-Za-z_][A-Za-z0-9_]*/);
+  if (word) { out.push('ident:' + word); return; }
+  const number = s.match(/[0-9]+/);
+  if (number) { out.push('num:' + number); return; }
+  out.push('op:' + s.expect(/[-+*\/().,:]/, 'um token'));
+}
+`,
+  solution: R`let s: Scanner;
+
+type Mode = { kind: 'text' | 'code' | 'brace'; start: number };
+let modes: Mode[];   // o que está aberto; o topo é o de dentro
+
+function parse(src: string): string[] {
+  s = new Scanner(src);
+  modes = [];
+  const out: string[] = [];
+  for (;;) {
+    const inText = modes.at(-1)?.kind === 'text';
+    if (!inText) s.skipWs();
+    if (s.eof()) break;
+    if (inText) readText(out);
+    else readCode(out);
+  }
+  if (modes.length > 0) s.error('aberto e nunca fechado', modes.at(-1).start);
+  return out;
+}
+
+function readText(out: string[]): void {
+  const start = s.pos;
+  const text = s.match(/([^"{\\]|\\["{\\])+/);
+  if (text) {
+    out.push('text:' + JSON.stringify(text.replace(/\\(.)/g, '$1')));
+  } else if (s.match('"')) {
+    modes.pop();
+    out.push('end');
+  } else if (s.match('{')) {
+    modes.push({ kind: 'code', start });
+    out.push('open');
+  } else {
+    s.error('escape desconhecido');
+  }
+}
+
+function readCode(out: string[]): void {
+  const start = s.pos;
+  if (s.match('"')) {
+    modes.push({ kind: 'text', start });
+    out.push('begin');
+    return;
+  }
+  if (s.match('{')) {
+    modes.push({ kind: 'brace', start });
+    out.push('op:{');
+    return;
+  }
+  if (s.match('}')) {
+    const closed = modes.pop();
+    if (!closed) s.error('esta chave não fecha nada', start);
+    out.push(closed.kind === 'code' ? 'close' : 'op:}');
+    return;
+  }
+  const word = s.match(/[A-Za-z_][A-Za-z0-9_]*/);
+  if (word) { out.push('ident:' + word); return; }
+  const number = s.match(/[0-9]+/);
+  if (number) { out.push('num:' + number); return; }
+  out.push('op:' + s.expect(/[-+*\/().,:]/, 'um token'));
+}
+`,
+  tests: [
+    A('"a {b} c"', ['begin', 'text:"a "', 'open', 'ident:b', 'close', 'text:" c"', 'end']),
+    A('"{ {x} }"', ['begin', 'open', 'op:{', 'ident:x', 'op:}', 'close', 'end']),
+    A('"a{"b"}"', ['begin', 'text:"a"', 'open', 'begin', 'text:"b"', 'end', 'close', 'end']),
+    A('', []),
+    A(' \t\n ', []),
+    A('a + 1', ['ident:a', 'op:+', 'num:1']),
+    A('""', ['begin', 'end']),
+    A('"a"', ['begin', 'text:"a"', 'end']),
+    A('" a  b "', ['begin', 'text:" a  b "', 'end']),
+    A('"a+1"', ['begin', 'text:"a+1"', 'end']),
+    A('"{a}"', ['begin', 'open', 'ident:a', 'close', 'end']),
+    A('"{a}{b}"', ['begin', 'open', 'ident:a', 'close', 'open', 'ident:b', 'close', 'end']),
+    A('"{ a } "', ['begin', 'open', 'ident:a', 'close', 'text:" "', 'end']),
+    A('"{}"', ['begin', 'open', 'close', 'end']),
+    A('{ a }', ['op:{', 'ident:a', 'op:}']),
+    A('{ { } }', ['op:{', 'op:{', 'op:}', 'op:}']),
+    A('"a}b"', ['begin', 'text:"a}b"', 'end']),
+    A('"a\\"b"', ['begin', 'text:"a\\"b"', 'end']),
+    A('"\\{a}"', ['begin', 'text:"{a}"', 'end']),
+    A('"\\\\{a}"', ['begin', 'text:"\\\\"', 'open', 'ident:a', 'close', 'end']),
+    A('"\\\\\\{"', ['begin', 'text:"\\\\{"', 'end']),
+    A('"{"{"{x}"}"}"', ['begin', 'open', 'begin', 'open', 'begin', 'open', 'ident:x', 'close', 'end', 'close', 'end', 'close', 'end']),
+    A('"a{b{c}d}e"', ['begin', 'text:"a"', 'open', 'ident:b', 'op:{', 'ident:c', 'op:}', 'ident:d', 'close', 'text:"e"', 'end']),
+    A('"a" + "b"', ['begin', 'text:"a"', 'end', 'op:+', 'begin', 'text:"b"', 'end']),
+    A('"a\nb{\n1\t}"', ['begin', 'text:"a\\nb"', 'open', 'num:1', 'close', 'end']),
+    A('"{f("x", 2)}"', ['begin', 'open', 'ident:f', 'op:(', 'begin', 'text:"x"', 'end', 'op:,', 'num:2', 'op:)', 'close', 'end']),
+    A('"{ {} {} }!"', ['begin', 'open', 'op:{', 'op:}', 'op:{', 'op:}', 'close', 'text:"!"', 'end']),
+    A('"😀{a}"', ['begin', 'text:"😀"', 'open', 'ident:a', 'close', 'end']),
+    A('"{a.b}" . c', ['begin', 'open', 'ident:a', 'op:.', 'ident:b', 'close', 'end', 'op:.', 'ident:c']),
+    A('f({ a: "{b}" })', ['ident:f', 'op:(', 'op:{', 'ident:a', 'op::', 'begin', 'open', 'ident:b', 'close', 'end', 'op:}', 'op:)']),
+    A('"begin{end}"', ['begin', 'text:"begin"', 'open', 'ident:end', 'close', 'end']),
+    N('"', 0),
+    N('"a', 0),
+    N('"a{', 2),
+    N('"a{b', 2),
+    N('{', 0),
+    N('{ a', 0),
+    N('}', 0),
+    N('"{a}}" }', 7),
+    N('"{ {a }', 1),
+    N('a "b', 2),
+    N('"a\\n"', 2),
+    N('"\\}"', 1),
+    N('"{a}" ; b', 6),
+    N('"{#}"', 2),
+    N('"a" @', 4),
+  ],
+},
+/* ------------------------------------------------------------------ 15 */
+{
+  id: 'tok-parser', mod: 2, title: 'Do token à árvore', concept: 'o parser que consome os seus tokens',
+  tags: ['tokenizer', 'parser', 'árvore'],
+  summary: R`O tokenizador está pronto: números, nomes, palavras-chave, textos, comentários e posições. Falta quem use os tokens. Escreva o parser de um arquivo de configuração pequeno, que não vê um único caractere, só tokens, e devolve a árvore.`,
+  grammar: R`(* sintaxe: sobre tokens *)
+file   = { entry } ;
+entry  = ident ( "=" value ";" | "{" { entry } "}" ) ;
+value  = number | string | "true" | "false"
+       | "[" [ value { "," value } ] "]" ;
+
+(* léxico, já pronto; espaços e comentários // são descartados *)
+number = digit { digit } [ "." digit { digit } ] ;
+string = '"' { char | "\" ( "n" | "t" | '"' | "\" ) } '"' ;
+char   = ? qualquer caractere exceto aspas, barra invertida e \n ? ;
+ident  = ( letter | "_" ) { letter | digit | "_" } ;   (* que não seja true nem false *)
+letter = "a".."z" | "A".."Z" ;
+digit  = "0".."9" ;`,
+  returns: R`A lista de entradas. <code>port = 80;</code> vira <code>{ name: 'port', value: 80 }</code>, e um bloco, <code>{ name, body }</code>, em que <code>body</code> é a lista de entradas dele. Os valores são os do JavaScript: número, texto, <code>true</code>, <code>false</code> e lista. <code>true</code> e <code>false</code> são palavras-chave e não servem de nome. Um erro lança <code>ParseError</code> no começo do token que não serviu, <b>no texto original</b>, ou no fim do texto, se os tokens acabaram antes da hora.`,
+  exemplos: [
+    ['port = 80;', '[{ name: "port", value: 80 }]'],
+    ['db { on = true; }', '[{ name: "db", body: [{ name: "on", value: true }] }]'],
+    ['a = [1, "b"];', '[{ name: "a", value: [1, "b"] }]'],
+  ],
+  theory: R`<p>O parser fala com o tokenizador por uma porta estreita: “qual é o próximo token?” e “passe adiante”. O <code>TokenStream</code> da biblioteca é essa porta. Ele tem os métodos do <code>Scanner</code>, mas compara <b>tipo e valor</b>: <code>ts.match('op', '{')</code>, <code>ts.expect('ident')</code>.</p><p>Repare no que sumiu do parser: não há <code>skipWs</code>, comentário nem escape. Se amanhã a linguagem ganhar <code>/* */</code>, só o tokenizador muda. Em troca, ele precisa entregar tudo o que o parser vai querer saber, e é aqui que <code>start</code> se paga: o erro é encontrado num token, e a mensagem aponta um lugar no arquivo.</p><p>A gramática foi feita para decidir com um token só. Depois do nome, <code>=</code> ou <code>{</code>; no valor, o tipo do token já diz qual alternativa é. O que ela tem de recursivo, blocos dentro de blocos e listas dentro de listas, é exatamente o que o tokenizador não conseguiria fazer.</p>`,
+  hints: [
+    R`Em <code>entry</code>, leia o nome com <code>ts.expect('ident').value</code>. Se <code>ts.match('op', '{')</code>, o corpo é <code>entries()</code>, e depois vem <code>ts.expect('op', '}')</code>. Senão, exija o <code>=</code>, o valor e o <code>;</code>.`,
+    R`Em <code>value</code>, olhe <code>ts.peek().type</code>. O valor de um <code>kw</code> é o texto <code>'true'</code>, não o booleano: devolva <code>ts.next().value === 'true'</code>.`,
+    R`A lista: depois do <code>[</code>, se já vem <code>]</code>, ela é vazia. Senão, um valor e, <b>enquanto</b> houver <code>,</code>, mais um. Assim <code>[1,]</code> falha no <code>]</code>, como a gramática pede.`,
+  ],
+  sample: '// servidor\nserver {\n  host = "localhost";\n  ports = [80, 443];\n  tls { on = true; }\n}',
+  starter: R`type Value = number | string | boolean | Value[];
+type Entry = { name: string; value: Value } | { name: string; body: Entry[] };
+
+let ts: TokenStream;
+
+function parse(src: string): Entry[] {
+  ts = new TokenStream(lex(src), src);
+  const file = entries();
+  ts.expectEnd();
+  return file;
+}
+
+function entries(): Entry[] {
+  const list: Entry[] = [];
+  while (ts.check('ident')) list.push(entry());
+  return list;
+}
+
+function entry(): Entry {
+  const name = ts.expect('ident').value;
+  // TODO: se vier "{", é um bloco com outras entradas
+  ts.expect('op', '=');
+  const result = { name, value: value() };
+  ts.expect('op', ';');
+  return result;
+}
+
+function value(): Value {
+  // TODO: string, true, false e lista
+  return ts.expect('num').value;
+}
+
+// ---------- tokenizador (pronto) ----------
+const ESCAPES = new Map([['n', '\n'], ['t', '\t'], ['"', '"'], ['\\', '\\']]);
+
+function lex(src: string): Token[] {
+  const s = new Scanner(src);
+  const tokens: Token[] = [];
+  for (;;) {
+    if (s.match(/[ \t\r\n]+/) || s.match(/\/\/[^\n]*/)) continue;
+    if (s.eof()) return tokens;
+    const start = s.pos;
+    let type = 'op', value: any;
+    if ((value = s.match(/[0-9]+(\.[0-9]+)?/))) {
+      type = 'num';
+      value = Number(value);
+    } else if ((value = s.match(/[A-Za-z_][A-Za-z0-9_]*/))) {
+      type = value === 'true' || value === 'false' ? 'kw' : 'ident';
+    } else if (s.check('"')) {
+      type = 'str';
+      value = readString(s);
+    } else if (!(value = s.match(/[={}\[\],;]/))) {
+      s.error('caractere inesperado: ' + JSON.stringify(s.peek()));
+    }
+    tokens.push({ type, value, start, end: s.pos });
+  }
+}
+
+function readString(s: Scanner): string {
+  const start = s.pos;
+  s.expect('"');
+  let value = '';
+  while (!s.match('"')) {
+    if (s.eof() || s.check('\n')) s.error('texto que não fecha', start);
+    const at = s.pos;
+    let char = s.next();
+    if (char === '\\') {
+      char = ESCAPES.get(s.peek()) ?? s.error('escape desconhecido', at);
+      s.next();
+    }
+    value += char;
+  }
+  return value;
+}
+`,
+  solution: R`type Value = number | string | boolean | Value[];
+type Entry = { name: string; value: Value } | { name: string; body: Entry[] };
+
+let ts: TokenStream;
+
+function parse(src: string): Entry[] {
+  ts = new TokenStream(lex(src), src);
+  const file = entries();
+  ts.expectEnd();
+  return file;
+}
+
+function entries(): Entry[] {
+  const list: Entry[] = [];
+  while (ts.check('ident')) list.push(entry());
+  return list;
+}
+
+function entry(): Entry {
+  const name = ts.expect('ident').value;
+  if (ts.match('op', '{')) {
+    const body = entries();
+    ts.expect('op', '}');
+    return { name, body };
+  }
+  ts.expect('op', '=');
+  const result = { name, value: value() };
+  ts.expect('op', ';');
+  return result;
+}
+
+function value(): Value {
+  const { type } = ts.peek();
+  if (type === 'num' || type === 'str') return ts.next().value;
+  if (type === 'kw') return ts.next().value === 'true';
+  if (ts.match('op', '[')) return list();
+  ts.error('esperava um valor');
+}
+
+// o "[" já foi consumido
+function list(): Value[] {
+  const items: Value[] = [];
+  if (ts.match('op', ']')) return items;
+  do items.push(value()); while (ts.match('op', ','));
+  ts.expect('op', ']');
+  return items;
+}
+
+// ---------- tokenizador (pronto) ----------
+const ESCAPES = new Map([['n', '\n'], ['t', '\t'], ['"', '"'], ['\\', '\\']]);
+
+function lex(src: string): Token[] {
+  const s = new Scanner(src);
+  const tokens: Token[] = [];
+  for (;;) {
+    if (s.match(/[ \t\r\n]+/) || s.match(/\/\/[^\n]*/)) continue;
+    if (s.eof()) return tokens;
+    const start = s.pos;
+    let type = 'op', value: any;
+    if ((value = s.match(/[0-9]+(\.[0-9]+)?/))) {
+      type = 'num';
+      value = Number(value);
+    } else if ((value = s.match(/[A-Za-z_][A-Za-z0-9_]*/))) {
+      type = value === 'true' || value === 'false' ? 'kw' : 'ident';
+    } else if (s.check('"')) {
+      type = 'str';
+      value = readString(s);
+    } else if (!(value = s.match(/[={}\[\],;]/))) {
+      s.error('caractere inesperado: ' + JSON.stringify(s.peek()));
+    }
+    tokens.push({ type, value, start, end: s.pos });
+  }
+}
+
+function readString(s: Scanner): string {
+  const start = s.pos;
+  s.expect('"');
+  let value = '';
+  while (!s.match('"')) {
+    if (s.eof() || s.check('\n')) s.error('texto que não fecha', start);
+    const at = s.pos;
+    let char = s.next();
+    if (char === '\\') {
+      char = ESCAPES.get(s.peek()) ?? s.error('escape desconhecido', at);
+      s.next();
+    }
+    value += char;
+  }
+  return value;
+}
+`,
+  tests: [
+    A('port = 80;', [{ name: 'port', value: 80 }]),
+    A('db { on = true; }', [{ name: 'db', body: [{ name: 'on', value: true }] }]),
+    A('a = [1, "b"];', [{ name: 'a', value: [1, 'b'] }]),
+    A('', []),
+    A(' \t\r\n', []),
+    A('// a', []),
+    A('a = 1.5;', [{ name: 'a', value: 1.5 }]),
+    A('a = "";', [{ name: 'a', value: '' }]),
+    A('a = "x\\n\\"y\\"";', [{ name: 'a', value: 'x\n"y"' }]),
+    A('a = false;', [{ name: 'a', value: false }]),
+    A('a = "true";', [{ name: 'a', value: 'true' }]),
+    A('a = [];', [{ name: 'a', value: [] }]),
+    A('a = [[1], [], [2, [3]]];', [{ name: 'a', value: [[1], [], [2, [3]]] }]),
+    A('a = [true, false];', [{ name: 'a', value: [true, false] }]),
+    A('a {}', [{ name: 'a', body: [] }]),
+    A('a { b {} }', [{ name: 'a', body: [{ name: 'b', body: [] }] }]),
+    A('a { b { c = 1; } d = 2; } e = 3;', [{ name: 'a', body: [{ name: 'b', body: [{ name: 'c', value: 1 }] }, { name: 'd', value: 2 }] }, { name: 'e', value: 3 }]),
+    A('a = 1; a = 2;', [{ name: 'a', value: 1 }, { name: 'a', value: 2 }]),
+    A('a=1;b=2;', [{ name: 'a', value: 1 }, { name: 'b', value: 2 }]),
+    A('\n\ta\n=\t1 ; // b\n', [{ name: 'a', value: 1 }]),
+    A('a = "// b"; // c', [{ name: 'a', value: '// b' }]),
+    A('truth = 1;', [{ name: 'truth', value: 1 }]),
+    A('a = [ // b\n 1 ];', [{ name: 'a', value: [1] }]),
+    A('value = 1;', [{ name: 'value', value: 1 }]),
+    N('a', 1),
+    N('a = ;', 4),
+    N('a = 1', 5),
+    N('a = 1 ', 6),
+    N('a 1;', 2),
+    N('a = 1 b = 2;', 6),
+    N('a = b;', 4),
+    N('= 1;', 0),
+    N('true = 1;', 0),
+    N('1 = a;', 0),
+    N('a = [1,];', 7),
+    N('a = [,];', 5),
+    N('a = [1 2];', 7),
+    N('a = [1, 2;', 9),
+    N('a {', 3),
+    N('a { b = 1;', 10),
+    N('a { b = 1; ', 11),
+    N('}', 0),
+    N('a {} }', 5),
+    N('a {};', 4),
+    N('a = {};', 4),
+    N('a = "b', 4),
+    N('// c\na = ;', 9),
+    N('a = 1; @', 7),
+    N('a = [1]]; ', 7),
+    N('a { b }', 6),
+    N('a = "\\q";', 5),
+  ],
+},
+/* ------------------------------------------------------------------ 16 */
+{
+  id: 'subtracao', mod: 3, title: 'Recursão à esquerda', concept: 'trocar recursão por laço',
   tags: ['recursão à esquerda', 'associatividade'],
   summary: R`Esta gramática está correta, mas não pode ser traduzida ao pé da letra: <code>expr</code> começa chamando <code>expr</code>. Reescreva-a sem perder a associatividade à esquerda.`,
   grammar: R`(* atenção: recursiva à esquerda! *)
@@ -2494,9 +3867,9 @@ function num(): number {
     A('10-03', 7), N('1-', 2), N('1+', 2), N('-1', 0), N('1--2', 2), N('1+-2', 2), N('', 0), N('1 - 2', 1), N('1+1++', 4), N('1- 2', 2), N('1.5-1', 1),
   ],
 },
-/* ------------------------------------------------------------------ 9 */
+/* ------------------------------------------------------------------ 17 */
 {
-  id: 'precedencia', mod: 2, title: 'Precedência', concept: 'um nível por regra',
+  id: 'precedencia', mod: 3, title: 'Precedência', concept: 'um nível por regra',
   tags: ['precedência', 'níveis'],
   summary: R`Multiplicação antes de soma. Na descida recursiva, cada nível de precedência ganha sua própria regra; quanto mais embaixo na gramática, mais forte o operador liga.`,
   grammar: R`expr   = term { ( "+" | "-" ) term } ;
@@ -2598,9 +3971,9 @@ function number(): number {
     N('2 + 3', 1), N('-1', 0), N('+1', 0), N('1.5', 1),
   ],
 },
-/* ------------------------------------------------------------------ 10 */
+/* ------------------------------------------------------------------ 18 */
 {
-  id: 'potencia', mod: 2, title: 'Associação à direita', concept: 'potência, menos unário e espaços',
+  id: 'potencia', mod: 3, title: 'Associação à direita', concept: 'potência, menos unário e espaços',
   tags: ['associação à direita', 'espaços'],
   summary: R`Potência associa à direita (<code>2^3^2</code> = <code>2^9</code>), o menos unário liga mais fraco que <code>^</code>, e agora espaços podem aparecer entre os símbolos.`,
   grammar: R`(* espaços podem aparecer entre quaisquer símbolos *)
@@ -2742,9 +4115,9 @@ function primary(): number {
     N('2 ^', 3), N('()', 1), N('1 +* 2', 3), N('', 0), N('.5', 0), N('1.2.3', 3), N('2++', 2), N('2**3', 2),
   ],
 },
-/* ------------------------------------------------------------------ 11 */
+/* ------------------------------------------------------------------ 19 */
 {
-  id: 'posfixo', mod: 2, title: 'Cadeias pós-fixas', concept: 'acesso, índice e chamada num laço',
+  id: 'posfixo', mod: 3, title: 'Cadeias pós-fixas', concept: 'acesso, índice e chamada num laço',
   tags: ['pós-fixo', 'associa à esquerda'],
   summary: R`Depois de um valor podem vir <code>.name</code>, <code>[index]</code> e <code>(arguments)</code>, em qualquer ordem e quantas vezes for: <code>a.b[0](x).c</code>. Monte a árvore dessa cadeia, que se aninha para a esquerda.`,
   grammar: R`(* a forma natural seria recursiva à esquerda: postfix = postfix "." name | ... *)
@@ -2914,9 +4287,9 @@ function name(): string {
     N('a!', 1), N('a[1]]', 4), N('a.b.', 4), N('(a', 2), N('7_', 1), N('7B', 1), N('f(1, 2)', 4), N('a[ 0]', 2), N('a[1,2]', 3),
   ],
 },
-/* ------------------------------------------------------------------ 12 */
+/* ------------------------------------------------------------------ 20 */
 {
-  id: 'pratt-nucleo', mod: 3, title: 'O laço do Pratt', concept: 'lbp, rbp e minBp',
+  id: 'pratt-nucleo', mod: 4, title: 'O laço do Pratt', concept: 'lbp, rbp e minBp',
   tags: ['Pratt', 'binding power'],
   summary: R`Quatro operadores, dois níveis e nenhuma função por nível. Escreva o laço de <code>parseExpr(minBp)</code>, o coração do parser de Pratt, e devolva a árvore como S-expressão: <code>1 + 2 * 3</code> vira <code>(+ 1 (* 2 3))</code>.`,
   grammar: R`(* espaços podem aparecer entre quaisquer símbolos *)
@@ -3057,9 +4430,9 @@ function led(op: string, left: string): string {
     N('1a', 1), N('1++', 2), N('1 ** 2', 3), N('-1', 0), N('1.5', 1),
   ],
 },
-/* ------------------------------------------------------------------ 13 */
+/* ------------------------------------------------------------------ 21 */
 {
-  id: 'pratt-direita', mod: 3, title: 'Direita e prefixo', concept: 'pares invertidos e nud de prefixo',
+  id: 'pratt-direita', mod: 4, title: 'Direita e prefixo', concept: 'pares invertidos e nud de prefixo',
   tags: ['Pratt', 'associa à direita', 'prefixo'],
   summary: R`Acrescente a potência, que associa à direita (<code>2 ^ 3 ^ 2</code> é <code>2 ^ (3 ^ 2)</code>), e o menos prefixo, que fica entre <code>*</code> e <code>^</code>: <code>-2 ^ 2</code> é <code>-(2 ^ 2)</code>, mas <code>-2 * 3</code> é <code>(-2) * 3</code>. O laço não muda.`,
   grammar: R`(* espaços podem aparecer entre quaisquer símbolos *)
@@ -3210,9 +4583,9 @@ function led(op: string, left: string): string {
     N('2 ^', 3), N('^ 2', 0), N('2 ^ ^ 3', 4), N('1 --', 4), N('2 ^ (3', 6), N('1 2', 2), N('1++', 2), N('1 ** 2', 3),
   ],
 },
-/* ------------------------------------------------------------------ 14 */
+/* ------------------------------------------------------------------ 22 */
 {
-  id: 'pratt-tabela', mod: 3, title: 'nud e led em tabela', concept: 'o laço que não conhece operador',
+  id: 'pratt-tabela', mod: 4, title: 'nud e led em tabela', concept: 'o laço que não conhece operador',
   tags: ['Pratt', 'nud', 'led'],
   summary: R`Tire os operadores de dentro do parser. Cada token ganha, numa tabela, o que faz no começo de uma expressão (<code>NUD</code>) e o que faz depois dela (<code>LED</code>). O laço só pergunta à tabela se continua, e não muda mais: acrescentar <code>%</code> ou o <code>!</code> de negação é uma linha de registro.`,
   grammar: R`(* espaços podem aparecer entre quaisquer símbolos *)
@@ -3377,9 +4750,9 @@ function parseExpr(minBp: number): string {
     N(')', 0), N('1 % % 2', 4), N('(1', 2), N('', 0), N('1 2', 2), N('1 ^ !', 5), N('1 ** 2', 3),
   ],
 },
-/* ------------------------------------------------------------------ 15 */
+/* ------------------------------------------------------------------ 23 */
 {
-  id: 'pratt-led', mod: 3, title: 'Led que não é binário', concept: 'pós-fixo, chamada, índice e membro',
+  id: 'pratt-led', mod: 4, title: 'Led que não é binário', concept: 'pós-fixo, chamada, índice e membro',
   tags: ['Pratt', 'led', 'pós-fixo'],
   summary: R`Um led não precisa ler um lado direito. O fatorial <code>x!</code> não lê nada; a chamada <code>f(x, y)</code> lê uma lista e exige <code>)</code>; o índice <code>a[i]</code> lê uma expressão e exige <code>]</code>; o membro <code>a.b</code> lê um nome. Registre os quatro na tabela de leds.`,
   grammar: R`(* espaços podem aparecer entre quaisquer símbolos *)
@@ -3597,9 +4970,9 @@ function parseExpr(minBp: number): string {
     N('a..', 2), N('5.', 2), N('a.b A', 4), N('', 0), N('1 ** 2', 3), N('a[1, 2]', 3),
   ],
 },
-/* ------------------------------------------------------------------ 16 */
+/* ------------------------------------------------------------------ 24 */
 {
-  id: 'pratt-ternario', mod: 3, title: 'Ternário e atribuição', concept: 'leds que exigem um token e conferem o alvo',
+  id: 'pratt-ternario', mod: 4, title: 'Ternário e atribuição', concept: 'leds que exigem um token e conferem o alvo',
   tags: ['Pratt', 'associa à direita', 'não associativo'],
   summary: R`Três leds com regras próprias. O ternário <code>a ? b : c</code> lê o meio com tudo e exige <code>:</code>; a atribuição <code>a = b = c</code> associa à direita e só aceita um nome à esquerda; as comparações não encadeiam: <code>a &lt; b &lt; c</code> é erro.`,
   grammar: R`(* espaços podem aparecer entre quaisquer símbolos *)
@@ -3806,9 +5179,9 @@ function parseExpr(minBp: number): string {
     N('1 2', 2), N('1**', 2),
   ],
 },
-/* ------------------------------------------------------------------ 17 */
+/* ------------------------------------------------------------------ 25 */
 {
-  id: 'shunting', mod: 3, title: 'Shunting-yard', concept: 'a mesma tabela, sem recursão',
+  id: 'shunting', mod: 4, title: 'Shunting-yard', concept: 'a mesma tabela, sem recursão',
   tags: ['shunting-yard', 'pilha'],
   summary: R`O algoritmo de Dijkstra (1961) resolve a mesma precedência sem nenhuma chamada recursiva: uma pilha de operandos, outra de operadores. Use a tabela de pares do Pratt e escreva a regra que decide quando o operador do topo sai da pilha.`,
   grammar: R`(* espaços podem aparecer entre quaisquer símbolos *)
@@ -3973,9 +5346,9 @@ function parse(src: string): string {
     N('', 0), N('()', 1), N('(1 2)', 3), N('1++', 2), N('-1)', 2), N('1 ** 2', 3), N('((1 + 2)', 8),
   ],
 },
-/* ------------------------------------------------------------------ 18 */
+/* ----------------------------------------------------------------- 26 */
 {
-  id: 'operadores', mod: 3, title: 'Tabela de precedência', concept: 'parser de Pratt',
+  id: 'operadores', mod: 4, title: 'Tabela de precedência', concept: 'parser de Pratt',
   tags: ['Pratt', 'não associativo'],
   summary: R`Sete níveis de precedência, operadores de dois caracteres, um ternário que associa à direita e comparações <b>não associativas</b>. Uma função por nível funciona, mas o laço do Pratt resolve os sete com uma tabela.`,
   grammar: R`(* espaços podem aparecer entre quaisquer símbolos *)
@@ -4158,9 +5531,9 @@ function apply(op: string, a: any, b: any): Value {
     N('1 < 2 <= 3'), N('1 > 2 >= 3'), N('1a', 1), N('1++', 2), N('1 * -', 5), N('1 ** 2', 3),
   ],
 },
-/* ------------------------------------------------------------------ 19 */
+/* ----------------------------------------------------------------- 27 */
 {
-  id: 'calculadora', mod: 4, title: 'Lexer e tokens', concept: 'separar léxico de sintaxe',
+  id: 'calculadora', mod: 5, title: 'Lexer e tokens', concept: 'separar léxico de sintaxe',
   tags: ['lexer', 'tokens'],
   summary: R`Divida o trabalho em duas etapas: um <b>lexer</b> que transforma o texto em tokens e um parser que só enxerga tokens. Variáveis, funções com vários argumentos e erros na posição certa do texto original.`,
   grammar: R`(* léxico: espaços são descartados *)
@@ -4190,7 +5563,7 @@ declare const ENV: {
   vars: { pi: Math.PI, e: Math.E, x: 3, y: 4 },
   fns: { sqrt: Math.sqrt, max: Math.max, min: Math.min, abs: Math.abs, hypot: Math.hypot },
 });`,
-  theory: R`<p>Até aqui o parser lia caracteres. Com espaços, números e nomes, fica mais limpo dividir: o <b>lexer</b> é um laço simples que produz uma lista de tokens <code>{ type, value, start, end }</code>; o parser consome essa lista sem pensar em espaços nem em dígitos.</p><p>O playground oferece um <code>TokenStream</code> com a mesma cara do Scanner (<code>peek</code>, <code>check</code>, <code>match</code>, <code>expect</code>), só que comparando por tipo e valor de token: <code>ts.match('op', '+')</code>.</p><p>Guardar <code>start</code> em cada token é o que permite erros precisos: <code>ts.error(msg)</code> aponta o início do token atual no texto original, e <code>ts.error(msg, t)</code> aponta o token <code>t</code>.</p>`,
+  theory: R`<p>Nos exercícios do tokenizador, as duas etapas já andaram separadas. Aqui você escreve as duas para uma linguagem com precedência: o <b>lexer</b> é um laço simples que produz uma lista de tokens <code>{ type, value, start, end }</code>; o parser consome essa lista sem pensar em espaços nem em dígitos.</p><p>O playground oferece um <code>TokenStream</code> com a mesma cara do Scanner (<code>peek</code>, <code>check</code>, <code>match</code>, <code>expect</code>), só que comparando por tipo e valor de token: <code>ts.match('op', '+')</code>.</p><p>Guardar <code>start</code> em cada token é o que permite erros precisos: <code>ts.error(msg)</code> aponta o início do token atual no texto original, e <code>ts.error(msg, t)</code> aponta o token <code>t</code>.</p>`,
   hints: [
     R`Lexer: pule espaços; tente número, depois <code>/[a-zA-Z][a-zA-Z0-9_]*/</code> para nomes, depois <code>/[-+*\/^(),]/</code> para símbolos. Se nada casar, <code>s.error('caractere inesperado')</code>.`,
     R`<code>primary()</code> com nome: guarde o token; se vier <code>(</code>, confira o nome em <code>ENV.fns</code> com <code>Object.hasOwn</code>, leia os argumentos e chame <code>ENV.fns[t.value](...args)</code>; senão, procure em <code>ENV.vars</code> do mesmo jeito.`,
@@ -4356,9 +5729,9 @@ function primary(): number {
     N('x.y', 1), N('1._5', 1), N('PI', 0), N('2(3)', 1), N('2e3', 1),
   ],
 },
-/* ------------------------------------------------------------------ 20 */
+/* ----------------------------------------------------------------- 28 */
 {
-  id: 'json', mod: 4, title: 'JSON completo', concept: 'uma especificação de verdade',
+  id: 'json', mod: 5, title: 'JSON completo', concept: 'uma especificação de verdade',
   tags: ['RFC 8259', 'escapes'],
   summary: R`Uma linguagem real, com especificação (RFC 8259): strings com escapes, números com expoente, espaços em qualquer lugar e nenhuma tolerância a vírgula sobrando. <code>JSON.parse</code> está bloqueado, claro.`,
   grammar: R`(* espaços (" ", \t, \n, \r) podem aparecer entre quaisquer tokens *)
@@ -4535,9 +5908,9 @@ function number(): number {
     N('"\\."'), N('True'), N('{a:1}'), N('[,1]'), N('"\\N"'), N('"\\u{41}"'),
   ],
 },
-/* ------------------------------------------------------------------ 21 */
+/* ----------------------------------------------------------------- 29 */
 {
-  id: 'sql', mod: 4, title: 'SELECT de SQL', concept: 'palavras-chave e AST',
+  id: 'sql', mod: 5, title: 'SELECT de SQL', concept: 'palavras-chave e AST',
   tags: ['palavras-chave', 'AST'],
   summary: R`Um subconjunto de SQL: palavras-chave sem diferenciar maiúsculas, <code>AND</code> ligando mais forte que <code>OR</code>, <code>IS [NOT] NULL</code> e cláusulas opcionais em ordem fixa. A saída é uma árvore com formato definido.`,
   grammar: R`(* palavras-chave não diferenciam maiúsculas de minúsculas *)
@@ -4830,9 +6203,9 @@ function operand(): Operand {
     N('SELECT * FROM t WHERE a = NULL', 26), N('SELECT * FROM t ORDER BY 1', 25), N('SELECT t.a FROM t', 8),
   ],
 },
-/* ------------------------------------------------------------------ 22 */
+/* ----------------------------------------------------------------- 30 */
 {
-  id: 'regex', mod: 4, title: 'Parser de regex', concept: 'concatenação sem operador',
+  id: 'regex', mod: 5, title: 'Parser de regex', concept: 'concatenação sem operador',
   tags: ['concatenação implícita', 'três níveis'],
   summary: R`Expressões regulares também têm gramática, e um parser por trás. O detalhe curioso: em <code>ab|c*</code> a concatenação <b>não tem operador</b>; ela é só uma coisa depois da outra. Transforme o padrão em árvore.`,
   grammar: R`(* especiais: ( ) [ ] | * + ? . \ ^ $   Todo o resto é literal, inclusive o espaço *)
@@ -5012,9 +6385,9 @@ function cchar(): string {
     N('[a-Z]'),
   ],
 },
-/* ------------------------------------------------------------------ 23 */
+/* ----------------------------------------------------------------- 31 */
 {
-  id: 'setas', mod: 5, title: 'Tentativa e retorno', concept: 'backtracking quando um símbolo não basta',
+  id: 'setas', mod: 6, title: 'Tentativa e retorno', concept: 'backtracking quando um símbolo não basta',
   tags: ['backtracking', 'lookahead ilimitado'],
   summary: R`<code>(a, b) =&gt; a + b</code> é uma função; <code>(a + b) * 2</code> é uma conta entre parênteses. As duas começam com <code>(</code>, e só dá para saber qual é qual depois do <code>)</code>, que pode estar longe. Quando um símbolo de lookahead não decide, o parser <b>tenta</b> um caminho e, se der errado, <b>volta</b>.`,
   grammar: R`(* espaços podem aparecer entre quaisquer símbolos *)
@@ -5222,9 +6595,9 @@ function name(): string {
     N('a ++ b', 3), N('(1) => x', 4), N('2 * x => x', 6), N('x = > x', 2), N('x => {x}', 5), N('a / b', 2), N('-x', 0),
   ],
 },
-/* ------------------------------------------------------------------ 24 */
+/* ----------------------------------------------------------------- 32 */
 {
-  id: 'mini', mod: 5, title: 'Mini-linguagem', concept: 'AST e interpretador',
+  id: 'mini', mod: 6, title: 'Mini-linguagem', concept: 'AST e interpretador',
   tags: ['AST', 'interpretador'],
   summary: R`O chefão: uma linguagem pequena e completa, com variáveis de escopo de bloco, <code>if/else</code>, <code>while</code>, <code>print</code> e comentários. Desta vez o parser constrói uma árvore e um interpretador a executa.`,
   grammar: R`(* comentários começam com # e vão até o fim da linha;
@@ -5629,9 +7002,9 @@ while (n < 10) {
     N('let x = 1; print x = 2;', 19),
   ],
 },
-/* ------------------------------------------------------------------ 25 */
+/* ----------------------------------------------------------------- 33 */
 {
-  id: 'panico', mod: 5, title: 'Recuperação de erros', concept: 'modo pânico e sincronização',
+  id: 'panico', mod: 6, title: 'Recuperação de erros', concept: 'modo pânico e sincronização',
   /* no Experimentar, as posições devolvidas em erros aparecem marcadas na entrada */
   marks: (v) => (v && Array.isArray(v.errors) ? v.errors.filter((p) => Number.isInteger(p)) : []),
   tags: ['modo pânico', 'vários erros'],
@@ -5829,9 +7202,9 @@ function term(): void {
     A('let B = 1; print B + x1;', { ok: 2, errors: [] }), A(';;', { ok: 0, errors: [0, 1] }), A('printX;', { ok: 0, errors: [0] }),
   ],
 },
-/* ----------------------------------------------------------------- 26 */
+/* ----------------------------------------------------------------- 34 */
 {
-  id: 'lexer-maximo', mod: 6, title: 'O maior casamento', concept: 'autômato com uma marca no último estado final',
+  id: 'lexer-maximo', mod: 7, title: 'O maior casamento', concept: 'autômato com uma marca no último estado final',
   tags: ['lexer', 'autômato', 'maior casamento'],
   summary: R`Um lexer roda um autômato: enquanto há seta para o próximo caractere, ele anda. O autômato deste exercício já vem pronto, e é o mesmo da figura do capítulo do lexer. Falta o laço, que vai <b>o mais longe que puder</b>, lembra o último estado final por que passou e, quando trava, volta a ele.`,
   grammar: R`(* espaços entre tokens são descartados *)
@@ -5958,9 +7331,9 @@ function nextToken(): string {
     N('12.x', 2), N('1.2.3', 3), N('a!b', 1), N('7.', 1), N('.5', 0), N('x = !', 4), N('a<=12..5', 5), N('a + b', 2),
   ],
 },
-/* ----------------------------------------------------------------- 27 */
+/* ----------------------------------------------------------------- 35 */
 {
-  id: 'first-follow', mod: 6, title: 'Até nada mudar', concept: 'FIRST e FOLLOW por ponto fixo',
+  id: 'first-follow', mod: 7, title: 'Até nada mudar', concept: 'FIRST e FOLLOW por ponto fixo',
   tags: ['LL(1)', 'FIRST e FOLLOW', 'ponto fixo'],
   summary: R`Calcule o <b>FIRST</b> e o <b>FOLLOW</b> de qualquer gramática, como o app faz na figura do capítulo de LL(1). As regras dependem umas das outras. A saída é aplicar todas em passadas, até uma passada inteira não mudar nada.<br><br>A entrada é a própria gramática, em texto. O <code>;</code> separa as regras, e o <code>|</code>, as alternativas; uma alternativa sem nada é a vazia. Quem tem regra é não-terminal, e o resto é terminal. O símbolo inicial é o da primeira regra.`,
   grammar: R`(* a forma da entrada: S: A b; A: a | *)
@@ -6162,9 +7535,9 @@ function pass(): boolean {
     A('S: A; A: B; B: S c |', { first: { S: 'c', A: 'c', B: 'c' }, follow: { S: '$ c', A: '$ c', B: '$ c' }, nullable: 'A B S' }),
   ],
 },
-/* ----------------------------------------------------------------- 28 */
+/* ----------------------------------------------------------------- 36 */
 {
-  id: 'll1-laco', mod: 6, title: 'A pilha no lugar das chamadas', concept: 'LL(1) guiado por tabela',
+  id: 'll1-laco', mod: 7, title: 'A pilha no lugar das chamadas', concept: 'LL(1) guiado por tabela',
   tags: ['LL(1)', 'pilha explícita', 'tabela'],
   summary: R`Na descida recursiva, a pilha de chamadas lembra o que ainda falta ler. Aqui ela vira uma pilha sua, de símbolos, e a escolha entre as alternativas sai do código e vai para uma <b>tabela</b>, que já vem pronta. Escreva o laço que consulta as duas.`,
   grammar: R`(* a linguagem, em EBNF; as produções estão em "O que devolver" *)
@@ -6271,9 +7644,9 @@ function step(top: string): void {
     N('1 + )', 4), N('1 2', 2), N('1 +', 3), N('', 0), N('(1', 2), N('1)', 1), N('* 1', 0), N('()', 1), N('1 + * 2', 4), N('(1 + 2', 6), N('3 (4)', 2),
   ],
 },
-/* ----------------------------------------------------------------- 29 */
+/* ----------------------------------------------------------------- 37 */
 {
-  id: 'lr-fecho', mod: 6, title: 'Fecho e desvio', concept: 'os estados do autômato LR',
+  id: 'lr-fecho', mod: 7, title: 'Fecho e desvio', concept: 'os estados do autômato LR',
   tags: ['LR', 'itens', 'fecho e desvio'],
   summary: R`Cada estado do autômato LR é um conjunto de <b>itens</b>: tudo o que ainda pode estar acontecendo, dado o que já está na pilha. Escreva as duas operações que constroem todos eles, o <b>fecho</b> e o <b>desvio</b>, para a gramática de expressões do capítulo.`,
   grammar: R`(* a entrada: o que há na pilha, símbolo por símbolo *)
@@ -6410,9 +7783,9 @@ function goTo(items: Item[], symbol: string): Item[] {
     N('E T', 2), N('num num', 4), N('E + + T', 4), N('( )', 2), N('E )', 2), N('T * T', 4), N('F +', 2),
   ],
 },
-/* ----------------------------------------------------------------- 30 */
+/* ----------------------------------------------------------------- 38 */
 {
-  id: 'lr-laco', mod: 6, title: 'Empilhar e reduzir', concept: 'o laço de um parser LR',
+  id: 'lr-laco', mod: 7, title: 'Empilhar e reduzir', concept: 'o laço de um parser LR',
   tags: ['LR', 'ACTION e GOTO', 'pilha explícita'],
   summary: R`Toda a gramática está em duas tabelas, <b>ACTION</b> e <b>GOTO</b>, as mesmas da figura do capítulo de LR. Escreva o laço que as consulta: empilha tokens até ter um lado direito inteiro no topo, e só então o troca pelo não-terminal.`,
   grammar: R`(* a recursão à esquerda não atrapalha um parser LR *)
@@ -6573,9 +7946,9 @@ function reduce(n: number): string {
     N('1 + )', 4), N('1 2', 2), N('1 +', 3), N('', 0), N('(1', 2), N('1)', 1), N('* 1', 0), N('()', 1), N('1 + * 2', 4), N('(1 + 2', 6), N('3 (4)', 2),
   ],
 },
-/* ----------------------------------------------------------------- 31 */
+/* ----------------------------------------------------------------- 39 */
 {
-  id: 'packrat', mod: 6, title: 'Perguntar uma vez só', concept: 'packrat: um backtracking com memória',
+  id: 'packrat', mod: 7, title: 'Perguntar uma vez só', concept: 'packrat: um backtracking com memória',
   tags: ['PEG', 'packrat', 'memoização'],
   summary: R`Numa PEG, cada alternativa que falha joga fora o que leu, e a seguinte faz as mesmas perguntas de novo. O <b>packrat</b> guarda cada resposta. As duas regras já vêm prontas e perguntam tudo por <code>apply(rule, pos)</code>: dê memória a ela.`,
   grammar: R`(* na PEG, as alternativas são tentadas nesta ordem *)
@@ -6684,9 +8057,9 @@ function apply(rule: PEGRule, pos: number): Answer {
     A('((((((((1))))))))', { expr: 17, term: 17, bodies: 18 }),
   ],
 },
-/* ----------------------------------------------------------------- 32 */
+/* ----------------------------------------------------------------- 40 */
 {
-  id: 'earley', mod: 6, title: 'Prever, ler, completar', concept: 'as três operações de Earley',
+  id: 'earley', mod: 7, title: 'Prever, ler, completar', concept: 'as três operações de Earley',
   tags: ['Earley', 'itens', 'gramática ambígua'],
   summary: R`A gramática <code>S → S "+" S | n</code> é ambígua e recursiva à esquerda: a descida recursiva não termina, e LL e LR dão conflito. Earley a aceita como está. Escreva as três operações que ele aplica a cada item: <b>prever</b>, <b>ler</b> e <b>completar</b>.`,
   grammar: R`(* a mesma linguagem, sem ambiguidade *)
@@ -6841,6 +8214,46 @@ const META = {
     mundo: R`Vírgula sobrando é decisão de projeto de cada linguagem: JSON proíbe; JavaScript, Go e Rust aceitam. Na gramática, a diferença entre as duas escolhas é uma linha.` },
   comandos: { nivel: 2,
     mundo: R`Instruções que começam com um nome são o caso clássico. Em C, Go ou JavaScript, só depois de ler <code>x</code> o parser descobre se vem uma atribuição, uma chamada ou só uma expressão.` },
+  'tok-posicoes': { nivel: 2,
+    mundo: R`Compiladores guardam a faixa de cada token de forma compacta, porque há milhões delas. No compilador do Rust, um <code>Span</code> cabe em 8 bytes. No Go, um <code>token.Pos</code> é um inteiro só, e a linha é calculada depois, quando alguém precisa.`,
+    links: [
+      ['Crafting Interpreters: Scanning', 'https://craftinginterpreters.com/scanning.html', 'Robert Nystrom: um tokenizador inteiro escrito à mão, caractere a caractere.'],
+    ] },
+  'tok-operadores': { nivel: 2,
+    mundo: R`O tokenizador do Go lê o nome inteiro e só depois chama <code>token.Lookup</code>, que consulta um mapa de palavras-chave. O maior casamento também tem um preço conhecido: até o C++11, era preciso escrever <code>vector&lt;vector&lt;int> ></code> com espaço, porque <code>>></code> virava um operador.`,
+    links: [
+      ['The Go Programming Language Specification: Tokens', 'https://go.dev/ref/spec#Tokens', 'A regra do token mais longo, escrita na especificação.'],
+    ] },
+  'tok-trivia': { nivel: 2,
+    mundo: R`O protocolo que liga editores a servidores de linguagem, o LSP, troca posições como linha e coluna contadas a partir de 0, e a coluna conta, por padrão, unidades de UTF-16, como a deste exercício. Quem mostra o número para uma pessoa soma 1.`,
+    links: [
+      ['Language Server Protocol: Position', 'https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/#position', 'Como a posição é definida, e por que a unidade da coluna precisou ser negociada.'],
+    ] },
+  'tok-strings': { nivel: 2,
+    mundo: R`Cada linguagem decide o que fazer com um escape que não conhece. O JSON recusa. O Python mantém a barra no texto e, desde a versão 3.12, mostra um <code>SyntaxWarning</code>, porque aceitar em silêncio escondeu enganos por décadas.`,
+    links: [
+      ['Python: Lexical analysis', 'https://docs.python.org/3/reference/lexical_analysis.html#string-and-bytes-literals', 'A tabela de escapes do Python e o que acontece com os desconhecidos.'],
+    ] },
+  'tok-erros': { nivel: 2,
+    mundo: R`O tokenizador do compilador do Rust não emite erro nenhum: um caractere estranho vira um token <code>Unknown</code>, e um texto que não fecha sai com a marca <code>terminated: false</code>. Quem escreve a mensagem é a camada de cima, que conhece o arquivo.`,
+    links: [
+      ['rustc_lexer', 'https://doc.rust-lang.org/nightly/nightly-rustc/rustc_lexer/index.html', 'A documentação do tokenizador do Rust, com a lista dos tokens que ele devolve.'],
+    ] },
+  'tok-indent': { nivel: 3,
+    mundo: R`É o algoritmo da documentação do Python, que descreve a mesma pilha, com o mesmo 0 no fundo. Lá uma tabulação é aceita, desde que o sentido do código não dependa de quantos espaços ela vale: se depender, sai um <code>TabError</code>.`,
+    links: [
+      ['Python: Indentation', 'https://docs.python.org/3/reference/lexical_analysis.html#indentation', 'A regra completa, com um exemplo de indentação errada.'],
+    ] },
+  'tok-interpolacao': { nivel: 3,
+    mundo: R`Até o Python 3.11, uma f-string era um token só, analisado depois por um parser à parte. A versão 3.12 passou a dividi-la em <code>FSTRING_START</code>, <code>FSTRING_MIDDLE</code> e <code>FSTRING_END</code>, com uma pilha de modos no tokenizador, e só então foi possível repetir as mesmas aspas dentro das chaves.`,
+    links: [
+      ['PEP 701: Syntactic formalization of f-strings', 'https://peps.python.org/pep-0701/', 'A proposta que levou a interpolação para dentro do tokenizador, com o algoritmo dos modos.'],
+    ] },
+  'tok-parser': { nivel: 2,
+    mundo: R`O arquivo de configuração do nginx tem este formato: diretivas que acabam em <code>;</code> e blocos entre chaves, um dentro do outro. A divisão em duas etapas também é a dos compiladores grandes. No Go, os pacotes <code>go/scanner</code> e <code>go/parser</code> são separados, e o primeiro serve sozinho a quem só quer colorir código.`,
+    links: [
+      ['Go: package scanner', 'https://pkg.go.dev/go/scanner', 'Um tokenizador de verdade com a interface deste módulo: posição, token e texto.'],
+    ] },
   subtracao: { nivel: 2,
     mundo: R`Geradores de parser da família LR, como Yacc e Bison, aceitam recursão à esquerda sem problema, e até a preferem. Para parsers descendentes ela é fatal. É uma das diferenças práticas entre as duas famílias.`,
     links: [['Crafting Interpreters: Parsing Expressions', 'https://craftinginterpreters.com/parsing-expressions.html', 'Bob Nystrom monta esta mesma escada de regras, passo a passo.']] },

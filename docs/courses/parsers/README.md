@@ -1,13 +1,13 @@
-<h1 align="center">Learn Parsers</h1>
+<h1 align="center">Learn Tokenizers and Parsers</h1>
 
 <p align="center"><em>from text to tree</em></p>
 
 <p align="center"><strong>English</strong> · <a href="README.pt-BR.md">Português</a></p>
 
 <p align="center">
-A course on how parsers work, in a native macOS app. Seventeen chapters go from the lexer and grammars<br>
-to recursive descent, Pratt, LR, PEG and Earley, with 42 interactive diagrams, most of them running a real parser on your input.<br>
-Then you work through 32 exercises in TypeScript, from a clock time to the loop of an LR parser, and 1,201 tests grade them as you type.
+A course on how text becomes tokens and tokens become a tree, in a native macOS app. Twenty-one chapters go from<br>
+a tokenizer written by hand to recursive descent, Pratt, LR, PEG and Earley, with 47 interactive diagrams, most of them running a real parser on your input.<br>
+Then you work through 40 exercises in TypeScript, from a clock time to the loop of an LR parser, and 1,538 tests grade them as you type.
 </p>
 
 <p align="center">
@@ -23,9 +23,9 @@ Part of [Learn Things](../../../README.md), ten hands-on courses in one macOS ap
 
 ## What's inside
 
-- **17 chapters** in four sidebar groups: Fundamentals (what a parser does, the lexer, grammars, the two families), Techniques (recursive descent, table-driven LL(1), Pratt, LR and LALR, building the LR table, PEG and packrat, combinators, Earley and GLR), Build your parser (errors and recovery) and Reference (comparison, who uses what, a glossary of 48 terms, and 36 sources).
-- **42 interactive diagrams** inside the chapters. Most run the technique on the guide's own engine: you pick or type an input and see what the parser does with it, step by step where there are steps.
-- **32 exercises in 7 modules**, with 1,201 tests in all and 3 or 4 hints each. You write the parser in TypeScript in the app's editor, and in the last module, the loop that runs on a ready-made automaton or table; it runs on JavaScriptCore, with no Node and no server.
+- **21 chapters** in five sidebar groups: From text to tokens (what a parser does, the lexer, the tokenizer by hand, positions and comments, strings and escapes, tokens and context), From tokens to tree (grammars, the two families), Techniques (recursive descent, table-driven LL(1), Pratt, LR and LALR, building the LR table, PEG and packrat, combinators, Earley and GLR), Build your parser (errors and recovery) and Reference (comparison, who uses what, a glossary of 54 terms, and 41 sources).
+- **47 interactive diagrams** inside the chapters. Most run the technique on the guide's own engine: you pick or type an input and see what the parser does with it, step by step where there are steps.
+- **40 exercises in 8 modules**, with 1,538 tests in all and 3 or 4 hints each. One module builds a tokenizer in eight steps, and the last step puts a parser on top of it. You write the code in TypeScript in the app's editor, and in the last module, the loop that runs on a ready-made automaton or table; it runs on JavaScriptCore, with no Node and no server.
 - **Grammar:** `calc.gram`, a six-rule calculator grammar in EBNF that you can edit, analyzed as you type and drawn as syntax diagrams.
 - **Parsing bench:** one expression parsed by recursive descent, Pratt or shift-reduce, rewound step by step.
 - **Scanner library:** the reference for the `Scanner`, `TokenStream` and `ParseError` objects every exercise uses, with a lab that runs the methods on a text.
@@ -45,6 +45,10 @@ The Pratt chapter is the longest, with 45 sections: binding power, `nud` and `le
 | --- | --- |
 | What a parser does | the same program in five forms; one line of code from characters to tokens to tree; the same input as a CST and as an AST |
 | The lexer | the subset construction; maximal munch, with a mark on the last accepting state; how large the construction can get |
+| The tokenizer by hand | the loop, with the path the first character chooses |
+| Positions and comments | the table of line starts, and the search that turns a position into line and column |
+| Strings and escapes | the string as written and its value; three ways to react to the same error |
+| Tokens and context | the stack of modes of a string with code inside |
 | Grammars | a derivation you carry out; one text, two readings; how many trees fit in one expression; whose `else` it is; where each machine loses count; a map of the grammar classes |
 | Two families | who has to choose first, top-down or bottom-up |
 | Recursive descent | the three functions, the call stack and the trees built as calls return; left recursion, the call that goes nowhere |
@@ -69,11 +73,12 @@ The step-by-step diagrams have a player (start, previous, play, next) and a sent
 | --- | --- | --- |
 | 1. First steps | Sequence, Alternatives, Repetition, Optional | 62 |
 | 2. Recursion and structure | Recursion, Lists and precise errors, Left factoring | 63 |
-| 3. Expressions | Left recursion, Precedence, Right-associativity, Postfix chains | 135 |
-| 4. Pratt in depth | The Pratt loop, Right side and prefix, nud and led in a table, Leds that are not binary, Ternary and assignment, Shunting-yard, Precedence table | 315 |
-| 5. Real languages | Lexer and tokens, Full JSON, SQL SELECT, Regex parser | 256 |
-| 6. Production techniques | Try and backtrack, Mini-language, Error recovery | 147 |
-| 7. Tables and automata | Maximal munch, Until nothing changes, A stack instead of calls, Closure and goto, Shift and reduce, Ask only once, “Predict, scan, complete” | 135 |
+| 3. Your tokenizer | Numbers, names and symbols, Keywords and operators, Comments, line and column, Strings with escapes, Carrying on after an error, Indentation as tokens, Code inside a string, From token to tree | 337 |
+| 4. Expressions | Left recursion, Precedence, Right-associativity, Postfix chains | 135 |
+| 5. Pratt in depth | The Pratt loop, Right side and prefix, nud and led in a table, Leds that are not binary, Ternary and assignment, Shunting-yard, Precedence table | 315 |
+| 6. Real languages | Lexer and tokens, Full JSON, SQL SELECT, Regex parser | 256 |
+| 7. Production techniques | Try and backtrack, Mini-language, Error recovery | 147 |
+| 8. Tables and automata | Maximal munch, Until nothing changes, A stack instead of calls, Closure and goto, Shift and reduce, Ask only once, “Predict, scan, complete” | 135 |
 
 ![The Full JSON exercise solved: the TypeScript editor with the parser, the 85 tests passed below it, and the inspector with the task and the grammar as syntax diagrams](../../screenshots/courses/parsers/exercise.png)
 

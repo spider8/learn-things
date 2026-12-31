@@ -15,12 +15,20 @@ features and the last one for fixes.
 - Networking: Full Path, a lab that follows one exchange from the application to the cable, on a simulated
   card, with the two rings, the interrupts and every byte of the frame. Six scenarios and four faults, on
   the reference pieces or on yours.
+- Tokenizers and Parsers: four chapters on the way from text to tokens (the tokenizer by hand,
+  positions and comments, strings and escapes, tokens and context), with five figures: the loop, the
+  line table, escapes, recovery and the stack of modes.
+- Tokenizers and Parsers: *Your tokenizer*, a module of eight exercises with 337 tests. It starts with
+  tokens that know their position and ends with a parser that reads them, going through operators,
+  comments, strings, errors, indentation and strings with code inside.
 
 ### Changed
 
 - The TCP course is now called Networking (Redes, in Portuguese). Its progress, bookmarks and notes stay
   where they were. The checksum moved from the optional pieces to Protocols in Bytes, and the course now
   counts 25 pieces.
+- The Parsers course is now called Tokenizers and Parsers, and its first chapters are grouped as *From
+  text to tokens* and *From tokens to tree*. Your progress, notes and bookmarks stay where they were.
 - The code of every course has English names in both languages. The Portuguese courses had variables,
   functions, files, tables and columns named in Portuguese; their text, comments and data stay in
   Portuguese.
