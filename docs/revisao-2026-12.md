@@ -42,7 +42,7 @@ Os números são os de hoje; entre parênteses, os da 0.6.0.
 | Navegador | 12 (8) | 12 peças | 31 (5) | tokenizador, folha de estilo, o custo de uma mudança e o endereço |
 | Projeção 3D | 17 (14) | 13 peças, com 125 testes (103) | 44 (21) | rotação, z-buffer e a quarta coordenada; a Visão geral que os outros cursos já tinham |
 
-São 579 figuras nativas (eram 127) e 1.900 testes em Swift (eram 1.137).
+São 579 figuras nativas (eram 127) e 1.990 testes em Swift (eram 1.137).
 
 No que é comum aos dez cursos:
 
@@ -57,6 +57,8 @@ No que é comum aos dez cursos:
 - **Uma figura que derrubava o app.** Numa largura exata da coluna, a barra Reproduzir trocava de forma sem parar
   até o macOS encerrar o app. Um teste passa agora por todas as larguras, nos dois idiomas.
 - **Atalhos.** ⌘[ e ⌘] andam pela barra lateral em todos os cursos, com os capítulos no meio.
+
+As capturas do README e das páginas dos cursos, nos dois idiomas, foram refeitas no fim, com as telas de hoje.
 
 ## O que ficou de fora ou sem prova
 
@@ -79,7 +81,6 @@ No que é comum aos dez cursos:
 
 ## O que fica para o dono do projeto decidir
 
-1. **Cercar o Rascunho do Shell.** A pasta e o `HOME` são temporários, mas `rm` com um caminho completo, ou
-   com `..`, alcança arquivos de verdade. O texto agora diz isso. Fechar de fato pede uma sandbox, que
-   também tiraria do aluno parte do que ele pode experimentar.
-2. **As capturas de tela.** Várias do README e das páginas dos cursos mostram telas de antes da revisão.
+**Cercar o Rascunho do Shell.** A pasta e o `HOME` são temporários, mas `rm` com um caminho completo, ou
+com `..`, alcança arquivos de verdade. O texto agora diz isso. Fechar de fato pede uma sandbox, que
+também tiraria do aluno parte do que ele pode experimentar.
