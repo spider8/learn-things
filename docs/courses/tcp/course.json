@@ -31,7 +31,7 @@
   "shots": [
     { "name": "overview", "args": ["-route", "tcp/welcome"], "inspector": true },
     { "name": "checkpoint", "args": ["-route", "tcp/checkpoint:reassembler", "-test", "solution"], "inspector": true },
-    { "name": "full-path", "args": ["-route", "tcp/path", "-scenario", "book", "-step", "40"], "inspector": true },
+    { "name": "full-path", "args": ["-route", "tcp/path", "-scenario", "burst", "-step", "20"], "inspector": true },
     { "name": "network-loss", "args": ["-route", "tcp/network", "-scenario", "perda", "-step", "36"], "inspector": true },
     { "name": "sender", "args": ["-route", "tcp/sender", "-scenario", "perda", "-step", "64"], "inspector": true },
     { "name": "challenges", "args": ["-route", "tcp/challenges", "-test", "solution"], "inspector": false },

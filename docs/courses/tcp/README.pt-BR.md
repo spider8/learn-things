@@ -75,6 +75,8 @@ Quem nunca leu hexadecimal pode começar em **Bits e bytes**: dois capítulos e 
 
 As mesmas peças, juntas. Uma execução mostra as camadas de `ana`, da aplicação ao cabo, e o player acende uma de cada vez. Entre o driver e a placa ficam os dois anéis, 4 vagas para enviar e 8 para receber, com o dono de cada uma, e se as interrupções estão ligadas. O quadro do passo aparece byte a byte, e o painel lista os campos dele.
 
+![Caminho completo no meio de uma rajada: o driver toca a campainha com o quadro 13 no anel de envio, três quadros recebidos esperam no outro, e as interrupções estão desligadas](../../screenshots/pt-BR/courses/tcp/full-path.png)
+
 Os cenários são **Ping**, **Traceroute**, **DNS**, **Uma página**, **Uma página longa**, com quadros que não cabem no anel de envio, e **Uma rajada**, com mais quadros do que buffers vazios. As falhas são interrupções que chegam atrasadas, uma placa que segura os buffers enviados, um tamanho errado e um bit virado no cabo. Com **Minhas peças**, tudo do driver ao HTTP é o código que você escreveu.
 
 ## Construa sua pilha

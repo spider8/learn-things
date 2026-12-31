@@ -139,6 +139,16 @@ struct PiecesNote: View {
         }.joined(separator: ", ")
     }
 
+    /// Every piece by name, or the name of the part when all of it is the student's: the whole course does
+    /// not fit in the note.
+    private var ownNames: [String] {
+        Part.allCases.flatMap { part in
+            let own = mine.filter { $0.part == part.rawValue }
+            let whole = own.count > 1 && own.count == app.book(part).checkpoints.count
+            return whole ? [part.shortTitle(lang)] : own.flatMap(\.pieces)
+        }
+    }
+
     var body: some View {
         let elsewhere = app.ownership(of: app.allCheckpoints).elsewhere
         HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -146,7 +156,7 @@ struct PiecesNote: View {
             if mine.isEmpty {
                 Text(LabPieces.note(mine: [], of: app.allCheckpoints.count, elsewhere: elsewhere, split: split, lab: lang.t("the network", "a rede"), lang))
             } else {
-                let names = Text(mine.flatMap(\.pieces).joined(separator: ", "))
+                let names = Text(ownNames.joined(separator: ", "))
                     .font(.callout.monospaced())
                     .foregroundStyle(Theme.text)
                 let more = elsewhere == 0 ? "" : lang.t(" \(elsewhere) more saved in Portuguese.", " Mais \(elsewhere) em inglês.")

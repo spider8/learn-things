@@ -75,6 +75,8 @@ Whoever has never read hexadecimal can start in **Bits and Bytes**: two chapters
 
 The same pieces, put together. A run shows `ana`'s layers from the application to the cable, and the player lights one at a time. Between the driver and the card are both rings, 4 slots to send and 8 to receive, with who owns each one, and whether interrupts are on. The frame of the step is drawn byte by byte, and the inspector lists its fields.
 
+![Full Path in the middle of a burst: the driver rings the doorbell with frame 13 in the send ring, three received frames wait in the other, and interrupts are off](../../screenshots/courses/tcp/full-path.png)
+
 The scenarios are **Ping**, **Traceroute**, **DNS**, **A page**, **A long page**, whose frames do not fit in the send ring, and **A burst**, with more frames than there are empty buffers. The faults are interrupts that arrive late, a card that holds the sent buffers, a wrong length, and a bit flipped on the cable. With **My pieces**, everything from the driver to HTTP is the code you wrote.
 
 ## Build Your Stack

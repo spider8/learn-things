@@ -13,7 +13,7 @@ import TCPCore
 final class PathLab {
     private let runner: NetworkRunner
     private let progress: PieceProgressStore
-    /// The pieces that run here: every part but the optional arithmetic, which the path does not use.
+    /// The pieces that run here, from the bits to HTTP. Only the ones past CS 144 stay out.
     private var checkpoints: [Checkpoint]
     private(set) var language: AppLanguage
 
