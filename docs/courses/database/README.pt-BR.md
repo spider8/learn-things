@@ -99,7 +99,7 @@ Um console à esquerda e o arquivo à direita. Os comandos são um SQL que roda 
 - `CREATE TABLE` com qualquer tipo declarado, como o SQLite aceita (`VARCHAR(20)`, `DECIMAL(10, 2)` ou nenhum), convertendo os valores pela afinidade da coluna, ou `STRICT`, com `INT`, `INTEGER`, `REAL`, `TEXT`, `BLOB` e `ANY`; e `CREATE INDEX` de uma coluna
 - `ALTER TABLE` com `RENAME TO`, `RENAME COLUMN`, `ADD COLUMN` (com `DEFAULT` constante) e `DROP COLUMN`
 - `INSERT`, `UPDATE` e `DELETE`; `SELECT` com `WHERE`, `JOIN … ON`, `GROUP BY` com `count`, `sum`, `min`, `max` e `avg`, `ORDER BY` e `LIMIT`
-- `EXPLAIN QUERY PLAN`, com as mesmas palavras do SQLite: `SEARCH cliente USING INTEGER PRIMARY KEY (rowid=?)`, `USING INDEX`, `SCAN`, `USE TEMP B-TREE FOR ORDER BY`; todo `SELECT` mostra o plano
+- `EXPLAIN QUERY PLAN`, com as mesmas palavras do SQLite: `SEARCH customer USING INTEGER PRIMARY KEY (rowid=?)`, `USING INDEX`, `SCAN`, `USE TEMP B-TREE FOR ORDER BY`; todo `SELECT` mostra o plano
 - `BEGIN`, `COMMIT` e `ROLLBACK`, `PRAGMA journal_mode = WAL` e `PRAGMA wal_checkpoint`
 - `.fill <tabela> <n>`, que insere de 1 a 100.000 linhas de exemplo de uma vez, para ver a árvore crescer
 

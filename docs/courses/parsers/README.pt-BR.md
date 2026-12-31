@@ -88,7 +88,7 @@ Os diagramas passo a passo têm um reprodutor (início, passo anterior, reproduz
 
 ## Gramática
 
-O `calc.gram` é a gramática da calculadora que a bancada analisa: `expr`, `termo`, `unario`, `potencia`, `fator` e `numero`. A **Análise** embaixo do editor aponta recursão à esquerda, nomes usados sem regra, regras que nenhum caminho alcança e regras que podem não ler nada. Do jeito que vem, a gramática tem recursão à esquerda em `expr` e em `termo`, de propósito. **Diagramas de sintaxe** desenha um diagrama de trilhos por regra, as mudanças são salvas sozinhas, e **Restaurar o original** traz de volta a gramática que veio com o curso. A bancada analisa sempre a calculadora, seja o que for que você escreva aqui: deste arquivo, ela só tira se há recursão à esquerda.
+O `calc.gram` é a gramática da calculadora que a bancada analisa: `expr`, `term`, `unary`, `power`, `factor` e `number`. A **Análise** embaixo do editor aponta recursão à esquerda, nomes usados sem regra, regras que nenhum caminho alcança e regras que podem não ler nada. Do jeito que vem, a gramática tem recursão à esquerda em `expr` e em `term`, de propósito. **Diagramas de sintaxe** desenha um diagrama de trilhos por regra, as mudanças são salvas sozinhas, e **Restaurar o original** traz de volta a gramática que veio com o curso. A bancada analisa sempre a calculadora, seja o que for que você escreva aqui: deste arquivo, ela só tira se há recursão à esquerda.
 
 ![A tela Gramática: o calc.gram no editor, a análise apontando recursão à esquerda em expr e termo, e os diagramas de sintaxe das seis regras](../../screenshots/pt-BR/courses/parsers/grammar.png)
 

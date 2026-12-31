@@ -40,7 +40,7 @@ Um capítulo é uma coluna estreita de texto com blocos de código no meio. Um b
 
 **Etapas** roda o último pipeline do bloco um pedaço de cada vez: o primeiro comando sozinho, depois os dois primeiros, e assim por diante, para você ver os dados mudarem de forma a cada `|`. O botão só aparece quando as etapas do código que roda batem com o código da página.
 
-Os guias foram escritos para as ferramentas como elas são no macOS. Onde a versão BSD difere da GNU, que a maioria dos tutoriais supõe, o guia avisa e mostra o que funciona no Mac: `sed -i ''` e o erro que a forma GNU dá, o `a\` com o texto na linha seguinte, a falta do `head -n -2`, o `\d` que o `grep` aceita e o `sed` lê como um `d` qualquer, o `awk` que conta bytes onde o gawk conta letras. Os capítulos fazem o mesmo com o que o bash 4 tem e o 3.2 não, como `declare -A`, `mapfile` e `${nome,,}`.
+Os guias foram escritos para as ferramentas como elas são no macOS. Onde a versão BSD difere da GNU, que a maioria dos tutoriais supõe, o guia avisa e mostra o que funciona no Mac: `sed -i ''` e o erro que a forma GNU dá, o `a\` com o texto na linha seguinte, a falta do `head -n -2`, o `\d` que o `grep` aceita e o `sed` lê como um `d` qualquer, o `awk` que conta bytes onde o gawk conta letras. Os capítulos fazem o mesmo com o que o bash 4 tem e o 3.2 não, como `declare -A`, `mapfile` e `${name,,}`.
 
 ## Exercícios
 
