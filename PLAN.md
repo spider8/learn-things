@@ -264,7 +264,7 @@ and opens without PostgreSQL, and whatever is installed while it is open already
 24. Done: Vim mode in every code editor (the spec is in `docs/vim-mode.md`), ported from Rede Lab
     with no new commands and off by default (⌥⌘V). Before it, each editor got its own undo history.
 25. Done: versions and publishing. The app follows SemVer, with `CHANGELOG.md` in the Keep a
-    Changelog format, and each version goes out on GitHub Releases as a zip (0.1.0 to 0.7.0, from
+    Changelog format, and each version goes out on GitHub Releases as a zip (0.1.0 to 0.8.0, from
     December 20 to 31, 2026). Each course has a page (`docs/courses`, published in its repository by
     `tools/landing`), and the site on GitHub Pages is built from them and the README (`tools/site`).
 26. Done: the full review of the ten courses (the summary is in `docs/review-2026-12.md`). Every
