@@ -272,3 +272,6 @@ and opens without PostgreSQL, and whatever is installed while it is open already
     move, grading now rejects the most common mistakes and accepts more correct answers, and the
     whole app was used the way a student would use it. 3D Projection got the Overview of the other
     piece courses; TCP got the persistent connection and three optional pieces.
+27. Done: TCP became Networking (the spec is in `docs/networking.md`), merged with the Rede Lab
+    prototype: the driver of a simulated card, the protocols in bytes and the Full Path, under the
+    stack and the HTTP server the course already had. No Linux and no virtual machine in this version.

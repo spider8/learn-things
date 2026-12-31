@@ -350,3 +350,13 @@ that keeps it from happening again. Read the root `gotchas.md` too, which applie
   `infiniteLoopTimesOutOneTestOnly` needs a test that never calls `pop`.
 - **An empty `Content-Length` is an error, not zero.** `Number('')` is 0, and `parseInt` reads
   `5.0` and `5abc`. The tests require `''`, `0x5` and `5.0`, with no body following.
+- **The course is called Networking, and its id is still `tcp`.** The id names the resources folder,
+  the routes, the progress file and the published page. Only `CourseID.title` changed.
+- **The order in which a ring slot changes is part of the contract.** A driver that gives the slot
+  away before writing the buffer passes a test that only looks at the final state. The `ring` test
+  records every change in a list.
+- **A test of a refused packet needs one reason to refuse it.** An IPv4 header that was too short also
+  failed the checksum, and code without the size check passed. The test now recomputes the sum.
+- **A chapter's table cannot hold a `|` in a cell**, not even in code: the or operator goes in a list.
+- **The first part is not the first required one.** Bits and Bytes comes first and is optional, so
+  tests and screens that want "where the course starts" take the first part that is not optional.

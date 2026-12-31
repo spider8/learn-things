@@ -9,7 +9,7 @@ reading with a lab where your code runs and gets graded by tests:
 
 | Course | What you build or practice | Lab |
 |---|---|---|
-| [**TCP**](https://github.com/spider8/build-your-tcp) | a TCP/IP stack and an HTTP server, piece by piece, in TypeScript | Pocket Network, Sender, Challenges |
+| [**Networking**](https://github.com/spider8/build-your-tcp) | a network card's driver, the packets, a TCP/IP stack and an HTTP server, piece by piece, in TypeScript | Full Path, Pocket Network, Sender, Challenges |
 | [**SQL**](https://github.com/spider8/learn-sql) | SQL from the relational model to indexes, plans and concurrency, on a real PostgreSQL | runnable examples, plan and concurrency labs |
 | [**Parsers**](https://github.com/spider8/parsers) | grammars and the main parsing techniques, from recursive descent to Earley | animated diagrams, parsing bench, scanner library |
 | [**Rust**](https://github.com/spider8/learn-rust) | Rust with the compiler at your side | exercises, predictions, a Cargo playground |
@@ -109,7 +109,7 @@ keeps what came so far, and **Explain Again** asks for another. Nothing leaves t
 nothing is saved.
 
 It is there in all ten courses: compile errors and failed tests in Rust, Go, Shell, Parsers,
-TCP, Database, Editor, Browser and 3D Projection, PostgreSQL errors and wrong rows in SQL practice, and **Check** in the SQL guide. The card
+Networking, Database, Editor, Browser and 3D Projection, PostgreSQL errors and wrong rows in SQL practice, and **Check** in the SQL guide. The card
 closes when you run the tests again, pick another test, leave the exercise or switch languages;
 editing the code, and the rerun an edit starts on its own, leave it open. On a Mac that can't
 run the model (Intel, a virtual machine) the button doesn't appear. When Apple Intelligence is
@@ -130,10 +130,11 @@ block or `:s`. **Help ▸ Vim Mode Commands** lists what there is.
 
 ## Inside the courses
 
-**TCP.** The Pocket Network replays a scenario step by step, with your pieces or the reference ones.
-Three optional pieces, among them congestion control, go beyond the thirteen checkpoints.
+**Networking.** The Full Path follows one exchange from the application down to the card's driver and
+the cable, byte by byte, and the Pocket Network replays a scenario between several computers, with your
+pieces or the reference ones. Six optional pieces surround the twenty-five checkpoints.
 
-![TCP](docs/screenshots/tcp.png)
+![Networking](docs/screenshots/tcp.png)
 
 **SQL.** Every example runs on the course's own PostgreSQL. Most are rolled back at the end;
 check the badge on each block to see whether its changes stay in the course database (*writes to
@@ -203,7 +204,7 @@ What changed in each version is in the [changelog](CHANGELOG.md).
   - SQL: PostgreSQL 18 from Homebrew (`brew install postgresql@18`)
   - Rust: `rustc` and `cargo` ([rustup](https://rustup.rs))
   - Go: Go 1.25 or later (`brew install go`)
-  - TCP, Parsers, Shell, Database, Editor, Browser and 3D Projection use what ships with macOS
+  - Networking, Parsers, Shell, Database, Editor, Browser and 3D Projection use what ships with macOS
 - Explain my error: Apple Intelligence turned on, on a Mac that supports it
 
 The app starts without any of them; only the course that needs one asks for it.
@@ -270,7 +271,7 @@ Sources/
   LearnThings/  the app: window, All Courses, review, weak spots, history, bookmarks and notes, search, menus, language
   <X>Core/      each course's engine, without UI (TCPCore, SQLCore, ParsersCore, DatabaseCore, EditorCore, BrowserCore, ProjectionCore)
   <X>UI/        each course's screens (TCPUI, SQLUI, ParsersUI, DatabaseUI, EditorUI, BrowserUI, ProjectionUI)
-  PieceCore/, PieceUI/   what TCP, Database, Editor, Browser and 3D Projection share: pieces of TypeScript run against tests, checkpoints, readings
+  PieceCore/, PieceUI/   what Networking, Database, Editor, Browser and 3D Projection share: pieces of TypeScript run against tests, checkpoints, readings
   CodeCore/     the programming courses' shared model and process runner; each language is an engine
   RustCore/, GoCore/, ShellCore/   what is each language's own: format, examples, errors, toolchain, runner
   CodeUI/       the programming courses' shared screens, editor and theme

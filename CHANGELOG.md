@@ -7,8 +7,20 @@ features and the last one for fixes.
 
 ## [Unreleased]
 
+### Added
+
+- Networking: the course now starts at the network card. Three new parts with 16 pieces, 6 chapters and 7
+  figures: Bits and Bytes (optional), The Card and the Driver, and Protocols in Bytes, which goes from the
+  checksum to Ethernet, ARP, IPv4, ping, UDP, DNS and the TCP segment.
+- Networking: Full Path, a lab that follows one exchange from the application to the cable, on a simulated
+  card, with the two rings, the interrupts and every byte of the frame. Six scenarios and four faults, on
+  the reference pieces or on yours.
+
 ### Changed
 
+- The TCP course is now called Networking (Redes, in Portuguese). Its progress, bookmarks and notes stay
+  where they were. The checksum moved from the optional pieces to Protocols in Bytes, and the course now
+  counts 25 pieces.
 - The code of every course has English names in both languages. The Portuguese courses had variables,
   functions, files, tables and columns named in Portuguese; their text, comments and data stay in
   Portuguese.

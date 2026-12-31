@@ -9,7 +9,7 @@ leitura e um laboratório em que o seu código roda e é corrigido por testes:
 
 | Curso | O que você constrói ou pratica | Laboratório |
 |---|---|---|
-| [**TCP**](https://github.com/spider8/build-your-tcp/blob/main/README.pt-BR.md) | uma pilha TCP/IP e um servidor HTTP, peça por peça, em TypeScript | Rede de bolso, Emissor, Desafios |
+| [**Redes**](https://github.com/spider8/build-your-tcp/blob/main/README.pt-BR.md) | o driver de uma placa de rede, os pacotes, uma pilha TCP/IP e um servidor HTTP, peça por peça, em TypeScript | Caminho completo, Rede de bolso, Emissor, Desafios |
 | [**SQL**](https://github.com/spider8/learn-sql/blob/main/README.pt-BR.md) | SQL do modelo relacional a índices, planos e concorrência, num PostgreSQL de verdade | exemplos que rodam, laboratórios de plano e de concorrência |
 | [**Parsers**](https://github.com/spider8/parsers/blob/main/README.pt-BR.md) | gramáticas e as principais técnicas de parsing, da descida recursiva ao Earley | diagramas animados, bancada de parsing, biblioteca do scanner |
 | [**Rust**](https://github.com/spider8/learn-rust/blob/main/README.pt-BR.md) | Rust com o compilador ao lado | exercícios, previsões, um rascunho com Cargo |
@@ -108,7 +108,7 @@ linha e a causa em vez de escrever o conserto. A resposta aparece aos poucos num
 erro; **Parar** guarda o que já veio, e **Explicar de novo** pede outra. Nada sai do Mac e nada é
 gravado.
 
-Está nos dez cursos: erros de compilação e testes que falharam no Rust, Go, Shell, Parsers, TCP, Banco de dados, Editor de texto, Navegador e Projeção 3D,
+Está nos dez cursos: erros de compilação e testes que falharam no Rust, Go, Shell, Parsers, Redes, Banco de dados, Editor de texto, Navegador e Projeção 3D,
 erros do PostgreSQL e linhas erradas na prática do SQL, e o **Verificar** do guia do SQL. O cartão
 fecha quando você roda os testes de novo, escolhe outro teste, sai do exercício ou troca o
 idioma; editar o código, e a rodada que a edição dispara sozinha, não fecham. Num Mac que não
@@ -129,10 +129,11 @@ visual em bloco nem `:s`. **Ajuda ▸ Comandos do modo vim** lista o que há.
 
 ## Dentro dos cursos
 
-**TCP.** A Rede de bolso reproduz um cenário passo a passo, com as suas peças ou as de referência.
-Três peças opcionais, entre elas o controle de congestionamento, vão além dos treze checkpoints.
+**Redes.** O Caminho completo segue uma troca da aplicação ao driver da placa e ao cabo, byte a byte, e a
+Rede de bolso reproduz um cenário entre vários computadores, com as suas peças ou as de referência. Seis
+peças opcionais acompanham os vinte e cinco checkpoints.
 
-![TCP](docs/screenshots/pt-BR/tcp.png)
+![Redes](docs/screenshots/pt-BR/tcp.png)
 
 **SQL.** Cada exemplo roda no PostgreSQL do próprio curso. A maioria é desfeita ao final; confira
 o aviso de cada bloco para saber se as alterações ficam no banco do curso (*grava no banco* ou *o
@@ -205,7 +206,7 @@ O que mudou em cada versão está no [changelog](CHANGELOG.md), em inglês.
   - SQL: PostgreSQL 18 do Homebrew (`brew install postgresql@18`)
   - Rust: `rustc` e `cargo` ([rustup](https://rustup.rs))
   - Go: Go 1.25 ou mais novo (`brew install go`)
-  - TCP, Parsers, Shell, Banco de dados, Editor de texto, Navegador e Projeção 3D usam o que vem no macOS
+  - Redes, Parsers, Shell, Banco de dados, Editor de texto, Navegador e Projeção 3D usam o que vem no macOS
 - Explique meu erro: o Apple Intelligence ligado, num Mac que o suporte
 
 O app abre sem nenhum deles; só o curso que precisa de um pede.
@@ -272,7 +273,7 @@ Sources/
   LearnThings/  o app: janela, Todos os cursos, revisão, pontos fracos, histórico, marcadores e notas, busca, menus, idioma
   <X>Core/      o motor de cada curso, sem interface (TCPCore, SQLCore, ParsersCore, DatabaseCore, EditorCore, BrowserCore, ProjectionCore)
   <X>UI/        as telas de cada curso (TCPUI, SQLUI, ParsersUI, DatabaseUI, EditorUI, BrowserUI, ProjectionUI)
-  PieceCore/, PieceUI/   o que TCP, Banco de dados, Editor de texto, Navegador e Projeção 3D dividem: peças de TypeScript rodadas contra testes, checkpoints, leituras
+  PieceCore/, PieceUI/   o que Redes, Banco de dados, Editor de texto, Navegador e Projeção 3D dividem: peças de TypeScript rodadas contra testes, checkpoints, leituras
   CodeCore/     o modelo comum dos cursos de programação e o ProcessRunner; cada linguagem é um motor
   RustCore/, GoCore/, ShellCore/   o que é de cada linguagem: formato, exemplos, erros, ferramenta, execução
   CodeUI/       as telas comuns dos cursos de programação, o editor e o tema

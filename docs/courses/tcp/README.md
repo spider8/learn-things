@@ -1,12 +1,12 @@
-<h1 align="center">Build Your TCP</h1>
+<h1 align="center">Networking</h1>
 
-<p align="center"><em>from bytes to a router, in a pocket network</em></p>
+<p align="center"><em>from the card's driver to HTTP, in a pocket network</em></p>
 
 <p align="center"><strong>English</strong> · <a href="README.pt-BR.md">Português</a></p>
 
 <p align="center">
-You build, piece by piece, the TCP/IP stack of a few computers<br>
-and watch it run on a simulated network: ARP, a router, packet loss, the sliding window, and retransmission, one event at a time.<br>
+You build, piece by piece, the network of a few computers: the driver of a card, the packets it carries, and a TCP/IP stack.<br>
+You watch it run one event at a time: descriptor rings, interrupts, ARP, a router, packet loss, the sliding window, and retransmission.<br>
 Then you write an HTTP/1.1 server on top of it, from the request line to chunked responses and connections that stay open.
 </p>
 
@@ -23,24 +23,59 @@ Part of [Learn Things](../../../README.md), ten hands-on courses in one macOS ap
 
 ## What's inside
 
-- **13 checkpoints with 207 tests**, in two parts. **Build Your Stack** has 6 pieces and 104 tests: the byte queue, the reassembler, the receiver, the sender, the network interface with ARP, and the router. **Build HTTP** has 7 pieces and 103 tests that turn the stack into a web server. You write every piece in TypeScript inside the app, and each one has a reading, hints, and the reference solution.
-- **3 optional pieces**, with 44 tests, in **Beyond CS 144**: the checksum, the measured RTO, and congestion control. They don't count toward the course's progress.
+- **25 checkpoints with 349 tests**, in four parts. **Build the Driver** has 5 pieces and 56 tests: the ring shared with the card, starting the card, sending, receiving, and polling. **Build the Packets** has 7 pieces and 86 tests: the checksum, Ethernet and ARP, IPv4, ping, UDP, DNS, and the TCP segment. **Build Your Stack** has 6 pieces and 104 tests: the byte queue, the reassembler, the receiver, the sender, the network interface with ARP, and the router. **Build HTTP** has 7 pieces and 103 tests that turn the stack into a web server. You write every piece in TypeScript inside the app, and each one has a reading, hints, and the reference solution.
+- **6 optional pieces**, with 71 tests: 4 in **Bits and Bytes**, a warm-up in hexadecimal and masks, and 2 in **Beyond CS 144**, the measured RTO and congestion control. They don't count toward the course's progress.
+- **Full Path:** one exchange of `ana`'s computer, from the application to the cable and back, through every layer and the two rings the driver shares with the card, in 6 scenarios and with 4 faults you can switch on.
 - **Pocket Network:** two computers on one LAN (`ana` and `bia`), a router (`r1`), a server (`web`), and an ISP that never answers. The engine runs everything on a virtual clock, frame by frame, in 5 lesson scenarios.
 - **My pieces:** a switch swaps the reference pieces for yours, each in the last version that passed its tests. The network runs your code, and when it breaks, the app names the piece and the line.
 - **Sender & Retransmission:** the same connection from the sending side, with a sequence diagram, a tcptrace-style time × sequence chart, and the sender window.
-- **14 chapters:** 7 in **Fundamentals**, for the stack, and 7 in **HTTP from Scratch**, for the protocol. Their examples come from the scenarios you can open in the network.
-- **45 figures**, 40 in the chapters and 5 in the checkpoints, most of them run by the course's own network: lose any block of a window, close both ends at once, cap a queue and watch the sawtooth, cut a request anywhere, follow a TLS handshake as an eavesdropper sees it.
+- **20 chapters:** 2 in each of **Bits and Bytes**, **The Card and the Driver**, and **Protocols in Bytes**, 7 in **Fundamentals**, for the stack, and 7 in **HTTP from Scratch**, for the protocol. Their examples come from the scenarios you can open in the network.
+- **52 figures**, 47 in the chapters and 5 in the checkpoints, most of them run by the course's own network: lose any block of a window, close both ends at once, cap a queue and watch the sawtooth, cut a request anywhere, follow a TLS handshake as an eavesdropper sees it.
 - **4 challenges:** the whole stack under heavy loss, a slow reader, and two connections at once, each with a deadline on the virtual clock.
 - **HTTP Client:** 7 ready-made requests and one you type yourself, sent from `ana` to `web` through the pocket network, with every byte of the answer on screen.
 - **English and Brazilian Portuguese:** chapters, statements, hints, test names, and the comments in the starter code exist in both.
 
 ## Overview and the stack map
 
-The course opens on the map of your stack, under a card that leads to the first chapter you haven't read or to the next piece. On the left are the layers that run on `ana` and `web`, from the application down to the network interface; in the middle, the router with `r1`'s routing table, and the links with their latency. Each piece is marked as yours (it passes every test), started, or still the built-in one. Below the map, shortcuts lead to the chapters, the labs, and the optional pieces.
+The course opens on the map of your stack, under a card that leads to the first chapter you haven't read or to the next piece. On the left are the layers that run on `ana` and `web`, from the application down to the network interface; in the middle, the router with `r1`'s routing table, and the links with their latency. Under the network interface are the two parts below it, the packets and the driver, with how many pieces you have solved. Each piece is marked as yours (it passes every test), started, or still the built-in one. Below the map, shortcuts lead to the chapters, the labs, and the optional pieces.
 
 ![Overview: the stack map of ana and web, r1 in the middle, and the selected piece in the inspector](../../screenshots/courses/tcp/overview.png)
 
 Clicking a piece opens it in the inspector: what you write, the chapter that explains it, its test score, where it runs (`ana`, `bia`, and `web`, or only `r1` for the router), and whether the network is running your version or the reference. From there, **Start this piece** (or **Open checkpoint**, once started) goes to the code and **View in Pocket Network** to a run.
+
+## The card and the driver
+
+The first required part is the lowest one. The network card is simulated: it owns no real hardware, runs on the same virtual clock as the rest of the course, and behaves like a virtio network card, with two rings in memory that it and the driver share. It hands slots back, raises interrupts, and refuses a driver that breaks the agreement.
+
+| # | Piece | What it teaches |
+| --- | --- | --- |
+| 1 | `DescriptorRing` | a ring of slots that two sides share |
+| 2 | `startCard` | waking the card up and agreeing on what each side knows |
+| 3 | `FrameTransmitter` | handing frames over, and stopping before the ring overflows |
+| 4 | `FrameReceiver` | empty buffers in advance, and a length that may lie |
+| 5 | `ReceivePoller` | one interrupt for many frames |
+
+## Protocols in bytes
+
+The second part writes and reads what goes in the frames, byte by byte:
+
+| # | Piece | What it teaches |
+| --- | --- | --- |
+| 1 | `internetChecksum`, `checksumHolds`, `tcpChecksum` | the 16-bit sum, its carries, and the pseudo-header |
+| 2 | Ethernet and ARP | the frame and the address question |
+| 3 | The IPv4 packet | 20 bytes, a sum, and where the packet really ends |
+| 4 | Ping and traceroute | ICMP: the question, the answer, and the errors along the way |
+| 5 | UDP | ports, a length, and a sum |
+| 6 | DNS | from a name to an address, with names that point back |
+| 7 | The TCP segment | your stack's messages, as they go on the cable |
+
+Whoever has never read hexadecimal can start in **Bits and Bytes**: two chapters and four optional pieces about masks, fields smaller than a byte, and byte order. No part locks the next one, so you can start at any layer.
+
+## Full Path
+
+The same pieces, put together. A run shows `ana`'s layers from the application to the cable, and the player lights one at a time. Between the driver and the card are both rings, 4 slots to send and 8 to receive, with who owns each one, and whether interrupts are on. The frame of the step is drawn byte by byte, and the inspector lists its fields.
+
+The scenarios are **Ping**, **Traceroute**, **DNS**, **A page**, **A long page**, whose frames do not fit in the send ring, and **A burst**, with more frames than there are empty buffers. The faults are interrupts that arrive late, a card that holds the sent buffers, a wrong length, and a bit flipped on the cable. With **My pieces**, everything from the driver to HTTP is the code you wrote.
 
 ## Build Your Stack
 
@@ -61,15 +96,14 @@ In the Reassembler, the byte tape shows, step by step, what your piece wrote and
 
 The numbering follows [Stanford's CS 144](https://cs144.github.io/), where the idea comes from. Checkpoint 4 of CS 144 measures the real Internet, which a simulated network has no room for.
 
-Three more pieces, in **Beyond CS 144**, are optional:
+Two more pieces, in **Beyond CS 144**, are optional:
 
 | # | Piece | What it teaches |
 | --- | --- | --- |
-| 1 | `internetChecksum`, `checksumHolds`, `tcpChecksum` | the 16-bit sum, its carries, and the pseudo-header |
-| 2 | `RTTEstimator` | an RTO measured from the acks, with Karn's algorithm |
-| 3 | `CongestionControl` | slow start, congestion avoidance, and the response to loss |
+| 1 | `RTTEstimator` | an RTO measured from the acks, with Karn's algorithm |
+| 2 | `CongestionControl` | slow start, congestion avoidance, and the response to loss |
 
-The network uses only the third one: with your `CongestionControl`, the **Bottleneck** scenario ends in 5.5 s of virtual time instead of 22.1 s. The headers of the pocket network carry no checksum, and its RTO stays fixed.
+The Pocket Network uses only the second one: with your `CongestionControl`, the **Bottleneck** scenario ends in 5.5 s of virtual time instead of 22.1 s. There, the headers carry no checksum and the RTO stays fixed; the checksums are in the Full Path.
 
 ## Pocket Network
 
@@ -110,7 +144,7 @@ Each run is drawn against the deadline next to the reference's time, and **View 
 
 ## HTTP from Scratch
 
-The second part puts an application on top of the stack. Seven chapters cover the protocol first: **What HTTP is**, **A stream, not messages**, **Inside the request**, **Responses and status**, **Caching and cookies**, **Bytes, HTTP/2, and HTTP/3**, and **HTTPS: TLS under HTTP**. Then seven checkpoints build the server, with the same editor and the same kind of tests:
+The last required part puts an application on top of the stack. Seven chapters cover the protocol first: **What HTTP is**, **A stream, not messages**, **Inside the request**, **Responses and status**, **Caching and cookies**, **Bytes, HTTP/2, and HTTP/3**, and **HTTPS: TLS under HTTP**. Then seven checkpoints build the server, with the same editor and the same kind of tests:
 
 | # | Piece | What it teaches |
 | --- | --- | --- |
@@ -133,9 +167,10 @@ The **HTTP Client** sends a request from `ana` and shows it next to the raw resp
 The `TCPCoreTests` target of Learn Things has 163 tests, many of them run once per language, that check:
 
 - every checkpoint's reference solution passes all its tests, and its starter code fails on an expectation rather than an exception, the optional pieces included;
-- 173 plausible wrong answers, 4 to 22 per checkpoint, each fail at least one test in each language;
+- 282 plausible wrong answers, 4 to 22 per checkpoint, each fail at least one test in each language;
 - an infinite loop times out only the test it runs in, and a syntax error or an exception points at the student's line;
 - the scenarios and the four challenges run with the solutions loaded as student files, the reference wins every challenge, a sender that never resets its RTO misses the Lossy link deadline, and Bottleneck ends at the recorded times, with and without a congestion window;
+- the full path reaches the same outcome in both languages in every scenario, each fault has the effect it announces, and a driver that breaks the agreement is stopped by the card;
 - the numbers that the chapters and the figures quote come out of the network or of the figure's model;
 - the reference server answers every HTTP Client request with the expected status, the student's pieces replace the reference ones inside the server, and the client's parser reports truncated bodies and broken chunks;
 - both languages have the same checkpoints, tests, hints, rules, and chapters, the same starter and solution code apart from comments, no Portuguese in the English text, and no English in the Portuguese prose.
@@ -144,7 +179,7 @@ The `TCPCoreTests` target of Learn Things has 163 tests, many of them run once p
 swift test --filter TCPCoreTests
 ```
 
-Two Node scripts in `tools/tcp/` run the same stack without the app. `check.mjs` runs a checkpoint's tests against the solution and the starter code (prefix HTTP checkpoints with `http/` and the optional ones with `beyond/`), and `sim.mjs` runs scenarios and summarizes each run:
+Three Node scripts in `tools/tcp/` run the same stack without the app. `check.mjs` runs a checkpoint's tests against the solution and the starter code (prefix the checkpoints of the other parts with `bits/`, `driver/`, `wire/`, `http/`, or `beyond/`), `sim.mjs` runs scenarios and summarizes each run, and `path.mjs` prints a full path event by event:
 
 ```bash
 node tools/tcp/check.mjs sender -v
@@ -154,8 +189,12 @@ node tools/tcp/check.mjs sender -v
 node tools/tcp/sim.mjs perda desafio-rush
 ```
 
+```bash
+node tools/tcp/path.mjs dns --faults flip
+```
+
 ## How it's built
 
-The stack and the network run in JavaScriptCore. The reference pieces are in [`Resources/tcp/js/stack.ts`](../../../Resources/tcp/js/stack.ts), [`http.ts`](../../../Resources/tcp/js/http.ts), and [`beyond.ts`](../../../Resources/tcp/js/beyond.ts), and the engine with its hosts, links, virtual clock, and scenarios is [`net.ts`](../../../Resources/tcp/js/net.ts). Your TypeScript has its types stripped by Sucrase before it runs, and a watchdog stops infinite loops. Statements, tests, readings, and screen texts live in [`Resources/tcp/en`](../../../Resources/tcp/en) and [`Resources/tcp/pt`](../../../Resources/tcp/pt).
+The stack and the network run in JavaScriptCore. The reference pieces are in [`Resources/tcp/js/bits.ts`](../../../Resources/tcp/js/bits.ts), [`driver.ts`](../../../Resources/tcp/js/driver.ts), [`wire.ts`](../../../Resources/tcp/js/wire.ts), [`stack.ts`](../../../Resources/tcp/js/stack.ts), [`http.ts`](../../../Resources/tcp/js/http.ts), and [`beyond.ts`](../../../Resources/tcp/js/beyond.ts), and the engine with its hosts, links, virtual clock, and scenarios is [`net.ts`](../../../Resources/tcp/js/net.ts). The simulated card and the full path are in [`path.ts`](../../../Resources/tcp/js/path.ts). Your TypeScript has its types stripped by Sucrase before it runs, and a watchdog stops infinite loops. Statements, tests, readings, and screen texts live in [`Resources/tcp/en`](../../../Resources/tcp/en) and [`Resources/tcp/pt`](../../../Resources/tcp/pt).
 
-[`Sources/TCPCore`](../../../Sources/TCPCore) runs the network and reads its results: playback, the sender trace, challenge verdicts, and the HTTP message parser. [`Sources/TCPUI`](../../../Sources/TCPUI) has the screens: overview, Pocket Network, Sender, Challenges, and HTTP Client. The checkpoint and reading screens are shared with the other build-it courses, in [`Sources/PieceUI`](../../../Sources/PieceUI).
+[`Sources/TCPCore`](../../../Sources/TCPCore) runs the network and reads its results: playback, the sender trace, challenge verdicts, and the HTTP message parser. [`Sources/TCPUI`](../../../Sources/TCPUI) has the screens: overview, Full Path, Pocket Network, Sender, Challenges, and HTTP Client. The checkpoint and reading screens are shared with the other build-it courses, in [`Sources/PieceUI`](../../../Sources/PieceUI).
