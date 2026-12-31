@@ -492,7 +492,8 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   `unmetModes`, e o app roda de novo na cópia ou diz. Comando de transação novo entra na tabela do `TransactionTests`, que
   roda cada script na conexão crua e no app e compara resultado, erro e estado.
 - **Depois de um `DatabaseService.grade`, a cópia de correção ainda é trocada em segundo plano.** O teste seguinte achava
-  `loja_correcao` pela metade e falhava com `08006` ou `08001`. O teste que corrige pelo app termina com `resetStore()`.
+  `loja_correcao` pela metade e falhava com `08006` ou `08001`. O teste que corrige pelo app termina com `resetStore()`. O que
+  tem o servidor dele e o para no fim espera antes `db.gradingQueue?.value`: a troca derrubou o teste seguinte uma vez em vinte.
 - **O corretor também fala com o servidor.** Os `NOTICE` e `WARNING` do preparo e do `verify` não são do aluno.
 - **O recuo da continuação de uma linha quebrada tem teto.** `CodeWrap.continuation` serve ao editor e à conta da altura do
   cartão; com o recuo inteiro, a 150% sobrava uma letra por linha.

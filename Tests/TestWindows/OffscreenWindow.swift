@@ -10,6 +10,8 @@ import AppKit
         setFrameOrigin(NSPoint(x: -6000, y: 0))
         isReleasedWhenClosed = false
         animationBehavior = .none
+        // O Mission Control mostra também as janelas que estão fora do monitor, menos as passageiras.
+        collectionBehavior = [.transient, .ignoresCycle]
     }
 
     public override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }

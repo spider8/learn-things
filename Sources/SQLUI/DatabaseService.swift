@@ -54,7 +54,7 @@ final class DatabaseService {
     private var line: [QueryTicket] = []
     private var grader: PGConnection?
     /// Correções em fila: cada uma espera a anterior e a troca do banco que veio depois dela.
-    private var gradingQueue: Task<Void, Never>?
+    private(set) var gradingQueue: Task<Void, Never>?
     private var startEpoch = 0
     /// A restauração em andamento: até ela acabar, o banco loja não existe.
     private var resetting: Task<StoreDatabase.Preparation, any Error>?

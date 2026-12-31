@@ -181,6 +181,7 @@ extension DatabaseTests {
         #expect(try await db.run { try $0.execNow("SELECT count(*) FROM produtos").result.rows } == [["3"]])
         #expect(try await db.grade { try $0.execNow("SELECT count(*) FROM produtos").result.rows } == [["3"]])
         #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { $0.hasPrefix("pgdata") } == ["pgdata"])
+        await db.gradingQueue?.value
         await db.shutdown()
     }
 
@@ -201,6 +202,8 @@ extension DatabaseTests {
             #expect(try await db.grade { try ScriptRunner.run($0, "COMMIT; DROP DATABASE postgres; VACUUM produtos;").error } == nil)
         }
         #expect(try await db.grade { try $0.execNow("SELECT count(*) FROM produtos").result.rows } == [["3"]])
+        // A troca da cópia segue em segundo plano, e derrubaria as conexões do próximo teste nesta mesma pasta.
+        await db.gradingQueue?.value
     }
 
     /// Depois de uma queda de energia, o número no `postmaster.pid` pode ser o de outro programa.

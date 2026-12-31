@@ -218,8 +218,9 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
   gravou uma tela no progresso de quem rodava os testes. Avisar não bastou: nos programas do `swift test`, o
   `LearnResources.applicationSupport` é uma pasta temporária, e o `theTestsNeverReachTheStudentsFolder` segura isso.
 - **Uma janela de teste com barra de título aparece no monitor de quem está usando o Mac,** mesmo aberta em `x: -6000`: o
-  macOS corrige o lugar na criação e a põe dentro da tela. E o `close` dela espera uma animação que não acaba sem o laço do app. Um teste por
-  largura deixou 679 à vista. Use a `OffscreenWindow` (`Tests/TestWindows`), que não se deixa puxar e fecha na hora.
+  macOS corrige o lugar na criação e a põe dentro da tela. E o `close` dela espera uma animação que não acaba sem o laço
+  do app. Um teste por largura deixou 679 à vista. Mesmo fora do monitor, ela ainda aparece no Mission Control, a menos
+  que seja `.transient`. Use a `OffscreenWindow` (`Tests/TestWindows`), que cuida das três coisas.
 - **`UserDefaults(suiteName:)` num teste pede o caminho da pasta temporária no nome.** O `removePersistentDomain` esvazia
   os ajustes, mas deixa o arquivo, e os testes juntaram mais de dez mil em `~/Library/Preferences`. Com
   `NSTemporaryDirectory() + "nome-\(UUID())"` ele nasce na pasta que o sistema limpa.
