@@ -57,8 +57,8 @@ public protocol BilingualProgress: Codable {
 public final class BilingualProgressFile<State: BilingualProgress> {
     private let file: ProgressFile<State>
 
-    public init(url: URL) {
-        file = ProgressFile(url: url)
+    public init(url: URL, course: CourseID? = nil) {
+        file = ProgressFile(url: url, course: course)
         file.didWrite = { [weak self] in self?.share($0) }
     }
 

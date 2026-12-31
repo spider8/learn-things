@@ -55,6 +55,7 @@ struct SavedState: Codable {
     /// O aluno confirmou que o que tinha escrito no Rascunho dava lugar a um exemplo: ele vale como escolha dele, e o
     /// código do outro idioma não o cobre.
     var playgroundChosen: Bool?
+    var hasEnglishNames = true
 
     init() {}
 
@@ -71,6 +72,16 @@ struct SavedState: Codable {
         playgroundWorkspace = try c.decodeIfPresent(JSONValue.self, forKey: .playgroundWorkspace)
         playgroundCarried = try c.decodeIfPresent(String.self, forKey: .playgroundCarried)
         playgroundChosen = try c.decodeIfPresent(Bool.self, forKey: .playgroundChosen)
+        hasEnglishNames = try c.decodeIfPresent(Bool.self, forKey: .hasEnglishNames) ?? false
+    }
+}
+
+extension SavedState: RenamableProgress {
+    mutating func renameCode(_ rename: (_ code: String, _ item: String) -> String) {
+        for (id, saved) in exercises {
+            exercises[id]?.code = saved.code.map { rename($0, id) }
+            if let draft = saved.review { exercises[id]?.review?.code = rename(draft.code, id) }
+        }
     }
 }
 
@@ -109,8 +120,8 @@ package final class ProgressStore {
     private(set) var state: SavedState
     @ObservationIgnored private let file: BilingualProgressFile<SavedState>
 
-    init(url: URL) {
-        file = BilingualProgressFile(url: url)
+    init(url: URL, course: CourseID? = nil) {
+        file = BilingualProgressFile(url: url, course: course)
         state = file.load(orElse: SavedState())
     }
 

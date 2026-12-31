@@ -43,6 +43,7 @@ struct SavedState: Codable {
     /// Texto do editor de consultas e da tela de plano.
     var editor: String?
     var planQuery: String?
+    var hasEnglishNames = true
 
     struct Visit: Codable, Equatable {
         let route: String
@@ -63,6 +64,19 @@ struct SavedState: Codable {
         recent = try c.decodeIfPresent([Visit].self, forKey: .recent) ?? []
         editor = try c.decodeIfPresent(String.self, forKey: .editor)
         planQuery = try c.decodeIfPresent(String.self, forKey: .planQuery)
+        hasEnglishNames = try c.decodeIfPresent(Bool.self, forKey: .hasEnglishNames) ?? false
+    }
+}
+
+extension SavedState: RenamableProgress {
+    mutating func renameCode(_ rename: (_ code: String, _ item: String) -> String) {
+        for (id, saved) in exercises {
+            exercises[id]?.code = saved.code.map { rename($0, id) }
+            if let draft = saved.review { exercises[id]?.review?.code = rename(draft.code, id) }
+        }
+        for (id, code) in examples { examples[id] = rename(code, id) }
+        editor = editor.map { rename($0, "") }
+        planQuery = planQuery.map { rename($0, "") }
     }
 }
 
@@ -75,7 +89,7 @@ final class ProgressStore {
     @ObservationIgnored private let file: ProgressFile<SavedState>
 
     init(url: URL = ProgressStore.defaultURL) {
-        file = ProgressFile(url: url)
+        file = ProgressFile(url: url, course: .sql)
         state = file.load() ?? SavedState()
     }
 

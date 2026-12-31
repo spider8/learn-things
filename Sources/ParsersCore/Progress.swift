@@ -26,6 +26,7 @@ package struct SavedState: Codable {
     package var grammar: String?
     /// Telas abertas por último, a mais recente primeiro.
     package var recent: [Visit] = []
+    package var hasEnglishNames = true
 
     package struct Visit: Codable, Equatable {
         package let route: String
@@ -44,6 +45,16 @@ package struct SavedState: Codable {
         lastRoute = try c.decodeIfPresent(String.self, forKey: .lastRoute)
         grammar = try c.decodeIfPresent(String.self, forKey: .grammar)
         recent = try c.decodeIfPresent([Visit].self, forKey: .recent) ?? []
+        hasEnglishNames = try c.decodeIfPresent(Bool.self, forKey: .hasEnglishNames) ?? false
+    }
+}
+
+extension SavedState: RenamableProgress {
+    package mutating func renameCode(_ rename: (_ code: String, _ item: String) -> String) {
+        for (id, saved) in exercises {
+            exercises[id]?.code = saved.code.map { rename($0, id) }
+            if let draft = saved.review { exercises[id]?.review?.code = rename(draft.code, id) }
+        }
     }
 }
 
@@ -89,7 +100,7 @@ package final class ProgressStore {
     package init(language: AppLanguage, launch: LaunchOptions, directory: URL = LearnResources.supportDirectory(for: .parsers)) {
         self.directory = launch.test == nil ? directory : LearnResources.temporary("parsers-progress-\(UUID().uuidString)")
         self.language = language
-        file = BilingualProgressFile(url: Self.url(in: self.directory, language: language))
+        file = BilingualProgressFile(url: Self.url(in: self.directory, language: language), course: .parsers)
         state = file.load(orElse: SavedState())
     }
 

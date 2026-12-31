@@ -139,7 +139,7 @@ package final class CourseModel {
             let url = ProgressStore.defaultURL(for: spec.id, language: language)
             return folder.map { $0.appendingPathComponent(url.lastPathComponent) } ?? url
         }
-        progress = ProgressStore(url: progressURL(language))
+        progress = ProgressStore(url: progressURL(language), course: spec.id)
         playground = spec.makePlayground(progress, language)
         // `-route rust/playground` na linha de comando abre direto numa tela; senão, a última aberta.
         let saved = (requested ?? progress.lastRoute).flatMap(Route.init(key:))

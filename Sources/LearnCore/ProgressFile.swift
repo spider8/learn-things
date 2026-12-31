@@ -6,13 +6,16 @@ import Foundation
 @MainActor
 public final class ProgressFile<State: Codable> {
     public private(set) var url: URL
+    private let course: CourseID?
     private var pending: State?
     private var timer: Task<Void, Never>?
     /// Chamado depois de cada gravação, com o que foi gravado.
     var didWrite: ((State) -> Void)?
 
-    public init(url: URL) {
+    /// Com `course`, o código de antes dos nomes em inglês é trocado ao abrir (`CodeRenames`).
+    public init(url: URL, course: CourseID? = nil) {
         self.url = url
+        self.course = course
     }
 
     /// O arquivo de um curso num idioma. O português ficou com o nome de sempre,
@@ -33,12 +36,31 @@ public final class ProgressFile<State: Codable> {
     /// que alguém ainda pode recuperar à mão.
     public func load() -> State? {
         guard let data = try? Data(contentsOf: url) else { return nil }
-        if let state = try? JSONDecoder().decode(State.self, from: data) { return state }
+        if let state = try? JSONDecoder().decode(State.self, from: data) { return withEnglishNames(state, from: data) }
         let stamp = Date.now.formatted(.iso8601.year().month().day().time(includingFractionalSeconds: false))
             .replacingOccurrences(of: ":", with: "")
         let aside = url.deletingPathExtension().appendingPathExtension("unreadable-\(stamp).json")
         try? FileManager.default.moveItem(at: url, to: aside)
         return nil
+    }
+
+    /// O português fica em `progresso.json`, e o SQL dos dois idiomas também. O arquivo como estava fica ao lado, em
+    /// `progresso.before-english-names.json`.
+    private func withEnglishNames(_ state: State, from data: Data) -> State {
+        guard let course, url.lastPathComponent == "progresso.json", var old = state as? any RenamableProgress, !old.hasEnglishNames,
+              let renames = CodeRenames(for: course) else { return state }
+        var changed = false
+        old.renameCode { code, item in
+            let new = renames.rename(code, in: item)
+            if new != code { changed = true }
+            return new
+        }
+        old.hasEnglishNames = true
+        guard let state = old as? State else { return state }
+        let backup = url.deletingPathExtension().appendingPathExtension("before-english-names.json")
+        if changed, !FileManager.default.fileExists(atPath: backup.path) { try? data.write(to: backup) }
+        save(state)
+        return state
     }
 
     public func save(_ state: State) {
