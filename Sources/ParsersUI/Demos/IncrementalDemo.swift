@@ -88,7 +88,7 @@ struct IncrementalDemo: View {
     private func question(_ text: String, _ answer: IncrementalReparse.Answer) -> some View {
         let color = answer == .yes ? Theme.pass : answer == .no ? Theme.fail : Theme.secondary
         return HStack(spacing: 6) {
-            Image(systemName: answer == .yes ? "checkmark.circle.fill" : answer == .no ? "xmark.circle.fill" : "circle.dashed").foregroundStyle(color)
+            Image(systemName: answer == .yes ? "checkmark.circle.fill" : answer == .no ? "xmark.circle.fill" : "circle.dashed").accessibilityRemoveTraits(.isSelected).foregroundStyle(color)
             Text(text).foregroundStyle(answer == .notAsked ? Theme.secondary : Theme.text)
         }
         .font(.system(size: 12 * scale, weight: .medium))

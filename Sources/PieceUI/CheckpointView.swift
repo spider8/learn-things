@@ -46,9 +46,7 @@ package struct CheckpointView: View {
         .toolbar { actions }
         .task(id: lang) { await session.loadNames() }
         .task(id: lang) { await session.completer.warmUp() }
-        .onChange(of: session.resultText) { _, text in
-            if let text { AccessibilityNotification.Announcement(text).post() }
-        }
+        .announcesResult(session.resultText, run: session.runs)
         .confirmationDialog(lang.t("See the solution before you finish?", "Ver a solução antes de terminar?"), isPresented: $session.confirmingSolution) {
             Button(lang.t("See the Solution", "Ver a solução")) { session.openSolution() }
             Button(lang.t("Keep Trying", "Continuar tentando"), role: .cancel) {}
@@ -180,6 +178,7 @@ private struct CheckpointHeader: View {
     private func title(_ checkpoint: Checkpoint) -> some View {
         Text(checkpoint.title)
             .font(Theme.screenTitle(scale))
+            .accessibilityAddTraits(.isHeader)
             .foregroundStyle(Theme.text)
     }
 

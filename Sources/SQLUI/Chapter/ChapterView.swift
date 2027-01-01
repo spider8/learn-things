@@ -457,10 +457,11 @@ private struct SectionTitle: View {
                 .foregroundStyle(Theme.text)
                 .fixedSize(horizontal: false, vertical: true)
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
         .sectionBookmark(anchor)
         .padding(.top, 36 * min(scale, 1.3))
         .padding(.bottom, 2)
-        .accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -544,6 +545,7 @@ struct ChapterInspector: View {
                     LabelText(lang.t("Chapter \(chapter.num)", "Capítulo \(chapter.num)"), color: color)
                     Text(chapter.title)
                         .font(Theme.panelTitle(scale))
+                        .accessibilityAddTraits(.isHeader)
                         .foregroundStyle(Theme.text)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -605,6 +607,7 @@ struct ChapterInspector: View {
                         .foregroundStyle(Theme.secondary)
                 }
                 ZeroSafeProgressBar(value: Double(solved), total: Double(max(exercises.count, 1)), tint: Theme.pass)
+                    .accessibilityHidden(true)
                     .padding(.bottom, 4)
                 ForEach(Array(exercises.enumerated()), id: \.element.id) { i, ex in
                     let done = app.progress.progress(ex.id).solved

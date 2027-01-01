@@ -56,6 +56,7 @@ struct ExerciseView: View {
         }
         .toolbar { actions }
         .explainScope(session.explainScope)
+        .announcesResult(session.resultText, run: session.runs)
         .motionSafeAnimation(.smooth(duration: 0.25), value: session.justSolved)
         .task(id: session.justSolved) {
             guard session.justSolved else { return }
@@ -201,12 +202,13 @@ private struct ExerciseHeader: View {
                 // two lines instead of ending in an ellipsis.
                 ViewThatFits(in: .horizontal) {
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        Text(ex.title).font(Theme.screenTitle(scale))
+                        Text(ex.title).font(Theme.screenTitle(scale)).accessibilityAddTraits(.isHeader)
                         Text(ex.concept).font(Theme.scaled(13, scale: scale, maxFactor: 1.4)).foregroundStyle(Theme.secondary)
                     }
                     .lineLimit(1)
                     Text(ex.title)
                         .font(Theme.screenTitle(scale))
+                        .accessibilityAddTraits(.isHeader)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                 }

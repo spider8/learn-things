@@ -474,6 +474,7 @@ struct PlaygroundView: View {
                 .fixedSize(horizontal: false, vertical: true)
             Text(app.t("Playground", "Rascunho"))
                 .font(Theme.screenTitle(scale))
+                .accessibilityAddTraits(.isHeader)
                 .foregroundStyle(Theme.text)
         }
     }
@@ -820,7 +821,7 @@ struct PlaygroundView: View {
     private func bottomTabButton(title: String, symbol: String, active: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 5) {
-                Image(systemName: symbol).font(Theme.scaled(11, scale: scale, maxFactor: 1.35))
+                Image(systemName: symbol).accessibilityRemoveTraits(.isSelected).font(Theme.scaled(11, scale: scale, maxFactor: 1.35))
                 Text(title).font(Theme.scaled(12, scale: scale, maxFactor: 1.35, weight: active ? .semibold : .regular))
             }
             .foregroundStyle(active ? Theme.text : Theme.secondary)
@@ -924,6 +925,7 @@ struct PlaygroundInspector: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(app.t("Playground", "Rascunho"))
                         .font(Theme.panelTitle(scale))
+                        .accessibilityAddTraits(.isHeader)
                         .foregroundStyle(Theme.text)
                     MarkdownText(text: app.t(
                         "Explore interactive experiments, pass `stdin`, add module files, switch Debug/Release or build with **Cargo**. Your project is saved between launches.",

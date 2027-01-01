@@ -470,7 +470,7 @@ private struct AffinityRulesFigure: View {
         return ZStack(alignment: .trailing) {
             ForEach(all.indices, id: \.self) { i in
                 HStack(spacing: 4) {
-                    Image(systemName: all[i].1).font(Theme.scaled(10, scale: scale, maxFactor: 1.4, weight: .bold))
+                    Image(systemName: all[i].1).accessibilityRemoveTraits(.isSelected).font(Theme.scaled(10, scale: scale, maxFactor: 1.4, weight: .bold))
                     Text(all[i].0).font(Theme.scaled(11.5, scale: scale, maxFactor: 1.4, weight: .medium))
                 }
                 .opacity(i == current ? 1 : 0)

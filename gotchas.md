@@ -1,7 +1,8 @@
 # Gotchas
 
 What cost time in the app, and the rule that keeps it from happening again. What belongs to a single course
-is in `docs/gotchas/<course>.md`: read the one for the course you are about to work on.
+is in `docs/gotchas/<course>.md`: read the one for the course you are about to work on. What the
+screen reader needs, in every course, is in `docs/gotchas/voiceover.md`.
 
 ## Modules
 

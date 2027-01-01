@@ -96,6 +96,7 @@ private struct PageDetailView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(lang.t("Page \(page.n)", "Página \(page.n)"))
                         .font(Theme.panelTitle(scale))
+                        .accessibilityAddTraits(.isHeader)
                         .foregroundStyle(Theme.text)
                     Text([page.pageKind.name(lang), owner].compactMap { $0 }.joined(separator: " · "))
                         .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4))

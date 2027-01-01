@@ -44,6 +44,7 @@ struct ExerciseView: View {
         }
         .toolbar { actions }
         .explainScope(session.explainScope)
+        .announcesResult(session.resultText, run: session.runs)
         .overlay(alignment: .top) {
             if session.justSolved { SolvedBanner().padding(.top, 70).transition(.move(edge: .top).combined(with: .opacity)) }
         }
@@ -201,6 +202,7 @@ struct ExerciseHeader: View {
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         Text(ex.title)
                             .font(Theme.screenTitle(scale))
+                            .accessibilityAddTraits(.isHeader)
                             .foregroundStyle(Theme.text)
                             .fixedSize(horizontal: true, vertical: false)
                         Text(ex.concept)
@@ -211,6 +213,7 @@ struct ExerciseHeader: View {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(ex.title)
                             .font(Theme.screenTitle(scale))
+                            .accessibilityAddTraits(.isHeader)
                             .foregroundStyle(Theme.text)
                             .lineLimit(2)
                             .fixedSize(horizontal: false, vertical: true)

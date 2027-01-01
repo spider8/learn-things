@@ -358,7 +358,7 @@ private struct BucketsFigure: View {
         return HStack(spacing: 4) {
             CodeLabel(ToyMap.shown(stored), size: 12)
             if checked {
-                Image(systemName: stored == key ? "checkmark" : "xmark")
+                Image(systemName: stored == key ? "checkmark" : "xmark").accessibilityRemoveTraits(.isSelected)
                     .font(Theme.scaled(9.5, scale: scale, maxFactor: 1.4, weight: .bold))
                     .foregroundStyle(stored == key ? Theme.pass : Theme.fail)
             }

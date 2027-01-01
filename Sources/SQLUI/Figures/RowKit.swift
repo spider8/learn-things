@@ -436,7 +436,7 @@ struct GateTile: View {
                     FigureNote(rule)
                 }
                 Label { FigureNote(verdict, color: Theme.text) } icon: {
-                    Image(systemName: passes.map { $0 ? "checkmark.circle.fill" : "xmark.circle.fill" } ?? "circle.dotted")
+                    Image(systemName: passes.map { $0 ? "checkmark.circle.fill" : "xmark.circle.fill" } ?? "circle.dotted").accessibilityRemoveTraits(.isSelected)
                         .font(Theme.scaled(13, scale: scale, maxFactor: 1.4))
                         .foregroundStyle(passes.map { $0 ? RowInk.kept : RowInk.dropped } ?? Theme.secondary)
                 }

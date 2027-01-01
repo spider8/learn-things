@@ -11,6 +11,15 @@ features and the last one for fixes.
 
 - Rust: the Tokio example names both errors the compiler gives without the dependency. E0752, about the
   `async` main, was missing.
+- VoiceOver: ⌘K gets the keyboard. Before, what was typed went into the editor underneath, and Return
+  and Esc did nothing. ↑ and ↓ now say the row they reach.
+- VoiceOver: the result of the tests is spoken in Tokenizers and Parsers and in SQL too, as soon as it
+  arrives.
+- VoiceOver: whether an answer was right is spoken too, in the predictions, in the SQL questions and
+  exercises, in the day's review and in the challenges.
+- VoiceOver: section, chapter and screen titles are headings in every course, so VO-⌘H goes through them.
+- VoiceOver: a passed test, a read chapter or a ✓ in a figure is no longer announced as "selected", and
+  the progress bars no longer say a percentage without saying of what.
 
 ## [0.8.0] - 2026-12-31
 

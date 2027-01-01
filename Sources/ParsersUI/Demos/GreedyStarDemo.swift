@@ -121,7 +121,7 @@ struct GreedyStarDemo: View {
                 }
                 .padding(.leading, 3)
                 if let tried {
-                    Image(systemName: state.kind == .match ? "checkmark.circle.fill" : "xmark.circle.fill")
+                    Image(systemName: state.kind == .match ? "checkmark.circle.fill" : "xmark.circle.fill").accessibilityRemoveTraits(.isSelected)
                         .font(.system(size: 14 * scale))
                         .foregroundStyle(color)
                         .position(x: tried, y: 7 * scale)

@@ -242,6 +242,7 @@ private struct ChallengeCard: View {
         )
         .contentShape(Rectangle())
         .onTapGesture { challenges.selected = id }
+        .announcesResult(running || result == nil ? nil : status(result, running: running).text)
     }
 
     /// The queries before the first run, as the lab runs them.
@@ -254,15 +255,17 @@ private struct ChallengeCard: View {
         .range: "SELECT count(*), sum(points) FROM sale WHERE place < 200",
     ]
 
-    @ViewBuilder private func badge(_ result: ChallengeResult?, running: Bool) -> some View {
-        let (text, color): (String, Color) = {
-            if running { return (lang.t("running", "rodando"), Theme.secondary) }
-            guard let result else { return (lang.t("not run", "não rodou"), Theme.tertiary) }
-            if result.passed { return (id == .crash ? lang.t("survived", "sobreviveu") : lang.t("within the budget", "dentro do limite"), Theme.pass) }
-            if result.error != nil || !result.correct { return (lang.t("wrong answer", "resposta errada"), Theme.fail) }
-            return (id == .crash ? lang.t("broke", "quebrou") : lang.t("over the budget", "acima do limite"), Theme.warn)
-        }()
-        tag(text, color)
+    private func badge(_ result: ChallengeResult?, running: Bool) -> some View {
+        let status = status(result, running: running)
+        return tag(status.text, status.color)
+    }
+
+    private func status(_ result: ChallengeResult?, running: Bool) -> (text: String, color: Color) {
+        if running { return (lang.t("running", "rodando"), Theme.secondary) }
+        guard let result else { return (lang.t("not run", "não rodou"), Theme.tertiary) }
+        if result.passed { return (id == .crash ? lang.t("survived", "sobreviveu") : lang.t("within the budget", "dentro do limite"), Theme.pass) }
+        if result.error != nil || !result.correct { return (lang.t("wrong answer", "resposta errada"), Theme.fail) }
+        return (id == .crash ? lang.t("broke", "quebrou") : lang.t("over the budget", "acima do limite"), Theme.warn)
     }
 
     private func tag(_ text: String, _ color: Color) -> some View {

@@ -488,7 +488,7 @@ private struct HeaderCopies: View {
                         Text("\(copy.change)")
                         Text("\(copy.frames)")
                         Text("\(copy.pages)")
-                        Image(systemName: copy.valid ? "checkmark.circle.fill" : "xmark.circle.fill")
+                        Image(systemName: copy.valid ? "checkmark.circle.fill" : "xmark.circle.fill").accessibilityRemoveTraits(.isSelected)
                             .foregroundStyle(copy.valid ? Theme.pass : Theme.fail)
                             .help(copy.valid ? lang.t("The checksum is right", "A soma está certa") : lang.t("The checksum is wrong", "A soma está errada"))
                             .accessibilityLabel(copy.valid ? lang.t("The checksum is right", "A soma está certa") : lang.t("The checksum is wrong", "A soma está errada"))

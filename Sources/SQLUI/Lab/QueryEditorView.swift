@@ -266,6 +266,7 @@ struct QueryEditorInspector: View {
                     LabelText(lang.t("Lab", "Laboratório"), color: Catalog.lab)
                     Text(lang.t("Query editor", "Editor de consultas"))
                         .font(Theme.panelTitle(scale))
+                        .accessibilityAddTraits(.isHeader)
                         .foregroundStyle(Theme.text)
                 }
                 section(lang.t("Tables in store", "Tabelas da loja")) {
@@ -451,7 +452,7 @@ private struct HistoryRow: View {
     var body: some View {
         Button(action: restore) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Image(systemName: entry.ok ? "checkmark.circle.fill" : "xmark.octagon.fill")
+                Image(systemName: entry.ok ? "checkmark.circle.fill" : "xmark.octagon.fill").accessibilityRemoveTraits(.isSelected)
                     .font(Theme.scaled(10, scale: scale))
                     .foregroundStyle(entry.ok ? Theme.pass : Theme.fail)
                     .accessibilityLabel(entry.ok ? lang.t("ran", "rodou") : lang.t("failed", "falhou"))

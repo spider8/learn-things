@@ -345,7 +345,7 @@ private struct LookupBoard: View {
         let hit = here && lookup.found && stop == lookup.visited.last
         let tint = hit ? (lookup.status == 0 ? Theme.pass : Theme.warn) : here ? ShellInk.program : Theme.tertiary
         return HStack(spacing: 9) {
-            Image(systemName: hit ? "checkmark.circle.fill" : seen ? "arrow.down.circle" : "circle")
+            Image(systemName: hit ? "checkmark.circle.fill" : seen ? "arrow.down.circle" : "circle").accessibilityRemoveTraits(.isSelected)
                 .font(Theme.scaled(13, scale: scale, maxFactor: 1.4))
                 .foregroundStyle(seen ? tint : Theme.tertiary.opacity(0.6))
             Group {
@@ -475,7 +475,7 @@ private struct PermissionBitsFigure: View {
     private func action(_ action: FileMode.Action) -> some View {
         let status = mode.status(action), good = status == 0
         return HStack(spacing: 10) {
-            Image(systemName: good ? "checkmark.circle.fill" : "xmark.circle.fill")
+            Image(systemName: good ? "checkmark.circle.fill" : "xmark.circle.fill").accessibilityRemoveTraits(.isSelected)
                 .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4))
                 .foregroundStyle(good ? Theme.pass : Theme.fail)
             Mono(action.rawValue, size: 12.5)

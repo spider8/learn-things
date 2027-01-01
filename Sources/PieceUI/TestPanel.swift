@@ -261,6 +261,7 @@ private struct TestRow: View {
         .help(name)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(name), \(Self.state(outcome, lang))")
+        .accessibilityRemoveTraits(.isSelected)
     }
 
     static func state(_ outcome: TestResult.Outcome?, _ lang: AppLanguage) -> String {
@@ -288,7 +289,7 @@ private struct TestRow: View {
         case .timedOut: Theme.warn
         case nil: Theme.tertiary
         }
-        return Image(systemName: Self.symbolName(outcome)).foregroundStyle(prominence == .increased ? .white : color)
+        return Image(systemName: Self.symbolName(outcome)).accessibilityRemoveTraits(.isSelected).foregroundStyle(prominence == .increased ? .white : color)
     }
 }
 
@@ -532,7 +533,7 @@ private struct StepRow: View {
         if !step.ok {
             Image(systemName: "xmark").foregroundStyle(Theme.fail).font(.caption.bold())
         } else if step.kind == .check {
-            Image(systemName: "checkmark").foregroundStyle(Theme.pass).font(.caption.bold())
+            Image(systemName: "checkmark").accessibilityRemoveTraits(.isSelected).foregroundStyle(Theme.pass).font(.caption.bold())
         } else {
             Image(systemName: "arrow.forward").foregroundStyle(Theme.tertiary).font(.caption.weight(.semibold))
         }

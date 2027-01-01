@@ -537,7 +537,7 @@ struct HTTPClientInspector: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 LabelText(app.t("HTTP from scratch", "HTTP do zero"))
-                Text(app.t("HTTP Client", "Cliente HTTP")).font(Theme.panelTitle(scale))
+                Text(app.t("HTTP Client", "Cliente HTTP")).font(Theme.panelTitle(scale)).accessibilityAddTraits(.isHeader)
                 MarkdownText(text: app.texts.httpClient.guide, size: 13)
                 section(app.t("Who served it", "Quem atendeu")) {
                     ForEach(Self.pieces, id: \.self) { pieceRow($0) }

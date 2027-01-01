@@ -399,6 +399,7 @@ struct OverviewInspector: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(checkpoint.title)
                             .font(Theme.panelTitle(scale).monospaced())
+                            .accessibilityAddTraits(.isHeader)
                             .foregroundStyle(Theme.text)
                         Text("Checkpoint \(checkpoint.number) · \(checkpoint.role ?? checkpoint.concept)")
                             .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4))

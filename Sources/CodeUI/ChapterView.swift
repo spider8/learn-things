@@ -402,7 +402,7 @@ private struct InspectorLinkRow: View {
                 }
                 Spacer(minLength: 4)
                 if done {
-                    Image(systemName: "checkmark.circle.fill")
+                    Image(systemName: "checkmark.circle.fill").accessibilityRemoveTraits(.isSelected)
                         .font(Theme.scaled(12, scale: scale, maxFactor: 1.35))
                         .foregroundStyle(Theme.pass)
                         .accessibilityLabel(lang.t("solved", "resolvido"))

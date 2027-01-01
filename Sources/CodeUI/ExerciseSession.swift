@@ -181,12 +181,7 @@ final class ExerciseSession {
                 : t("The code uses \(words(used)), which this exercise forbids.", "O código usa \(words(used)), que este exercício proíbe.")
         }
         if failure != nil { return t("The tests did not run.", "Os testes não rodaram.") }
-        if allPassed {
-            return total == 1 ? t("The test passed.", "O teste passou.")
-                : total == 2 ? t("Both tests passed.", "Os dois testes passaram.") : t("All \(total) tests passed.", "Os \(total) testes passaram.")
-        }
-        if total == 1 { return t("The test failed.", "O teste falhou.") }
-        return app.language.tests(passedCount, of: total) + t(" passed.", " passaram.")
+        return app.language.testsResult(passedCount, of: total)
     }
 
     // MARK: Navigation
@@ -448,6 +443,17 @@ final class ExerciseSession {
     /// The recorded answer, if the learner has already answered.
     var answered: String? { progress.prediction }
     var answeredRight: Bool { answered != nil && answered == exercise.prediction?.answer }
+
+    /// Whether the answer was right and, when it wasn't, which one is, in Markdown.
+    var verdict: (title: String, answer: String?)? {
+        guard answered != nil else { return nil }
+        let t = app.t
+        if answeredRight {
+            return (sawAnswer ? t("Right, after seeing the answer.", "Acertou, depois de ver a resposta.") : t("Right.", "Acertou."), nil)
+        }
+        return (t("Not this time.", "Não foi dessa vez."),
+                exercise.prediction?.correctOption.map { t("The answer is: ", "A resposta é: ") + $0.label })
+    }
 
     func answer() {
         guard let choice, answered == nil, let prediction = exercise.prediction else { return }

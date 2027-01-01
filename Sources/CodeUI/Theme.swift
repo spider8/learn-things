@@ -61,7 +61,7 @@ struct ScreenHeader<Trailing: View>: View {
 
     private func titles(lines: Int) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(Theme.screenTitle(scale)).foregroundStyle(Theme.text).lineLimit(1)
+            Text(title).font(Theme.screenTitle(scale)).accessibilityAddTraits(.isHeader).foregroundStyle(Theme.text).lineLimit(1)
             Text(subtitle)
                 .font(Theme.scaled(13, scale: scale, maxFactor: 1.4))
                 .foregroundStyle(Theme.secondary)

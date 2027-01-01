@@ -206,7 +206,7 @@ private struct Notices: View {
         Label {
             Text(text).fixedSize(horizontal: false, vertical: true)
         } icon: {
-            Image(systemName: symbol).foregroundStyle(color)
+            Image(systemName: symbol).accessibilityRemoveTraits(.isSelected).foregroundStyle(color)
         }
         .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4))
         .foregroundStyle(Theme.text)

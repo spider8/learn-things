@@ -104,7 +104,7 @@ struct PocketView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(Theme.label(11, scale: scale)).tracking(Theme.sectionTracking).foregroundStyle(Theme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                Text(question).font(Theme.panelTitle(scale)).foregroundStyle(Theme.text).fixedSize(horizontal: false, vertical: true)
+                Text(question).font(Theme.panelTitle(scale)).accessibilityAddTraits(.isHeader).foregroundStyle(Theme.text).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 12)
             if guided {

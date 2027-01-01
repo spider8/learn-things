@@ -510,11 +510,11 @@ struct SenderInspector: View {
                 if let checkpoint = app.book.checkpoint(id: "sender") {
                     LabelText("Checkpoint \(checkpoint.number)")
                     if let reading = checkpoint.reading {
-                        Text(reading.title).font(Theme.panelTitle(scale))
+                        Text(reading.title).font(Theme.panelTitle(scale)).accessibilityAddTraits(.isHeader)
                         MarkdownText(text: reading.text, size: 13.5)
                         RulesBox(rules: reading.rules)
                     } else {
-                        Text(checkpoint.title).font(Theme.panelTitle(scale))
+                        Text(checkpoint.title).font(Theme.panelTitle(scale)).accessibilityAddTraits(.isHeader)
                         MarkdownText(text: checkpoint.summary, size: 13.5)
                     }
                     if let tip { TipBox(title: tip.title, text: tip.text) }

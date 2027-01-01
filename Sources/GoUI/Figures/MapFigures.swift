@@ -124,7 +124,7 @@ private struct MapTable: View {
         .overlay(shape.strokeBorder(tint.opacity(lit ? 0.9 : 0.5), lineWidth: lit ? 1.6 : 1))
         .overlay(alignment: .topTrailing) {
             if mark == .rightKey || mark == .wrongKey {
-                Image(systemName: mark == .rightKey ? "checkmark.circle.fill" : "xmark.circle.fill")
+                Image(systemName: mark == .rightKey ? "checkmark.circle.fill" : "xmark.circle.fill").accessibilityRemoveTraits(.isSelected)
                     .font(Theme.scaled(11, scale: scale, maxFactor: 1.4))
                     .foregroundStyle(tint)
                     .background(Theme.panel, in: Circle())

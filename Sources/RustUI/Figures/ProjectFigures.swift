@@ -407,7 +407,7 @@ private struct TransferStage: View {
         case nil: ("circle.dashed", Theme.tertiary, lang.t("not reached", "não chegou aqui"))
         }
         return HStack(spacing: 8) {
-            Image(systemName: icon).font(Theme.scaled(12, scale: scale, maxFactor: 1.4)).foregroundStyle(tint).accessibilityLabel(spoken)
+            Image(systemName: icon).accessibilityRemoveTraits(.isSelected).font(Theme.scaled(12, scale: scale, maxFactor: 1.4)).foregroundStyle(tint).accessibilityLabel(spoken)
             Caption(line, size: 12.5, color: mark == nil ? Theme.secondary : Theme.text, weight: now ? .semibold : .regular)
             Spacer(minLength: 0)
         }

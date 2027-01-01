@@ -579,6 +579,7 @@ struct SchemaInspector: View {
                     LabelText(lang.t("Lab", "Laboratório"), color: Catalog.lab)
                     Text(lang.t("Store schema", "Esquema da loja"))
                         .font(Theme.panelTitle(scale))
+                        .accessibilityAddTraits(.isHeader)
                         .foregroundStyle(Theme.text)
                 }
                 section(lang.t("Database", "Banco")) {

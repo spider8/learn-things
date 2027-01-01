@@ -30,6 +30,12 @@ struct QuizCard: View {
                     .figureControls()
             }
         }
+        .announcesResult(right.map { $0 ? lang.t("Right.", "Acertou.") : missed(lang) })
+    }
+
+    private func missed(_ lang: AppLanguage) -> String {
+        let answer = quiz.options.first(where: \.correct).map { String(GuideText.line($0.html, size: 14).characters) } ?? ""
+        return lang.t("Not this time. The answer is: ", "Não foi dessa vez. A resposta é: ") + answer
     }
 
     private func choose(_ key: String) {

@@ -76,7 +76,7 @@ private struct MonthEdgeFigure: View {
     }
 
     private func mark(_ on: Bool, _ wrong: Bool) -> some View {
-        Image(systemName: on ? "checkmark.circle.fill" : "circle.dotted")
+        Image(systemName: on ? "checkmark.circle.fill" : "circle.dotted").accessibilityRemoveTraits(.isSelected)
             .font(Theme.scaled(15, scale: scale, maxFactor: 1.35))
             .foregroundStyle(on ? (wrong ? AccessInk.wasted : AccessInk.kept) : Theme.secondary)
             .frame(width: column)

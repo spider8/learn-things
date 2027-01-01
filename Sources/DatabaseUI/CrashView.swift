@@ -361,7 +361,7 @@ private struct VerdictCard: View {
                 Label {
                     Text(headline(v)).fontWeight(.semibold).fixedSize(horizontal: false, vertical: true)
                 } icon: {
-                    Image(systemName: v.survived ? "checkmark.shield.fill" : "bolt.trianglebadge.exclamationmark.fill")
+                    Image(systemName: v.survived ? "checkmark.shield.fill" : "bolt.trianglebadge.exclamationmark.fill").accessibilityRemoveTraits(.isSelected)
                         .foregroundStyle(v.survived ? Theme.pass : Theme.fail)
                 }
                 .font(Theme.scaled(13.5, scale: scale, maxFactor: 1.4))

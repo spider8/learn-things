@@ -38,6 +38,7 @@ struct ExerciseInspector: View {
                     LabelText(lang.t("Prompt", "Enunciado"), color: Catalog.exercises)
                     Text(ex.title)
                         .font(Theme.panelTitle(scale))
+                        .accessibilityAddTraits(.isHeader)
                         .foregroundStyle(Theme.text)
                         .fixedSize(horizontal: false, vertical: true)
                 }

@@ -136,7 +136,7 @@ package struct ScreenHeader<Trailing: View>: View {
 
     private var titles: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(Theme.screenTitle(scale)).foregroundStyle(Theme.text).lineLimit(1)
+            Text(title).font(Theme.screenTitle(scale)).accessibilityAddTraits(.isHeader).foregroundStyle(Theme.text).lineLimit(1)
             ZStack(alignment: .topLeading) {
                 ForEach(reserving, id: \.self) { Text($0).hidden().accessibilityHidden(true) }
                 Text(subtitle).foregroundStyle(Theme.secondary).help(subtitle)

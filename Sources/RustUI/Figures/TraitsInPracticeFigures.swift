@@ -80,7 +80,7 @@ private struct OrphanFigure: View {
     private func cell(_ owner: TraitOwner) -> some View {
         let tint = owner.allowed ? Theme.pass : Theme.fail
         return Button { picked = owner } label: {
-            Image(systemName: owner.allowed ? "checkmark" : "xmark")
+            Image(systemName: owner.allowed ? "checkmark" : "xmark").accessibilityRemoveTraits(.isSelected)
                 .font(Theme.scaled(17, scale: scale, maxFactor: 1.4, weight: .bold))
                 .foregroundStyle(tint)
                 .frame(width: 118 * scale.figureScale, height: 52 * scale.figureScale)

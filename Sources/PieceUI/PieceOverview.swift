@@ -118,6 +118,7 @@ package struct PieceHero: View {
             VStack(alignment: .leading, spacing: 10) {
                 Text(course.title(app.language))
                     .font(Theme.display(scale))
+                    .accessibilityAddTraits(.isHeader)
                     .tracking(-0.4)
                     .foregroundStyle(Theme.text)
                 Text(tagline)
@@ -127,6 +128,7 @@ package struct PieceHero: View {
                 HStack(spacing: 12) {
                     ZeroSafeProgressBar(value: Double(solved), total: Double(max(all.count, 1)), tint: course.color, height: 6)
                         .frame(maxWidth: 220)
+                        .accessibilityHidden(true)
                     Text(app.t("\(solved) of \(all.count) pieces built", "\(solved) de \(all.count) peças construídas") + (detail.map { ": " + $0 } ?? ""))
                         .font(Theme.scaled(12, scale: scale, maxFactor: 1.35, weight: .semibold).monospacedDigit())
                         .foregroundStyle(Theme.secondary)
@@ -431,6 +433,7 @@ package struct PieceInspector: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(piece.title)
                             .font(Theme.panelTitle(scale).monospaced())
+                            .accessibilityAddTraits(.isHeader)
                             .foregroundStyle(Theme.text)
                         Text("\(piece.badge) · \(piece.role ?? piece.concept)")
                             .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4))

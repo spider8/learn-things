@@ -506,7 +506,7 @@ private struct TradeoffFigure: View {
                 FigureTitle(title(schema))
                 VStack(alignment: .leading, spacing: 4) { ForEach(tables(schema), id: \.0) { table($0.0, $0.1) } }
                 Label { FigureNote(verdict(outcome, schema), color: Theme.text, reserving: Sketch.Write.allCases.map { verdict(Sketch.outcome($0, in: schema), schema) }) } icon: {
-                    Image(systemName: outcome == .accepted ? "exclamationmark.triangle.fill" : "checkmark.shield.fill").foregroundStyle(outcome == .accepted ? RowInk.dropped : RowInk.kept)
+                    Image(systemName: outcome == .accepted ? "exclamationmark.triangle.fill" : "checkmark.shield.fill").accessibilityRemoveTraits(.isSelected).foregroundStyle(outcome == .accepted ? RowInk.dropped : RowInk.kept)
                 }
                 Spacer(minLength: 0)
                 Rectangle().fill(Theme.hairline).frame(height: 1)
@@ -558,7 +558,7 @@ private struct TradeoffFigure: View {
         let holds = Sketch.rules(schema).contains(rule)
         let text = rule == .oneAnalystPerArea ? lang.t("one analyst per customer and area", "um analista por cliente e área") : lang.t("one area per analyst", "uma área por analista")
         return Label { FigureNote(text, color: holds ? Theme.text : Theme.secondary) } icon: {
-            Image(systemName: holds ? "checkmark.circle.fill" : "xmark.circle").foregroundStyle(holds ? RowInk.kept : RowInk.dropped)
+            Image(systemName: holds ? "checkmark.circle.fill" : "xmark.circle").accessibilityRemoveTraits(.isSelected).foregroundStyle(holds ? RowInk.kept : RowInk.dropped)
         }
     }
 }

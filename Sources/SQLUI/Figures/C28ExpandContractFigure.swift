@@ -68,7 +68,7 @@ struct ExpandContractFigure: View {
             if let problem {
                 Text(verbatim: problem).foregroundStyle(Theme.fail).fontWeight(.bold)
             } else {
-                Image(systemName: "checkmark").foregroundStyle(Theme.pass).accessibilityLabel(lang.t("works", "funciona"))
+                Image(systemName: "checkmark").accessibilityRemoveTraits(.isSelected).foregroundStyle(Theme.pass).accessibilityLabel(lang.t("works", "funciona"))
             }
         }
         .font(Theme.scaled(11, scale: scale, maxFactor: 1.4))
@@ -189,7 +189,7 @@ struct ExpandContractFigure: View {
                 let works = SchemaWalk.works(version, moment.schema)
                 HStack(spacing: 4) {
                     Text(verbatim: "v\(version.rawValue)").fontWeight(.bold)
-                    Image(systemName: works ? "checkmark" : "xmark")
+                    Image(systemName: works ? "checkmark" : "xmark").accessibilityRemoveTraits(.isSelected)
                 }
                 .font(Theme.scaled(12, scale: scale, maxFactor: 1.4, design: .monospaced))
                 .foregroundStyle(works ? Theme.pass : Theme.fail)

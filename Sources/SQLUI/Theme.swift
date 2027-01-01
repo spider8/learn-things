@@ -124,6 +124,7 @@ struct ScreenHeader<Trailing: View>: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
                     .font(Theme.screenTitle(scale))
+                    .accessibilityAddTraits(.isHeader)
                     .foregroundStyle(Theme.text)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(subtitle)

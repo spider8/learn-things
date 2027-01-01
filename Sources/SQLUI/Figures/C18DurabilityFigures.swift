@@ -37,7 +37,7 @@ struct CommitDurabilityFigure: View {
         let word = fate == .kept ? lang.t("is there", "existe") : bad ? lang.t("is gone, and the client heard \"ok\"", "some, e o cliente ouviu \"ok\"") : lang.t("is gone, with no \"ok\"", "some, sem \"ok\"")
         let tint = fate == .kept ? Theme.pass : bad ? Theme.fail : Theme.secondary
         return HStack(spacing: 6) {
-            Image(systemName: fate == .kept ? "checkmark.circle.fill" : bad ? "xmark.circle.fill" : "circle.dashed").foregroundStyle(tint)
+            Image(systemName: fate == .kept ? "checkmark.circle.fill" : bad ? "xmark.circle.fill" : "circle.dashed").accessibilityRemoveTraits(.isSelected).foregroundStyle(tint)
             Text(title).foregroundStyle(Theme.secondary)
             Text(word).fontWeight(.semibold).foregroundStyle(tint)
         }

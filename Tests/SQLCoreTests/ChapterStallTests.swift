@@ -39,7 +39,7 @@ import Testing
             round += 1
             autoreleasepool { visit(chapter, round: round) }
         }
-        try? DatabaseTests.shared.server.stop()
+        DatabaseTests.shared.server.stop()
         for (took, what) in worst.prefix(5) { say("STALL \(took) \(what)") }
         say("STALL \(chapter): \(round) visits, \(turns) turns, \(results) of them with an example's result in view")
         return results > 0 && worst.first.map { $0.0 < .seconds(2) } ?? false

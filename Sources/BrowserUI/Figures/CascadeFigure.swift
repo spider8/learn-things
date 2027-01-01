@@ -347,7 +347,7 @@ struct CascadeWinnerFigure: View {
                 .foregroundStyle(Theme.pass)
                 .opacity(wins ? 1 : 0)
                 .accessibilityHidden(!wins)
-                .accessibilityLabel(lang.t("wins", "vence"))
+                .accessibilityLabel(lang.t("wins", "vence")).accessibilityRemoveTraits(.isSelected)
         }
         .lineLimit(1)
         .padding(.horizontal, 10)

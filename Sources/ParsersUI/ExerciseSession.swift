@@ -262,6 +262,16 @@ final class ExerciseSession {
         justSolved = all && !was
     }
 
+    /// The last run's result in one sentence, for VoiceOver.
+    var resultText: String? {
+        guard finishedOnce, !running else { return nil }
+        if let compileError {
+            let place = compileError.line.map { app.t("Error on line \($0): ", "Erro na linha \($0): ") } ?? app.t("Error: ", "Erro: ")
+            return place + compileError.message
+        }
+        return app.language.testsResult(passedCount, of: exercise.tests.count)
+    }
+
     /// The prefix of the keys of this run's explanations.
     var explainScope: String { "parsers/\(exercise.id)#\(runs)" }
 

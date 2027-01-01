@@ -116,7 +116,7 @@ struct Said {
                             let line = ([course, id, language.rawValue, said.role.rawValue] + said.texts).map { $0.replacing("\n", with: "⏎").replacing("\t", with: " ") }.joined(separator: "\t")
                             if known.insert(line).inserted { heard.append(line) }
                         }
-                        for fault in Self.faults(screen, new: { known.insert($0).inserted }) where known.insert(fault).inserted { faults.append("\(id) (\(language.rawValue)): \(fault)") }
+                        for fault in Self.faults(screen, marksPlace: Self.marksPlace.contains(id), new: { known.insert($0).inserted }) where known.insert(fault).inserted { faults.append("\(id) (\(language.rawValue)): \(fault)") }
                     }
                 }
             }
@@ -149,11 +149,19 @@ struct Said {
 
     private static let plurals = /(?:^|[^\w.,\/:+*×−-])1 (bytes|bits|words|palavras|lines|linhas|items|itens|rows|pages|páginas|letters|letras|times|vezes|steps|passos|characters|caracteres|spaces|espaços|calls|chamadas|nodes|nós|cells|células|trees|árvores|tokens|states|estados|runes|runas|values|valores|elements|elementos|files|arquivos|pieces|pedaços|segments|segmentos|quadros|points|pontos)\b/
 
-    private static func faults(_ screen: [Said], new isNew: (String) -> Bool) -> [String] {
+    /// Figures whose current state, node or line is a text with the selected trait on purpose. In the
+    /// others it can only come from a ✓: those symbols bring the trait along.
+    private static let marksPlace: Set<String> = [
+        "chomsky-ladder", "demo-lr", "job-control", "lr-conflict-lab", "maximal-munch-runner", "mode-stack", "shm-hash-probe",
+        "subset-construction", "subset-growth", "test-arguments",
+    ]
+
+    private static func faults(_ screen: [Said], marksPlace: Bool, new isNew: (String) -> Bool) -> [String] {
         let visible = Set(screen.filter { $0.role == .staticText }.map(\.value).filter { $0.count > 30 })
         return screen.flatMap { said -> [String] in
             var faults: [String] = []
             let control = controls.contains(said.role)
+            if !marksPlace, [.staticText, .image].contains(said.role), said.node.isAccessibilitySelected?() == true { faults.append("a check mark says it is selected: \(said.label) \(said.value)") }
             if control, said.label.isEmpty { faults.append("no name: \(said.role.rawValue) \(said.value)") }
             if !control, visible.contains(said.label) { faults.append("says the note twice: \(said.label)") }
             for text in said.texts where !text.isEmpty && isNew(text) {

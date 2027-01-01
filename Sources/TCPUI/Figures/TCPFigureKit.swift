@@ -69,7 +69,7 @@ struct FigureGuess: View {
                 Label {
                     Text(options[i])
                 } icon: {
-                    Image(systemName: revealed ? (i == answer ? "checkmark.circle.fill" : "xmark.circle.fill") : "circle")
+                    Image(systemName: revealed ? (i == answer ? "checkmark.circle.fill" : "xmark.circle.fill") : "circle").accessibilityRemoveTraits(.isSelected)
                         .foregroundStyle(revealed ? (i == answer ? Theme.pass : Theme.fail) : Theme.tertiary)
                 }
             }

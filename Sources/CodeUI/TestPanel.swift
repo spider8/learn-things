@@ -284,6 +284,7 @@ private struct TestRow: View {
         .help(name)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(name), \(Self.state(outcome, lang))")
+        .accessibilityRemoveTraits(.isSelected)
     }
 
     static func state(_ outcome: TestResult.Outcome?, _ lang: AppLanguage) -> String {
@@ -313,7 +314,7 @@ private struct TestRow: View {
         case .timedOut, .printedTooMuch: Theme.warn
         case nil: Theme.secondary
         }
-        return Image(systemName: Self.symbolName(outcome)).foregroundStyle(prominence == .increased ? .white : color)
+        return Image(systemName: Self.symbolName(outcome)).accessibilityRemoveTraits(.isSelected).foregroundStyle(prominence == .increased ? .white : color)
     }
 }
 

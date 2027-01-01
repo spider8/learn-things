@@ -40,6 +40,7 @@ package struct CheckpointInspector: View {
                                     LabelText(checkpoint.badge)
                                     Text(reading.title)
                                         .font(Theme.panelTitle(scale))
+                                        .accessibilityAddTraits(.isHeader)
                                         .foregroundStyle(Theme.text)
                                         .fixedSize(horizontal: false, vertical: true)
                                     MarkdownText(text: reading.text, size: 13.5)

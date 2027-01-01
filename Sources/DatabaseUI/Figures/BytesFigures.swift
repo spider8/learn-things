@@ -342,7 +342,7 @@ private struct ArithmeticFigure: View {
         VStack(alignment: .leading, spacing: 3) {
             FigureNote("`\(code)`")
             HStack(spacing: 6) {
-                Image(systemName: correct ? "checkmark" : "xmark")
+                Image(systemName: correct ? "checkmark" : "xmark").accessibilityRemoveTraits(.isSelected)
                     .font(Theme.scaled(12, scale: scale, maxFactor: 1.6, weight: .semibold))
                     .foregroundStyle(correct ? Theme.pass : Theme.fail)
                     .accessibilityLabel(correct ? lang.t("right", "certo") : lang.t("wrong", "errado"))

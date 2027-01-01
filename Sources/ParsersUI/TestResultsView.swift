@@ -100,6 +100,7 @@ struct TestResultsView: View {
                         tint: session.allPassed ? Theme.pass : Theme.warn
                     )
                     .frame(width: 140)
+                    .accessibilityHidden(true)
                     count
                 }
                 count
@@ -231,6 +232,8 @@ private struct TestRow: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityHint(app.language.testRowHint(expanded: expanded))
+            .accessibilityRemoveTraits(.isSelected)
             if expanded {
                 detail
                     .frame(maxWidth: 1200 * scale, alignment: .leading)
@@ -309,7 +312,7 @@ private struct TestRow: View {
 
     @ViewBuilder private var statusIcon: some View {
         if let r = outcome {
-            if r.passed { Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.pass).accessibilityLabel(app.t("passed", "passou")) }
+            if r.passed { Image(systemName: "checkmark.circle.fill").accessibilityRemoveTraits(.isSelected).foregroundStyle(Theme.pass).accessibilityLabel(app.t("passed", "passou")) }
             else if r.error?.fatal == "timeout" { Image(systemName: "clock.fill").foregroundStyle(Theme.fail).accessibilityLabel(app.t("timed out", "passou do tempo")) }
             else { Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.fail).accessibilityLabel(app.t("failed", "falhou")) }
         } else if running {

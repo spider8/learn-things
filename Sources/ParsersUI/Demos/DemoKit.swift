@@ -494,6 +494,7 @@ struct StepperBar: View {
 struct StepMessage: View {
     @Environment(\.textScale) private var scale
     @Environment(\.demoRoom) private var room
+    @Environment(\.appLanguage) private var language
     let html: String
     var kind: StepKind = .other
     var reserving: [String] = []
@@ -503,6 +504,8 @@ struct StepMessage: View {
             Text(kind == .error ? "✗" : kind == .accept ? "✓" : "▸")
                 .font(.system(size: 13 * scale, weight: .bold, design: .monospaced))
                 .foregroundStyle(kind == .error ? Theme.fail : kind == .accept ? Theme.pass : Theme.link)
+                .accessibilityLabel(kind == .error ? language.t("Error", "Erro") : language.t("Accepted", "Aceito"))
+                .accessibilityHidden(kind != .error && kind != .accept)
             ZStack(alignment: .topLeading) {
                 ForEach(longest, id: \.self) { GuideText(html: $0, size: 14).hidden() }
                 GuideText(html: html, size: 14)

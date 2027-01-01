@@ -65,7 +65,7 @@ struct CorrelatedFigure: View {
             ForEach(Array(CorrelatedSketch.rows.enumerated()), id: \.offset) { i, row in
                 let judged = i < now.judged, passes = sketch.passes(row)
                 line(row, tint: RowInk.left, lit: now.outer == i, faded: judged && !passes && now.outer != i) {
-                    Image(systemName: passes ? "checkmark.circle.fill" : "xmark.circle")
+                    Image(systemName: passes ? "checkmark.circle.fill" : "xmark.circle").accessibilityRemoveTraits(.isSelected)
                         .foregroundStyle(passes ? RowInk.kept : RowInk.dropped)
                         .opacity(judged ? 1 : 0)
                         .accessibilityLabel(judged ? passes ? lang.t("passes", "passa") : lang.t("dropped", "cai") : "")

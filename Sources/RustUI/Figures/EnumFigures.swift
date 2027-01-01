@@ -318,7 +318,7 @@ private struct FunnelFigure: View {
             Spacer(minLength: 0)
             Group {
                 if unreachable { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.warn).accessibilityLabel(lang.t("never reached", "nunca é alcançado")) }
-                else if matched { Image(systemName: "checkmark").foregroundStyle(Theme.pass).accessibilityLabel(lang.t("matches", "casa")) }
+                else if matched { Image(systemName: "checkmark").accessibilityRemoveTraits(.isSelected).foregroundStyle(Theme.pass).accessibilityLabel(lang.t("matches", "casa")) }
                 else if passed || here { Image(systemName: "xmark").foregroundStyle(Theme.secondary).accessibilityLabel(lang.t("doesn't match", "não casa")) }
                 else { Color.clear }
             }

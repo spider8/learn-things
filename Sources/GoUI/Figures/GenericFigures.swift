@@ -47,7 +47,7 @@ private struct TypeSetFigure: View {
     private func chip(_ sample: Sample) -> some View {
         let isIn = constraint.admits(sample), shape = RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous)
         return HStack(spacing: 5) {
-            Image(systemName: isIn ? "checkmark" : "xmark")
+            Image(systemName: isIn ? "checkmark" : "xmark").accessibilityRemoveTraits(.isSelected)
                 .font(Theme.scaled(10, scale: scale, maxFactor: 1.4, weight: .bold))
                 .foregroundStyle(isIn ? Theme.pass : Theme.tertiary)
             Text(verbatim: sample.rawValue)

@@ -78,7 +78,7 @@ private struct PrivilegeDoors: View {
                 ForEach(entries, id: \.0) { chip($0.0, lit: $0.1 && reached, reached: reached) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Image(systemName: !reached ? "circle" : opened || path.who == .superuser ? "checkmark.circle.fill" : last ? "xmark.circle.fill" : "arrow.down.circle")
+            Image(systemName: !reached ? "circle" : opened || path.who == .superuser ? "checkmark.circle.fill" : last ? "xmark.circle.fill" : "arrow.down.circle").accessibilityRemoveTraits(.isSelected)
                 .font(.system(size: 15 * k)).foregroundStyle(reached ? tint : Theme.tertiary)
         }
         .padding(.horizontal, 10).padding(.vertical, 7)

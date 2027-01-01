@@ -98,7 +98,7 @@ private struct StrictFigure: View {
                 }
                 .frame(minHeight: 56 * scale.figureScale, alignment: .top)
                 HStack(spacing: 6) {
-                    Image(systemName: stop == nil ? "checkmark.circle.fill" : "xmark.octagon.fill").foregroundStyle(stop == nil ? Theme.pass : Theme.fail)
+                    Image(systemName: stop == nil ? "checkmark.circle.fill" : "xmark.octagon.fill").accessibilityRemoveTraits(.isSelected).foregroundStyle(stop == nil ? Theme.pass : Theme.fail)
                     FigureNote(stop.map { _ in reason } ?? lang.t("Read to the end.", "Lida até o fim."), color: Theme.text,
                                reserving: StrictPages.Mistake.allCases.map { complaint($0) })
                 }

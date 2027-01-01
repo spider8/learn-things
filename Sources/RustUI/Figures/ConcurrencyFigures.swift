@@ -158,7 +158,7 @@ private struct LostUpdateFigure: View {
                             .font(Theme.scaled(10, scale: scale, maxFactor: 1.4))
                             .foregroundStyle(index < worker.done ? Theme.pass : worker.waiting ? Theme.warn : tint(who))
                             .opacity(index <= worker.done ? 1 : 0)
-                            .accessibilityLabel(index < worker.done ? lang.t("done", "feito") : worker.waiting ? lang.t("waiting", "esperando") : lang.t("next", "agora"))
+                            .accessibilityLabel(index < worker.done ? lang.t("done", "feito") : worker.waiting ? lang.t("waiting", "esperando") : lang.t("next", "agora")).accessibilityRemoveTraits(.isSelected)
                             .accessibilityHidden(index > worker.done)
                             .frame(width: 12 * s)
                         Caption(name(move), size: 11.5, color: index == worker.done ? Theme.text : Theme.secondary, weight: index == worker.done ? .semibold : .regular)
@@ -513,7 +513,7 @@ private struct DeadlockStage: View {
                         Image(systemName: wants ? "hourglass" : "checkmark").font(Theme.scaled(10, scale: scale, maxFactor: 1.4))
                             .foregroundStyle(wants ? Theme.warn : Theme.pass)
                             .opacity(has || wants || step.done.contains(id) ? 1 : 0)
-                            .accessibilityLabel(wants ? lang.t("waiting", "esperando") : lang.t("done", "feito"))
+                            .accessibilityLabel(wants ? lang.t("waiting", "esperando") : lang.t("done", "feito")).accessibilityRemoveTraits(.isSelected)
                             .accessibilityHidden(!(has || wants || step.done.contains(id)))
                     }
                 }

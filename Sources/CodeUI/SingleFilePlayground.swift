@@ -247,7 +247,7 @@ private struct PlaygroundView: View {
         HStack(alignment: .center, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
                 FileName(playground.spec.eyebrow(app, playground.fileName), color: app.spec.id.accessibleColor).lineLimit(1)
-                Text(app.t("Playground", "Rascunho")).font(Theme.screenTitle(scale)).foregroundStyle(Theme.text)
+                Text(app.t("Playground", "Rascunho")).font(Theme.screenTitle(scale)).accessibilityAddTraits(.isHeader).foregroundStyle(Theme.text)
             }
             Spacer(minLength: 12)
             if playground.running {
@@ -334,7 +334,7 @@ private struct PlaygroundInspector: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(app.t("Playground", "Rascunho")).font(Theme.panelTitle(scale)).foregroundStyle(Theme.text)
+                    Text(app.t("Playground", "Rascunho")).font(Theme.panelTitle(scale)).accessibilityAddTraits(.isHeader).foregroundStyle(Theme.text)
                     MarkdownText(text: playground.spec.intro(app.language), size: 13.5)
                 }
                 VStack(alignment: .leading, spacing: 2) {

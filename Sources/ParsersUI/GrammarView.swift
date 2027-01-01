@@ -23,6 +23,7 @@ struct GrammarView: View {
                     HStack(alignment: .firstTextBaseline, spacing: 12) {
                         Text(CalcGrammar.fileName)
                             .font(Theme.screenTitle(scale))
+                            .accessibilityAddTraits(.isHeader)
                             .foregroundStyle(Theme.text)
                         Text(app.grammarSummary)
                             .font(Theme.scaled(13, scale: scale))
@@ -266,7 +267,7 @@ private struct AnalysisPanel: View {
 
     private func finding(ok: Bool, title: String, detail: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Image(systemName: ok ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+            Image(systemName: ok ? "checkmark.circle.fill" : "exclamationmark.triangle.fill").accessibilityRemoveTraits(.isSelected)
                 .foregroundStyle(ok ? Theme.pass : Theme.warn)
                 .font(Theme.scaled(14, scale: scale, maxFactor: 1.4))
                 .accessibilityLabel(ok ? app.t("No problem", "Sem problemas") : app.t("Warning", "Aviso"))
@@ -293,6 +294,7 @@ struct GrammarInspector: View {
                     LabelText(app.t("Grammar", "Gramática"))
                     Text(CalcGrammar.fileName)
                         .font(Theme.panelTitle(scale))
+                        .accessibilityAddTraits(.isHeader)
                         .foregroundStyle(Theme.text)
                 }
                 GuideText(html: app.t(

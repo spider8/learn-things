@@ -343,7 +343,7 @@ package struct ReadingInspector: View {
         return Button { app.openCheckpoint(checkpoint.id) } label: {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 if saved.solved {
-                    Image(systemName: "checkmark.circle.fill")
+                    Image(systemName: "checkmark.circle.fill").accessibilityRemoveTraits(.isSelected)
                         .font(Theme.scaled(12, scale: scale, maxFactor: 1.35))
                         .foregroundStyle(Theme.pass)
                 } else {

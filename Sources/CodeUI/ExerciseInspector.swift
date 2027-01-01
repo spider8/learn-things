@@ -19,7 +19,7 @@ struct ExerciseInspector: View {
                 VStack(alignment: .leading, spacing: 20) {
                     VStack(alignment: .leading, spacing: 6) {
                         LabelText(app.engine.kindLabel(exercise.kind, in: app.language), color: app.spec.id.accessibleColor)
-                        Text(exercise.title).font(Theme.panelTitle(scale)).foregroundStyle(Theme.text)
+                        Text(exercise.title).font(Theme.panelTitle(scale)).accessibilityAddTraits(.isHeader).foregroundStyle(Theme.text)
                         MarkdownText(text: exercise.summary, size: 13.5)
                             .padding(.top, 2)
                     }

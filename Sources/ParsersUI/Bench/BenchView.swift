@@ -86,6 +86,7 @@ struct BenchView: View {
             HStack(alignment: .center, spacing: 12) {
                 Text(app.t("Parsing bench", "Bancada de parsing"))
                     .font(Theme.screenTitle(scale))
+                    .accessibilityAddTraits(.isHeader)
                     .foregroundStyle(Theme.text)
                 Spacer()
                 if app.bench.run.error != nil {
@@ -583,6 +584,7 @@ struct BenchInspector: View {
                     LabelText(app.t("Workbench", "Bancada"))
                     Text(app.t("Parsing bench", "Bancada de parsing"))
                         .font(Theme.panelTitle(scale))
+                        .accessibilityAddTraits(.isHeader)
                         .foregroundStyle(Theme.text)
                 }
                 GuideText(html: app.t(

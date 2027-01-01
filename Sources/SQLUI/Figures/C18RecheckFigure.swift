@@ -106,7 +106,7 @@ struct RecheckFigure: View {
             .font(Theme.scaled(12, scale: scale, maxFactor: 1.4, design: .monospaced))
             HStack(spacing: 4) {
                 Text(test.isEmpty ? " " : test).foregroundStyle(Theme.secondary)
-                if let passes, !test.isEmpty { Image(systemName: passes ? "checkmark" : "xmark").foregroundStyle(passes ? Theme.pass : Theme.fail).fontWeight(.bold) }
+                if let passes, !test.isEmpty { Image(systemName: passes ? "checkmark" : "xmark").accessibilityRemoveTraits(.isSelected).foregroundStyle(passes ? Theme.pass : Theme.fail).fontWeight(.bold) }
             }
             .font(Theme.scaled(11, scale: scale, maxFactor: 1.4, design: .monospaced))
         }

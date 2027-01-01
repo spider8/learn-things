@@ -7,14 +7,14 @@ import SwiftUI
 /// or, with the field empty, the recent searches. ↑ and ↓ move through the list, Return opens, Esc
 /// closes.
 struct SearchPanel: View {
-    @Environment(Library.self) private var library
     @FocusState private var focused: Bool
     @State private var arrows: Any?
+    let search: GlobalSearch
+    let lang: AppLanguage
     /// The window size, which determines how much of the panel fits without scrolling.
     let window: CGSize
+    let openHit: (SearchHit) -> Void
 
-    private var search: GlobalSearch { library.search }
-    private var lang: AppLanguage { library.language }
     private var isEmpty: Bool { search.query.trimmingCharacters(in: .whitespaces).isEmpty }
     private var parsed: SearchQuery { SearchQuery(search.query) }
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 18, style: .continuous) }
@@ -35,6 +35,7 @@ struct SearchPanel: View {
                     .textFieldStyle(.plain)
                     .font(.system(size: 20))
                     .focused($focused)
+                    .takesFocus($focused)
                     .onSubmit(openSelection)
                     .onExitCommand { search.dismiss() }
                     .accessibilityLabel(lang.t("Search all courses", "Buscar em todos os cursos"))
@@ -57,12 +58,11 @@ struct SearchPanel: View {
         .glassEffect(.regular, in: shape)
         .shadow(color: .black.opacity(0.18), radius: 24, y: 10)
         .onAppear {
-            focused = true
             // The text field's editor consumes ↑ and ↓ before `onKeyPress` gets to see them.
             arrows = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
                 switch event.keyCode {
-                case 126: search.move(-1); return nil
-                case 125: search.move(1); return nil
+                case 126: move(-1); return nil
+                case 125: move(1); return nil
                 default: return event
                 }
             }
@@ -120,6 +120,15 @@ struct SearchPanel: View {
             .overlay(alignment: .top) { Divider() }
     }
 
+    /// The keyboard stays in the field, and VoiceOver wouldn't say which row the arrow reached.
+    private func move(_ delta: Int) {
+        search.move(delta)
+        let row = isEmpty
+            ? search.recents.indices.contains(search.selection) ? search.recents[search.selection] : nil
+            : search.hits.indices.contains(search.selection) ? search.hits[search.selection].spoken(lang) : nil
+        if let row { AccessibilityNotification.Announcement(row).post() }
+    }
+
     private func openSelection() {
         if isEmpty {
             if search.recents.indices.contains(search.selection) { search.query = search.recents[search.selection] }
@@ -130,7 +139,7 @@ struct SearchPanel: View {
 
     private func open(_ hit: SearchHit) {
         search.remember(search.query)
-        library.open(hit)
+        openHit(hit)
     }
 }
 
@@ -199,7 +208,7 @@ private struct SearchHitRow: View {
                             .foregroundStyle(Theme.text)
                             .lineLimit(1)
                     }
-                    Text(place)
+                    Text(hit.place(lang))
                         .font(.caption)
                         .foregroundStyle(Theme.secondary)
                         .lineLimit(1)
@@ -220,13 +229,7 @@ private struct SearchHitRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-    }
-
-    private var place: String {
-        let kind = hit.document.kind
-        // A course's title is already its name.
-        if kind == .course { return kind.label(lang) }
-        return ([hit.course.title(lang)] + [hit.document.place].compactMap { $0 }).joined(separator: " · ")
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     /// The passage with the search words in bold.
@@ -265,6 +268,20 @@ private struct RecentRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+private extension SearchHit {
+    func place(_ lang: AppLanguage) -> String {
+        let kind = document.kind
+        // A course's title is already its name.
+        if kind == .course { return kind.label(lang) }
+        return ([course.title(lang)] + [document.place].compactMap { $0 }).joined(separator: " · ")
+    }
+
+    func spoken(_ lang: AppLanguage) -> String {
+        ([document.kind.label(lang), document.title] + (document.kind == .course ? [] : [place(lang)])).joined(separator: ", ")
     }
 }
 

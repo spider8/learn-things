@@ -90,7 +90,7 @@ struct StageGuessFigure: View {
         return Label {
             Text(MarkdownText.attributed((right ? lang.t("Right: ", "Certo: ") : lang.t("Not there. The answer: ", "Não é aí. A resposta: ")) + place, size: 13 * min(scale, 1.4)))
         } icon: {
-            Image(systemName: right ? "checkmark.circle.fill" : "xmark.circle.fill")
+            Image(systemName: right ? "checkmark.circle.fill" : "xmark.circle.fill").accessibilityRemoveTraits(.isSelected)
         }
         .font(Theme.scaled(13, scale: scale, maxFactor: 1.4, weight: .semibold))
         .foregroundStyle(right ? Theme.pass : Theme.fail)

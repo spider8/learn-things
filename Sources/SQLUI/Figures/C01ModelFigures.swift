@@ -375,7 +375,7 @@ private struct DivisionFigure: View {
         let shape = RoundedRectangle(cornerRadius: Theme.chipRadius, style: .continuous)
         let tint = has ? RowInk.kept : needed ? RowInk.dropped : Theme.tertiary
         return Group {
-            if has { Image(systemName: "checkmark").fontWeight(.bold) } else { Text(needed ? lang.t("missing", "falta") : "") }
+            if has { Image(systemName: "checkmark").accessibilityRemoveTraits(.isSelected).fontWeight(.bold) } else { Text(needed ? lang.t("missing", "falta") : "") }
         }
         .font(Theme.scaled(11, scale: scale, maxFactor: 1.4, weight: .semibold))
         .foregroundStyle(needed ? tint : Theme.secondary)
@@ -387,7 +387,7 @@ private struct DivisionFigure: View {
     }
 
     private func verdict(_ yes: Bool, hidden: Bool) -> some View {
-        Image(systemName: hidden ? "ellipsis" : yes ? "checkmark.circle.fill" : "xmark.circle")
+        Image(systemName: hidden ? "ellipsis" : yes ? "checkmark.circle.fill" : "xmark.circle").accessibilityRemoveTraits(.isSelected)
             .font(Theme.scaled(15, scale: scale, maxFactor: 1.4, weight: .medium))
             .foregroundStyle(hidden ? Theme.secondary : yes ? RowInk.kept : RowInk.dropped)
             .frame(height: 25 * scale.figureScale)

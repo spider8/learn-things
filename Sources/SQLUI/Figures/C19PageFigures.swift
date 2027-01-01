@@ -224,7 +224,7 @@ private struct VisibilityMapFigure: View {
                 stems { _ in true }
                 row(lang.t("The visibility map: is everybody allowed to see it all?", "O mapa de visibilidade: todo mundo enxerga tudo ali?")) { page in
                     let on = map.allVisible[page]
-                    Image(systemName: on ? "checkmark" : "xmark")
+                    Image(systemName: on ? "checkmark" : "xmark").accessibilityRemoveTraits(.isSelected)
                         .font(Theme.scaled(11, scale: scale, maxFactor: 1.4, weight: .bold))
                         .foregroundStyle(on ? Theme.pass : Theme.fail)
                         .frame(maxWidth: .infinity, minHeight: 22 * scale.figureScale)

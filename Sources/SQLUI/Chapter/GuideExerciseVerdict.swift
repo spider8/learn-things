@@ -18,14 +18,14 @@ struct GuideVerdictBanner: View {
         let color = verdict.ok ? Theme.pass : Theme.fail
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Image(systemName: verdict.ok ? "checkmark.circle.fill" : "xmark.circle.fill")
+                Image(systemName: verdict.ok ? "checkmark.circle.fill" : "xmark.circle.fill").accessibilityRemoveTraits(.isSelected)
                     .foregroundStyle(color)
                     .accessibilityLabel(verdict.ok ? lang.t("Right", "Certo") : lang.t("Wrong", "Errado"))
                 VStack(alignment: .leading, spacing: 6) {
                     if verdict.ok {
                         Text(lang.t("Correct.", "Correto.")).font(.system(size: 13 * scale, weight: .semibold)).foregroundStyle(color)
                     }
-                    Text(message)
+                    Text(verdict.message(for: exercise, lang))
                         .font(.system(size: 13 * scale))
                         .foregroundStyle(Theme.text)
                         .fixedSize(horizontal: false, vertical: true)
@@ -92,25 +92,25 @@ struct GuideVerdictBanner: View {
         !verdict.ok && exercise.check != .plan && verdict.expected != nil
     }
 
-    private var message: String {
-        if verdict.ok {
-            switch exercise.check {
-            case .error: return lang.t("PostgreSQL rejected it with the expected error", "O PostgreSQL recusou com o erro esperado") + (exercise.expectError.map { " (\($0))." } ?? ".")
-            case .plan: return lang.t("The plan matches what the exercise requires.", "O plano tem o que o exercício pede.")
-            case .script: return lang.t("The database ended in the expected state.", "O banco ficou no estado esperado.")
-            case .result: return lang.t("The result matches the reference solution.", "O resultado é igual ao da solução.")
-            case .none: return verdict.reason
-            }
-        }
-        return verdict.reason.isEmpty ? lang.t("Not quite yet.", "Ainda não.") : verdict.reason
-    }
-
     /// Where the node reads from: the table and the index. In backticks, so a `_` in the name
     /// doesn't turn into italics, and with a zero-width space after it, so a long name can wrap
     /// there.
     private func source(of node: PlanNode) -> String? {
         guard node.relation != nil || node.indexName != nil else { return nil }
         return "`\(node.subtitle.replacingOccurrences(of: "_", with: "_\u{200B}"))`"
+    }
+}
+
+extension GuideVerdict {
+    func message(for exercise: GuideExercise, _ lang: AppLanguage) -> String {
+        guard ok else { return reason.isEmpty ? lang.t("Not quite yet.", "Ainda não.") : reason }
+        return switch exercise.check {
+        case .error: lang.t("PostgreSQL rejected it with the expected error", "O PostgreSQL recusou com o erro esperado") + (exercise.expectError.map { " (\($0))." } ?? ".")
+        case .plan: lang.t("The plan matches what the exercise requires.", "O plano tem o que o exercício pede.")
+        case .script: lang.t("The database ended in the expected state.", "O banco ficou no estado esperado.")
+        case .result: lang.t("The result matches the reference solution.", "O resultado é igual ao da solução.")
+        case .none: reason
+        }
     }
 }
 

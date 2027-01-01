@@ -186,7 +186,7 @@ struct FrameTape: View {
                     .foregroundStyle(cell.outside ? Theme.secondary : Theme.text)
             }
             if cell.commit {
-                Image(systemName: "checkmark.seal.fill")
+                Image(systemName: "checkmark.seal.fill").accessibilityRemoveTraits(.isSelected)
                     .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
                     .foregroundStyle(LogInk.commit)
             }

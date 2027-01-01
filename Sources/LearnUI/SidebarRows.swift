@@ -127,9 +127,9 @@ public struct SidebarProgressLine: View {
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(Theme.secondary)
             ZeroSafeProgressBar(value: value, total: total, tint: Theme.pass)
-                .accessibilityLabel(title)
-                .accessibilityValue(summary)
+                .accessibilityHidden(true)
         }
+        .accessibilityElement(children: .combine)
     }
 }
 

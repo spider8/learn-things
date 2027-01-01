@@ -409,6 +409,7 @@ struct ConcurrencyInspector: View {
                     LabelText(lang.t("Lab", "Laboratório"), color: Catalog.lab)
                     Text(lang.t("Concurrency lab", "Lab de concorrência"))
                         .font(Theme.panelTitle(scale))
+                        .accessibilityAddTraits(.isHeader)
                         .foregroundStyle(Theme.text)
                 }
                 if lab.mode == .scenario {

@@ -25,7 +25,26 @@ struct ChallengeCard: View {
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
             .card(radius: Theme.innerRadius, fill: Theme.fill)
+            .announcesResult(spoken(challenge, run))
         }
+    }
+
+    /// The reason after each answer, and the score at the end.
+    private func spoken(_ challenge: Challenge, _ run: PocketLab.ChallengeRun) -> String? {
+        guard run.step < challenge.steps.count else { return score(run) }
+        return run.picked.map { reason(challenge.steps[run.step], picked: $0) }
+    }
+
+    private func reason(_ step: Challenge.Step, picked: Int) -> String {
+        (picked == step.answer ? lang.t("Right. ", "Isso. ") : lang.t("Not quite. ", "Não é essa. ")) + step.why
+    }
+
+    private func score(_ run: PocketLab.ChallengeRun) -> String {
+        run.right == run.answered
+            ? lang.t("All \(run.right) right. The editor you built answers like Vim.",
+                     "Acertou as \(run.right). O editor que você montou responde como o Vim.")
+            : lang.t("\(run.right) of \(run.answered) right. Run it again and watch the editor at each step.",
+                     "\(run.right) de \(run.answered) certas. Faça de novo e olhe o editor a cada passo.")
     }
 
     private func header(_ challenge: Challenge, _ run: PocketLab.ChallengeRun) -> some View {
@@ -61,7 +80,7 @@ struct ChallengeCard: View {
         }
         if let picked = run.picked {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text((picked == step.answer ? lang.t("Right. ", "Isso. ") : lang.t("Not quite. ", "Não é essa. ")) + step.why)
+                Text(reason(step, picked: picked))
                     .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
                     .foregroundStyle(Theme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -107,11 +126,7 @@ struct ChallengeCard: View {
 
     private func finished(_ challenge: Challenge, _ run: PocketLab.ChallengeRun) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(run.right == run.answered
-                 ? lang.t("All \(run.right) right. The editor you built answers like Vim.",
-                          "Acertou as \(run.right). O editor que você montou responde como o Vim.")
-                 : lang.t("\(run.right) of \(run.answered) right. Run it again and watch the editor at each step.",
-                          "\(run.right) de \(run.answered) certas. Faça de novo e olhe o editor a cada passo."))
+            Text(score(run))
                 .font(Theme.scaled(14, scale: scale, maxFactor: 1.45, weight: .semibold))
                 .foregroundStyle(Theme.text)
                 .fixedSize(horizontal: false, vertical: true)

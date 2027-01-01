@@ -262,7 +262,7 @@ struct StationStrip: View {
                 }
                 Circle().fill(tint.opacity(mark == .ahead ? 0.06 : mark == .here || mark == .failed ? 0.3 : 0.14)).frame(width: side, height: side)
                 Circle().strokeBorder(tint.opacity(mark == .ahead ? 0.5 : 1), lineWidth: mark == .here || mark == .failed ? 2 : 1).frame(width: side, height: side)
-                Image(systemName: mark == .failed ? "xmark" : mark == .passed ? "checkmark" : station.symbol)
+                Image(systemName: mark == .failed ? "xmark" : mark == .passed ? "checkmark" : station.symbol).accessibilityRemoveTraits(.isSelected)
                     .font(Theme.scaled(13, scale: scale, maxFactor: 1.4, weight: .semibold))
                     .foregroundStyle(mark == .ahead ? Theme.secondary : tint)
                     .contentTransition(.symbolEffect(.replace))

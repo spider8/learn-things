@@ -147,7 +147,7 @@ private struct LostUpdateFigure: View {
             ForEach([(IncrementSketch.Stage.read, lang.t("read", "ler")), (.add, lang.t("add 1", "somar 1")), (.write, lang.t("write", "gravar"))], id: \.0) { step, title in
                 let past = stage.rawValue > step.rawValue, now = stage == step
                 HStack(spacing: 6) {
-                    Image(systemName: past ? "checkmark" : now && sketch.waits(side) ? "lock.fill" : now ? "arrowtriangle.right.fill" : "circle")
+                    Image(systemName: past ? "checkmark" : now && sketch.waits(side) ? "lock.fill" : now ? "arrowtriangle.right.fill" : "circle").accessibilityRemoveTraits(.isSelected)
                         .font(Theme.scaled(10, scale: scale, maxFactor: 1.4, weight: .bold))
                         .frame(width: 14 * scale.figureScale)
                     Text(now && sketch.waits(side) ? lang.t("\(title): waits for the lock", "\(title): espera a trava") : title)

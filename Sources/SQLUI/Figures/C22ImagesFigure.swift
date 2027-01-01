@@ -73,7 +73,7 @@ struct PageImagesFigure: View {
                 } else {
                     tint.opacity(changed ? 0.75 : 0.3)
                 }
-                if mended { Image(systemName: "checkmark").font(Theme.scaled(13, scale: scale, maxFactor: 1.4, weight: .bold)).foregroundStyle(.white) }
+                if mended { Image(systemName: "checkmark").accessibilityRemoveTraits(.isSelected).font(Theme.scaled(13, scale: scale, maxFactor: 1.4, weight: .bold)).foregroundStyle(.white) }
             }
             .frame(width: size.width, height: size.height)
             .clipShape(shape)

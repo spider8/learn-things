@@ -403,6 +403,7 @@ struct GuideExerciseCard: View {
 /// What appears below the buttons. The verdict comes first: below the result, a 34-row table pushed
 /// it off screen, and whoever got it wrong saw no notice at all.
 struct GuideExerciseOutcome<Hints: View>: View {
+    @Environment(\.appLanguage) private var lang
     @Environment(\.pageScroll) private var pageScroll
     let exercise: GuideExercise
     let verdict: GuideVerdict?
@@ -434,6 +435,13 @@ struct GuideExerciseOutcome<Hints: View>: View {
             }
         }
         .onChange(of: attempt) { showVerdict() }
+        .announcesResult(spoken, run: attempt)
+    }
+
+    private var spoken: String? {
+        if let failure { return failure.message }
+        guard let verdict else { return nil }
+        return (verdict.ok ? lang.t("Correct. ", "Correto. ") : "") + verdict.message(for: exercise, lang)
     }
 
     private var markID: String { exercise.id + "/verdict" }

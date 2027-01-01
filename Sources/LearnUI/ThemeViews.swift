@@ -160,7 +160,8 @@ private struct MotionSafeAnimation<V: Equatable>: ViewModifier {
     }
 }
 
-/// Progress bar that draws no colored tip at 0% and has a legible track in both themes.
+/// Progress bar that draws no colored tip at 0% and has a legible track in both themes. Beside a
+/// text with the count, hide it from VoiceOver, which would say just "40%", of nothing.
 public struct ZeroSafeProgressBar: View {
     let value: Double
     let total: Double

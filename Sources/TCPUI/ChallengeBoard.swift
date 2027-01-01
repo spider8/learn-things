@@ -20,6 +20,13 @@ final class ChallengeBoard {
         var passed: Bool {
             if case .verdict(let v) = self { v.passed } else { false }
         }
+
+        var text: String {
+            switch self {
+            case .verdict(let verdict): verdict.reason
+            case .problem(let message): message
+            }
+        }
     }
 
     private(set) var language: AppLanguage

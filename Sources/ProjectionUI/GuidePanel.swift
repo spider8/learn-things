@@ -120,7 +120,7 @@ private struct GuideCard: View {
 
     private func option(_ index: Int) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Image(systemName: symbol(index)).foregroundStyle(tint(index)).frame(width: 16)
+            Image(systemName: symbol(index)).accessibilityRemoveTraits(.isSelected).foregroundStyle(tint(index)).frame(width: 16)
                 .accessibilityLabel(verdict(index))
             Text(card.options[index]).foregroundStyle(Theme.prose).multilineTextAlignment(.leading)
             Spacer(minLength: 0)

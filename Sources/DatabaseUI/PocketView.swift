@@ -170,7 +170,7 @@ struct Notices: View {
         Label {
             Text(text).fixedSize(horizontal: false, vertical: true)
         } icon: {
-            Image(systemName: symbol).foregroundStyle(color)
+            Image(systemName: symbol).accessibilityRemoveTraits(.isSelected).foregroundStyle(color)
         }
         .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4))
         .foregroundStyle(Theme.text)
@@ -374,7 +374,7 @@ private struct Console: View {
             .padding(12)
         }
         .card()
-        .onAppear { focused = true }
+        .takesFocus($focused)
     }
 
     /// On a single line that scrolls: seven stacked suggestions took the place of the results.

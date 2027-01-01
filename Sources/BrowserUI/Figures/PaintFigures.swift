@@ -139,7 +139,7 @@ private struct PieceRow: View {
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
             switch mark {
-            case .hit: Image(systemName: "checkmark").foregroundStyle(EngineInk.click)
+            case .hit: Image(systemName: "checkmark").accessibilityRemoveTraits(.isSelected).foregroundStyle(EngineInk.click)
             case .covered: Image(systemName: "eye.slash").foregroundStyle(Theme.fail)
             default: EmptyView()
             }

@@ -114,7 +114,7 @@ private struct ErrexitFigure: View {
             HStack(spacing: 6) {
                 Image(systemName: stop ? "stop.fill" : "arrow.down")
                 Text(stop ? lang.t("it stops", "para") : lang.t("it goes on", "continua"))
-                Image(systemName: isAnswer ? "checkmark" : "xmark").opacity(answered && (isAnswer || made == stop) ? 1 : 0)
+                Image(systemName: isAnswer ? "checkmark" : "xmark").accessibilityRemoveTraits(.isSelected).opacity(answered && (isAnswer || made == stop) ? 1 : 0)
             }
             .font(Theme.scaled(12, scale: scale, maxFactor: 1.4, weight: .medium))
             .foregroundStyle(answered ? tint : Theme.text)
@@ -227,7 +227,7 @@ private struct RenameFigure: View {
         let good = lines == old || lines == new
         return VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 4) {
-                Image(systemName: good ? "checkmark.circle.fill" : "xmark.circle.fill").font(Theme.scaled(11, scale: scale, maxFactor: 1.4))
+                Image(systemName: good ? "checkmark.circle.fill" : "xmark.circle.fill").accessibilityRemoveTraits(.isSelected).font(Theme.scaled(11, scale: scale, maxFactor: 1.4))
                 SmallText(word, color: good ? Theme.pass : Theme.fail, strong: true)
             }
             .foregroundStyle(good ? Theme.pass : Theme.fail)

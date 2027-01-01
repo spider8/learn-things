@@ -75,7 +75,7 @@ private struct BuildPipelineFigure: View {
         let side = 22 * scale.figureScale
         return HStack(alignment: .top, spacing: 10) {
             VStack(spacing: 0) {
-                Image(systemName: passed ? "checkmark" : failed ? "xmark" : "\(index + 1).circle")
+                Image(systemName: passed ? "checkmark" : failed ? "xmark" : "\(index + 1).circle").accessibilityRemoveTraits(.isSelected)
                     .font(.system(size: 11 * scale.figureScale, weight: .bold))
                     .foregroundStyle(tint)
                     .frame(width: side, height: side)

@@ -73,7 +73,7 @@ let package = Package(
         // screens ended without saying anything.
         .testTarget(name: "SpokenFigureTests", dependencies: ["LearnCore", "ParsersCore", "PieceCore", "PieceUI", "LearnUI", "CodeUI", "RustUI", "GoUI", "ShellUI", "TCPUI", "SQLUI", "ParsersUI", "DatabaseUI", "EditorUI", "BrowserUI", "ProjectionUI", "CodeCore", "GoCore", "ShellCore", "SQLCore", "RustCore"]),
         // The whole screens at each text size, one process per course: a crash in one is its own failure.
-        .testTarget(name: "AppTests", dependencies: ["LearnThings", "LearnCore"]),
+        .testTarget(name: "AppTests", dependencies: ["LearnThings", "LearnCore", "LearnUI", "TestWindows"]),
         .testTarget(name: "ScreenTests", dependencies: ["LearnCore", "LearnUI", "RustUI", "GoUI", "ShellUI", "TCPUI", "SQLUI", "ParsersUI", "DatabaseUI", "EditorUI", "BrowserUI", "ProjectionUI", "TestWindows"]),
     ]
 )

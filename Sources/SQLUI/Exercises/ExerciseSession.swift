@@ -269,6 +269,15 @@ final class ExerciseSession {
         }
     }
 
+    /// The last run's result in one sentence, for VoiceOver.
+    var resultText: String? {
+        guard !running else { return nil }
+        if let failure { return failure }
+        guard finishedOnce else { return nil }
+        if let forbidMessage { return app.language.t("Tests did not run. ", "Os testes não rodaram. ") + forbidMessage }
+        return app.language.testsResult(passedCount, of: total)
+    }
+
     /// The prefix of the keys of this run's explanations.
     var explainScope: String { "sql/\(exercise.id)#\(runs)" }
 

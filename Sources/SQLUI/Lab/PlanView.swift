@@ -234,6 +234,7 @@ struct PlanInspector: View {
                     LabelText(lang.t("Lab", "Laboratório"), color: Catalog.lab)
                     Text(lang.t("Execution plan", "Plano de execução"))
                         .font(Theme.panelTitle(scale))
+                        .accessibilityAddTraits(.isHeader)
                         .foregroundStyle(Theme.text)
                 }
                 section(lang.t("Indexes", "Índices")) {
@@ -346,7 +347,7 @@ struct PlanInspector: View {
                         .lineLimit(1)
                         .truncationMode(.middle)
                     if used {
-                        Image(systemName: "checkmark.circle.fill")
+                        Image(systemName: "checkmark.circle.fill").accessibilityRemoveTraits(.isSelected)
                             .font(Theme.scaled(10, scale: scale))
                             .foregroundStyle(Theme.pass)
                             .help(app.language.t("The current plan uses this index", "O plano atual usa este índice"))

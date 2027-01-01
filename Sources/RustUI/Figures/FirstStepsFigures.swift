@@ -138,7 +138,7 @@ private struct PipelineFigure: View {
 
     private func dot(_ index: Int) -> some View {
         let mark = mark(index)
-        return Image(systemName: mark.symbol)
+        return Image(systemName: mark.symbol).accessibilityRemoveTraits(.isSelected)
             .font(Theme.scaled(20, scale: scale, maxFactor: 1.4, weight: .medium))
             .foregroundStyle(mark.tint)
             .contentTransition(.opacity)

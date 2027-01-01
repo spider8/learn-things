@@ -25,8 +25,8 @@ public struct ProgressRow: View {
             }
             .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
             ZeroSafeProgressBar(value: Double(done), total: Double(max(total, 1)), tint: Theme.pass)
-                .accessibilityLabel(title)
-                .accessibilityValue(count)
+                .accessibilityHidden(true)
         }
+        .accessibilityElement(children: .combine)
     }
 }

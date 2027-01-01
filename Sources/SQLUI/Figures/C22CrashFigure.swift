@@ -95,7 +95,7 @@ struct CrashRecoveryFigure: View {
         case .skipped: ("forward.circle.fill", Theme.secondary)
         case .noted: ("checkmark.circle.fill", Theme.pass)
         }
-        Image(systemName: symbol)
+        Image(systemName: symbol).accessibilityRemoveTraits(.isSelected)
             .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
             .symbolRenderingMode(.palette)
             .foregroundStyle(.white, tint)
@@ -120,7 +120,7 @@ struct CrashRecoveryFigure: View {
         let s = scale.figureScale, shape = RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous)
         return VStack(alignment: .leading, spacing: 7) {
             HStack(spacing: 6) {
-                Image(systemName: symbol).foregroundStyle(Theme.secondary)
+                Image(systemName: symbol).accessibilityRemoveTraits(.isSelected).foregroundStyle(Theme.secondary)
                 FigureTitle(title)
             }
             .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
@@ -169,7 +169,7 @@ struct CrashRecoveryFigure: View {
         let done = moment.phase == .open, lost = !story.lost.isEmpty, tint = lost ? Theme.fail : Theme.pass
         let values = CrashStory.visible(story.moments.last!.memory!, committed: story.moments.last!.committed)
         return HStack(spacing: 6) {
-            Image(systemName: lost ? "exclamationmark.circle.fill" : "checkmark.circle.fill").foregroundStyle(tint)
+            Image(systemName: lost ? "exclamationmark.circle.fill" : "checkmark.circle.fill").accessibilityRemoveTraits(.isSelected).foregroundStyle(tint)
             Text(lang.t("A query sees \(values[0]) and \(values[1])", "Uma consulta vê \(values[0]) e \(values[1])")).foregroundStyle(Theme.text)
             if lost { Text(lang.t("T3 is gone, and the client heard \"ok\"", "T3 sumiu, e o cliente ouviu \"ok\"")).foregroundStyle(tint) }
         }

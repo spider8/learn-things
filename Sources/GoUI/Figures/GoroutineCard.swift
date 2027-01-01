@@ -85,7 +85,7 @@ struct GoroutineCard: View {
 
     private func status(_ text: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 5) {
-            Image(systemName: state.symbol)
+            Image(systemName: state.symbol).accessibilityRemoveTraits(.isSelected)
                 .font(Theme.scaled(10, scale: scale, maxFactor: 1.4, weight: .bold))
                 .contentTransition(.symbolEffect(.replace))
             Text(MarkdownText.attributed(text, size: 11.5 * scale.figureScale))
@@ -106,7 +106,7 @@ struct GoroutineChip: View {
     var body: some View {
         let shape = Capsule()
         HStack(spacing: 4) {
-            Image(systemName: state.symbol).font(Theme.scaled(10, scale: scale, maxFactor: 1.4, weight: .bold))
+            Image(systemName: state.symbol).accessibilityRemoveTraits(.isSelected).font(Theme.scaled(10, scale: scale, maxFactor: 1.4, weight: .bold))
             Text(verbatim: name).font(Theme.scaled(12, scale: scale, maxFactor: 1.4, weight: .semibold, design: .monospaced))
         }
         .foregroundStyle(state.tint)

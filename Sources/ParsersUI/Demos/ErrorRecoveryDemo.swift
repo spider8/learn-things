@@ -64,6 +64,7 @@ struct ErrorRecoveryDemo: View {
                 Text("▸")
                     .font(.system(size: 13 * scale, weight: .bold, design: .monospaced))
                     .foregroundStyle(Theme.link)
+                    .accessibilityHidden(true)
                 Text(strategy.note)
                     .font(.system(size: 14 * scale))
                     .foregroundStyle(Theme.prose)

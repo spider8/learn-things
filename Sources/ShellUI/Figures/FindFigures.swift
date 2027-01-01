@@ -139,7 +139,7 @@ private struct FindSteps: View {
             Spacer(minLength: 8)
             if isKnown {
                 HStack(spacing: 4) {
-                    Image(systemName: visit == .printed ? "checkmark" : visit == .visited ? "eye" : "nosign").font(Theme.scaled(9.5, scale: scale, maxFactor: 1.4))
+                    Image(systemName: visit == .printed ? "checkmark" : visit == .visited ? "eye" : "nosign").accessibilityRemoveTraits(.isSelected).font(Theme.scaled(9.5, scale: scale, maxFactor: 1.4))
                     ToolLabel(word, tint, strong: visit != .visited).fixedSize()
                 }
                 .foregroundStyle(tint)

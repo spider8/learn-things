@@ -164,6 +164,7 @@ private struct ChallengeCard: View {
                 RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous).strokeBorder(Theme.pass.opacity(0.4))
             }
         }
+        .announcesResult(board.running.contains(challenge.id) ? nil : outcome?.text)
     }
 
     private func fact(_ name: String, _ value: String) -> some View {
@@ -299,7 +300,7 @@ struct ChallengesInspector: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 LabelText(app.t("Lab", "Laboratório"))
-                Text(app.t("Challenges", "Desafios")).font(Theme.panelTitle(scale))
+                Text(app.t("Challenges", "Desafios")).font(Theme.panelTitle(scale)).accessibilityAddTraits(.isHeader)
                 MarkdownText(text: app.texts.challenges.guide, size: 13)
                 TipBox(
                     title: app.t(

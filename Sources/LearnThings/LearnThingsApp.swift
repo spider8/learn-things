@@ -346,7 +346,7 @@ struct RootView: View {
                             Color.clear
                                 .contentShape(Rectangle())
                                 .onTapGesture { library.search.dismiss() }
-                            SearchPanel(window: window.size)
+                            SearchPanel(search: library.search, lang: library.language, window: window.size) { library.open($0) }
                                 .padding(.top, 12)
                                 .padding(.horizontal, 20)
                         }

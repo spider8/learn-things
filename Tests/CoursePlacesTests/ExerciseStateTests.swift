@@ -292,9 +292,11 @@ import Testing
 
         let missed = try answer(first, right: false)
         #expect(!missed.progress.solved)
+        #expect(missed.verdict?.title == "Não foi dessa vez." && missed.verdict?.answer?.hasPrefix("A resposta é: ") == true)
         missed.answerAgain()
         #expect(try answer(first, right: true).progress.solved)
         #expect(missed.sawAnswer)
+        #expect(missed.verdict?.title == "Acertou, depois de ver a resposta." && missed.verdict?.answer == nil)
         #expect(log.entry(.shell, first.id)?.help == .solution)
 
         let known = try answer(second, right: true)

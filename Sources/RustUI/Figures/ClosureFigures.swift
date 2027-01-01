@@ -149,7 +149,7 @@ private struct CaptureFigure: View {
                 let fits = capture.call.rawValue <= call.rawValue
                 VStack(spacing: 4) {
                     HStack(spacing: 5) {
-                        Image(systemName: fits ? "checkmark.circle.fill" : "xmark.circle").font(Theme.scaled(11, scale: scale, maxFactor: 1.4))
+                        Image(systemName: fits ? "checkmark.circle.fill" : "xmark.circle").accessibilityRemoveTraits(.isSelected).font(Theme.scaled(11, scale: scale, maxFactor: 1.4))
                             .foregroundStyle(fits ? Theme.pass : Theme.tertiary)
                         Mono(call.name, color: fits ? Theme.text : Theme.secondary, weight: .semibold)
                     }

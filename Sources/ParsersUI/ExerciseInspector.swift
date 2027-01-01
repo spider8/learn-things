@@ -23,6 +23,7 @@ struct ExerciseInspector: View {
                         }
                         Text(ex.title)
                             .font(Theme.panelTitle(scale))
+                            .accessibilityAddTraits(.isHeader)
                             .foregroundStyle(Theme.text)
                             .fixedSize(horizontal: false, vertical: true)
                     }

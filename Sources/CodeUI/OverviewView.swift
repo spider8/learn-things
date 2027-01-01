@@ -61,6 +61,7 @@ struct OverviewView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text(app.spec.id.title(app.language))
                     .font(Theme.display(scale))
+                    .accessibilityAddTraits(.isHeader)
                     .tracking(-0.4)
                     .foregroundStyle(Theme.text)
                 Text(app.spec.tagline(app.language))
@@ -264,7 +265,7 @@ struct OverviewInspector: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                Text(app.spec.toolTitle(app.language)).font(Theme.panelTitle(scale))
+                Text(app.spec.toolTitle(app.language)).font(Theme.panelTitle(scale)).accessibilityAddTraits(.isHeader)
                 ToolchainStatus()
                 VStack(alignment: .leading, spacing: 10) {
                     LabelText(app.t("Your progress", "Seu progresso"))

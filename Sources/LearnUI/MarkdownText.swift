@@ -71,6 +71,8 @@ public struct MarkdownText: View {
             Text(Self.attributedHeading(text, size: size * 1.2).highlighting(highlight))
                 .foregroundStyle(Theme.text)
                 .fixedSize(horizontal: false, vertical: true)
+                // Selectable text drops the heading trait, unless it's an element of its own.
+                .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isHeader)
                 .sectionBookmark(sectionAnchors[text.trimmingCharacters(in: .whitespaces)])
                 .onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView).minY < 80 } action: { readingPlace?.mark(text, passed: $0) }

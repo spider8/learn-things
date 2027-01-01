@@ -277,7 +277,7 @@ private struct MethodSetFigure: View {
             pointerReceiver = receiver
             storesPointer = stored
         } label: {
-            Image(systemName: refused ? "xmark" : "checkmark")
+            Image(systemName: refused ? "xmark" : "checkmark").accessibilityRemoveTraits(.isSelected)
                 .font(Theme.scaled(13, scale: scale, maxFactor: 1.4, weight: .bold))
                 .foregroundStyle(tint)
                 .frame(width: 84 * scale.figureScale, height: 30 * scale.figureScale)

@@ -161,7 +161,7 @@ private struct AffinityConverterFigure: View {
                         }
                     }
                     HStack(spacing: 5) {
-                        Image(systemName: comparison.result ? "checkmark" : "xmark")
+                        Image(systemName: comparison.result ? "checkmark" : "xmark").accessibilityRemoveTraits(.isSelected)
                             .font(Theme.scaled(11, scale: scale, maxFactor: 1.5, weight: .bold))
                         FigureTitle(comparison.result ? lang.t("true", "verdadeiro") : lang.t("false", "falso"), color: comparison.result ? Theme.pass : Theme.fail)
                     }

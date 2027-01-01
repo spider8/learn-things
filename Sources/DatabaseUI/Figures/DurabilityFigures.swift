@@ -359,7 +359,7 @@ private struct CrashPointsFigure: View {
 
     private func seal(reached: Bool) -> some View {
         HStack(spacing: 4) {
-            Image(systemName: reached ? "checkmark.seal.fill" : "checkmark.seal")
+            Image(systemName: reached ? "checkmark.seal.fill" : "checkmark.seal").accessibilityRemoveTraits(.isSelected)
             Text("commit")
         }
         .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.4, weight: .bold))

@@ -169,6 +169,7 @@ private struct ShortcutCard: View {
                             tint: color,
                             height: 4
                         )
+                        .accessibilityHidden(true)
                         Text(app.t("\(progress.done) of \(progress.total)", "\(progress.done) de \(progress.total)"))
                             .font(Theme.scaled(11, scale: scale, maxFactor: 1.3, weight: .semibold))
                             .foregroundStyle(Theme.secondary)
@@ -186,6 +187,7 @@ private struct ShortcutCard: View {
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
         .accessibilityLabel(title)
+        .accessibilityValue(progress.map { app.t("\($0.done) of \($0.total)", "\($0.done) de \($0.total)") } ?? "")
         .accessibilityHint(detail)
     }
 }

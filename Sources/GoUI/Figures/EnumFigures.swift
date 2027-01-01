@@ -205,7 +205,7 @@ private struct BitFlagsFigure: View {
     private func question(_ code: String, _ meaning: String, _ answer: Bool) -> some View {
         let tint = answer ? Theme.pass : Theme.fail
         return HStack(spacing: 8) {
-            Image(systemName: answer ? "checkmark.circle.fill" : "xmark.circle.fill").font(Theme.scaled(14, scale: scale, maxFactor: 1.4)).foregroundStyle(tint)
+            Image(systemName: answer ? "checkmark.circle.fill" : "xmark.circle.fill").accessibilityRemoveTraits(.isSelected).font(Theme.scaled(14, scale: scale, maxFactor: 1.4)).foregroundStyle(tint)
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: code).font(Theme.scaled(12, scale: scale, maxFactor: 1.4, weight: .medium, design: .monospaced)).foregroundStyle(Theme.text)
                 Text(verbatim: "\(meaning): \(answer)").font(Theme.scaled(11, scale: scale, maxFactor: 1.4)).foregroundStyle(Theme.secondary)

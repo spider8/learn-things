@@ -92,6 +92,7 @@ struct TestResultsView: View {
         return HStack(spacing: 12) {
             ZeroSafeProgressBar(value: Double(session.passedCount), total: Double(max(total, 1)), tint: session.allPassed ? Theme.pass : Theme.warn)
                 .frame(width: 140)
+                .accessibilityHidden(true)
             Text(session.finishedOnce || session.running
                  ? lang.t("\(session.passedCount) of \(total) tests passed", "\(session.passedCount) de \(total) testes passaram")
                  : lang.t("\(total) tests", "\(total) testes"))
@@ -244,7 +245,7 @@ private struct Notice<Content: View>: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Image(systemName: symbol).foregroundStyle(color)
+            Image(systemName: symbol).accessibilityRemoveTraits(.isSelected).foregroundStyle(color)
             content.frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(10)
@@ -309,6 +310,8 @@ private struct TestRow: View {
             .buttonStyle(.plain)
             .accessibilityLabel("\(test.name): \(statusWord)")
             .accessibilityValue(spokenColumns)
+            .accessibilityHint(lang.testRowHint(expanded: expanded))
+            .accessibilityRemoveTraits(.isSelected)
             .background {
                 Color.clear
                     .id(Self.titleID(index))
@@ -417,7 +420,7 @@ private struct TestRow: View {
 
     @ViewBuilder private var statusIcon: some View {
         if let r = outcome {
-            if r.passed { Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.pass) }
+            if r.passed { Image(systemName: "checkmark.circle.fill").accessibilityRemoveTraits(.isSelected).foregroundStyle(Theme.pass) }
             else if r.why == .timeout { Image(systemName: "clock.fill").foregroundStyle(Theme.fail) }
             else { Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.fail) }
         } else if running {

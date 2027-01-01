@@ -124,7 +124,7 @@ private struct LineStage: View {
         let tint: Color = outcome == nil ? Theme.tertiary : failed ? Theme.fail : Theme.pass
         let shape = RoundedRectangle(cornerRadius: Theme.rowRadius)
         return HStack(spacing: 8) {
-            Image(systemName: outcome == nil ? "circle.dashed" : failed ? "xmark.circle.fill" : "checkmark.circle.fill")
+            Image(systemName: outcome == nil ? "circle.dashed" : failed ? "xmark.circle.fill" : "checkmark.circle.fill").accessibilityRemoveTraits(.isSelected)
                 .font(Theme.scaled(12, scale: scale, maxFactor: 1.4)).foregroundStyle(tint)
                 .accessibilityLabel(outcome == nil ? lang.t("not reached", "não chegou aqui") : failed ? lang.t("stops here", "para aqui") : lang.t("passes", "passa"))
             Mono(code(station), size: 11.5, color: outcome == nil ? Theme.secondary : Theme.text).frame(width: 150 * s, alignment: .leading)

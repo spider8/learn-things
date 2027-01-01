@@ -114,6 +114,7 @@ struct LibraryView: View {
             Eyebrow(app.t("Reference", "Referência"), color: Catalog.item(for: .library, language: app.language)?.section.color ?? Theme.link)
             Text(app.t("Scanner library", "Biblioteca do Scanner"))
                 .font(Theme.display(scale))
+                .accessibilityAddTraits(.isHeader)
                 .tracking(-0.4)
                 .foregroundStyle(Theme.text)
             prose(page.intro)
@@ -528,6 +529,7 @@ struct LibraryInspector: View {
                     LabelText(app.t("Reference", "Referência"))
                     Text(app.t("Scanner library", "Biblioteca do Scanner"))
                         .font(Theme.panelTitle(scale))
+                        .accessibilityAddTraits(.isHeader)
                         .foregroundStyle(Theme.text)
                 }
                 PageOutline(

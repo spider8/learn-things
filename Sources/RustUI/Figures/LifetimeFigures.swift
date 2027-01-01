@@ -255,7 +255,7 @@ private struct ElisionStage: View {
             Image(systemName: !reached || !needed ? "circle" : applies ? "checkmark.circle.fill" : "xmark.circle")
                 .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
                 .foregroundStyle(!reached || !needed ? Theme.tertiary : applies ? Theme.pass : Theme.warn)
-                .accessibilityLabel(applies ? lang.t("applies", "vale") : lang.t("doesn't apply", "não vale"))
+                .accessibilityLabel(applies ? lang.t("applies", "vale") : lang.t("doesn't apply", "não vale")).accessibilityRemoveTraits(.isSelected)
                 .accessibilityHidden(!reached || !needed)
             Mono("\(number)", weight: .bold)
             Text(MarkdownText.attributed(text, size: 12 * scale.figureScale))

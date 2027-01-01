@@ -148,7 +148,7 @@ private struct OperatorTreeFigure: View {
             ForEach(JoinSketch.customers.indices, id: \.self) { i in
                 let now = call.readBefore..<call.read ~= i
                 HStack(spacing: 7) {
-                    Image(systemName: now ? "arrow.up.circle.fill" : i < call.read ? "checkmark.circle" : "circle.dashed")
+                    Image(systemName: now ? "arrow.up.circle.fill" : i < call.read ? "checkmark.circle" : "circle.dashed").accessibilityRemoveTraits(.isSelected)
                         .foregroundStyle(now ? accent : Theme.tertiary)
                         .accessibilityLabel(now ? lang.t("read now", "lida agora") : i < call.read ? lang.t("already read", "já lida") : lang.t("not read yet", "ainda não lida"))
                     Text("\(i + 1)   \(JoinSketch.customers[i])").foregroundStyle(now ? Theme.text : Theme.secondary)
@@ -319,7 +319,7 @@ private struct NullLogicFigure: View {
                             FigureArrow()
                             FigureTag(text: name(answer), tint: tint(answer))
                             HStack(spacing: 5) {
-                                Image(systemName: stays ? "checkmark.circle.fill" : "minus.circle").foregroundStyle(stays ? Theme.pass : Theme.tertiary)
+                                Image(systemName: stays ? "checkmark.circle.fill" : "minus.circle").accessibilityRemoveTraits(.isSelected).foregroundStyle(stays ? Theme.pass : Theme.tertiary)
                                 FigureNote(stays ? lang.t("stays", "fica") : lang.t("left out", "de fora"), color: stays ? Theme.text : Theme.secondary)
                             }
                             .gridColumnAlignment(.leading)

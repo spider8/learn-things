@@ -188,7 +188,7 @@ struct AnomalyByLevelFigure: View {
         let font = Theme.scaled(12, scale: scale, maxFactor: 1.4, weight: .semibold, design: .monospaced)
         switch outcome {
         case .value(let value): Text(value).font(font).foregroundStyle(Theme.text).fixedSize()
-        case .done: Image(systemName: "checkmark").font(font).foregroundStyle(Theme.secondary).accessibilityLabel(lang.t("done", "feito"))
+        case .done: Image(systemName: "checkmark").accessibilityRemoveTraits(.isSelected).font(font).foregroundStyle(Theme.secondary).accessibilityLabel(lang.t("done", "feito"))
         case .waits:
             HStack(spacing: 4) {
                 Image(systemName: "hourglass")

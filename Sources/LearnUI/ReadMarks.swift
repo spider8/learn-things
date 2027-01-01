@@ -11,6 +11,8 @@ public struct ReadMark: View {
         Image(systemName: "checkmark.circle.fill")
             .rowTint(Theme.pass)
             .accessibilityLabel(language.t("read", "lido"))
+            // The ✓ symbols come with the selected trait, and a read chapter sounded like the open one.
+            .accessibilityRemoveTraits(.isSelected)
     }
 }
 
@@ -45,6 +47,7 @@ public struct ReadToggle: View {
         }
         .labelStyle(.iconOnly)
         .accessibilityLabel(label)
+        .accessibilityRemoveTraits(.isSelected)
         .help(label)
         .id(label)
     }

@@ -110,7 +110,7 @@ struct SafeSaveFigure: View {
                 Label {
                     FigureNote(verdict.text, color: verdict.tint, reserving: verdicts)
                 } icon: {
-                    Image(systemName: verdict.symbol).foregroundStyle(verdict.tint).font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
+                    Image(systemName: verdict.symbol).accessibilityRemoveTraits(.isSelected).foregroundStyle(verdict.tint).font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
                 }
             }
         }

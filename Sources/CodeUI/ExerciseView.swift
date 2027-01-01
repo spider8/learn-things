@@ -68,9 +68,8 @@ struct ExerciseView: View {
             }
         }
         .toolbar { actions }
-        .onChange(of: session.resultText) { _, text in
-            if let text { AccessibilityNotification.Announcement(MarkdownText.plain(text)).post() }
-        }
+        .announcesResult(session.resultText.map(MarkdownText.plain), run: session.runs)
+        .announcesResult(session.verdict.map { MarkdownText.plain([$0.title, $0.answer].compactMap(\.self).joined(separator: " ")) })
         .confirmationDialog(app.t("See the solution before you finish?", "Ver a solução antes de terminar?"),
                             isPresented: $session.confirmingSolution) {
             Button(app.t("See the Solution", "Ver a solução")) { session.openSolution() }
@@ -248,7 +247,7 @@ private struct ExerciseHeader: View {
     private var showsConcept: Bool { session.progress.showsConcept || session.answered != nil }
 
     private var title: some View {
-        Text(session.exercise.title).font(Theme.screenTitle(scale)).foregroundStyle(Theme.text).lineLimit(1)
+        Text(session.exercise.title).font(Theme.screenTitle(scale)).accessibilityAddTraits(.isHeader).foregroundStyle(Theme.text).lineLimit(1)
     }
 
     /// The kind and the position always show in full; what shortens is the file name, which

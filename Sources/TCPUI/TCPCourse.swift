@@ -374,7 +374,7 @@ private struct CheckpointRow: View {
                 Spacer(minLength: 4)
                 SidebarBookmark(route: Route.checkpoint(checkpoint.id).key)
                 if progress.solved {
-                    Image(systemName: "checkmark.circle.fill").rowTint(Theme.pass).accessibilityLabel(lang.t("solved", "resolvido"))
+                    Image(systemName: "checkmark.circle.fill").rowTint(Theme.pass).accessibilityLabel(lang.t("solved", "resolvido")).accessibilityRemoveTraits(.isSelected)
                 } else if progress.total > 0 {
                     Text("\(progress.passed)/\(progress.total)")
                         .font(.subheadline.monospacedDigit())

@@ -23,7 +23,7 @@ struct VimHelpSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .firstTextBaseline) {
-                Text(language.t("Vim Mode", "Modo vim")).font(Theme.panelTitle(scale))
+                Text(language.t("Vim Mode", "Modo vim")).font(Theme.panelTitle(scale)).accessibilityAddTraits(.isHeader)
                 Spacer()
                 Toggle(language.t("Use in code editors", "Usar nos editores de código"), isOn: $vimMode)
                     .toggleStyle(.namedSwitch)

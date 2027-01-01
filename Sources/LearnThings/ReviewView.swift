@@ -163,6 +163,7 @@ private struct ReviewItem: View {
                 verdict.id("verdict")
             }
         }
+        .announcesResult(review.choice == nil ? nil : review.outcomes.last.map { title($0.outcome) })
         .background {
             // After the answer the key does nothing, but doesn't reach the sidebar either.
             DigitKeys { digit in

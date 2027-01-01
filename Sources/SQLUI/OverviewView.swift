@@ -158,6 +158,7 @@ private struct ShortcutCard: View {
                 if let progress {
                     HStack(spacing: 8) {
                         ZeroSafeProgressBar(value: Double(progress.done), total: Double(max(progress.total, 1)), tint: color)
+                            .accessibilityHidden(true)
                         Text(lang.t("\(progress.done) of \(progress.total)", "\(progress.done) de \(progress.total)"))
                             .font(Theme.scaled(11, scale: scale, maxFactor: 1.35, weight: .semibold))
                             .foregroundStyle(Theme.secondary)
@@ -174,6 +175,7 @@ private struct ShortcutCard: View {
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
         .accessibilityLabel(title)
+        .accessibilityValue(progress.map { lang.t("\($0.done) of \($0.total)", "\($0.done) de \($0.total)") } ?? "")
         .accessibilityHint(detail)
     }
 }

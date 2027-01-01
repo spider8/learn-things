@@ -71,13 +71,11 @@ struct PredictPanel: View {
                     .foregroundStyle(session.answeredRight ? Theme.pass : Theme.fail)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(!session.answeredRight ? app.t("Not this time.", "Não foi dessa vez.")
-                         : session.sawAnswer ? app.t("Right, after seeing the answer.", "Acertou, depois de ver a resposta.")
-                         : app.t("Right.", "Acertou."))
+                    Text(session.verdict?.title ?? "")
                         .font(Theme.scaled(14, scale: scale, maxFactor: 1.45, weight: .semibold))
                         .foregroundStyle(Theme.text)
-                    if !session.answeredRight, let right = prediction.correctOption {
-                        Text(MarkdownText.attributed(app.t("The answer is: ", "A resposta é: ") + right.label, size: max(13 * min(scale, 1.45), Theme.minimumSize)))
+                    if let answer = session.verdict?.answer {
+                        Text(MarkdownText.attributed(answer, size: max(13 * min(scale, 1.45), Theme.minimumSize)))
                             .foregroundStyle(Theme.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }

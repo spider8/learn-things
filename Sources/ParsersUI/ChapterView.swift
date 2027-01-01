@@ -64,6 +64,7 @@ struct ChapterView: View {
             .frame(minHeight: 22)
             HighlightedText(chapter.title)
                 .font(Theme.display(scale))
+                .accessibilityAddTraits(.isHeader)
                 .tracking(-0.4)
                 .foregroundStyle(Theme.text)
                 .fixedSize(horizontal: false, vertical: true)
@@ -114,6 +115,7 @@ struct ChapterBlockView: View {
                 Text(AttributedString(text).highlighting(highlight))
                     .font(Theme.sectionTitle(scale))
                     .foregroundStyle(Theme.text)
+                    .accessibilityAddTraits(.isHeader)
                     .sectionBookmark(level == 3 ? anchor : nil)
                     .onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView).minY < 80 } action: { readingPlace?.mark(anchor, passed: $0) }
                     .padding(.top, 20 * scale)
@@ -123,6 +125,7 @@ struct ChapterBlockView: View {
                     .font(.system(size: 15 * scale, weight: .semibold))
                     .foregroundStyle(Theme.text)
                     .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
                     .padding(.top, 8 * scale)
             }
         case .uses(let label, let html):
@@ -407,7 +410,7 @@ private struct ProsConsView: View {
             Divider().overlay(Theme.hairline)
             ForEach(items, id: \.self) { html in
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Image(systemName: symbol)
+                    Image(systemName: symbol).accessibilityRemoveTraits(.isSelected)
                         .font(Theme.scaled(10, scale: scale, maxFactor: 1.4, weight: .bold))
                         .foregroundStyle(color)
                     GuideText(html: html, size: 14)
@@ -655,6 +658,7 @@ struct ChapterInspector: View {
                     LabelText(app.t("Chapter", "Capítulo"))
                     Text(chapter.title)
                         .font(Theme.panelTitle(scale))
+                        .accessibilityAddTraits(.isHeader)
                         .foregroundStyle(Theme.text)
                         .fixedSize(horizontal: false, vertical: true)
                 }
